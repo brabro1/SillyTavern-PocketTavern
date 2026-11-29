@@ -3,6 +3,7 @@
 // The page itself is src/views/chats.js; this file feeds it from SillyTavern.
 import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
+import { characterLibraryOpen } from '../compat/character-library.js';
 import { currentShell } from './app-shell.js';
 import { refreshOwnPage } from './page.js';
 import { activeTabs, closePages, currentPageId, drawerById, extensionDrawers, openPage, pageInfo } from './pages.js';
@@ -60,7 +61,7 @@ export async function openChatFile(chat) {
     if (context.getCurrentChatId?.() !== file) await deps.context().openCharacterChat?.(file);
 }
 
-export const chatsHome = { observer: null, timer: 0, empty: null, pinned: null, recent: [], noChat: null, homeTimer: 0, startUntil: Date.now() + 20000, welcome: null, version: '' };
+export const chatsHome = { observer: null, timer: 0, empty: null, pinned: null, recent: [], recentLoaded: false, noChat: null, homeTimer: 0, startUntil: Date.now() + 20000, welcome: null, version: '' };
 
 /**
  * The first seconds after SillyTavern is ready: it may reopen its locked Characters panel, which Pocket
@@ -149,7 +150,8 @@ export async function recentChatsForHome() {
             ? context.groups?.some(group => String(group.id) === String(chat.group))
             : context.characters?.some(character => character.avatar === chat.avatar)));
         chatsHome.recent = filtered;
-        if (deps.isWide() && context.getCurrentChatId?.() === undefined) syncChatsWelcome();
+        chatsHome.recentLoaded = true;
+        if (context.getCurrentChatId?.() === undefined) syncChatsWelcome();
         return filtered;
     } catch {
         return [];
@@ -230,13 +232,20 @@ async function deleteChatFile(chat) {
 export async function searchIndexForHome() {
     const context = deps.context();
     const tabs = activeTabs();
-    const places = [
-        ...tabs.map(tab => ({ kind: 'place', title: tab.label, icon: tab.icon, text: `${tab.label} ${t(tab.label)}`, run: () => currentShell()?.onTab(tab.id) })),
+    const seen = new Set(tabs.map(tab => tab.label));
+    const extras = [
         ...(!deps.settings().extensionsTab ? [{ kind: 'place', title: 'Extensions', icon: 'puzzle', text: `Extensions ${t('Extensions')}`, run: () => openPage('extensions-settings-button') }] : []),
         { kind: 'place', title: 'API', icon: 'plug', text: `API Connection ${t('API')} ${t('Connection settings')}`, run: () => openPage('sys-settings-button') },
+        { kind: 'place', title: 'Presets', icon: 'sliders', text: `Presets Samplers Parameters ${t('Presets')} ${t('Presets & samplers')}`, run: () => openPage('ai-config-button') },
         { kind: 'place', title: 'Appearance', icon: 'palette', text: `Appearance Themes ${t('Appearance')} ${t('Themes')}`, run: () => openPage('pt-appearance') },
         { kind: 'place', title: 'Personas', icon: 'smile', text: `Personas ${t('Personas')}`, run: () => openPage('persona-management-button') },
+        { kind: 'place', title: 'Formatting', icon: 'type', text: `Formatting ${t('Formatting')} ${t('Prompt formatting')}`, run: () => openPage('advanced-formatting-button') },
+        { kind: 'place', title: 'Backgrounds', icon: 'image', text: `Backgrounds ${t('Backgrounds')} ${t('Chat backgrounds')}`, run: () => openPage('backgrounds-button') },
         { kind: 'place', title: 'Pocket Tavern', icon: 'sliders', text: 'Pocket Tavern', run: () => openPage('pt-pocket') },
+    ].filter(item => !seen.has(item.title));
+    const places = [
+        ...tabs.map(tab => ({ kind: 'place', title: tab.label, icon: tab.icon, text: `${tab.label} ${t(tab.label)}`, run: () => currentShell()?.onTab(tab.id) })),
+        ...extras,
         ...extensionDrawers().map(drawer => ({ kind: 'place', rawTitle: drawer.title, subtitle: 'Extensions', icon: 'puzzle', text: `${drawer.title} Extensions ${t('Extensions')}`, run: () => openPage(drawer.id) })),
     ];
     const characters = (context.characters ?? []).map((character, id) => ({
@@ -284,13 +293,17 @@ export function refreshChatsHome() {
     }), 150);
 }
 
-/** Desktop's chat column while no chat is open: SillyTavern's logo and the ways in (src/views/chats.js). */
+/** Welcome home screen while no chat is open, on both phone and desktop (issue #21). */
 export function syncChatsWelcome() {
-    const want = deps.active() && deps.settings().appShell && deps.isWide() && deps.context().getCurrentChatId?.() === undefined;
+    const want = deps.active() && deps.settings().appShell && deps.context().getCurrentChatId?.() === undefined;
     if (!want) {
         chatsHome.empty?.remove();
         chatsHome.empty = null;
         return;
+    }
+    if (!chatsHome.recentLoaded) {
+        chatsHome.recentLoaded = true;
+        recentChatsForHome();
     }
     const assistant = assistantEntry();
     const listOpen = currentPageId() === 'pt-chats';
@@ -339,16 +352,13 @@ export function fadeInChat() {
 }
 
 /**
- * On a phone with no chat open, the Chats page is the screen under every other: when the last page
- * closes (Back from Characters, say), Chats shows instead of an empty chat area. Checked a moment
- * later, so switching straight from one page to another never passes through it.
+ * On a phone with no chat open, closing the last page returns cleanly to the Welcome home screen
+ * (issue #21), rather than forcing the Chats list back over it.
  */
 export function ensurePhoneHome() {
     window.clearTimeout(chatsHome.homeTimer);
-    chatsHome.homeTimer = window.setTimeout(safe(SOURCE, () => {
-        chatsHome.homeTimer = 0;
-        if (deps.active() && deps.settings().appShell && !deps.isWide() && !currentPageId() && deps.context().getCurrentChatId?.() === undefined) openPage('pt-chats');
-    }), 120);
+    chatsHome.homeTimer = 0;
+    if (deps.active() && deps.settings().appShell && deps.context().getCurrentChatId?.() === undefined) syncChatsWelcome();
 }
 
 /** Ctrl/⌘ K: the Chats page with its search field focused. */
@@ -392,13 +402,15 @@ export function syncChatsHome() {
     const noChat = deps.context().getCurrentChatId?.() === undefined;
     root.classList.toggle('pt-no-chat', noChat);
     syncChatsWelcome();
-    // At start with no chat, Chats comes first, even where SillyTavern reopens its Characters panel a
-    // moment later because its panel lock was on (panel locks mean nothing in Pocket Tavern).
+    // At start with no chat, close SillyTavern's auto-reopened locked Characters panel (panel locks mean
+    // nothing in Pocket Tavern), leaving the clean Welcome home screen visible — and never covering
+    // startup extension panels such as Character Library (issue #21).
     const starting = Date.now() < chatsHome.startUntil;
-    // Only when the chat has just closed (or at start): a list you hid yourself stays hidden.
-    const justClosed = noChat && chatsHome.noChat !== true;
     chatsHome.noChat = noChat;
-    if (noChat && (justClosed || starting) && (!currentPageId() || (starting && currentPageId() === 'rightNavHolder'))) openPage('pt-chats');
+    if (noChat && !characterLibraryOpen()) {
+        if (starting && currentPageId() === 'rightNavHolder') closePages();
+        else refreshChatsHome();
+    }
     // On a phone a chat that opens (from anywhere) takes the screen; desktop keeps the list beside it.
     else if (!noChat && !deps.isWide() && currentPageId() === 'pt-chats') closePages();
     else refreshChatsHome();

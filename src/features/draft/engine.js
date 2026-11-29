@@ -47,6 +47,8 @@ export const SECTIONS = [
         { key: 'endOpen', type: 'bool', def: true, label: 'Stop where the other side would answer' },
     ]],
     ['Model compatibility', [
+        { key: 'promptMode', type: 'select', def: 'smart', label: 'Prompt mode', options: [['smart', 'Smart (preset, clean fallback)'], ['preset', 'Follow preset (Impersonate)'], ['clean', 'Clean (bypass preset)']], hint: 'Smart uses your preset and switches to clean mode if it conflicts. Clean skips heavy presets and trackers.' },
+        { key: 'contextMessages', type: 'number', def: 16, label: 'Recent messages in clean mode', min: 4, max: 60, step: 2, showIf: s => s.promptMode !== 'preset' },
         { key: 'profile', type: 'profile', def: '', label: 'Connection profile for drafting', hint: 'Draft with another API or model from the Connection Manager. Your connection is switched back afterwards.' },
         { key: 'instructionStyle', type: 'select', def: 'full', label: 'Instruction style', options: [['full', 'Full (large models)'], ['compact', 'Compact (small or local models)']] },
         { key: 'retries', type: 'number', def: 1, label: 'Retries on an empty result', min: 0, max: 3, step: 1 },
@@ -82,6 +84,8 @@ export const REFINES = [
     ['dialogue', 'More dialogue', 'Give it more spoken dialogue, in character.'],
     ['detail', 'More detail', 'Add more sensory and descriptive detail.'],
     ['emotion', 'More emotion', 'Show more emotion and inner feeling.'],
+    ['dramatic', 'More dramatic', 'Raise the tension and dramatic punch while keeping the same events and voice.'],
+    ['polish', 'Fix grammar & flow', 'Fix grammar, spelling, punctuation and awkward phrasing while keeping the exact wording and meaning as close as possible.'],
     ['simpler', 'Simpler wording', 'Use simpler, plainer wording.'],
 ];
 
@@ -417,12 +421,65 @@ export function buildNote(kind, text, s, extra = {}) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Clean (preset-free) prompt builder for generateRaw                  */
+/* ------------------------------------------------------------------ */
+
+const trimCap = (value, max) => {
+    const text = String(value || '').replace(/\r\n/g, '\n').trim();
+    if (!text) return '';
+    return text.length > max ? `${text.slice(0, max).replace(/\s+\S*$/, '')}…` : text;
+};
+
+/**
+ * Self-contained, model-agnostic prompt for Clean mode (bypasses heavy RP presets, jailbreaks, trackers and
+ * conflicting anti-impersonation system prompts). Works uniformly on Chat Completion and Text Completion.
+ */
+export function buildCleanPrompt(kind, text, s, extra = {}) {
+    const c = ctx();
+    const r = roles(extra.subject ?? s.subject);
+    const note = buildNote(kind, text, s, extra);
+    const systemPrompt = [
+        'You are a skilled fiction and roleplay writing assistant.',
+        `Your task is to write or revise a single in-story ${r.piece} for ${r.who} in an ongoing roleplay between ${r.user} and ${r.char}.`,
+        'Follow every rule in the task note carefully. Match the established voices, tone, formatting and continuity of the recent chat.',
+        'Output ONLY the requested story text itself — never include preambles, explanations, meta-commentary, status trackers, HTML panels or OOC notes.',
+    ].join('\n');
+
+    const parts = [];
+    const ch = c.characterId !== undefined ? c.characters?.[c.characterId] : null;
+    if (ch) {
+        const card = [
+            `Name: ${ch.name || r.char}`,
+            trimCap(ch.description, 900) && `Description: ${trimCap(ch.description, 900)}`,
+            trimCap(ch.personality, 350) && `Personality: ${trimCap(ch.personality, 350)}`,
+            trimCap(ch.scenario, 350) && `Scenario: ${trimCap(ch.scenario, 350)}`,
+        ].filter(Boolean);
+        if (card.length > 1) parts.push(`<character>\n${card.join('\n')}\n</character>`);
+    }
+    const personaDesc = trimCap(c.powerUserSettings?.persona_description, 500);
+    if (personaDesc) parts.push(`<user_persona name="${r.user}">\n${personaDesc}\n</user_persona>`);
+    const authorNote = trimCap(c.chatMetadata?.note_prompt, 400);
+    if (authorNote) parts.push(`<authors_note>\n${authorNote}\n</authors_note>`);
+
+    const maxMsgs = clamp(num(s.contextMessages, 16), 4, 60);
+    const history = storyMessages().slice(-maxMsgs).map(m => {
+        const who = m.name || (m.is_user ? r.user : r.char);
+        const body = trimCap(clean(m.mes, CLEAN_ALL, r), 1200);
+        return body ? `${who}: ${body}` : '';
+    }).filter(Boolean);
+    if (history.length) parts.push(`<recent_chat>\n${history.join('\n\n')}\n</recent_chat>`);
+
+    parts.push(note);
+    return { systemPrompt, prompt: parts.join('\n\n') };
+}
+
+/* ------------------------------------------------------------------ */
 /* Cleaning the result                                                 */
 /* ------------------------------------------------------------------ */
 
 const CLEAN_ALL = { cleanReasoning: true, cleanHeaders: true, cleanPanels: true, cleanHtml: true };
 
-const THINK = 'think|thinking|reasoning|thought|thoughts|checklist|cot|analysis|planning|internal_monologue';
+const THINK = 'think|thinking|reasoning|thought|thoughts|checklist|cot|analysis|planning|plan|draft_plan|internal_monologue|inner_monologue|inner_thought|scratchpad|reflection|antthinking|deliberation|mind|rationale';
 // Panels and trackers that presets ask for at the end of every reply. The short names (dy, ob, cs, ...) are the
 // mini-tags of tag trackers such as <svt>, <trk> and <bst>; their content goes too, not only the tags.
 const TRACKERS = 'tracker|trackers|svt|trk|bst|world_activity|money_tracker|inventory|subtext|objective_tracker|plot_director|brainstormer|trope_spotter|chaos_suggester|plot_threads|narrative_mode|director_notes|story_notes';
@@ -433,8 +490,8 @@ const reThinkBefore = new RegExp(`^[\\s\\S]*?<\\/(${THINK})>`, 'i'); // reasonin
 const reThinkOpen = new RegExp(`<(${THINK})\\b[^>]*>[\\s\\S]*$`, 'i'); // reasoning cut off at the end
 const rePanelPair = new RegExp(`<(${PANELS})\\b[^>]*>(?:(?!<(?:${PANELS})\\b)[\\s\\S])*?<\\/\\1\\s*>`, 'gi'); // innermost
 const rePanelOpen = new RegExp(`<(${PANELS})\\b[\\s\\S]*$`, 'i'); // a panel cut off at the end
-// Tags that are ordinary formatting in a message; any other tag-wrapped block at the very end is an extra.
-const KEEP_TAGS = new Set('a b i u s em strong span p br hr sub sup small big mark del ins ul ol li blockquote code pre font center q cite'.split(' '));
+// Tags that are ordinary formatting in a message, or outer prose wrappers used by presets (never deleted as trackers).
+const KEEP_TAGS = new Set('a b i u s em strong span p br hr sub sup small big mark del ins ul ol li blockquote code pre font center q cite response output reply prose story narrative answer final content scene text dialogue result message'.split(' '));
 
 /** Turns "/pattern/flags" (or a bare pattern) into a RegExp, or null. */
 function parseRegex(line) {
@@ -451,7 +508,7 @@ function parseRegex(line) {
 
 /**
  * Presets differ in how they ask for trackers and notes, but the extras always come at the very end, wrapped in their
- * own tag. Removes such blocks, whatever their name, unless the tag is ordinary formatting.
+ * own tag. Removes such blocks, whatever their name, unless the tag is ordinary formatting or a prose wrapper.
  */
 function stripTrailingBlocks(text) {
     let t = text.trimEnd();
@@ -466,10 +523,24 @@ function stripTrailingBlocks(text) {
     return t;
 }
 
+/** True while a reasoning model is still inside an unclosed <think> / reasoning block. */
+export const isThinkingPartial = raw => reThinkOpen.test(String(raw ?? '').replace(reThinkPair, ''));
+
+/** True when a model returned a canned assistant refusal (used by Smart mode to fall back to Clean mode). */
+export function looksLikeRefusal(text) {
+    const t = String(text || '').trim();
+    if (!t || t.length > 420 || /\*[^*\n]{4,}\*/.test(t)) return false;
+    return /^(?:i(?:'m| am)?\s+(?:sorry|afraid|unable)|i\s+cannot|i\s+can't|i\s+apologize,?\s+but\s+i\s+(?:cannot|can't|am unable)|as an ai\b)/i.test(t);
+}
+
 /** Removes reasoning, preset extras and wrapper noise, according to the clean-up settings. */
-export function clean(raw, s) {
+export function clean(raw, s, activeRoles = null) {
     let t = String(raw ?? '');
-    if (s.cleanReasoning) t = t.replace(reThinkPair, '').replace(reThinkBefore, '').replace(reThinkOpen, '');
+    if (s.cleanReasoning) {
+        t = t.replace(reThinkPair, '').replace(reThinkBefore, '').replace(reThinkOpen, '');
+        // Unlabelled markdown thinking preambles followed by a separator or Answer/Response header.
+        t = t.replace(/^\s*(?:\*{1,2})?(?:thinking process|thought process|thoughts?|reasoning|chain of thought)\s*:?(?:\*{1,2})?\s*\n[\s\S]*?\n(?:---+|\*{0,2}(?:answer|response|final(?: answer| response| message)?|output)\*{0,2}\s*:?)\s*\n+/i, '');
+    }
     t = t.trim().replace(/^```[\w-]*\n?/, '').replace(/\n?```$/, '');
     if (s.cleanPanels) {
         t = t.replace(/<!--[\s\S]*?-->/g, '');
@@ -485,21 +556,36 @@ export function clean(raw, s) {
         const re = parseRegex(line);
         if (re) t = t.replace(re, '');
     }
-    t = t.replace(/<\/?(draft|direction|voice|last_message|message|before|after)>/gi, '');
+    t = t.replace(/<\/?(draft|direction|voice|last_message|message|before|after|response|output|reply|prose|story|narrative|answer|final|content|scene|text|dialogue|result)>/gi, '');
     if (s.cleanPreamble) {
         t = t
             .replace(/^\s*\(answer\)[ \t]*\n?/i, '') // placeholder some reasoning templates end with
-            .replace(/^\s*(?:sure|certainly|of course|okay|ok|alright|here(?:'s| is| are))\b[^\n]{0,160}:[ \t]*\n+/i, '')
-            .replace(/\n+[ \t]*[[(*_]*(?:note|word count|author'?s note|n\.b\.)\s*[:：][^\n]*$/i, '');
+            .replace(/^\s*(?:sure|certainly|of course|okay|ok|alright|here(?:'s| is| are))\b[^\n]{0,160}[:!][ \t]*\n+/i, '')
+            .replace(/\n+[ \t]*---+\s*\n+[ \t]*(?:\*{0,2}(?:changes made|notes?|explanation|summary)\*{0,2}\s*:|let me know\b|would you like\b)[\s\S]*$/i, '')
+            .replace(/\n+[ \t]*[[(*_]*(?:note|word count|author'?s note|n\.b\.)\s*[:：][^\n]*$/i, '')
+            .replace(/\n+[ \t]*(?:\((?:let me know|would you like)[^)\n]*\)|(?:let me know if you(?:'d| would) like|would you like me to)[^\n]*)$/i, '')
+            .replace(/\n+[ \t]*\[end of (?:message|reply|response|passage)\][ \t]*$/i, '');
     }
     t = t.replace(/^\s*(?:\*\*)?(?:rewritten|enhanced|revised|final|continuation)(?: (?:message|draft|reply|version|part))?(?:\*\*)?\s*:\s*(?:\*\*)?/i, '');
-    const { user, char } = roles();
-    for (const n of [user, char]) t = t.replace(new RegExp(`^\\s*${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*`, 'i'), '');
+    // Unwrap redundant markdown blockquote if the model quoted every single line of the result.
+    const lines = t.split('\n');
+    if (lines.length && lines.every(l => !l.trim() || /^\s*>\s?/.test(l)) && lines.some(l => /^\s*>\s?/.test(l))) {
+        t = lines.map(l => l.replace(/^\s*>\s?/, '')).join('\n');
+    }
+    // Unwrap redundant outer double quotes when the model wrapped mixed prose/dialogue inside quotes.
+    const trimmed = t.trim();
+    if (trimmed.length > 4 && /^["“][\s\S]*["”]$/.test(trimmed)) {
+        const inner = trimmed.slice(1, -1);
+        if (/\*[^*\n]+\*/.test(inner) || /["“][^"”\n]+["”]/.test(inner)) t = inner;
+    }
+    const r = activeRoles || roles();
+    const names = new Set([r.user, r.char, r.who].filter(Boolean));
+    for (const n of names) t = t.replace(new RegExp(`^\\s*${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*`, 'i'), '');
     return t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /** The same clean-up for text that is still streaming in: a half-written tag at the end is hidden too. */
-export const cleanPartial = (raw, s) => clean(String(raw ?? '').replace(/<[^>\n]*$/, ''), s);
+export const cleanPartial = (raw, s, activeRoles = null) => clean(String(raw ?? '').replace(/<[^>\n]*$/, ''), s, activeRoles);
 
 /**
  * A reply that hit the token limit stops mid-sentence. Cuts it back to the last full sentence, but only when the
@@ -535,8 +621,8 @@ export function assemble(run, result) {
 }
 
 /**
- * Removes the preset's impersonation prompt ("write as {{user}}, never as {{char}}") from an assembled prompt. Used
- * only when writing as a character or the narrator, where it says the opposite of the task.
+ * Removes the preset's impersonation prompt ("write as {{user}}, never as {{char}}") from an assembled prompt
+ * so it never duplicates or conflicts with Draft helper's own task note.
  */
 export function stripImpersonationPrompt(messages) {
     const c = ctx();
@@ -547,5 +633,34 @@ export function stripImpersonationPrompt(messages) {
         if (typeof m?.content !== 'string' || !m.content.includes(needle)) continue;
         m.content = m.content.split(needle).join('').trim();
         if (!m.content) messages.splice(i, 1);
+    }
+}
+
+/**
+ * Prepares a Chat Completion prompt array for Draft helper across diverse presets and strict-alternation models
+ * (Claude, Gemini, DeepSeek-R1, Mistral, Gemma, Qwen, Llama, OpenAI):
+ * 1. Strips SillyTavern's generic impersonation_prompt so only Draft helper's note instructs the turn.
+ * 2. When presetGuard is on, removes any trailing synthetic assistant prefill (such as "<think>" or "{{char}}:")
+ *    that is not the actual last character message in the chat, so it cannot hijack the speaker or trap our note.
+ * 3. Merges the note into a trailing user message instead of creating two consecutive user turns, preventing
+ *    HTTP 400 strict-alternation errors on Mistral, Gemma, DeepSeek Reasoner and strict proxies.
+ */
+export function prepareChatPrompt(messages, note, r, s) {
+    stripImpersonationPrompt(messages);
+    if (s.presetGuard) {
+        const lastBot = storyMessages().filter(m => !m.is_user).pop();
+        const lastBotText = String(lastBot?.mes || '').trim();
+        while (messages.length && messages[messages.length - 1]?.role === 'assistant') {
+            const tail = String(messages[messages.length - 1]?.content || '').trim();
+            // Keep genuine chat history messages; strip synthetic trailing prefills (short starters, <think>, char:).
+            if (lastBotText && tail && (lastBotText.includes(tail.slice(0, 80)) || tail.includes(lastBotText.slice(0, 80)))) break;
+            messages.pop();
+        }
+    }
+    const last = messages[messages.length - 1];
+    if (last?.role === 'user' && typeof last.content === 'string') {
+        last.content = last.content.trim() ? `${last.content.trimEnd()}\n\n${note}` : note;
+    } else {
+        messages.push({ role: 'user', content: note });
     }
 }

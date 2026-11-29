@@ -15,12 +15,15 @@ import { listGroup, listRow } from '../ui/list.js';
 
 /** Characters (or groups) shown before "Show all chats". */
 const FIRST_GROUPS = 30;
-/** People in the quick picks after the Assistant. */
+/** People shown in the Most chatted strip. */
 const QUICK_PICKS = 10;
+/** Canonical date bucket order: newest day first, never Map insertion order. */
+const DAY_ORDER = ['Today', 'Yesterday', 'Earlier this week', 'Older'];
 const LIMITS = { place: 5, character: 12, chat: 12, lorebook: 8, setting: 12 };
 const KIND_TITLES = { place: 'Places', character: 'Characters', chat: 'Chats', lorebook: 'Lorebooks', setting: 'Settings' };
 
 const normalize = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const chatTime = chat => parseChatTime(chat?.last_mes) || 0;
 
 
 /**
@@ -99,7 +102,14 @@ export function chatsPage(actions) {
                 event.preventDefault();
                 results.querySelector('.pt-list-row, .pt-chat-row-main')?.click();
             });
-            body.append(h('div', { class: 'pt-chats-search' }, [search]), results);
+            const newBtn = actions.newChat ? h('button', {
+                type: 'button',
+                class: 'pt-chats-new pt-focus pt-press',
+                'aria-label': 'New chat',
+                title: 'New chat',
+                onclick: event => actions.newChat(event.currentTarget),
+            }, [svgIcon('plus')]) : null;
+            body.append(h('div', { class: 'pt-chats-search' }, [search, newBtn]), results);
 
             const row = chat => {
                 const who = actions.owner(chat);
@@ -118,7 +128,13 @@ export function chatsPage(actions) {
                     onPicture: chat.group ? null : () => actions.showCharacter(chat),
                 });
             };
-            const section = (title, rows) => h('section', { class: 'pt-chats-section' }, [h('div', { class: 'pt-list-header', text: title }), h('div', { class: 'pt-chats-rows' }, rows)]);
+            const section = (title, rows) => h('section', { class: 'pt-chats-section' }, [
+                h('div', { class: 'pt-chats-section-head' }, [
+                    h('div', { class: 'pt-list-header', text: title }),
+                    h('span', { class: 'pt-chats-section-count', raw: String(rows.length), 'aria-hidden': 'true' }),
+                ]),
+                h('div', { class: 'pt-chats-rows' }, rows),
+            ]);
             const ownerKey = chat => (chat.group ? `g:${chat.group}` : `c:${chat.avatar}`);
 
             /**
@@ -159,62 +175,171 @@ export function chatsPage(actions) {
             };
 
             /**
-             * Quick picks (DESIGN.md → Chats (home)): the Assistant, then the characters and groups chatted with
-             * most recently, as pictures with names that scroll sideways. Tapping one opens their latest chat.
+             * Most chatted strip (DESIGN.md → Chats (home)): characters and groups ranked by actual usage
+             * (total messages and chat count across all chats, including pinned, with recency as tie-breaker),
+             * followed by SillyTavern's Assistant when not already ranked among your active chats.
              */
-            const quickPicks = groups => {
-                const picks = [];
-                if (actions.assistant) {
-                    picks.push(pick({ name: t('Assistant'), picture: actions.assistant.picture, label: t('Ask the Assistant'), onClick: actions.assistant.open }));
+            const quickPicks = allChats => {
+                if (actions.showQuickPicks && !actions.showQuickPicks()) return null;
+                const usage = new Map();
+                for (const chat of allChats) {
+                    const key = ownerKey(chat);
+                    let entry = usage.get(key);
+                    if (!entry) {
+                        entry = { chats: [], messages: 0, latest: 0 };
+                        usage.set(key, entry);
+                    }
+                    entry.chats.push(chat);
+                    entry.messages += Math.max(0, Number(chat.chat_items) || 0);
+                    entry.latest = Math.max(entry.latest, chatTime(chat));
                 }
-                // The Assistant's own chat is already the first pick.
-                const people = groups.filter(chats => !actions.assistant || actions.owner(chats[0]).picture !== actions.assistant.picture);
-                for (const chats of people.slice(0, QUICK_PICKS)) {
-                    const latest = chats[0];
+                for (const entry of usage.values()) {
+                    entry.chats.sort((a, b) => chatTime(b) - chatTime(a));
+                }
+                const ranked = [...usage.values()].sort((a, b) => {
+                    const scoreA = a.messages + Math.max(0, a.chats.length - 1) * 10;
+                    const scoreB = b.messages + Math.max(0, b.chats.length - 1) * 10;
+                    return scoreB - scoreA || b.chats.length - a.chats.length || b.latest - a.latest;
+                });
+                const picks = [];
+                let assistantIncluded = false;
+                for (const entry of ranked.slice(0, QUICK_PICKS)) {
+                    const latest = entry.chats[0];
                     const who = actions.owner(latest);
-                    // A character's pick opens their page; a group has none, so its pick opens the chat.
-                    picks.push(latest.group
-                        ? pick({ name: who.name, picture: who.picture, label: t('Open the latest chat with {name}', { name: who.name }), onClick: () => actions.openChat(latest), open: actions.isOpen(latest) })
-                        : pick({ name: who.name, picture: who.picture, label: t('Open the page of {name}', { name: who.name }), onClick: () => actions.showCharacter(latest), open: actions.isOpen(latest) }));
+                    const isAssistant = !!actions.assistant && who.picture === actions.assistant.picture;
+                    if (isAssistant) assistantIncluded = true;
+                    const meta = entry.chats.length > 1
+                        ? t('{count} chats', { count: entry.chats.length })
+                        : (entry.messages > 0 ? (entry.messages === 1 ? t('1 msg') : t('{count} msgs', { count: entry.messages })) : '');
+                    const top = picks.length === 0 && (entry.messages > 0 || entry.chats.length > 0);
+                    if (isAssistant) {
+                        picks.push(pick({
+                            name: t('Assistant'),
+                            picture: actions.assistant.picture,
+                            label: t('Ask the Assistant'),
+                            meta: meta || t('Quick chat'),
+                            onClick: actions.assistant.open,
+                            open: entry.chats.some(actions.isOpen),
+                            top,
+                        }));
+                    } else if (latest.group) {
+                        picks.push(pick({
+                            name: who.name,
+                            picture: who.picture,
+                            label: t('Open the latest chat with {name}', { name: who.name }),
+                            meta,
+                            onClick: () => actions.openChat(latest),
+                            open: entry.chats.some(actions.isOpen),
+                            top,
+                        }));
+                    } else {
+                        picks.push(pick({
+                            name: who.name,
+                            picture: who.picture,
+                            label: t('Open the page of {name}', { name: who.name }),
+                            meta,
+                            onClick: () => actions.showCharacter(latest),
+                            open: entry.chats.some(actions.isOpen),
+                            top,
+                        }));
+                    }
+                }
+                if (actions.assistant && !assistantIncluded) {
+                    picks.push(pick({
+                        name: t('Assistant'),
+                        picture: actions.assistant.picture,
+                        label: t('Ask the Assistant'),
+                        meta: t('Quick chat'),
+                        onClick: actions.assistant.open,
+                    }));
                 }
                 if (!picks.length) return null;
-                return pickRow(picks, t('Quick picks'));
+                return h('section', { class: 'pt-chats-section pt-chats-picks-section' }, [
+                    h('div', { class: 'pt-list-header', text: 'Most chatted' }),
+                    pickRow(picks, t('Most chatted')),
+                ]);
             };
 
             /** Today, Yesterday, Earlier this week or Older, from when a chat was last written to. */
             const dayBucket = time => {
+                const at = parseChatTime(time);
+                if (!at) return 'Older';
                 const now = new Date();
                 const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-                const at = parseChatTime(time);
                 if (at >= today) return 'Today';
                 if (at >= today - 86400000) return 'Yesterday';
                 if (at >= today - 6 * 86400000) return 'Earlier this week';
                 return 'Older';
             };
 
+            const viewMode = () => (actions.chatsView?.() === 'character' ? 'character' : 'recent');
+
+            const modeBar = () => {
+                const current = viewMode();
+                const tab = (id, label) => h('button', {
+                    type: 'button',
+                    role: 'tab',
+                    class: `pt-chats-mode-btn pt-focus pt-press${current === id ? ' pt-chats-mode-btn--on' : ''}`,
+                    'aria-selected': String(current === id),
+                    'data-mode': id,
+                    onclick: () => {
+                        if (viewMode() === id) return;
+                        actions.setChatsView?.(id);
+                        draw();
+                    },
+                }, [h('span', { text: label })]);
+                return h('div', { class: 'pt-chats-mode', role: 'tablist', 'aria-label': 'Chat list view' }, [
+                    tab('recent', 'Recent'),
+                    tab('character', 'By character'),
+                ]);
+            };
+
             const chatList = () => {
                 if (chats === null) return [h('p', { class: 'pt-chats-note', text: 'Loading chats…' })];
                 if (!chats.length) return [quickPicks([]), emptyState({ icon: 'chats', text: 'No chats yet', action: { label: 'Choose a character', onClick: actions.chooseCharacter } })].filter(Boolean);
-                const pinned = chats.filter(actions.isPinned);
-                // The rest grouped by character (or group chat), newest first: one card each.
+                const mode = viewMode();
+                const pinned = chats.filter(actions.isPinned).sort((a, b) => chatTime(b) - chatTime(a));
+                // The rest grouped by character (or group chat), newest chat first inside each group.
                 const groups = new Map();
                 for (const chat of chats.filter(item => !actions.isPinned(item))) {
                     const key = ownerKey(chat);
                     if (!groups.has(key)) groups.set(key, []);
                     groups.get(key).push(chat);
                 }
+                for (const list of groups.values()) list.sort((a, b) => chatTime(b) - chatTime(a));
                 const all = [...groups.values()];
-                const shown = showAll ? all : all.slice(0, FIRST_GROUPS);
-                const out = [quickPicks(all)].filter(Boolean);
+                const out = [quickPicks(chats), modeBar()].filter(Boolean);
                 if (pinned.length) out.push(section('Pinned', pinned.map(row)));
-                // Recent, under date headers (cards stay newest first).
-                const buckets = new Map();
-                for (const chats of shown) {
-                    const bucket = dayBucket(chats[0].last_mes);
-                    if (!buckets.has(bucket)) buckets.set(bucket, []);
-                    buckets.get(bucket).push(chats);
+                if (mode === 'character') {
+                    // Kahvana's view: every character and group sorted A-Z with all their chats tucked under one card.
+                    all.sort((a, b) => actions.owner(a[0]).name.localeCompare(actions.owner(b[0]).name, undefined, { sensitivity: 'base' }));
+                    const shown = showAll ? all : all.slice(0, FIRST_GROUPS);
+                    if (shown.length) out.push(section('Characters', shown.map(groupCard)));
+                    if (shown.length < all.length) {
+                        out.push(h('button', {
+                            type: 'button',
+                            class: 'pt-button pt-button--quiet pt-focus pt-press pt-chats-more',
+                            onclick: () => {
+                                showAll = true;
+                                draw();
+                            },
+                        }, [h('span', { class: 'pt-button-label', text: 'Show all chats' })]));
+                    }
+                    return out;
                 }
-                for (const [bucket, list] of buckets) out.push(section(bucket, list.map(groupCard)));
+                all.sort((a, b) => chatTime(b[0]) - chatTime(a[0]));
+                const shown = showAll ? all : all.slice(0, FIRST_GROUPS);
+                // Recent, under date headers in strict chronological order (Today always above Yesterday).
+                const buckets = new Map();
+                for (const group of shown) {
+                    const bucket = dayBucket(group[0].last_mes);
+                    if (!buckets.has(bucket)) buckets.set(bucket, []);
+                    buckets.get(bucket).push(group);
+                }
+                for (const bucket of DAY_ORDER) {
+                    const list = buckets.get(bucket);
+                    if (list?.length) out.push(section(bucket, list.map(groupCard)));
+                }
                 if (shown.length < all.length) {
                     out.push(h('button', {
                         type: 'button',
@@ -268,7 +393,7 @@ export function chatsPage(actions) {
 
             const listSig = list => {
                 if (!Array.isArray(list)) return 'null';
-                return `${showAll ? 1 : 0}|${list.length}|${list.map(c => `${c.group ?? c.avatar ?? ''}:${c.file_name}:${c.last_mes ?? ''}:${c.chat_items ?? ''}:${actions.isOpen(c) ? 1 : 0}:${actions.isPinned(c) ? 1 : 0}:${String(c.mes ?? '').slice(0, 40)}`).join('\u0001')}`;
+                return `${viewMode()}|${showAll ? 1 : 0}|${list.length}|${list.map(c => `${c.group ?? c.avatar ?? ''}:${c.file_name}:${c.last_mes ?? ''}:${c.chat_items ?? ''}:${actions.isOpen(c) ? 1 : 0}:${actions.isPinned(c) ? 1 : 0}:${String(c.mes ?? '').slice(0, 40)}`).join('\u0001')}`;
             };
             const draw = () => {
                 if (!query) drawnSig = listSig(chats);

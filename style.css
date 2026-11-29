@@ -61,10 +61,12 @@
 @import url("styles/views/character.css");
 @import url("styles/views/ai.css");
 @import url("styles/views/settings.css");
+@import url("styles/views/sync.css");
 @import url("styles/views/draft.css");
 @import url("styles/views/format-bar.css");
 @import url("styles/views/chat-insights.css");
 @import url("styles/views/picture-viewer.css");
+@import url("styles/views/fullscreen-editor.css");
 @import url("styles/views/chat-finder.css");
 @import url("styles/views/context-ring.css");
 @import url("styles/views/persona-sheet.css");

@@ -1,6 +1,15 @@
 /** Shown in More → What's new, and once after each update. Newest first. */
 export const CHANGES = [
     {
+        version: '3.2.0',
+        items: [
+            "On a computer, a direct 10-icon left rail (Chats, Characters, Lorebooks, Presets, API, Personas, Formatting, Backgrounds, Extensions, Settings), sidebar-integrated sheets that never dim or cover the chat, and a flat depth-1 Settings overview with zero extra clicks.",
+            "Redesigned Presets across all APIs (Chat Completion, Text Completion, NovelAI, KoboldAI and Horde) with one unified preset card, tailored tabs (Parameters | Prompts | Advanced, Core | Advanced, Core | Order & Bias) and clean carded sliders, plus modern grouped SillyTavern Settings with 1-tap quick section pills and hidden redundant theme/blur controls.",
+            "Smarter Chats and writing tools: fixed Today/Yesterday chronological sorting, reworked the top strip into usage-ranked Most chatted cards, added a Recent | By character view toggle and quick + New chat button, upgraded Draft Helper 2.0 (Smart / Follow preset / Clean modes with zero duplicate writing), and added a Universal Full-Screen Editor (⛶) across SillyTavern.",
+            "Phone ↔ Desktop Sync (Settings → Pocket Tavern → Sync across devices), clean Welcome home screen by default, overhauled Delete messages selection bar with subtle UI glow accents, and fixes for GitHub issues #21–#33.",
+        ],
+    },
+    {
         version: '3.1.0',
         items: [
             "Redesigned Lorebooks: entries are now scannable cards with status strips, clickable Triggered/Constant/Vectorized pills, content previews, keyword chips and quick filters (All, Enabled, Constant, Disabled). Opening an entry shows a structured 4-tab editor (Content, Triggers, Placement, Advanced).",

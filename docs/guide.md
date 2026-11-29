@@ -80,6 +80,10 @@ If Pocket Tavern itself runs into a problem, it steps aside by itself: SillyTave
 
 **Settings → Pocket Tavern → Use SillyTavern for now** shows the original SillyTavern for this visit. A **Back to Pocket Tavern** button in the corner brings you back. To choose where Pocket Tavern runs (everywhere, phones only, or not on this device), use **Use it on this device** on the same screen. Your characters, chats and settings are SillyTavern's either way. Pocket Tavern never stores them separately.
 
+## Syncing phone and computer
+
+Open **Settings → Pocket Tavern → Sync across devices** to copy your server address for live phone access (Wi-Fi or Tailscale), export/import your Pocket Tavern settings as JSON, or grab the one-command `termux/sync.sh --setup` helper for syncing two separate PC + Android Termux SillyTavern installs. See the full [Sync guide](sync.md) for step-by-step instructions.
+
 ---
 
 ## Where did it go? (coming from 2.x)

@@ -83,6 +83,7 @@ html input[type='checkbox'].pt-switch::before {
 html input[type='checkbox'].pt-switch:checked {
     border-color: transparent !important;
     background-color: var(--pt-accent) !important;
+    box-shadow: var(--pt-glow-soft);
 }
 
 html input[type='checkbox'].pt-switch:checked::before {

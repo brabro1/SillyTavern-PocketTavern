@@ -20,6 +20,7 @@ export const SWITCH_GROUPS = [
         { key: 'jumpButton', id: 'pt_jump', label: 'Jump to latest', hint: 'A button that takes you back to the newest message.' },
         { key: 'fastChat', id: 'pt_fastchat', label: 'Faster long chats', hint: 'Skips drawing messages far off screen, so long chats scroll smoothly.' },
         { key: 'contextMeter', id: 'pt_meter', label: 'Context ring', hint: 'A ring in the message box shows how full the context is. Tap it for the details.' },
+        { key: 'personaButton', id: 'pt_personabtn', label: 'Persona button in message box', hint: 'Shows your active persona in the message box for one-tap switching.' },
         { key: 'saveDrafts', id: 'pt_drafts', label: 'Keep unsent messages', hint: 'What you type is kept for each chat, even if the browser reloads.' },
         { key: 'draftHelper', id: 'pt_draft', label: 'Draft helper', hint: 'Enhance my draft, Write for me and Continue my draft in +.' },
         { key: 'formatBar', id: 'pt_fmtbar', label: 'Formatting bar', hint: 'One-tap italic, quote, bold and OOC pills above the message box while typing.' },
@@ -30,6 +31,7 @@ export const SWITCH_GROUPS = [
     { title: 'Characters and lorebooks', switches: [
         { key: 'charPage', id: 'pt_charpage', label: 'New character pages', hint: 'Big avatar, labeled tools and tabs on character cards and personas; a Filter sheet, favourites and a card menu on the list.' },
         { key: 'charPreview', id: 'pt_charpreview', label: 'Character preview', hint: 'Choosing a character shows its sheet first: Chat, New chat, Edit and its recent chats. Off opens the chat at once.', only: 'charPage' },
+        { key: 'quickPicks', id: 'pt_quickpicks', label: 'Quick picks in Chats', hint: "Most chatted cards at the top of Chats. Also follows SillyTavern's Characters Hotswap setting." },
         { key: 'recentTools', id: 'pt_recenttools', label: 'Chat list helpers', hint: 'Chat history grouped by date.' },
         { key: 'loreCards', id: 'pt_lorecards', label: 'Lorebook entry cards', hint: 'Entries as cards with keyword chips; an opened entry fills the page.', only: 'loreUi' },
         { key: 'lorebookPicker', id: 'pt_lorebook', label: 'Easy lorebook picker', hint: 'Searchable list for global, character, chat and persona lorebooks.', core: true },
@@ -42,7 +44,7 @@ export const SWITCH_GROUPS = [
     ] },
     { title: 'Navigation', switches: [
         { key: 'appShell', id: 'pt_shell', label: 'App navigation', hint: 'Top bar with the current character, and tabs at the bottom.', core: true },
-        { key: 'extensionsTab', id: 'pt_exttab', label: 'Extensions button', hint: 'A dedicated Extensions button in the navigation bar for extension menus and settings.', core: true },
+        { key: 'extensionsTab', id: 'pt_exttab', label: 'Extensions button', hint: 'A dedicated Extensions button in the navigation bar for extension menus and settings.', core: true, only: 'phone' },
         { key: 'hideTabsInChat', id: 'pt_tucktabs', label: 'Hide tabs in a chat', hint: 'More room for the chat, and no tabs right under the message box. Tap the arrow in the message box to show them.', only: 'phone' },
         { key: 'backGesture', id: 'pt_back', label: 'Back gesture closes panels', hint: 'Android back closes the open page, popup or sheet first.', core: true },
         { key: 'touchSizing', id: 'pt_touch', label: 'Touch-friendly panels', hint: 'Bigger buttons and sliders, roomier settings, bottom-sheet menus.', core: true },
@@ -109,6 +111,7 @@ export function pocketTavernPage(actions) {
             ] }));
             body.append(listGroup({ rows: [
                 listRow({ title: 'Draft helper', subtitle: 'Enhance, write or continue your message', icon: 'wand', onClick: actions.openDraft }),
+                listRow({ title: 'Sync across devices', subtitle: 'Keep phone and desktop in sync', icon: 'refresh', onClick: actions.openSync }),
             ] }));
             for (const group of SWITCH_GROUPS) {
                 const rows = group.switches

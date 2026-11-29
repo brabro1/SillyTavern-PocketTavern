@@ -1,4 +1,5 @@
 // Hands each part of Pocket Tavern what it needs from the others (the setupX(deps) calls), once at start-up.
+import { isDrafting } from '../features/draft/draft.js';
 import { setupMessages } from '../views/messages.js';
 import { setupAiScreens } from '../st/ai.js';
 import { setupCharacters } from '../st/characters.js';
@@ -33,6 +34,7 @@ import { setupServerWatch } from '../features/server-watch.js';
 import { reloadWhenIdle, setupAutoReload, updateReload } from '../features/auto-reload.js';
 import { setupDrafts } from '../features/drafts.js';
 import { setupPictureViewer, viewerOpen } from '../features/picture-viewer.js';
+import { setupFullscreenEditor } from '../features/fullscreen-editor.js';
 import { setupPictures } from '../features/pictures.js';
 import { setupTranslate } from '../features/translate.js';
 import { setupFocusGuard } from '../shell/focus-guard.js';
@@ -52,7 +54,7 @@ export function setupFeatures() {
     setupAppearance({ active: () => active, settings: () => settings, EASE: () => EASE, MOTION_LABELS: () => MOTION_LABELS, applyState, syncExtras, saveSettings, $j, isWide });
     setupStThemes({ active: () => active, settings: () => settings, context: ctx, applyAppearance, saveSettings });
     setupAppShell({ active: () => active, settings: () => settings, context: ctx, chatsHome: () => chatsHome, connection: () => connection, EASE: () => EASE, buzz, endStartWindow, ensurePhoneHome, icon, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncChatsHome, syncThemeNotes, ui });
-    setupPages({ settings: () => settings, icon, lorebookUiOn, characterFromChats: () => characterFromChats });
+    setupPages({ settings: () => settings, icon, isWide, lorebookUiOn, characterFromChats: () => characterFromChats });
     setupHistory({ active: () => active, settings: () => settings, $j, backFromPage, currentPageId });
     setupSheet({ isWide, scheduleHistorySync, compactBelow: COMPACT_BELOW });
     setupChoiceSheet({ settings: () => settings, context: ctx, sheet: currentSheet, $j, buzz, closeSheet, icon, normalizeText, openPage, showSheet, ui, loadPersonasModule, personaName, personaPicture, updatePersonaButton, MenuSheet });
@@ -74,6 +76,7 @@ export function setupFeatures() {
     setupServerWatch({ active: () => active, settings: () => settings, context: ctx, isWide, buzz });
     setupDrafts({ active: () => active, settings: () => settings, context: ctx });
     setupPictureViewer({ active: () => active, settings: () => settings, buzz, ui, icon, scheduleHistorySync, motionAllowed });
+    setupFullscreenEditor({ active: () => active, settings: () => settings, $j, ui, buzz, scheduleHistorySync });
     setupPictures({ active: () => active, settings: () => settings, context: ctx, icon, isShown, shell: currentShell });
     setupTranslate({ active: () => active, settings: () => settings, context: ctx, shell: currentShell, buzz, icon, ui, normalizeText, saveSettings, primeChatSizes, showSheet, closeSheet, MenuSheet });
     setupFocusGuard({ active: () => active, isWide });
@@ -165,6 +168,8 @@ export function setupMessageView() {
             dayDividers: active && settings.chatStyle && settings.dayDividers,
         }),
         generating: () => !!extras.generating,
+        generatingType: () => extras.generatingType || '',
+        drafting: () => isDrafting(),
         motion: motionAllowed,
         buzz,
         heightsChanged: () => primeChatSizes(),

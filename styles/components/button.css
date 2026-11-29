@@ -26,6 +26,7 @@
 .pt-button--primary {
     background: var(--pt-accent);
     color: var(--pt-on-accent);
+    box-shadow: var(--pt-highlight), var(--pt-glow-soft);
 }
 
 .pt-button--secondary {

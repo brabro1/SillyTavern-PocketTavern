@@ -148,16 +148,18 @@ export function syncComposer() {
         composer.tabs?.remove();
         composer.tabs = null;
     }
-    if (!want) {
+    if (!want || deps.settings().personaButton === false) {
         composer.persona?.remove();
         composer.persona = null;
+    }
+    if (!want) {
         composer.plus?.remove();
         composer.plus = null;
         endInputHistoryBrowse();
         syncGuided();
         return;
     }
-    if (!composer.persona || !composer.persona.isConnected) {
+    if (deps.settings().personaButton !== false && (!composer.persona || !composer.persona.isConnected)) {
         composer.persona?.remove();
         composer.persona = h('button', {
             type: 'button',

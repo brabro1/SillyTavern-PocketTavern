@@ -1,5 +1,30 @@
 # Changelog
 
+## 3.2.0
+
+A major navigation, Presets, Settings, Chats, Draft Helper and cross-device workflow release — incorporating community feedback (including Kahvana's desktop UX review) and fixing GitHub issues #21–#33.
+
+### Both
+
+- **Redesigned Presets Studio across ALL APIs.** Unified elevated preset selector card across **Chat Completion**, **Text Completion**, **NovelAI**, **KoboldAI** and **Kobold Horde** (single-line header, accented Save action, high-contrast danger Delete, noisy slider tips hidden), paired with sticky API-specific segmented tabs (**Parameters | Prompts | Advanced** for Chat Completion; **Core | Advanced** for Text Completion, KoboldAI and Horde; **Core | Order & Bias** for NovelAI), carded sliders/drawers, and clean tactile Sampler Order lists.
+- **Redesigned SillyTavern Settings & 1-tap quick section pills.** **Look**, **Display**, **Chat**, **Characters**, **Sounds and more**, **Custom CSS** and **STscript** open directly at depth 1 inside grouped surface cards, with a sticky horizontal quick-section pill strip at the top (also added to **Formatting**) to jump between sibling sections in one tap while **Back** returns straight to Settings. Audited every SillyTavern setting: hid redundant controls replaced by Pocket Tavern (**Blur Strength**, **Shadow Width**, **No Blur Effect**, **No Text Shadows**, **Compact Input Area**, **Expand Message Actions**, **MovingUI** #30, deprecated **Extras API** #23) and added a 1-tap **Enable Custom CSS** banner in Custom CSS when paused by a Pocket Tavern theme.
+- **Chats menu fix & redesign.** Fixed `Yesterday` appearing above `Today` by sorting strictly by timestamp and rendering date buckets in canonical chronological order. Reworked the top strip into clearly labeled **Most chatted** mini-cards ranked by real usage across all chats (including pinned), added a 1-tap **Recent | By character** switcher (A–Z grouped by character), and added a quick **+** **New chat** button beside Search.
+- **Draft Helper 2.0.** Rebuilt Draft Helper for broad model and preset compatibility with three modes (**Smart** with preset-safe hygiene and automatic fallback, **Follow preset**, and **Clean** via `generateRaw`), fixed duplicate "Writing…" labels and typing pills so the character never appears to write while the user is drafting, and added an inline word counter.
+- **Phone ↔ Desktop Sync.** Added **Settings → Pocket Tavern → Sync across devices** with live LAN/Tailscale sync guidance, one-tap settings/drafts export & import, and Termux sync helpers.
+- **Universal Full-Screen Editor (`⛶`).** Clicking any expand button (`.editor_maximize`) across SillyTavern (Descriptions, Greetings, Lorebook entries, Prompts, Custom CSS) opens a distraction-free full-screen editor with live word/character counter, Tab indentation and instant live sync back to SillyTavern's field.
+- **Delete messages overhaul & subtle glow accents.** Replaced SillyTavern's overlapping delete bar with a crisp elevated selection pill bar (`Select messages`, live `{count} selected` counter, high-contrast Confirm/Cancel) and refined subtle accent glows across active controls.
+- **Welcome home screen default (#21) & issue fixes (#22–#33).** Clean Welcome home screen with no chat open (no Characters panel flash), Prompts & Connection settings styling (#24, #32), `+` quick-switch chip wrapping (#25), Lorebook entry layout & header cleanup (#26, #28), `Quick picks in Chats` & Hotswap sync (#27), Reduce motion parity (#29), nested settings switches (#31), auto-expanded Formatting `<details>`, crisp Prompt Manager cards with neutral high-contrast Unlink icons, tighter Lorebook cards with inline drag handles, third-party Extensions wrapper stripping with live `MutationObserver`, Personas Global Settings switches + direct `✎` card Edit button, optional **Persona button in message box** switch, and softer Character hero scrims.
+
+### Phone
+
+- **Cleaner Chats & full-screen overlays.** Tighter card rhythm with section count pills in Chats, and the `"Not connected to an AI"` banner automatically steps aside while full-screen pages (Characters, Settings, AI) are open.
+
+### Desktop
+
+- **Direct 10-icon rail.** Replaced nested AI/More detours with ten direct icons on the left rail (**Chats, Characters, Lorebooks, Presets, API, Personas, Formatting, Backgrounds, Extensions, Settings**) with zero clipping and the amber disconnected dot on **API**.
+- **Sidebar-integrated sheets.** Sheets opened from inside the sidebar panel (lorebook pickers, character filters/sort, settings search, persona tools, quick New chat) dock cleanly inside the sidebar column without dimming or blocking the live chat.
+- **Flat Settings without duplicate rail routes.** Desktop Settings omits duplicate Personas/Extensions rows that already live on the rail, and desktop Lorebook Entry & Prompt Editors frame cleanly beside the chat.
+
 ## 3.1.0
 
 A major visual polish, productivity, lorebook redesign and performance update.

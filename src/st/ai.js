@@ -246,20 +246,46 @@ export function fitTextarea(box) {
 
 // -- presets: prompt triggers as chips
 
-// -- presets: Parameters and Prompts as two tabs (Chat Completion)
+// -- presets: unified modern tabs across ALL APIs (Chat Completion, Text Completion, NovelAI, KoboldAI, Horde)
 
 /**
- * With the Chat Completion API the Presets page is the sampler settings and then, far below, the
- * prompt list. Chat Completion Tabs (another extension) splits them into two tabs; without it,
- * Pocket Tavern shows two tabs of its own (Kahvana's idea). Nothing is moved: the half that is not
- * shown is hidden, and with Chat Completion Tabs installed its own tabs are used instead.
+ * Splits every API's Presets page into clean, focused tabs without moving a single SillyTavern node:
+ * - Chat Completion: Parameters | Prompts | Advanced (unless Chat Completion Tabs is active)
+ * - Text Completion, KoboldAI, Horde: Core | Advanced
+ * - NovelAI: Core | Order & Bias
+ * Every block is tagged with data-pt-ptab-group and torn down cleanly on API switch or disable.
  */
-export const presetTabs = { tab: 'params', bar: null, marked: [] };
+export const presetTabs = { tab: 'params', api: '', bar: null, marked: [] };
+
+const CORE_TG_SAMPLERS = new Set([
+    'temp', 'top_k', 'top_p', 'typical_p', 'min_p', 'top_a', 'tfs',
+    'rep_pen', 'rep_pen_range', 'rep_pen_slope', 'freq_pen', 'pres_pen',
+]);
+const CORE_KOBOLD_IDS = new Set([
+    'temp', 'top_k', 'top_p', 'typical_p', 'min_p', 'top_a', 'tfs',
+    'rep_pen', 'rep_pen_range', 'rep_pen_slope',
+]);
+
+function markPresetGroup(node, group) {
+    if (!node) return;
+    node.dataset.ptPtabGroup = group;
+    presetTabs.marked.push(node);
+}
+
+function markPresetHost(node) {
+    if (!node || node.classList.contains('pt-ptab-host')) return;
+    node.classList.add('pt-ptab-host');
+    presetTabs.marked.push(node);
+}
 
 export function teardownPresetTabs() {
     presetTabs.bar?.remove();
     presetTabs.bar = null;
-    for (const node of presetTabs.marked) node.classList.remove('pt-ptab-path', 'pt-ptab-prompts');
+    presetTabs.api = '';
+    for (const node of presetTabs.marked) {
+        delete node.dataset.ptPtabGroup;
+        node.classList.remove('pt-ptab-host', 'pt-ptab-path', 'pt-ptab-prompts');
+    }
     presetTabs.marked = [];
     const panel = document.getElementById('left-nav-panel');
     if (panel) delete panel.dataset.ptPtab;
@@ -267,44 +293,163 @@ export function teardownPresetTabs() {
 }
 
 export function setPresetTab(tab) {
-    presetTabs.tab = tab;
+    const valid = [...(presetTabs.bar?.children ?? [])].map(button => button.id.replace('pt_ptab_', ''));
+    const next = valid.includes(tab) ? tab : (valid[0] || 'params');
+    presetTabs.tab = next;
     const panel = document.getElementById('left-nav-panel');
-    if (panel) panel.dataset.ptPtab = tab;
+    if (panel) panel.dataset.ptPtab = next;
     for (const button of presetTabs.bar?.children ?? []) {
-        const on = button.id === `pt_ptab_${tab}`;
+        const on = button.id === `pt_ptab_${next}`;
         button.classList.toggle('pt-seg-on', on);
         button.setAttribute('aria-selected', String(on));
     }
 }
 
-export function syncPresetTabs() {
+/** Which preset tab owns a control inside #ai_response_configuration (for Find a setting). */
+export function presetTabOf(node) {
+    const group = node?.closest?.('[data-pt-ptab-group]')?.dataset.ptPtabGroup;
+    if (group) return group;
+    if (node?.closest?.('.pt-ptab-prompts')) return 'prompts';
+    return 'params';
+}
+
+function markOpenAiTabs(scope) {
     const manager = document.getElementById('completion_prompt_manager');
-    // The page's list of blocks: the preset picker on top (shown on both tabs), then the settings.
+    const openaiRanges = document.getElementById('range_block_openai');
+    const openaiSettings = document.getElementById('openai_settings');
+    if (!manager || !scope.contains(manager)) return false;
+    if (openaiRanges) markPresetGroup(openaiRanges, 'params');
+    const promptBlock = manager.closest('.range-block') ?? manager;
+    promptBlock.classList.add('pt-ptab-prompts');
+    markPresetGroup(promptBlock, 'prompts');
+    // Walk up from the prompt manager block to #openai_settings, marking siblings as Advanced.
+    for (let node = promptBlock; node && node !== scope; node = node.parentElement) {
+        const parent = node.parentElement;
+        if (!parent || parent === scope) break;
+        markPresetHost(parent);
+        if (openaiSettings && (parent === openaiSettings || openaiSettings.contains(parent))) {
+            for (const sibling of parent.children) {
+                if (sibling === node || sibling.dataset.ptPtabGroup || sibling.classList.contains('pt-ptab-host')) continue;
+                markPresetGroup(sibling, 'advanced');
+            }
+        }
+    }
+    return [
+        ['params', 'Parameters', 'sliders'],
+        ['prompts', 'Prompts', 'note'],
+        ['advanced', 'Advanced', 'settings'],
+    ];
+}
+
+function markTextGenTabs(scope) {
+    const common = document.getElementById('common-gen-settings-block');
+    const root = document.getElementById('textgenerationwebui_api-settings');
+    if (!root || !scope.contains(root)) return false;
+    if (common) markPresetGroup(common, 'params');
+    const grid = [...root.children].find(child => child.classList.contains('gap10h5v'));
+    if (!grid) return false;
+    markPresetHost(root);
+    markPresetHost(grid);
+    for (const child of root.children) {
+        if (child === grid) continue;
+        markPresetGroup(child, 'params');
+    }
+    let advancedCount = 0;
+    for (const item of grid.children) {
+        const sampler = (item.dataset.tgSamplers || '').trim();
+        if (sampler && CORE_TG_SAMPLERS.has(sampler)) {
+            markPresetGroup(item, 'params');
+        } else {
+            markPresetGroup(item, 'advanced');
+            advancedCount++;
+        }
+    }
+    if (!advancedCount) return false;
+    return [
+        ['params', 'Core', 'sliders'],
+        ['advanced', 'Advanced', 'settings'],
+    ];
+}
+
+function markKoboldTabs(scope) {
+    const common = document.getElementById('common-gen-settings-block');
+    const root = document.getElementById('kobold_api-settings');
+    if (!root || !scope.contains(root)) return false;
+    if (common) markPresetGroup(common, 'params');
+    const grid = [...root.children].find(child => child.classList.contains('gap10h5v'));
+    if (!grid) return false;
+    markPresetHost(root);
+    markPresetHost(grid);
+    let advancedCount = 0;
+    for (const item of grid.children) {
+        const slider = item.querySelector('input[type="range"]');
+        if (slider && CORE_KOBOLD_IDS.has(slider.id)) {
+            markPresetGroup(item, 'params');
+        } else {
+            markPresetGroup(item, 'advanced');
+            advancedCount++;
+        }
+    }
+    if (!advancedCount) return false;
+    return [
+        ['params', 'Core', 'sliders'],
+        ['advanced', 'Advanced', 'settings'],
+    ];
+}
+
+function markNovelTabs(scope) {
+    const common = document.getElementById('common-gen-settings-block');
+    const ranges = document.getElementById('range_block_novel');
+    const settings = document.getElementById('novel_api-settings');
+    if (!ranges || !scope.contains(ranges)) return false;
+    if (common) markPresetGroup(common, 'params');
+    markPresetHost(ranges);
+    for (const item of ranges.children) {
+        if (item.querySelector('#nai_preamble_textarea, #nai_banned_tokens, #logit_bias_novel')) {
+            markPresetGroup(item, 'advanced');
+        } else {
+            markPresetGroup(item, 'params');
+        }
+    }
+    if (settings) markPresetGroup(settings, 'advanced');
+    return [
+        ['params', 'Core', 'sliders'],
+        ['advanced', 'Order & Bias', 'list'],
+    ];
+}
+
+export function syncPresetTabs() {
     const scope = document.getElementById('ai_response_configuration');
-    const head = document.querySelector('#openai_api-presets > div');
-    const want = deps.active() && deps.settings().touchSizing && document.getElementById('main_api')?.value === 'openai'
-        && !chatCompletionTabsShown() && !!head && !!scope?.contains(manager) && !!scope.querySelector(':scope > #respective-presets-block');
+    const presetsBlock = scope?.querySelector(':scope > #respective-presets-block');
+    const api = document.getElementById('main_api')?.value || '';
+    const want = deps.active() && deps.settings().touchSizing && !!presetsBlock
+        && !(api === 'openai' && chatCompletionTabsShown());
     if (!want) {
         if (presetTabs.bar || presetTabs.marked.length) teardownPresetTabs();
         return;
     }
-    if (!presetTabs.bar?.isConnected) {
-        teardownPresetTabs();
-        // The prompt list's block, and each box between it and the page's list of settings.
-        const block = manager.closest('.range-block') ?? manager;
-        block.classList.add('pt-ptab-prompts');
-        presetTabs.marked.push(block);
-        for (let node = block.parentElement; node && node !== scope; node = node.parentElement) {
-            node.classList.add('pt-ptab-path');
-            presetTabs.marked.push(node);
-        }
-        presetTabs.bar = h('div', { class: 'pt-segmented pt-ptabs', role: 'tablist', 'aria-label': 'Presets', 'data-pt': '1' },
-            [['params', 'Parameters', 'sliders'], ['prompts', 'Prompts', 'note']].map(([id, label, icon]) => h('button', {
-                type: 'button', id: `pt_ptab_${id}`, class: 'pt-seg', role: 'tab', onclick: () => setPresetTab(id),
-            }, [ui(icon), h('span', { text: label })])));
-        head.after(presetTabs.bar);
+    if (presetTabs.bar?.isConnected && presetTabs.api === api) {
+        setPresetTab(presetTabs.tab);
+        document.documentElement.classList.add('pt-ptabs');
+        return;
     }
-    setPresetTab(presetTabs.tab);
+    teardownPresetTabs();
+    let specs = false;
+    if (api === 'openai') specs = markOpenAiTabs(scope);
+    else if (api === 'textgenerationwebui') specs = markTextGenTabs(scope);
+    else if (api === 'kobold' || api === 'koboldhorde') specs = markKoboldTabs(scope);
+    else if (api === 'novel') specs = markNovelTabs(scope);
+    if (!specs) {
+        teardownPresetTabs();
+        return;
+    }
+    presetTabs.api = api;
+    presetTabs.bar = h('div', { class: 'pt-segmented pt-ptabs', role: 'tablist', 'aria-label': 'Presets', 'data-pt': '1' },
+        specs.map(([id, label, iconName]) => h('button', {
+            type: 'button', id: `pt_ptab_${id}`, class: 'pt-seg', role: 'tab', onclick: () => setPresetTab(id),
+        }, [ui(iconName), h('span', { text: label })])));
+    presetsBlock.after(presetTabs.bar);
+    setPresetTab('params');
     document.documentElement.classList.add('pt-ptabs');
 }
 

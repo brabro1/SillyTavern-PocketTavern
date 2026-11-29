@@ -9,7 +9,7 @@ import { AI_PAGES } from '../views/ai.js';
 import { SETTINGS_OWN_PAGES, SETTINGS_PAGES } from '../views/settings.js';
 import { LOREBOOK_PAGE } from '../views/lorebooks.js';
 
-/** @type {{ settings: () => object, icon: Function, lorebookUiOn: () => boolean, characterFromChats: () => { chid: string | null } } | null} */
+/** @type {{ settings: () => object, icon: Function, isWide?: () => boolean, lorebookUiOn: () => boolean, characterFromChats: () => { chid: string | null } } | null} */
 let deps = null;
 
 export function setupPages(supplied) {
@@ -37,11 +37,26 @@ export const TABS = [
     { id: 'pt-settings', label: 'Settings', icon: 'settings' },
 ];
 
-/** Optional sixth place for Extensions and third-party extension menus (issue #18). */
+/** Optional sixth place for Extensions and third-party extension menus on phones (issue #18). */
 export const EXTENSIONS_TAB = { id: 'pt-extensions', label: 'Extensions', icon: 'puzzle' };
 
-/** The navigation places shown right now (five by default, six with the Extensions button on). */
+/** Direct desktop rail: every primary SillyTavern tool one click away, with no mobile hub detours. */
+export const DESKTOP_TABS = [
+    { id: 'chat', label: 'Chats', icon: 'chats' },
+    { id: 'rightNavHolder', label: 'Characters', icon: 'users' },
+    { id: 'pt-lorebooks', label: 'Lorebooks', icon: 'book' },
+    { id: 'ai-config-button', label: 'Presets', icon: 'sliders' },
+    { id: 'sys-settings-button', label: 'API', icon: 'plug' },
+    { id: 'persona-management-button', label: 'Personas', icon: 'smile' },
+    { id: 'advanced-formatting-button', label: 'Formatting', icon: 'type' },
+    { id: 'backgrounds-button', label: 'Backgrounds', icon: 'image' },
+    { id: 'pt-extensions', label: 'Extensions', icon: 'puzzle' },
+    { id: 'pt-settings', label: 'Settings', icon: 'settings' },
+];
+
+/** The navigation places shown right now (ten direct icons on desktop; five or six tabs on phones). */
 export function activeTabs() {
+    if (deps?.isWide?.()) return DESKTOP_TABS;
     return deps?.settings().extensionsTab
         ? [TABS[0], TABS[1], TABS[2], TABS[3], EXTENSIONS_TAB, TABS[4]]
         : TABS;
@@ -63,6 +78,14 @@ export function placeOf(pageId) {
     if (pageId === 'pt-character') return 'rightNavHolder';
     if (SETTINGS_OWN_PAGES.includes(pageId)) return 'pt-settings';
     if (pageId === LOREBOOK_PAGE) return 'pt-lorebooks';
+    if (deps?.isWide?.()) {
+        if (DESKTOP_TABS.some(tab => tab.id === pageId)) return pageId;
+        if (pageId === 'extensions-settings-button') return 'pt-extensions';
+        if (pageId === 'user-settings-button') return 'pt-settings';
+        if (pageId === 'pt-ai') return 'ai-config-button';
+        if (isOwnPage(pageId)) return pageId;
+        return 'pt-extensions';
+    }
     if (pageId === 'pt-extensions') return deps?.settings().extensionsTab ? 'pt-extensions' : 'pt-settings';
     if (isOwnPage(pageId) || TABS.some(tab => tab.id === pageId)) return pageId;
     if (AI_PAGES.includes(pageId)) return 'pt-ai';
@@ -130,8 +153,8 @@ export function closeDrawers() {
 /** Back from a page: from one of SillyTavern's pages to the place it belongs to (AI, Settings), else to the chat. */
 export function backFromPage() {
     const id = currentPageId();
-    // The Draft helper's page is opened from Settings → Pocket Tavern.
-    if (id === 'pt-draft') {
+    // The Draft helper and Sync pages are opened from Settings → Pocket Tavern.
+    if (id === 'pt-draft' || id === 'pt-sync') {
         openPage('pt-pocket');
         return;
     }
@@ -155,8 +178,8 @@ export function backFromPage() {
         closePages();
         return;
     }
-    // With the Extensions button on and no extra extension drawers, Extensions itself is the place's root.
-    if (id === 'extensions-settings-button' && deps?.settings().extensionsTab && !extensionDrawers().length) {
+    // On desktop or with the Extensions button on, when there are no extra extension drawers, Extensions itself is the place's root.
+    if (id === 'extensions-settings-button' && (deps?.isWide?.() || deps?.settings().extensionsTab) && !extensionDrawers().length) {
         closePages();
         return;
     }

@@ -71,7 +71,76 @@ html.pt-chat #send_form {
 }
 
 html.pt-chat #send_form:focus-within {
-    border-color: color-mix(in srgb, var(--pt-accent) 48%, var(--pt-border)) !important;
+    border-color: color-mix(in srgb, var(--pt-accent) 52%, var(--pt-border)) !important;
+    box-shadow: var(--pt-highlight), var(--pt-shadow-float), var(--pt-glow-soft);
+}
+
+/* Floating Delete messages action bar (replaces #send_form while selecting messages to delete).
+   !important rules beat SillyTavern's .show() display: block, #dialogue_del_mes .menu_button margins and crimson bg. */
+html.pt-chat.pt-del-mode #dialogue_del_mes {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+    border: 1px solid color-mix(in srgb, var(--pt-danger) 38%, var(--pt-border));
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-float), 0 0 20px -8px color-mix(in srgb, var(--pt-danger) 40%, transparent);
+    text-align: start;
+}
+
+html.pt-chat.pt-del-mode #dialogue_del_mes .pt-del-count {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    padding-inline: 4px;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: 14px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html.pt-chat.pt-del-mode #dialogue_del_mes .pt-del-count--active {
+    color: var(--pt-text-primary);
+}
+
+html.pt-chat.pt-del-mode #dialogue_del_mes .menu_button {
+    display: inline-flex !important;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin: 0 !important;
+    padding: 0 16px !important;
+    border-radius: var(--pt-radius-full) !important;
+    font-family: var(--pt-font-ui);
+    font-size: 14px;
+    font-weight: 600;
+    filter: none !important;
+    width: auto !important;
+    white-space: nowrap;
+}
+
+html.pt-chat.pt-del-mode #dialogue_del_mes_cancel {
+    order: 2;
+    border: 1px solid var(--pt-border) !important;
+    background: var(--pt-surface-elevated) !important;
+    color: var(--pt-text-primary) !important;
+}
+
+html.pt-chat.pt-del-mode #dialogue_del_mes_ok {
+    order: 3;
+    padding: 0 20px !important;
+    border: 0 !important;
+    background: var(--pt-danger) !important;
+    color: var(--pt-on-danger) !important;
+    font-weight: 700;
+    box-shadow: 0 0 16px -4px color-mix(in srgb, var(--pt-danger) 55%, transparent);
 }
 
 /* The hint text starts where your text starts. */
@@ -187,10 +256,10 @@ html.pt-chat #rightSendForm > #send_but {
     opacity: 1 !important;
     text-shadow: none;
     filter: none;
-    box-shadow: var(--pt-highlight), var(--pt-shadow-raise);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-raise), var(--pt-glow);
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
-    transition: transform var(--pt-dur-fast) var(--pt-ease), filter var(--pt-dur-fast) var(--pt-ease);
+    transition: transform var(--pt-dur-fast) var(--pt-ease), filter var(--pt-dur-fast) var(--pt-ease), box-shadow var(--pt-dur-fast) var(--pt-ease);
 }
 
 @media (hover: hover) {
@@ -223,6 +292,7 @@ html.pt-chat #send_form #rightSendForm > .mes_stop {
     border-radius: 50%;
     background: var(--pt-accent);
     color: var(--pt-on-accent);
+    box-shadow: var(--pt-highlight), var(--pt-glow);
     opacity: 1;
     place-self: auto;
     -webkit-tap-highlight-color: transparent;

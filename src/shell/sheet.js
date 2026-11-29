@@ -45,6 +45,15 @@ export class MenuSheet {
 
 /** The sheet open now, or null. */
 let sheet = null;
+/** Last clicked element (capture phase), so sidebar sheets dock reliably even on Safari or unanchored clicks. */
+let originTarget = null;
+let originTimer = 0;
+
+export function noteSheetOrigin(event) {
+    originTarget = event.target instanceof Element ? event.target : null;
+    window.clearTimeout(originTimer);
+    originTimer = window.setTimeout(safe(SOURCE, () => { originTarget = null; }), 0);
+}
 
 export function currentSheet() {
     return sheet;
@@ -66,7 +75,16 @@ export function showSheet(instance) {
     // The language of its labels, so long words (a tile name on a narrow phone) break with a hyphen.
     sheet.dialog.lang = currentLang();
     fitToViewport(sheet.dialog, deps.compactBelow);
-    if (sheet.anchor?.isConnected && deps.isWide()) placePopover(sheet.dialog, sheet.anchor);
+    // On desktop, sheets triggered from inside an open sidebar panel dock cleanly inside the sidebar
+    // column instead of floating over and dimming the chat. Chat & composer sheets stay over the chat.
+    const triggerEl = sheet.anchor?.isConnected ? sheet.anchor : (originTarget?.isConnected ? originTarget : previousFocus);
+    originTarget = null;
+    const inSidebar = deps.isWide()
+        && document.documentElement.classList.contains('pt-page-open')
+        && !document.documentElement.classList.contains('pt-panel-full')
+        && !!triggerEl?.closest?.('#pt-page, #top-settings-holder .drawer-content.openDrawer, #pt-appbar .pt-ab-main');
+    sheet.dialog.classList.toggle('pt-sheet-sidebar', inSidebar);
+    if (!inSidebar && sheet.anchor?.isConnected && deps.isWide()) placePopover(sheet.dialog, sheet.anchor);
     document.body.append(sheet.dialog);
     sheet.dialog.showModal();
     syncToasts();

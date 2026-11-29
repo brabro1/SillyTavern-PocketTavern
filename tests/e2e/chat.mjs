@@ -285,6 +285,94 @@ for (const layout of ['phone', 'desktop']) {
             }
         });
 
+        await step('Delete messages selection mode hides edit buttons with zero overlap and shows a floating action bar', async () => {
+            try {
+                await page.evaluate(() => document.getElementById('option_delete_mes')?.click());
+                await page.waitForFunction(() => document.documentElement.classList.contains('pt-del-mode'), null, { timeout: 5000 });
+                await page.locator('#chat .mes .del_checkbox').last().click();
+                await page.waitForTimeout(200);
+                await page.screenshot({ path: `${OUT}/${layout}-delete-mode.png` });
+                const state = await page.evaluate(() => {
+                    const mes = document.querySelector('#chat .mes.last_mes');
+                    const btns = mes?.querySelector('.mes_buttons');
+                    const cb = mes?.querySelector('.del_checkbox');
+                    const bar = document.getElementById('dialogue_del_mes');
+                    const count = bar?.querySelector('.pt-del-count')?.textContent ?? '';
+                    return {
+                        btnsHidden: !btns || getComputedStyle(btns).display === 'none',
+                        cbShown: !!cb && getComputedStyle(cb).display !== 'none',
+                        barFlex: bar ? getComputedStyle(bar).display : '',
+                        count,
+                    };
+                });
+                if (!state.btnsHidden || !state.cbShown || state.barFlex !== 'flex' || !/selected/i.test(state.count)) {
+                    throw new Error(JSON.stringify(state));
+                }
+            } finally {
+                await page.evaluate(() => document.getElementById('dialogue_del_mes_cancel')?.click());
+                await page.waitForFunction(() => !document.documentElement.classList.contains('pt-del-mode'), null, { timeout: 5000 }).catch(() => {});
+            }
+        });
+
+        await step('Bubbles, Flat and Editorial respect theme message colours, + quick chips wrap cleanly, and Whisper style is untouched (issues #22, #25, #33)', async () => {
+            const prevLook = await page.evaluate(() => document.documentElement.dataset.ptLook || 'cards');
+            try {
+                // Issue #33: test custom user/bot tints across all 3 non-card looks.
+                for (const look of ['bubbles', 'flat', 'editorial']) {
+                    const ok = await page.evaluate(mode => {
+                        const root = document.documentElement;
+                        root.dataset.ptLook = mode;
+                        root.style.setProperty('--pt-card-user', 'rgb(18, 52, 86)');
+                        root.style.setProperty('--pt-card-bot', 'rgb(24, 48, 36)');
+                        const user = document.querySelector('#chat .mes[is_user="true"]');
+                        const bot = document.querySelector('#chat .mes:not([is_user="true"])');
+                        const uBg = user ? getComputedStyle(user).backgroundColor : 'rgb(18, 52, 86)';
+                        const bBg = bot ? getComputedStyle(bot).backgroundColor : 'rgb(24, 48, 36)';
+                        root.style.removeProperty('--pt-card-user');
+                        root.style.removeProperty('--pt-card-bot');
+                        return { mode, uBg, bBg };
+                    }, look);
+                    if (ok.uBg !== 'rgb(18, 52, 86)' || ok.bBg !== 'rgb(24, 48, 36)') {
+                        throw new Error(`theme tint ignored in ${look}: ${JSON.stringify(ok)}`);
+                    }
+                }
+                // Issue #22: Whisper style (Moonlit Echoes) does not get day-divider ::before override.
+                const whisperBefore = await page.evaluate(() => {
+                    const mes = document.querySelector('#chat > .mes');
+                    if (!mes) return 'none';
+                    const prev = mes.dataset.ptDay;
+                    mes.dataset.ptDay = 'Today';
+                    document.body.classList.add('whisperstyle');
+                    const content = getComputedStyle(mes, '::before').content;
+                    document.body.classList.remove('whisperstyle');
+                    if (prev === undefined) delete mes.dataset.ptDay;
+                    else mes.dataset.ptDay = prev;
+                    return content;
+                });
+                if (whisperBefore === '"Today"') throw new Error('day divider hijacked Moonlit Echoes whisperstyle ::before');
+
+                // Issue #25: all quick-switch chips stay inside the + panel with zero horizontal clipping.
+                await page.locator('.pt-plus-btn').click();
+                await page.waitForFunction(() => !!document.querySelector('#pt-sheet.pt-sheet-open .pt-panel'), null, { timeout: 5000 });
+                await page.waitForTimeout(300);
+                const plusCheck = await page.evaluate(() => {
+                    const panel = document.querySelector('#pt-sheet .pt-panel').getBoundingClientRect();
+                    const chips = [...document.querySelectorAll('#pt-sheet .pt-plus-quick-chip')];
+                    const clipped = chips.filter(el => el.getBoundingClientRect().right > panel.right + 1).length;
+                    return { count: chips.length, clipped };
+                });
+                await page.screenshot({ path: `${OUT}/${layout}-plus-quick.png` });
+                await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
+                await page.waitForFunction(() => !document.getElementById('pt-sheet'), null, { timeout: 5000 });
+                if (plusCheck.clipped > 0) throw new Error(`quick chips clipped in + panel: ${JSON.stringify(plusCheck)}`);
+            } finally {
+                await page.evaluate(look => {
+                    document.documentElement.dataset.ptLook = look;
+                    document.querySelector('#pt-sheet .pt-overlay-close')?.click();
+                }, prevLook).catch(() => {});
+            }
+        });
+
         await step('no errors from Pocket Tavern', async () => {
             if (errors.length) throw new Error(errors.join(' | '));
         });

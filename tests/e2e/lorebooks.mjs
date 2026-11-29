@@ -58,14 +58,14 @@ for (const layout of ['phone', 'desktop']) {
         await page.waitForTimeout(400);
         await page.screenshot({ path: `${OUT}/${layout}-home.png` });
 
-        await step('the Lorebooks page: Active lorebooks with how many are on, Activation settings, New lorebook, Import, then every lorebook', async () => {
+        await step('the Lorebooks page: Global lorebooks with how many are on, Activation settings, New lorebook, Import, then every lorebook (issue #26)', async () => {
             const shown = await page.evaluate(() => ({
                 titles: [...document.querySelectorAll('#pt-page .pt-list-row-title')].map(node => node.textContent),
                 value: document.querySelector('#pt-page .pt-list-row--picker .pt-list-row-value')?.textContent,
                 books: [...document.getElementById('world_editor_select').options].filter(option => option.value !== '').map(option => option.textContent.trim()),
                 active: document.getElementById('world_info').selectedOptions.length,
             }));
-            if (shown.titles.slice(0, 4).join('|') !== 'Active lorebooks|Activation settings|New lorebook|Import') throw new Error(JSON.stringify(shown.titles));
+            if (shown.titles.slice(0, 4).join('|') !== 'Global lorebooks|Activation settings|New lorebook|Import') throw new Error(JSON.stringify(shown.titles));
             if (shown.titles.slice(4).join('|') !== shown.books.join('|')) throw new Error(`rows ${JSON.stringify(shown.titles.slice(4))} vs ${JSON.stringify(shown.books)}`);
             if (shown.value !== `${shown.active} of ${shown.books.length}`) throw new Error(`value ${shown.value}`);
         });
@@ -128,22 +128,37 @@ for (const layout of ['phone', 'desktop']) {
             await page.locator('#pt-lore-filter .pt-lore-chip[data-filter="all"]').click();
         });
 
-        await step('opening an entry shows the structured 4-tab editor (Content, Triggers, Placement, Advanced)', async () => {
+        await step('opening an entry shows the structured 4-tab editor with unified top-bar navigation and respects motion off (issues #28, #29)', async () => {
             await page.locator('#world_popup_entries_list .world_entry .pt-entry-meta').first().click();
             await waitFor(page, 'entry editor opened', () => !!document.querySelector('#world_popup_entries_list .world_entry.pt-entry-open .pt-entry-tabs'));
             await page.waitForTimeout(350);
             const tabs = await page.evaluate(() => [...document.querySelectorAll('.world_entry.pt-entry-open .pt-etab')].map(el => el.dataset.etab));
             if (tabs.join(',') !== 'content,triggers,placement,advanced') throw new Error(JSON.stringify(tabs));
-            // Content tab shows textarea[name="content"] and hides raw Placement controls.
+            // Content tab shows textarea[name="content"], hides raw Placement controls, and uses the top bar instead of a duplicate inner back arrow (issue #28).
             const onContent = await page.evaluate(() => {
                 const open = document.querySelector('.world_entry.pt-entry-open');
+                const innerBack = open.querySelector('.world_entry_thin_controls > .inline-drawer-toggle');
+                const appBack = document.querySelector('#pt-appbar .pt-ab-back');
                 return {
                     contentShown: getComputedStyle(open.querySelector('textarea[name="content"]')).display !== 'none',
                     placementHidden: getComputedStyle(open.querySelector('.WIEnteryHeaderControls')).display === 'none',
+                    innerBackHidden: !innerBack || getComputedStyle(innerBack).display === 'none',
+                    appBackShown: !!appBack && getComputedStyle(appBack).display !== 'none',
+                    appSub: document.querySelector('#pt-appbar .pt-ab-sub')?.textContent ?? '',
                 };
             });
-            if (!onContent.contentShown || !onContent.placementHidden) throw new Error(JSON.stringify(onContent));
+            if (!onContent.contentShown || !onContent.placementHidden || !onContent.innerBackHidden || !onContent.appBackShown || onContent.appSub !== BOOK) {
+                throw new Error(JSON.stringify(onContent));
+            }
             await page.screenshot({ path: `${OUT}/${layout}-entry-editor.png` });
+            // Motion off disables animations on the entry editor (issue #29).
+            const noAnim = await page.evaluate(() => {
+                document.documentElement.classList.add('pt-motion-off');
+                const anim = getComputedStyle(document.querySelector('.world_entry.pt-entry-open')).animationName;
+                document.documentElement.classList.remove('pt-motion-off');
+                return anim;
+            });
+            if (noAnim !== 'none') throw new Error(`expected animationName none with motion off, got ${noAnim}`);
             // Switch to Placement tab and verify Position/Order controls appear.
             await page.locator('.world_entry.pt-entry-open .pt-etab[data-etab="placement"]').click();
             await waitFor(page, 'Placement tab active', () => document.querySelector('.world_entry.pt-entry-open')?.dataset.ptEtab === 'placement');
@@ -154,8 +169,8 @@ for (const layout of ['phone', 'desktop']) {
             });
             if (!onPlacement) throw new Error('Placement controls did not appear');
             await page.screenshot({ path: `${OUT}/${layout}-entry-placement.png` });
-            // Close the entry back to the lorebook list.
-            await page.locator('.world_entry.pt-entry-open .inline-drawer-toggle').first().click();
+            // Close the entry back to the lorebook list via the top app bar back button (issue #28).
+            await page.locator('#pt-appbar .pt-ab-back').click();
             await waitFor(page, 'entry closed', () => !document.querySelector('#world_popup_entries_list .world_entry.pt-entry-open'));
         });
 
@@ -176,8 +191,8 @@ for (const layout of ['phone', 'desktop']) {
             await back(page, phone);
         });
 
-        await step('Active lorebooks opens the lorebook picker', async () => {
-            await page.evaluate(tapRow, 'Active lorebooks');
+        await step('Global lorebooks opens the lorebook picker', async () => {
+            await page.evaluate(tapRow, 'Global lorebooks');
             await waitFor(page, 'the picker', () => !!document.querySelector('#pt-sheet.pt-sheet-open .pt-panel'));
             // After the sheet's slide-in, so screenshots compare cleanly.
             await page.waitForTimeout(600);

@@ -48,28 +48,23 @@ html.pt-desktop.pt-chat.pt-compact .pt-plus-btn {
     height: 36px;
 }
 
-/* Quick-switch chips at the top of the + sheet: switch model, preset, profile or active lorebooks in one tap. */
+/* Quick-switch chips at the top of the + sheet: wrap neatly so every chip stays visible inside the panel (issue #25). */
 .pt-plus-quick {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--pt-space-2);
-    margin: 0 calc(-1 * var(--pt-space-3)) var(--pt-space-3);
-    padding: var(--pt-space-1) var(--pt-space-3);
-    overflow-x: auto;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
-}
-
-.pt-plus-quick::-webkit-scrollbar {
-    display: none;
+    margin: 0 0 var(--pt-space-3);
+    padding: 0;
 }
 
 .pt-plus-quick-chip {
     position: relative;
     display: inline-flex;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
     align-items: center;
     gap: var(--pt-space-1);
-    max-width: 240px;
+    min-width: 0;
+    max-width: 100%;
     height: 36px;
     padding: 0 var(--pt-space-3);
     border: 1px solid var(--pt-border);

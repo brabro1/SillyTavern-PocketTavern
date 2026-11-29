@@ -8,8 +8,8 @@ import { safe } from '../../core/lifecycle.js';
 import { CHAT_COMPLETION_PRESET, MESSAGE_BOX, SEND_BUTTON, STOP_BUTTON } from '../../st/selectors.js';
 import { draftBar } from '../../views/draft-bar.js';
 import {
-    DEFAULTS, FIELDS, REFINES, assemble, buildNote, chatKey, clamp, clean, cleanPartial, currentSubject, num,
-    parseSubject, roles, stripImpersonationPrompt, subjectChoices, trimUnfinished, useContext,
+    DEFAULTS, FIELDS, REFINES, assemble, buildCleanPrompt, buildNote, chatKey, clamp, clean, cleanPartial, currentSubject,
+    isThinkingPartial, looksLikeRefusal, num, parseSubject, prepareChatPrompt, roles, subjectChoices, trimUnfinished, useContext, words,
 } from './engine.js';
 
 const TITLE = 'Draft helper';
@@ -189,7 +189,15 @@ async function withProfile(name, fn) {
  * finished prompt, after every preset prompt, so nothing the preset adds at the end can outrank it. Other APIs get it
  * injected at depth 0. While the reply streams in, the box shows it cleaned and put together with the rest (`display`).
  */
-async function generate(note, r, s, display) {
+/** Accurate single-line status for the busy pill — always names what the user is drafting, never the AI character by mistake. */
+function busyLabel(kind, r) {
+    if (kind === 'enhance') return t('Enhancing draft…');
+    if (kind === 'continue') return t('Continuing draft…');
+    if (kind === 'refine') return t('Refining…');
+    return r.mode === 'narrator' ? t('Writing as Narrator…') : t('Writing as {name}…', { name: r.who });
+}
+
+async function generatePreset(note, r, s, display, label) {
     const c = ctx();
     const field = box();
     state.lastPrompt = note;
@@ -197,23 +205,30 @@ async function generate(note, r, s, display) {
     const chatCompletion = c.mainApi === 'openai' && !!event;
     const onReady = safe('the Draft helper', data => {
         if (data?.dryRun || !Array.isArray(data?.chat)) return;
-        if (r.mode !== 'user') stripImpersonationPrompt(data.chat);
-        data.chat.push({ role: 'user', content: note });
+        prepareChatPrompt(data.chat, note, r, s);
     });
 
     let raw = '';
     let rewriting = false;
+    let showingThink = false;
     const onInput = safe('the Draft helper', () => {
         if (rewriting) return;
         raw = field.value;
         if (!s.liveClean) return;
+        const cleaned = cleanPartial(raw, s, r);
+        const thinking = s.cleanReasoning && !cleaned && isThinkingPartial(raw);
+        if (thinking !== showingThink) {
+            showingThink = thinking;
+            bar?.working(true, thinking ? t('Thinking…') : label);
+        }
         rewriting = true;
-        field.value = display(cleanPartial(raw, s));
+        field.value = display(cleaned);
         rewriting = false;
     });
 
+    // Clear the placeholder while drafting so "Writing…" never duplicates right under the busy pill.
     const placeholder = field.placeholder;
-    field.placeholder = t('Writing…');
+    field.placeholder = '';
     setBox('', false); // SillyTavern writes the reply into the empty box
     field.addEventListener('input', onInput);
     if (chatCompletion) c.eventSource.on(event, onReady);
@@ -227,6 +242,25 @@ async function generate(note, r, s, display) {
         field.placeholder = placeholder;
         if (chatCompletion) c.eventSource.removeListener(event, onReady);
         else c.setExtensionPrompt(NOTE_KEY, '', 1, 0, false, 1);
+    }
+}
+
+/**
+ * Clean (preset-free) generation through SillyTavern's official generateRaw(): bypasses heavy RP presets,
+ * jailbreaks, anti-impersonation system prompts, trackers and assistant prefills.
+ */
+async function generateClean(kind, text, s, extra) {
+    const c = ctx();
+    const field = box();
+    const { systemPrompt, prompt } = buildCleanPrompt(kind, text, s, extra);
+    state.lastPrompt = `[System]\n${systemPrompt}\n\n[Prompt]\n${prompt}`;
+    const placeholder = field?.placeholder ?? '';
+    if (field) field.placeholder = '';
+    try {
+        const ret = await c.generateRaw({ prompt, systemPrompt, trimNames: true });
+        return String(ret ?? '');
+    } finally {
+        if (field) field.placeholder = placeholder;
     }
 }
 
@@ -297,33 +331,73 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
     const runInfo = { kind, text, subject, original, selection, instruction: opts.instruction };
     const restore = opts.restoreOnError ?? box()?.value ?? original;
 
+    const label = busyLabel(kind, r);
     state.busy = true;
     state.cancelled = false;
-    bar?.working(true);
+    deps.onBusyChange?.(true);
+    bar?.working(true, label);
 
     try {
         let result = '';
-        const note = buildNote(kind, text, s, { subject, selection, instruction: opts.instruction });
+        const extra = { subject, selection, instruction: opts.instruction };
+        const note = buildNote(kind, text, s, extra);
         const display = partial => (partial ? assemble(runInfo, partial) : '');
+        const hasRaw = typeof c.generateRaw === 'function';
+        const mode = s.promptMode === 'clean' && hasRaw ? 'clean' : s.promptMode === 'preset' ? 'preset' : 'smart';
         await withProfile(s.profile, async () => {
             const attempts = 1 + clamp(num(s.retries, 1), 0, 3);
+            let useClean = mode === 'clean';
+            let lastError = null;
             for (let i = 0; i < attempts && !result; i++) {
-                let raw;
+                if (i > 0) bar?.working(true, useClean && mode === 'smart' ? t('Trying clean mode…') : t('Retrying…'));
+                let raw = '';
                 try {
-                    raw = await generate(note, r, s, display);
+                    raw = useClean
+                        ? await generateClean(kind, text, s, extra)
+                        : await generatePreset(note, r, s, display, label);
+                    lastError = null;
+                } catch (err) {
+                    if (state.cancelled) throw new Cancelled();
+                    // In Smart mode, if the preset threw (strict alternation, prefill conflict, etc.), fall back to Clean mode.
+                    if (mode === 'smart' && hasRaw && !useClean) {
+                        useClean = true;
+                        lastError = err;
+                        if (i === attempts - 1) {
+                            bar?.working(true, t('Trying clean mode…'));
+                            raw = await generateClean(kind, text, s, extra);
+                            lastError = null;
+                        } else {
+                            continue;
+                        }
+                    } else {
+                        throw err;
+                    }
                 } finally {
                     if (state.cancelled) throw new Cancelled(); // eslint-disable-line no-unsafe-finally
                 }
-                if (s.debug) console.log('[Pocket Tavern]', `Draft helper: ${kind}, as ${subject}, attempt ${i + 1}\n--- note ---\n${note}\n--- raw reply ---\n${String(raw ?? '')}`);
-                result = clean(raw, s);
+                if (s.debug) console.log('[Pocket Tavern]', `Draft helper: ${kind}, mode=${useClean ? 'clean' : 'preset'}, as ${subject}, attempt ${i + 1}\n--- note ---\n${state.lastPrompt}\n--- raw reply ---\n${String(raw ?? '')}`);
+                const cleaned = clean(raw, s, r);
+                const refused = mode === 'smart' && hasRaw && !useClean && looksLikeRefusal(cleaned);
+                if (refused || (!cleaned && mode === 'smart' && hasRaw && !useClean)) {
+                    useClean = true;
+                    if (i === attempts - 1) {
+                        bar?.working(true, t('Trying clean mode…'));
+                        const fallbackRaw = await generateClean(kind, text, s, extra);
+                        if (state.cancelled) throw new Cancelled();
+                        result = clean(fallbackRaw, s, r);
+                    }
+                } else {
+                    result = cleaned;
+                }
                 if (result && s.trimUnfinished) result = trimUnfinished(result);
             }
+            if (!result && lastError) throw lastError;
         });
         if (!result) throw new Error(t('The model returned nothing usable. Check the connection, or raise the response length if your model uses reasoning.'));
 
         const full = assemble(runInfo, result);
-        setBox(restore, false); // so Undo goes back to what was there before this run
-        changeBox(full);
+        if (restore !== full) state.undo = [...state.undo, restore].slice(-20);
+        setBox(full);
         state.lastRun = runInfo;
         state.history = [...(opts.fromBar ? state.history : []), full].slice(-8);
         state.hIdx = state.history.length - 1;
@@ -350,6 +424,7 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
         return null;
     } finally {
         state.busy = false;
+        deps.onBusyChange?.(false);
         bar?.working(false);
     }
 }
@@ -372,7 +447,8 @@ export const isDrafting = () => state.busy;
 
 function showBar() {
     if (!draftSettings().actionBar) return;
-    bar?.show({ index: state.hIdx, count: state.history.length });
+    const current = state.history[state.hIdx] ?? box()?.value ?? '';
+    bar?.show({ index: state.hIdx, count: state.history.length, wordCount: words(current) });
 }
 
 function barAction(action) {
@@ -393,6 +469,8 @@ function barAction(action) {
     if (action === 'refine') return deps.openRefine();
     if (action === 'discard' || !last) {
         state.history = [];
+        state.hIdx = 0;
+        state.lastRun = null;
         if (last) changeBox(last.original);
         bar?.hide();
         return undefined;
@@ -443,7 +521,13 @@ export function previewNote() {
     if (c.characterId === undefined && !c.groupId) return '';
     const s = draftSettings();
     const text = (box()?.value ?? '').trim();
-    return buildNote(text ? 'enhance' : 'write', text, s, { subject: currentSubject(s) });
+    const kind = text ? 'enhance' : 'write';
+    const extra = { subject: currentSubject(s) };
+    if (s.promptMode === 'clean') {
+        const { systemPrompt, prompt } = buildCleanPrompt(kind, text, s, extra);
+        return `[System]\n${systemPrompt}\n\n[Prompt]\n${prompt}`;
+    }
+    return buildNote(kind, text, s, extra);
 }
 
 /** The built-in instruction for a custom-instruction field to start from. */
@@ -513,7 +597,6 @@ export function startDraft() {
     }), true);
     listen(document, 'keydown', safe('the Draft helper', event => {
         if (!(event.target instanceof Element) || !event.target.matches(MESSAGE_BOX)) return;
-        if (event.key === 'Enter' && !event.shiftKey) bar?.hide(); // sending
         if (!draftSettings().shortcuts || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         // By physical key position, so any keyboard layout works.
         const fn = { KeyE: () => runDraft('enhance'), KeyW: () => runDraft('write'), KeyC: () => runDraft('continue'), KeyZ: undoDraft }[event.code];
@@ -522,13 +605,18 @@ export function startDraft() {
         fn();
     }), true);
     const c = ctx();
-    const onChat = safe('the Draft helper', () => {
+    const clearSession = safe('the Draft helper', () => {
         bar?.hide();
         state.history = [];
+        state.hIdx = 0;
         state.lastRun = null;
     });
-    c.eventSource.on(c.eventTypes.CHAT_CHANGED, onChat);
-    listeners.push(() => c.eventSource.removeListener(c.eventTypes.CHAT_CHANGED, onChat));
+    c.eventSource.on(c.eventTypes.CHAT_CHANGED, clearSession);
+    listeners.push(() => c.eventSource.removeListener(c.eventTypes.CHAT_CHANGED, clearSession));
+    if (c.eventTypes.MESSAGE_SENT) {
+        c.eventSource.on(c.eventTypes.MESSAGE_SENT, clearSession);
+        listeners.push(() => c.eventSource.removeListener(c.eventTypes.MESSAGE_SENT, clearSession));
+    }
     registerCommands();
 }
 

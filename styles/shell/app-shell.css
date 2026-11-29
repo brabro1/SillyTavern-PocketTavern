@@ -455,7 +455,7 @@ html.pt-shell.pt-keyboard.pt-tabs-tucked .pt-tabbar {
     margin: 0 auto;
     border-radius: 999px;
     background: color-mix(in srgb, var(--pt-accent) 22%, var(--pt-surface));
-    box-shadow: var(--pt-highlight), var(--pt-shadow-raise);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-raise), var(--pt-glow-soft);
 }
 
 /* Six tabs (when the Extensions button is on): keep pills slim on narrow phones so they never touch. */

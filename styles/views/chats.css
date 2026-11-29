@@ -1,26 +1,119 @@
 /* The Chats place (DESIGN.md → Key screens → Chats (home); src/views/chats.js). */
 
-/* Search everything stays at the top while the list scrolls under it. */
+/* Search everything and quick New chat (+) stay at the top while the list scrolls under them. */
 .pt-chats-search {
     position: sticky;
     top: calc(-1 * var(--pt-space-4));
     z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
     margin: calc(-1 * var(--pt-space-4)) calc(-1 * var(--pt-space-4)) 0;
     padding: var(--pt-space-4);
     padding-bottom: var(--pt-space-2);
     background: var(--pt-bg);
 }
 
+.pt-chats-search > .pt-search-box {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pt-chats-new {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--pt-accent) 44%, var(--pt-border));
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-accent-soft);
+    color: var(--pt-accent);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+    .pt-chats-new:hover {
+        background: var(--pt-accent);
+        border-color: transparent;
+        color: var(--pt-on-accent);
+    }
+}
+
+/* Recent | By character view switcher (Kahvana's suggestion). */
+.pt-chats-mode {
+    display: flex;
+    gap: var(--pt-space-1);
+    padding: var(--pt-space-1);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight);
+}
+
+.pt-chats-mode-btn {
+    flex: 1 1 0;
+    min-height: 36px;
+    margin: 0;
+    padding: 0 var(--pt-space-3);
+    border: 0;
+    border-radius: var(--pt-radius-full);
+    background: transparent;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pt-chats-mode-btn--on {
+    background: var(--pt-accent);
+    color: var(--pt-on-accent);
+    box-shadow: var(--pt-glow-soft);
+}
+
+@media (hover: hover) {
+    .pt-chats-mode-btn:not(.pt-chats-mode-btn--on):hover {
+        background: var(--pt-surface-elevated);
+        color: var(--pt-text-primary);
+    }
+}
+
 .pt-chats-results {
     display: flex;
     flex-direction: column;
-    gap: var(--pt-space-6);
+    gap: var(--pt-space-5);
+    padding-bottom: var(--pt-space-4);
 }
 
 .pt-chats-section {
     display: flex;
     flex-direction: column;
     gap: var(--pt-space-2);
+}
+
+.pt-chats-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pt-space-2);
+}
+
+.pt-chats-section-count {
+    padding: 0 var(--pt-space-2);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface-elevated);
+    color: var(--pt-text-muted);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 20px;
 }
 
 .pt-chats-rows {
@@ -57,7 +150,23 @@ html.pt-desktop.pt-no-chat .pt-no-chat-empty {
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow-y: auto;
     padding: var(--pt-space-6);
+}
+
+/* On a phone with no chat open (issue #21), show the clean Welcome home screen between the bars. */
+html.pt-phone.pt-no-chat:not(.pt-page-open) .pt-no-chat-empty {
+    position: fixed;
+    top: var(--topBarBlockSize);
+    right: 0;
+    bottom: var(--pt-bottom, 0px);
+    left: 0;
+    z-index: var(--pt-z-chat);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    padding: var(--pt-space-5) var(--pt-space-4);
 }
 
 /* -- One character's recent chats: the latest as a row, the rest in a dropdown under it ---------- */
@@ -66,6 +175,7 @@ html.pt-desktop.pt-no-chat .pt-no-chat-empty {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    border: 1px solid var(--pt-border);
     border-radius: var(--pt-radius);
     background: var(--pt-surface);
     box-shadow: var(--pt-highlight), var(--pt-shadow-card);
@@ -73,6 +183,7 @@ html.pt-desktop.pt-no-chat .pt-no-chat-empty {
 
 /* A chat row on its own is a card too; on desktop it lifts a little under the mouse. */
 .pt-chats-rows > .pt-chat-row > .pt-chat-row-main {
+    border: 1px solid var(--pt-border);
     box-shadow: var(--pt-highlight), var(--pt-shadow-card);
 }
 

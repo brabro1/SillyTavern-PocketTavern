@@ -73,22 +73,28 @@ export function scrollRow(track) {
 }
 
 /**
- * One pick: a 56px picture and the name under it.
+ * One pick: a 56px picture, name and optional usage caption in a compact card.
  * @param {object} options
  * @param {string} options.name (user data)
  * @param {string} [options.picture]
  * @param {string} options.label what tapping it does (translated)
+ * @param {string} [options.meta] short usage caption (already translated, e.g. "2 chats")
  * @param {() => void} options.onClick
  * @param {boolean} [options.open] the chat open right now (an accent ring)
+ * @param {boolean} [options.top] the #1 most chatted character (subtle accent highlight)
  */
-export function pick({ name, picture, label, onClick, open = false }) {
+export function pick({ name, picture, label, meta = '', onClick, open = false, top = false }) {
     return h('button', {
         type: 'button',
-        class: `pt-quick-pick pt-focus pt-press${open ? ' pt-quick-pick--open' : ''}`,
+        class: `pt-quick-pick pt-focus pt-press${open ? ' pt-quick-pick--open' : ''}${top ? ' pt-quick-pick--top' : ''}`,
         'aria-label': label,
         title: label,
         onclick: onClick,
-    }, [avatar({ name, src: picture, size: 56 }), h('span', { class: 'pt-quick-pick-name', raw: name, dir: 'auto' })]);
+    }, [
+        avatar({ name, src: picture, size: 56 }),
+        h('span', { class: 'pt-quick-pick-name', raw: name, dir: 'auto' }),
+        meta ? h('span', { class: 'pt-quick-pick-meta', raw: meta }) : null,
+    ]);
 }
 
 /**

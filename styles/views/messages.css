@@ -127,11 +127,70 @@ html.pt-chat:not(.pt-editing) #chat .mes:not(.swipes_visible):not(.last_swipe) >
     display: none !important;
 }
 
-/* Selecting messages to delete: the checkbox sits in the top corner. */
+/* Selecting messages to delete: clean rounded checkboxes in the top-end corner, hide message action buttons
+   so nothing overlaps (user report), and highlight selected cards with a clear danger tint. */
 html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > :is(.del_checkbox, .for_checkbox) {
     position: absolute;
-    top: 14px;
-    right: 14px;
+    inset-block-start: 12px;
+    inset-inline-end: 12px;
+    margin: 0;
+}
+
+html.pt-chat.pt-del-mode #chat .mes {
+    position: relative;
+    cursor: pointer;
+    transition: border-color var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease), box-shadow var(--pt-dur-fast) var(--pt-ease);
+}
+
+html.pt-chat.pt-del-mode #chat .mes .mes_buttons {
+    display: none;
+}
+
+html.pt-chat.pt-del-mode #chat .mes .ch_name {
+    padding-inline-end: 40px;
+}
+
+html.pt-chat.pt-del-mode #chat .mes > input[type='checkbox'].del_checkbox {
+    z-index: 2;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    overflow: visible;
+    border: 2px solid color-mix(in srgb, var(--pt-text-secondary) 55%, transparent);
+    border-radius: 8px;
+    background: var(--pt-surface-elevated);
+    outline: none;
+    box-shadow: none;
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition: background-color var(--pt-dur-fast) var(--pt-ease), border-color var(--pt-dur-fast) var(--pt-ease), box-shadow var(--pt-dur-fast) var(--pt-ease);
+}
+
+html.pt-chat.pt-del-mode #chat .mes > input[type='checkbox'].del_checkbox::before {
+    width: 12px;
+    height: 12px;
+    box-shadow: inset 16px 16px var(--pt-on-danger);
+}
+
+/* Full 44px touch target around the 24px checkbox. */
+html.pt-chat.pt-del-mode #chat .mes > input[type='checkbox'].del_checkbox::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+}
+
+html.pt-chat.pt-del-mode #chat .mes > input[type='checkbox'].del_checkbox:checked {
+    border-color: transparent;
+    background: var(--pt-danger);
+    box-shadow: 0 0 14px -2px color-mix(in srgb, var(--pt-danger) 55%, transparent);
+}
+
+html.pt-chat.pt-del-mode #chat .mes.selected {
+    --pt-card-bot: color-mix(in srgb, var(--pt-danger) 12%, var(--pt-surface));
+    --pt-card-user: color-mix(in srgb, var(--pt-danger) 16%, var(--pt-surface));
+    border-color: color-mix(in srgb, var(--pt-danger) 68%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--pt-danger) 36%, transparent), 0 0 18px -6px color-mix(in srgb, var(--pt-danger) 42%, transparent);
 }
 
 /* -- The model's thinking: a quiet box that opens with a tap ---------------- */
@@ -346,6 +405,7 @@ html.pt-on .pt-jump.pt-jump-new {
     border-radius: 999px;
     background: var(--pt-accent);
     color: var(--pt-on-accent);
+    box-shadow: var(--pt-shadow-float), var(--pt-glow);
 }
 
 html.pt-on .pt-jump.pt-jump-new .pt-jump-label {
@@ -418,14 +478,15 @@ html.pt-chat #chat .mes .mes_text pre > .pt-code-copy.pt-code-copy--done {
 
 /* ==========================================================================
    Day dividers (zero extra DOM nodes inside #chat) & live typing pill
+   Skip Moonlit Echoes chat styles whose themes draw their own .mes::before banner (issue #22).
    ========================================================================== */
 
-html.pt-chat #chat > .mes[data-pt-day] {
+html.pt-chat body:not(.echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat > .mes[data-pt-day] {
     position: relative;
     margin-top: 40px;
 }
 
-html.pt-chat #chat > .mes[data-pt-day]::before {
+html.pt-chat body:not(.echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat > .mes[data-pt-day]::before {
     content: attr(data-pt-day);
     position: absolute;
     top: -32px;
@@ -459,10 +520,10 @@ html.pt-chat .pt-typing-pill {
     gap: 8px;
     max-width: calc(100% - 88px);
     padding: 8px 12px;
-    border: 1px solid var(--pt-border);
+    border: 1px solid color-mix(in srgb, var(--pt-accent) 36%, var(--pt-border));
     border-radius: 999px;
     background: var(--pt-surface);
-    box-shadow: var(--pt-shadow-float);
+    box-shadow: var(--pt-shadow-float), var(--pt-glow-soft);
     color: var(--pt-text-secondary);
     font-family: var(--pt-font-ui);
     font-size: 14px;

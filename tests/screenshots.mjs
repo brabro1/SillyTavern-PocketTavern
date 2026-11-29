@@ -77,10 +77,10 @@ const setTheme = async theme => {
     await settle(1000);
     await leaveThemes();
 };
-/** AI → Samplers (SillyTavern's preset page). */
+/** AI → Presets & samplers (SillyTavern's preset page). */
 const openSamplers = async () => {
     await tab('pt-ai');
-    await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.querySelector('.pt-list-row-title')?.textContent === 'Samplers')?.click());
+    await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.querySelector('.pt-list-row-title')?.textContent === 'Presets & samplers')?.click());
     await until(() => document.documentElement.dataset.ptPage === 'ai-config-button');
     await settle();
 };
@@ -299,7 +299,7 @@ if (want('themes')) {
 
 if (want('lorebooks')) {
     await tab('pt-lorebooks');
-    await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.querySelector('.pt-list-row-title')?.textContent === 'Active lorebooks')?.click());
+    await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.querySelector('.pt-list-row-title')?.textContent === 'Global lorebooks')?.click());
     await until(() => document.getElementById('pt-sheet'));
     await shot('lorebooks');
     await closeSheet();
@@ -402,6 +402,8 @@ await setTheme('pocket');
 
 if (want('recent')) {
     await page.locator('#pt-appbar .pt-ab-back').click();
+    await until(() => SillyTavern.getContext().getCurrentChatId?.() === undefined);
+    await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
     await until(() => document.querySelector('#pt-page .pt-chat-row'));
     await shot('recent');
 }

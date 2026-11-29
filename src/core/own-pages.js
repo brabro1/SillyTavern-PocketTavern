@@ -10,7 +10,11 @@ import { appearancePage, displayPage } from '../views/appearance.js';
 import { DEVICE_MODES, LOREBOOK_UI_MODES, pocketTavernPage } from '../views/pocket-tavern.js';
 import { aboutPage } from '../views/about.js';
 import { LOREBOOK_PAGE, lorebooksPage } from '../views/lorebooks.js';
+import { syncTypingIndicator } from '../views/messages.js';
 import { draftSettingsPage } from '../views/draft-settings.js';
+import { syncPage } from '../views/sync.js';
+import { migrateSettings } from './settings.js';
+import { copyText } from '../features/message-menu.js';
 import { SECTIONS as DRAFT_SECTIONS } from '../features/draft/engine.js';
 import { builtInInstruction, draftSettings, profileNames, resetDraftSettings, saveDraftSettings, setupDraft, standaloneInstalled } from '../features/draft/draft.js';
 import { chatMenu } from '../views/chat-menu.js';
@@ -27,9 +31,12 @@ import { currentShell } from '../shell/app-shell.js';
 import { extensionDrawers, openPage, showCharacterList } from '../shell/pages.js';
 import { scheduleHistorySync } from '../shell/history.js';
 import { openChoiceSheet } from '../shell/choice-sheet.js';
+import { closeSheet, MenuSheet, showSheet } from '../shell/sheet.js';
+import { listGroup, listRow } from '../ui/list.js';
+import { START_NEW_CHAT } from '../st/selectors.js';
 import { ggPresent } from '../compat/guided-generations.js';
 import { lorebookList, openLorebook, openLorebookSettings, pickActiveLorebooks } from '../st/lorebooks.js';
-import { installApp, isStandalone, openSillyTavernSection, openSillyTavernUpdates, openWhatsNew, pickTheme, setSwitch, statusText, syncSettingsInputs, updatePocketTavern, updateStatusLine, yourThemeColors } from '../st/settings.js';
+import { installApp, isStandalone, openSettingSearch, openSillyTavernSection, openSillyTavernUpdates, openWhatsNew, pickTheme, SETTINGS_SECTIONS, setSwitch, statusText, syncSettingsInputs, updatePocketTavern, updateStatusLine, yourThemeColors } from '../st/settings.js';
 import { $j, ctx, isWide, lorebookUiOn, readMode, saveSettings, settings, ui, writeMode } from './state.js';
 import { applyState } from './activation.js';
 import { safe } from './lifecycle.js';
@@ -60,6 +67,59 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         chatMenu: (chat, button) => openHomeChatMenu(chat, button),
         searchIndex: searchIndexForHome,
         chooseCharacter: () => currentShell()?.onTab('rightNavHolder'),
+        showQuickPicks: () => settings.quickPicks !== false && ctx().powerUserSettings?.hotswap_enabled !== false,
+        chatsView: () => settings.chatsView || 'recent',
+        setChatsView: mode => {
+            settings.chatsView = mode;
+            saveSettings();
+        },
+        newChat: anchor => {
+            const context = ctx();
+            const open = context.getCurrentChatId?.() !== undefined;
+            const currentName = context.groupId
+                ? (context.groups?.find(g => String(g.id) === String(context.groupId))?.name ?? '')
+                : (context.name2 ?? '');
+            const assistant = assistantEntry();
+            showSheet(new MenuSheet({
+                title: t('New chat'),
+                anchor,
+                fill: body => {
+                    const rows = [];
+                    if (open && currentName) {
+                        rows.push(listRow({
+                            rawTitle: t('New chat with {name}', { name: currentName }),
+                            subtitle: 'Start a fresh chat with this character',
+                            icon: 'chat-plus',
+                            onClick: () => {
+                                closeSheet(true);
+                                document.querySelector(START_NEW_CHAT)?.click();
+                            },
+                        }));
+                    }
+                    rows.push(listRow({
+                        title: 'Choose a character',
+                        subtitle: 'Pick someone from your Characters list',
+                        icon: 'users',
+                        onClick: () => {
+                            closeSheet(true);
+                            currentShell()?.onTab('rightNavHolder');
+                        },
+                    }));
+                    if (assistant) {
+                        rows.push(listRow({
+                            title: 'Ask the Assistant',
+                            subtitle: 'Quick chat without picking a character',
+                            icon: 'sparkles',
+                            onClick: () => {
+                                closeSheet(true);
+                                assistant.open();
+                            },
+                        }));
+                    }
+                    body.append(listGroup({ rows }));
+                },
+            }));
+        },
         get assistant() {
             return assistantEntry();
         },
@@ -127,6 +187,10 @@ export function registerOwnPages({ useSillyTavernForNow }) {
     };
     definePage('pt-settings', settingsPage({
         openPage,
+        openSection: section => openSillyTavernSection(section, 'pt-settings'),
+        searchSettings: () => openSettingSearch('user-settings-button'),
+        sillyTavernSections: SETTINGS_SECTIONS,
+        desktop: isWide,
         extensionPages: extensionDrawers,
         iconFor: drawerIcon,
         separateExtensions: () => !!settings.extensionsTab,
@@ -166,7 +230,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         avatarShape: () => document.getElementById('avatar_style')?.value ?? '',
         setAvatarShape: value => { const select = document.getElementById('avatar_style'); if (select && select.value !== value) $j()(select).val(value).trigger('change'); },
         openBackgrounds: () => openPage('backgrounds-button'),
-        openSillyTavernLook: () => openSillyTavernSection('look'),
+        openSillyTavernLook: () => openSillyTavernSection('look', 'pt-appearance'),
     };
     definePage('pt-appearance', appearancePage(appearanceActions));
     definePage('pt-display', displayPage(appearanceActions));
@@ -206,8 +270,37 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         status: statusText,
         useSillyTavernForNow,
         openDraft: () => openPage('pt-draft'),
+        openSync: () => openPage('pt-sync'),
     }));
-    setupDraft({ context: ctx, settings: () => settings, save: saveSettings, openRefine: openDraftRefine });
+    definePage('pt-sync', syncPage({
+        origin: () => window.location.origin,
+        isLocalhost: () => /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname),
+        copy: (text, label) => {
+            copyText(text);
+            globalThis.toastr?.success?.(t(label), t('Sync across devices'), { timeOut: 1600 });
+        },
+        exportJson: () => JSON.stringify({ pocketTavern: VERSION, settings: structuredClone(settings) }, null, 2),
+        importJson: raw => {
+            try {
+                const parsed = JSON.parse(String(raw || ''));
+                const incoming = parsed?.settings && typeof parsed.settings === 'object' ? parsed.settings : parsed;
+                if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) throw new Error('Invalid settings');
+                const merged = migrateSettings(incoming);
+                Object.assign(settings, merged);
+                saveSettings();
+                applyState();
+                syncSettingsInputs();
+                refreshOwnPage();
+                globalThis.toastr?.success?.(t('Settings imported'), t('Sync across devices'), { timeOut: 1800 });
+                return true;
+            } catch {
+                globalThis.toastr?.error?.(t('Could not read those settings. Check that the JSON is valid.'), t('Sync across devices'));
+                return false;
+            }
+        },
+        openLink: url => window.open(url, '_blank', 'noopener'),
+    }));
+    setupDraft({ context: ctx, settings: () => settings, save: saveSettings, openRefine: openDraftRefine, onBusyChange: () => syncTypingIndicator() });
     definePage('pt-draft', draftSettingsPage({
         sections: DRAFT_SECTIONS,
         settings: draftSettings,

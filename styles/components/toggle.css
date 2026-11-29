@@ -43,7 +43,7 @@
 
 .pt-toggle[aria-checked="true"]::before {
     background: var(--pt-accent);
-    box-shadow: none;
+    box-shadow: var(--pt-glow-soft);
 }
 
 .pt-toggle[aria-checked="true"] .pt-toggle-knob {

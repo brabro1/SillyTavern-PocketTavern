@@ -47,11 +47,17 @@ const closeSheet = async () => {
 // SillyTavern swapping drawers), so right after a change it can still name the page before.
 const REAL_PAGE = () => document.getElementById('pt-page')?.dataset.page
     ?? document.querySelector('#top-settings-holder > .drawer > .drawer-content.openDrawer')?.closest('.drawer')?.id ?? null;
-/** The place a page belongs to (the same rule as the shell's placeOf). */
-const PLACE_OF = `page => (!page || page === 'pt-chats' ? 'chat' : (['pt-appearance', 'pt-display', 'pt-pocket', 'pt-about', 'pt-draft'].includes(page) ? 'pt-settings'
-    : (page.startsWith('pt-') || ['rightNavHolder'].includes(page) ? page
+/** The place a page belongs to (the same rule as the shell's placeOf, desktop-aware). */
+const PLACE_OF = `page => (!page || page === 'pt-chats' ? 'chat'
+    : (['pt-appearance', 'pt-display', 'pt-pocket', 'pt-about', 'pt-draft', 'pt-sync'].includes(page) ? 'pt-settings'
     : page === 'WI-SP-button' ? 'pt-lorebooks'
-    : (['sys-settings-button', 'ai-config-button', 'advanced-formatting-button'].includes(page) ? 'pt-ai' : 'pt-settings'))))`;
+    : (document.documentElement.classList.contains('pt-desktop')
+        ? (['rightNavHolder', 'pt-lorebooks', 'ai-config-button', 'sys-settings-button', 'persona-management-button', 'advanced-formatting-button', 'backgrounds-button', 'pt-extensions', 'pt-settings'].includes(page) ? page
+            : page === 'extensions-settings-button' ? 'pt-extensions'
+            : page === 'user-settings-button' ? 'pt-settings'
+            : (page.startsWith('pt-') ? page : 'pt-extensions'))
+        : (page.startsWith('pt-') || ['rightNavHolder'].includes(page) ? page
+            : (['sys-settings-button', 'ai-config-button', 'advanced-formatting-button'].includes(page) ? 'pt-ai' : 'pt-settings')))))`;
 const realPage = tab => tab.evaluate(`(${REAL_PAGE})()`);
 const openPlace = async (tab, id) => {
     let page = await realPage(tab);
@@ -81,13 +87,35 @@ const placeRow = async (tab, place, title, wantPage) => {
     }
 };
 const ST_PAGES = {
-    'sys-settings-button': ['pt-ai', 'Connection settings'], 'ai-config-button': ['pt-ai', 'Samplers'], 'advanced-formatting-button': ['pt-ai', 'Formatting'],
+    'sys-settings-button': ['pt-ai', 'Connection settings'], 'ai-config-button': ['pt-ai', 'Presets & samplers'], 'advanced-formatting-button': ['pt-ai', 'Formatting'],
     'user-settings-button': ['pt-settings', 'SillyTavern'], 'persona-management-button': ['pt-settings', 'Personas'],
     'extensions-settings-button': ['pt-settings', 'Extensions'],
 };
-/** One of SillyTavern's pages, reached through the place it belongs to. */
+/** One of SillyTavern's pages, reached through its direct desktop rail tab or its phone place. */
 const openStPage = async (tab, id) => {
-    // Backgrounds is reached from Settings → Appearance → Chat background.
+    const hasDirect = await tab.evaluate(want => !!document.querySelector(`.pt-tab[data-tab="${want}"]`), id);
+    if (hasDirect) {
+        const cur = await realPage(tab);
+        if (cur !== id) {
+            await tab.evaluate(want => document.querySelector(`.pt-tab[data-tab="${want}"]`).click(), id);
+            await tab.waitForFunction(want => document.documentElement.dataset.ptPage === want, id, { timeout: 10000 });
+        }
+        return;
+    }
+    if (id === 'extensions-settings-button' && await tab.evaluate(() => !!document.querySelector('.pt-tab[data-tab="pt-extensions"]'))) {
+        await tab.evaluate(() => document.querySelector('.pt-tab[data-tab="pt-extensions"]').click());
+        await tab.waitForFunction(() => document.documentElement.dataset.ptPage === 'extensions-settings-button' || document.getElementById('pt-page')?.dataset.page === 'pt-extensions', null, { timeout: 10000 });
+        if (await tab.evaluate(() => document.getElementById('pt-page')?.dataset.page === 'pt-extensions')) {
+            await tab.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.querySelector('.pt-list-row-title')?.textContent === 'All extensions')?.click());
+            await tab.waitForFunction(() => document.documentElement.dataset.ptPage === 'extensions-settings-button', null, { timeout: 10000 });
+        }
+        return;
+    }
+    if (id === 'user-settings-button') {
+        await placeRow(tab, 'pt-settings', 'Display', 'user-settings-button');
+        return;
+    }
+    // Backgrounds is reached from Settings → Appearance → Chat background on phones.
     if (id === 'backgrounds-button') {
         await openThemes(tab);
         await tab.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.querySelector('.pt-list-row-title')?.textContent === 'Chat background')?.click());
@@ -249,12 +277,12 @@ await step('there is no More: Settings and AI list their rows', async () => {
         return page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row-title')].map(node => node.textContent));
     };
     const settings = await rows('pt-settings');
-    for (const want of ['Appearance', 'Chat and layout', 'Personas', 'SillyTavern', 'Extensions', 'Pocket Tavern', 'About']) {
+    for (const want of ['Appearance', 'Chat and layout', 'Personas', 'Extensions', 'Look', 'Display', 'Pocket Tavern', 'About']) {
         if (!settings.includes(want)) throw new Error(`Settings has no "${want}"`);
     }
     const ai = await rows('pt-ai');
     // The quick rows (when SillyTavern has those choices), then the rows to its screens.
-    if (ai.filter(title => ['Connection settings', 'Samplers', 'Prompts', 'Formatting'].includes(title)).join(',') !== (await page.evaluate(() => SillyTavern.getContext().mainApi === 'openai') ? 'Connection settings,Samplers,Prompts,Formatting' : 'Connection settings,Samplers,Formatting')) throw new Error(`AI rows: ${ai}`);
+    if (ai.filter(title => ['Connection settings', 'Presets & samplers', 'Prompts', 'Formatting'].includes(title)).join(',') !== (await page.evaluate(() => SillyTavern.getContext().mainApi === 'openai') ? 'Connection settings,Presets & samplers,Prompts,Formatting' : 'Connection settings,Presets & samplers,Formatting')) throw new Error(`AI rows: ${ai}`);
     await page.locator('.pt-tab[data-tab="chat"]').click();
     await until(() => (document.documentElement.dataset.ptPage ?? 'pt-chats') === 'pt-chats');
 });
@@ -466,8 +494,10 @@ await step('tapping the text of a reply does not change its version', async () =
     if (afterTap !== 1) throw new Error(`a tap on the text changed the version to ${afterTap}`);
 });
 
-await step('the Chats page is the home: ‹ in a chat goes there, pinned and recent chats as rows, no message box, Search everything finds settings, a row opens its chat', async () => {
+await step('closing a chat returns to the Welcome home screen; Chats opens pinned and recent chats as rows, no message box, Search everything finds settings, a row opens its chat', async () => {
     await page.locator('#pt-appbar .pt-ab-back').click();
+    await until(() => SillyTavern.getContext().getCurrentChatId?.() === undefined && !document.documentElement.dataset.ptPage && !!document.querySelector('#pt-no-chat .pt-welcome'), null, 10000);
+    await page.locator('#pt-no-chat .pt-welcome button', { hasText: 'Show chats' }).click();
     await until(() => document.documentElement.dataset.ptPage === 'pt-chats' && document.querySelectorAll('#pt-page .pt-chat-row').length > 0, null, 10000);
     const home = await page.evaluate(() => {
         const row = document.querySelector('#pt-page .pt-chat-row');
@@ -614,10 +644,10 @@ await step('+ (Reply and Tools, in place of ☰ and the wand) and ⋯ open sheet
     const row = await page.evaluate(() => {
         const shown = id => { const el = document.getElementById(id); return !!el && getComputedStyle(el).display !== 'none'; };
         const right = [...document.getElementById('rightSendForm').children].filter(el => getComputedStyle(el).display !== 'none').map(el => el.id || el.className.split(' ')[0]);
-        return { menu: shown('options_button'), wand: shown('extensionsMenuButton'), right };
+        return { menu: shown('options_button'), wand: shown('extensionsMenuButton'), sendShown: shown('send_but'), right };
     });
     if (row.menu || row.wand) throw new Error(`SillyTavern's ☰ or wand still shows: ${JSON.stringify(row)}`);
-    if (row.right[0] !== 'pt-plus-btn' || row.right[1] !== 'pt-ctx-ring' || row.right.at(-1) !== 'send_but') throw new Error(`the row is not +, ring, …, Send: ${row.right.join(', ')}`);
+    if (row.right[0] !== 'pt-plus-btn' || row.right[1] !== 'pt-ctx-ring' || (row.sendShown && row.right.at(-1) !== 'send_but')) throw new Error(`the row is not +, ring, …, Send: ${row.right.join(', ')}`);
     await page.locator('.pt-plus-btn').tap();
     await until(() => !!document.querySelector('#pt-sheet .pt-list-header'));
     const plus = await page.evaluate(() => ({
@@ -846,17 +876,28 @@ await step('compact size and docked message box fit more chat and keep 44px butt
         if (state.small) throw new Error(`${state.small} buttons under 44px`);
         // Docked: persona, field and Send share the bottom row, level with each other.
         const row = await page.evaluate(() => {
+            const sendEl = document.getElementById('send_but');
+            const wasHidden = sendEl.classList.contains('displayNone');
+            if (wasHidden) {
+                sendEl.style.animation = 'none';
+                sendEl.classList.remove('displayNone');
+            }
             const box = selector => document.querySelector(selector).getBoundingClientRect();
             const field = box('#send_textarea');
             const send = box('#send_but');
             const persona = box('#send_form .pt-persona-chip');
-            return {
+            const out = {
                 send: Math.abs(send.bottom - field.bottom) <= 1 && send.left >= field.right,
                 persona: Math.abs(persona.bottom - field.bottom) <= 1 && persona.right <= field.left,
                 edge: window.innerHeight - send.bottom,
                 // SillyTavern's clip used to cut off the field's top edge.
                 topEdge: document.elementFromPoint(field.left + field.width / 2, field.top + 2)?.id === 'send_textarea',
             };
+            if (wasHidden) {
+                sendEl.classList.add('displayNone');
+                sendEl.style.animation = '';
+            }
+            return out;
         });
         if (!row.send || !row.persona) throw new Error(`the bottom row is not persona, field, Send: ${JSON.stringify(row)}`);
         if (row.edge < 4) throw new Error(`Send is ${row.edge}px from the bottom edge`);
@@ -995,10 +1036,14 @@ await step("another extension's buttons and a theme's CSS keep the text on its o
         const items = document.getElementById('nonQRFormItems');
         items.parentNode.insertBefore(row, items.nextSibling);
         await new Promise(resolve => setTimeout(resolve, 300));
+        const sendEl = document.getElementById('send_but');
+        const wasHidden = sendEl.classList.contains('displayNone');
+        if (wasHidden) sendEl.classList.remove('displayNone');
         const form = document.getElementById('send_form').getBoundingClientRect();
         const text = document.getElementById('send_textarea').getBoundingClientRect();
-        const send = document.getElementById('send_but').getBoundingClientRect();
+        const send = sendEl.getBoundingClientRect();
         const button = row.querySelector('.gg-action-button').getBoundingClientRect();
+        if (wasHidden) sendEl.classList.add('displayNone');
         row.remove();
         style.remove();
         if (wasOn) toggle.click();
@@ -1044,10 +1089,16 @@ await step("Moonlit Echoes and ScenePulse: their chat styles draw the messages, 
         const bar = await page.evaluate(() => document.getElementById('pt-appbar').getBoundingClientRect().height);
         if (bar !== barBefore) throw new Error(`a theme changed the top bar from ${barBefore}px to ${bar}px`);
         const box = await page.evaluate(() => {
-            const send = document.getElementById('send_but').getBoundingClientRect();
+            const sendEl = document.getElementById('send_but');
+            const wasHidden = sendEl.classList.contains('displayNone');
+            if (wasHidden) {
+                sendEl.style.animation = 'none';
+                sendEl.classList.remove('displayNone');
+            }
+            const send = sendEl.getBoundingClientRect();
             const at = document.elementFromPoint(send.left + send.width / 2, send.top + send.height / 2);
             const plus = document.querySelector('.pt-plus-btn').getBoundingClientRect();
-            return {
+            const out = {
                 opacity: getComputedStyle(document.getElementById('send_form')).opacity,
                 fab: getComputedStyle(document.getElementById('sp-mobile-fab')).display,
                 inRow: getComputedStyle(document.getElementById('sp-st-restore')).display,
@@ -1056,6 +1107,11 @@ await step("Moonlit Echoes and ScenePulse: their chat styles draw the messages, 
                 plus: Math.round(Math.min(plus.width, plus.height)),
                 menu: getComputedStyle(document.getElementById('options_button')).display,
             };
+            if (wasHidden) {
+                sendEl.classList.add('displayNone');
+                sendEl.style.animation = '';
+            }
+            return out;
         });
         if (box.opacity !== '1') throw new Error(`the message box is faded to ${box.opacity}`);
         if (box.fab !== 'none' || !box.sendFree) throw new Error(`ScenePulse's floating button covers Send: ${JSON.stringify(box)}`);
@@ -1302,12 +1358,14 @@ await step('the character list view keeps rows apart, and closing the chat shows
             document.body.classList.toggle('charListGrid', wasGrid);
         }, wasGrid);
     }
-    // Closing the chat shows the Chats page, without the message box; a row opens a chat again.
+    // Closing the chat returns cleanly to the Welcome home screen, without the message box; Chats opens a chat again.
     await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
     await page.waitForTimeout(400);
     await page.evaluate(() => document.getElementById('option_close_chat')?.click());
+    await until(() => SillyTavern.getContext().getCurrentChatId?.() === undefined && !document.documentElement.dataset.ptPage && !!document.querySelector('#pt-no-chat .pt-welcome'), null, 10000);
+    if (await page.evaluate(() => getComputedStyle(document.getElementById('form_sheld')).display !== 'none')) throw new Error('the message box shows on the Welcome home screen');
+    await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
     await until(() => document.documentElement.dataset.ptPage === 'pt-chats' && document.querySelectorAll('#pt-page .pt-chat-row').length > 0, null, 10000);
-    if (await page.evaluate(() => getComputedStyle(document.getElementById('form_sheld')).display !== 'none')) throw new Error('the message box shows on the Chats page');
     await page.locator('#pt-page .pt-chat-row-main').first().click();
     await until(() => !document.documentElement.dataset.ptPage && document.querySelectorAll('#chat .mes').length > 0, null, 10000);
 });
@@ -1592,10 +1650,12 @@ await step('banner shows when the server stops answering', async () => {
 });
 
 await step('in a chat with no AI connected, a banner says so and Fix opens AI', async () => {
+    await leavePlace(page);
     await page.evaluate(async () => {
         const context = SillyTavern.getContext();
         if (context.characterId === undefined && !context.groupId) await context.selectCharacterById(String(context.characters.findIndex(x => x.name === 'Seraphina')));
     });
+    await until(() => !document.documentElement.classList.contains('pt-page-open'));
     const connected = await page.evaluate(() => SillyTavern.getContext().onlineStatus !== 'no_connection');
     if (connected) {
         await page.waitForTimeout(3000);
@@ -1670,14 +1730,15 @@ await step('desktop layout: a rail with every page, a panel that stays open and 
         // SillyTavern's own panel locks pin their panel for good; Pocket Tavern's marks last one click.
         const locked = await tab.evaluate(() => [['right-nav-panel', 'rm_button_panel_pin'], ['left-nav-panel', 'lm_button_panel_pin'], ['WorldInfo', 'WI_panel_pin']].filter(([, pin]) => document.getElementById(pin)?.checked).map(([panel]) => panel));
         if (await tab.evaluate(locked => [...document.querySelectorAll('.pinnedOpen')].filter(el => !locked.includes(el.id)).length, locked)) throw new Error('a panel was left marked as pinned');
-        // Escape steps back like Back: Presets → AI → out.
-        await tab.keyboard.press('Escape');
-        await tab.waitForFunction(() => document.documentElement.dataset.ptPage === 'pt-ai');
+        // Escape closes a direct desktop rail panel (Presets → out).
         await tab.keyboard.press('Escape');
         await tab.waitForFunction(() => !document.documentElement.dataset.ptPage);
         await openExampleSheet(tab);
-        const box = await tab.evaluate(() => document.querySelector('#pt-sheet .pt-panel').getBoundingClientRect());
-        if (box.bottom > 880) throw new Error('a sheet is not a centred dialog on desktop');
+        const box = await tab.evaluate(() => ({
+            rect: document.querySelector('#pt-sheet .pt-panel').getBoundingClientRect(),
+            sidebar: document.getElementById('pt-sheet').classList.contains('pt-sheet-sidebar'),
+        }));
+        if (!box.sidebar || box.rect.left < 70 || box.rect.right > 580) throw new Error(`a sidebar sheet did not dock inside the desktop sidebar: ${JSON.stringify(box)}`);
         await tab.keyboard.press('Escape');
         await tab.waitForFunction(() => !document.getElementById('pt-sheet'));
         // Pocket Tavern → Settings → out.
@@ -1707,9 +1768,9 @@ await step('desktop layout: a rail with every page, a panel that stays open and 
         });
         if (side.top < side.bar) throw new Error(`ScenePulse's panel starts at ${side.top}px, under the top bar (${side.bar}px)`);
         if (side.arrow !== 'none') throw new Error(`the tabs arrow shows in the desktop layout (${side.arrow})`);
-        // The rail shows the five places, and the pill sits on the place a page belongs to.
+        // The desktop rail shows all ten direct icons, and the pill sits on the place a page belongs to.
         const railTabs = await tab.locator('.pt-tab:visible').count();
-        if (railTabs !== 5) throw new Error(`the rail shows ${railTabs} tabs`);
+        if (railTabs !== 10) throw new Error(`the rail shows ${railTabs} tabs`);
         await openStPage(tab, 'user-settings-button');
         await tab.waitForTimeout(800);
         const pill = await tab.evaluate(() => ({
@@ -1740,14 +1801,16 @@ await step('desktop layout: a rail with every page, a panel that stays open and 
         await tab.waitForTimeout(600);
         const columns = await tab.evaluate(() => [document.getElementById('extensions_settings'), document.getElementById('extensions_settings2')].map(node => Math.round(node.getBoundingClientRect().left)));
         if (columns[0] !== columns[1]) throw new Error(`the Extensions page has two columns: ${columns}`);
-        // Escape steps back: from Extensions to Settings, the place it belongs to, then out.
-        await tab.keyboard.press('Escape');
-        await tab.waitForFunction(() => document.documentElement.dataset.ptPage === 'pt-settings');
-        await tab.keyboard.press('Escape');
+        // Escape steps back to pt-extensions (if extra drawers exist) and then closes the panel.
+        for (let i = 0; i < 3 && await tab.evaluate(() => !!document.documentElement.dataset.ptPage); i++) {
+            await tab.keyboard.press('Escape');
+            await tab.waitForTimeout(250);
+        }
         await tab.waitForFunction(() => !document.documentElement.dataset.ptPage);
-        // Clicking the place you are on hides the panel, so the chat gets the room.
-        await openPlace(tab, 'pt-ai');
-        await tab.evaluate(() => document.querySelector('.pt-tab[data-tab="pt-ai"]').click());
+        // Clicking the active rail tab hides the panel, so the chat gets the room.
+        await tab.locator('.pt-tab[data-tab="ai-config-button"]').click();
+        await tab.waitForFunction(() => document.documentElement.dataset.ptPage === 'ai-config-button');
+        await tab.locator('.pt-tab[data-tab="ai-config-button"]').click();
         await tab.waitForFunction(() => !document.documentElement.dataset.ptPage);
         // A laptop window with browser bars: Settings, the last place, still fits on the rail.
         await tab.setViewportSize({ width: 1280, height: 620 });
@@ -1983,9 +2046,11 @@ await step('desktop layout: Chats sits in the panel beside the chat, Escape clos
             title: document.querySelector('.pt-ab-title')?.textContent,
         }));
         if (beside.page !== 'pt-chats' || !beside.menu || beside.title !== 'Seraphina') throw new Error(`Chats beside the chat: ${JSON.stringify(beside)}`);
-        // Home closes the chat; the chat column shows the welcome with the Assistant.
+        // Home closes the chat and returns cleanly to the Welcome home screen; Show chats reopens the list.
         await tab.locator('#pt-appbar .pt-ab-home').click();
-        await tab.waitForFunction(() => SillyTavern.getContext().getCurrentChatId?.() === undefined && !!document.querySelector('#pt-no-chat .pt-welcome'), null, { timeout: 8000 });
+        await tab.waitForFunction(() => SillyTavern.getContext().getCurrentChatId?.() === undefined && !document.documentElement.dataset.ptPage && !!document.querySelector('#pt-no-chat .pt-welcome'), null, { timeout: 8000 });
+        await tab.locator('#pt-no-chat .pt-welcome button', { hasText: 'Show chats' }).click();
+        await tab.waitForFunction(() => document.querySelector('#pt-page .pt-chat-row-main'));
         await tab.evaluate(() => [...document.querySelectorAll('#pt-page .pt-chat-row-main')].find(row => row.querySelector('.pt-rc-title')?.textContent === 'Seraphina').click());
         await tab.waitForFunction(() => document.querySelectorAll('#chat .mes').length > 0 && !document.querySelector('#pt-no-chat'), null, { timeout: 10000 });
         await tab.locator('#pt-appbar .pt-ab-menu').click();
@@ -2332,7 +2397,7 @@ await step("with SillyTavern's blur on, the message editor and an opened loreboo
         });
         if (!entry.scrolled) throw new Error('the Lorebooks page was not scrolled: the test would prove nothing');
         if (!onScreen(entry)) throw new Error(`the opened entry is off the screen: ${JSON.stringify(entry)}`);
-        await page.evaluate(() => document.querySelector('.world_entry.pt-entry-open .inline-drawer-toggle').click());
+        await page.locator('#pt-appbar .pt-ab-back').click();
         await until(() => !document.documentElement.classList.contains('pt-entry-editing'));
     } finally {
         await page.evaluate(async ([had, name]) => {
@@ -2377,6 +2442,9 @@ await step("the context ring counts your reply's prompt, not small background pr
 });
 
 await step('message text is 15px on a phone and 16px on a computer, line height 1.6 (Compact 1.5), and the editor buttons stay in two rows', async () => {
+    const prevTextSize = await page.evaluate(() => document.getElementById('pt_textsize')?.value || 'normal');
+    if (prevTextSize !== 'normal') await setPref('pt_textsize', 'normal');
+    try {
     const text = await page.evaluate(() => {
         const p = document.querySelector('#chat .mes .mes_text');
         const s = getComputedStyle(p);
@@ -2431,6 +2499,9 @@ await step('message text is 15px on a phone and 16px on a computer, line height 
         if (text.scale === '1' && size !== '16px') throw new Error(`desktop message text is ${size}`);
     } finally {
         await wide.close();
+    }
+    } finally {
+        if (prevTextSize !== 'normal') await setPref('pt_textsize', prevTextSize);
     }
 });
 
@@ -2504,9 +2575,10 @@ await step('tapping a character shows its page (not its chat); Chat, Edit, New c
     if (!(await page.evaluate(() => !!document.getElementById('pt_card_tabs')?.getBoundingClientRect().height))) throw new Error('Edit did not show the card');
     if (await chatId() !== before) throw new Error("Edit opened the character's chat");
     if (!(await page.locator('#pt_card_go').isVisible())) throw new Error('the card has no Chat and Recent chats buttons');
-    // The card's New chat opens their chat and starts a new one: SillyTavern asks first (answered No here).
-    if (await page.locator('#pt_card_go .pt-card-go-chat').textContent() !== 'New chat') throw new Error("the card's button is not New chat");
-    await page.locator('#pt_card_go .pt-card-go-chat').click();
+    // The card shows Chat, New chat and Recent chats; New chat opens their chat and starts a new one (answered No here).
+    const cardBtns = await page.evaluate(() => [...document.querySelectorAll('#pt_card_go .pt-card-go-btn')].map(b => b.textContent.trim()));
+    if (cardBtns.join('|') !== 'Chat|New chat|Recent chats') throw new Error(`unexpected card buttons: ${JSON.stringify(cardBtns)}`);
+    await page.locator('#pt_card_go .pt-card-go-new').click();
     await until(() => SillyTavern.getContext().characters[SillyTavern.getContext().characterId]?.name === 'Seraphina' && !!document.querySelector('dialog.popup[open] .popup-button-cancel'), null, 10000);
     await page.evaluate(() => document.querySelector('dialog.popup[open] .popup-button-cancel').click());
     await until(() => !document.querySelector('dialog.popup[open]'));

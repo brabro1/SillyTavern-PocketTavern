@@ -5,7 +5,7 @@ import { startPopupWatch } from '../st/popup-watch.js';
 import { applyLayout, IS_IOS, keyboardUp, watchLayout } from '../shell/layout.js';
 import { followViewport } from '../shell/overlay.js';
 import { watchChatLoading } from '../features/chat-loading.js';
-import { cancelSwipe, foldLongMessages, markSingleVersions, onSwipeEnd, onSwipeMove, onSwipeStart, onSwipedEvent, syncJumpButton, syncTypingIndicator, updateJump } from '../views/messages.js';
+import { cancelSwipe, foldLongMessages, markSingleVersions, onSwipeEnd, onSwipeMove, onSwipeStart, onSwipedEvent, syncDeleteMode, syncJumpButton, syncTypingIndicator, updateJump } from '../views/messages.js';
 import { syncCharAccent } from '../features/char-accent.js';
 import { syncFormatBar } from '../features/format-bar.js';
 import { syncPinnedMarks } from '../features/message-pins.js';
@@ -37,13 +37,14 @@ import { onVisibility, setAwake } from '../features/keep-awake.js';
 import { scheduleServerCheck, syncServerWatch } from '../features/server-watch.js';
 import { onDraftInput } from '../features/drafts.js';
 import { closeViewer, onAvatarClick } from '../features/picture-viewer.js';
+import { closeFullscreenEditor } from '../features/fullscreen-editor.js';
 import { onAvatarPicked, syncPictures } from '../features/pictures.js';
 import { stopTranslation } from '../features/translate.js';
 import { onFocusGuardFocus, onFocusGuardPointer } from '../shell/focus-guard.js';
 import { clearBanners, hideBanner, showBanner } from '../shell/banners.js';
 import { scan, startObserver, stopObserver, syncLoreEntries, syncLorebookMode, syncWandShortcut, watchLorebooks } from '../st/lorebooks.js';
 import { addSliderSteppers, install, removeSettingDescriptions, removeSliderSteppers, syncManifest, syncPageSections, updateStatusLine } from '../st/settings.js';
-import { active, buzz, COMPACT_BELOW, ctx, LOG, lorebookUiOn, motionAllowed, setActive, settings, shouldBeActive } from './state.js';
+import { active, buzz, COMPACT_BELOW, ctx, isWide, LOG, lorebookUiOn, motionAllowed, setActive, settings, shouldBeActive } from './state.js';
 import { safe } from './lifecycle.js';
 import { CHAT, KEYBOARD_FOLLOWERS, SEND_BUTTON } from '../st/selectors.js';
 import { h } from './dom.js';
@@ -58,6 +59,7 @@ export const extras = {
     wired: false,
     formObserver: null,
     generating: false,
+    generatingType: '',
 };
 
 /** A short press on the send button when you send (Light motion and Smooth alike). */
@@ -83,8 +85,9 @@ function onSendClick(event) {
 
 // -- keep the screen on while a reply streams in (src/features/keep-awake.js does the lock)
 
-export function onGenerating(on) {
-    extras.generating = on;
+export function onGenerating(on, type = '') {
+    extras.generating = !!on;
+    extras.generatingType = on ? (type || 'normal') : '';
     updateJump();
     syncTypingIndicator();
     setAwake(on);
@@ -103,6 +106,7 @@ export function syncExtras() {
     syncFormatBar();
     // (Also takes the one-version marker off again when Pocket Tavern turns off.)
     markSingleVersions();
+    syncDeleteMode();
     syncPinnedMarks();
     syncTypingIndicator();
     syncCharAccent();
@@ -250,6 +254,7 @@ export function setFeatureClasses() {
     root.classList.toggle('pt-touch', active && settings.touchSizing);
     root.classList.toggle('pt-shell', active && settings.appShell);
     root.classList.toggle('pt-chat', active && settings.chatStyle);
+    root.classList.toggle('pt-msgmenu', active && settings.messageMenu);
     applyLayout(active && settings.appShell, settings.layout);
     root.classList.toggle('pt-lore-ui', active && lorebookUiOn());
 }
@@ -271,7 +276,7 @@ const ios = { frame: 0, sheet: null };
  * inherit): on <html> each change restyled the whole page. Each entry names an id, a class or an attribute.
  */
 const IOS_KEYBOARD_ELEMENTS = [
-    '.pt-appbar', '.pt-tabbar', '.pt-page', '.pt-chat-finder', '.pt-banners', `${CHAT} [data-pt-editing]`,
+    '.pt-appbar', '.pt-tabbar', '.pt-page', '.pt-chat-finder', '.pt-banners', '#pt-fs-editor', `${CHAT} [data-pt-editing]`,
     ...KEYBOARD_FOLLOWERS, CHARACTER_LIBRARY_PANEL, SUMMARY_PROGRESS,
 ].join(', ');
 
@@ -313,13 +318,19 @@ export function scheduleIosViewport() {
     }));
 }
 
-/** Folding, unfolding or turning the device: sizes that were picked from the screen are picked again. */
+/** Folding, unfolding or turning the device: sizes and layout (phone ⇄ desktop rail) update together. */
 let resizeTimer = 0;
 export function onScreenChange() {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(safe(SOURCE, () => {
         if (!active) return;
+        const wasWide = isWide();
+        applyLayout(active && settings.appShell, settings.layout);
         applyLayoutPrefs();
+        if (wasWide !== isWide()) {
+            syncShell();
+            syncConnectionBanner();
+        }
         syncIosViewport();
     }), 250);
 }
@@ -391,6 +402,7 @@ export function applyState() {
         chatLoading?.stop();
         chatLoading = null;
         closeSheet(true);
+        closeFullscreenEditor();
         stopViewportFollow?.();
         stopViewportFollow = null;
     }
@@ -416,11 +428,12 @@ export function isConnected() {
 
 export const connection = { timer: 0 };
 
-/** "Not connected to an AI" with Fix (opens AI) while a chat is open and no API is connected. */
+/** "Not connected to an AI" with Fix (opens API on desktop, AI on phones) while a chat is open and no API is connected. */
 export function syncConnectionBanner() {
     window.clearTimeout(connection.timer);
     connection.timer = 0;
-    currentShell()?.tabs?.get('pt-ai')?.classList.toggle('pt-tab-alert', active && !isConnected());
+    const aiTab = currentShell()?.tabs?.get('pt-ai') ?? currentShell()?.tabs?.get('sys-settings-button');
+    aiTab?.classList.toggle('pt-tab-alert', active && !isConnected());
     const context = ctx();
     const inChat = !!(context.groupId || context.characterId !== undefined);
     if (!active || !inChat || isConnected()) {
@@ -434,7 +447,7 @@ export function syncConnectionBanner() {
         showBanner('connection', {
             status: 'warn',
             text: 'Not connected to an AI',
-            action: { label: 'Fix', onClick: () => openPage('pt-ai') },
+            action: { label: 'Fix', onClick: () => openPage(isWide() ? 'sys-settings-button' : 'pt-ai') },
         });
     }), 2500);
 }

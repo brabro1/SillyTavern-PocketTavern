@@ -71,11 +71,14 @@ const DEFAULTS = Object.freeze({
     dragSwipe: true,
     foldLong: true,
     contextMeter: true,
+    personaButton: true,
     chatLook: 'cards',
     loreCards: true,
     sharpPictures: true,
     animatedPictures: true,
     recentTools: true,
+    /** 'recent' (date buckets) | 'character' (grouped A-Z by character) */
+    chatsView: 'recent',
     /** 'auto' (compact on small phones) | 'comfortable' | 'compact' */
     uiSize: 'auto',
     /** 'floating' | 'docked' */
@@ -97,6 +100,8 @@ const DEFAULTS = Object.freeze({
     formatBar: true,
     /** Quiet calendar day dividers between messages from different days. */
     dayDividers: true,
+    /** Avatar quick picks row at the top of Chats (also respects SillyTavern's Characters Hotswap; issue #27). */
+    quickPicks: true,
     /** Lightweight story pins keyed by chat id (stored in extension settings, never touches ST chat files). */
     pinnedMessages: {},
 });

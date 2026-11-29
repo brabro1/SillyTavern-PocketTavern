@@ -35,10 +35,19 @@ export const CHARACTER_POPUP_CLOSE = '#character_cross';
 export const CHAT = '#chat';
 /** The text box SillyTavern puts in a message while you edit it. */
 export const MESSAGE_EDITOR = '#curEditTextarea';
+/** SillyTavern's Delete messages confirmation bar and its buttons inside #form_sheld. */
+export const DELETE_MES_BAR = '#dialogue_del_mes';
+export const DELETE_MES_OK = '#dialogue_del_mes_ok';
+export const DELETE_MES_CANCEL = '#dialogue_del_mes_cancel';
+/** SillyTavern's Characters Hotswap toggle in User Settings (issue #27). */
+export const HOTSWAP_ENABLED = '#hotswapEnabled';
+
+/** SillyTavern's expand-textarea button (⛶) on descriptions, prompts, lorebooks and Custom CSS. */
+export const EDITOR_MAXIMIZE = '.editor_maximize';
 
 /** Where SillyTavern (and Pocket Tavern) put text you edit: a box there that takes focus right after a tap
  *  elsewhere keeps the keyboard down (src/shell/focus-guard.js). */
-export const EDIT_AREAS = '#chat, #WorldInfo, #world_popup, #completion_prompt_manager_popup, #persona-management-block, #rm_ch_create_block, #pt-sheet';
+export const EDIT_AREAS = '#chat, #WorldInfo, #world_popup, #completion_prompt_manager_popup, #persona-management-block, #rm_ch_create_block, #pt-sheet, #pt-fs-editor';
 
 /** The wand menu's Translate chat (SillyTavern's translation extension). */
 export const TRANSLATE_CHAT = '#translate_chat';

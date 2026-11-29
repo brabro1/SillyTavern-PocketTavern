@@ -19,10 +19,12 @@ jobs:
         with:
           node-version: 22
       - run: node tests/check.mjs
-      - name: Termux setup script is valid
+      - name: Termux scripts are valid
         run: |
           bash -n termux/setup.sh
           shellcheck termux/setup.sh
+          bash -n termux/sync.sh
+          shellcheck termux/sync.sh
 
   phone:
     name: Phone, desktop & iOS tests in SillyTavern

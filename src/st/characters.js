@@ -390,14 +390,22 @@ async function exportCharacterFile(chid, format) {
     return true;
 }
 
-/** On the card: New chat (in their chat) and Recent chats (pick one). */
+/** On the card: Chat (continue), New chat (start fresh) and Recent chats (pick one). */
 function buildCardGo() {
-    const chat = h('button', {
+    const openChat = h('button', {
         type: 'button',
         class: 'pt-card-go-btn pt-card-go-chat',
         onclick: () => {
             buzz(6);
-            // A new chat: Recent chats (beside it) is the way back into an earlier one.
+            const chid = peekedChid() ?? ctx().characterId;
+            if (chid !== undefined && chid !== null) openCharacterChatFor(chid);
+        },
+    }, [ui('chat'), h('span', { text: 'Chat' })]);
+    const newChat = h('button', {
+        type: 'button',
+        class: 'pt-card-go-btn pt-card-go-new',
+        onclick: () => {
+            buzz(6);
             const chid = peekedChid() ?? ctx().characterId;
             if (chid !== undefined && chid !== null) openCharacterChatFor(chid, { then: () => document.querySelector(START_NEW_CHAT)?.click() });
         },
@@ -410,7 +418,7 @@ function buildCardGo() {
             openCardChats();
         },
     }, [ui('history'), h('span', { text: 'Recent chats' })]);
-    return h('div', { id: 'pt_card_go', class: 'pt-card-go' }, [chat, recent]);
+    return h('div', { id: 'pt_card_go', class: 'pt-card-go' }, [openChat, newChat, recent]);
 }
 
 /** The card's character's chats, newest first; picking one keeps you in it. */

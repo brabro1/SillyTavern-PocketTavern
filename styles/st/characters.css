@@ -391,7 +391,7 @@ html.pt-charpage #avatar_div > #avatar_controls {
     margin-top: var(--pt-space-2);
 }
 
-/* Under the name: New chat and Recent chats, side by side. */
+/* Under the name: full-width primary Chat button, with New chat and Recent chats side by side below it. */
 html.pt-charpage .pt-card-go {
     display: grid;
     grid-area: go;
@@ -400,6 +400,10 @@ html.pt-charpage .pt-card-go {
     align-self: start;
     width: 100%;
     margin: 0;
+}
+
+html.pt-charpage .pt-card-go-btn.pt-card-go-chat {
+    grid-column: 1 / -1;
 }
 
 /* On a phone the column beside the picture is narrow: one above the other, so neither label is cut. */

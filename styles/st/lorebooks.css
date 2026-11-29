@@ -580,14 +580,14 @@ html.pt-lorecards #world_popup_entries_list[data-pt-filter="constant"] > .world_
     display: none !important;
 }
 
-/* Closed entry cards: calm, scannable, with a subtle left status indicator and zero 4-column input clutter. */
+/* Closed entry cards: tight, scannable, crisp surface separation with a subtle left status indicator. */
 html.pt-lorecards #world_popup_entries_list .world_entry {
     position: relative;
-    margin: 0 0 12px;
+    margin: 0 0 8px;
     padding: 12px 12px 12px 16px;
-    border: 1px solid var(--pt-border);
+    border: 1px solid var(--pt-border) !important;
     border-radius: var(--pt-radius);
-    background: var(--pt-surface);
+    background: var(--pt-surface) !important;
     box-shadow: var(--pt-shadow-card);
     overflow: hidden;
     cursor: pointer;
@@ -858,13 +858,28 @@ html.pt-lorecards #world_popup_entries_list .world_entry .world_entry_form {
 
 html.pt-lorecards #world_popup_entries_list .world_entry > .world_entry_form > .inline-drawer > .inline-drawer-header {
     display: flex !important;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    align-items: center;
     gap: 8px;
     padding: 0 !important;
 }
 
+html.pt-lorecards #world_popup_entries_list .world_entry:not(.pt-entry-open) > .world_entry_form > .inline-drawer > .inline-drawer-header > .drag-handle {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    color: var(--pt-text-secondary);
+    opacity: 0.85;
+    font-size: 16px;
+    cursor: grab;
+    touch-action: none;
+}
+
 html.pt-lorecards #world_popup_entries_list .world_entry > .world_entry_form > .inline-drawer > .inline-drawer-header > .world_entry_thin_controls {
-    flex: 1 0 100%;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 html.pt-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls textarea[name="comment"] {
@@ -891,17 +906,18 @@ html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open {
 }
 
 /* Flat CSS Grid on the opened editor header: display: contents lets thin_controls children and the
-   3 action icons share one clean grid without moving a single SillyTavern DOM node. */
+   3 action icons share one clean grid without moving a single SillyTavern DOM node.
+   Navigation back to the entry list uses the top app bar (issue #28), so the inner toggle is hidden. */
 html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header {
     position: relative;
     z-index: 2;
     display: grid !important;
-    grid-template-columns: 44px minmax(0, 1fr) 40px 40px 40px;
+    grid-template-columns: minmax(0, 1fr) 40px 40px 40px;
     grid-template-areas:
-        "open  title title title kill"
-        "state state move  dup   del"
-        "tabs  tabs  tabs  tabs  tabs"
-        "meta  meta  meta  meta  meta";
+        "title title title kill"
+        "state move  dup   del"
+        "tabs  tabs  tabs  tabs"
+        "meta  meta  meta  meta";
     align-items: center;
     gap: 8px;
     margin: 0 -16px 12px;
@@ -915,6 +931,7 @@ html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open > .world_
 }
 
 html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header > .drag-handle,
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .inline-drawer-header > .world_entry_thin_controls > .inline-drawer-toggle,
 html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .pt-entry-preview,
 html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .pt-entry-keys,
 html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .pt-entry-meta {
@@ -923,14 +940,6 @@ html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .pt-entry
 
 html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .pt-entry-state {
     justify-self: start;
-}
-
-/* In the editor the chevron becomes a back arrow. */
-html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .inline-drawer-header > .world_entry_thin_controls > .inline-drawer-toggle {
-    width: 44px;
-    height: 44px;
-    color: var(--pt-text-primary);
-    transform: rotate(-90deg);
 }
 
 html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .inline-drawer-header > .world_entry_thin_controls textarea[name="comment"] {
@@ -994,6 +1003,7 @@ html.pt-lorecards #world_popup_entries_list .pt-etab {
 html.pt-lorecards #world_popup_entries_list .pt-etab--on {
     background: var(--pt-accent);
     color: var(--pt-on-accent);
+    box-shadow: var(--pt-glow-soft);
 }
 
 /* Tab visibility rules (zero DOM moves: only the active section's native controls are shown). */
@@ -1119,9 +1129,31 @@ html.pt-lorecards #world_popup_entries_list .world_entry .world_entry_form > .in
 html.pt-desktop.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open {
     inset: var(--topBarBlockSize) auto 0 var(--pt-rail-w);
     width: var(--pt-panel-w);
+    border-inline-end: 1px solid var(--pt-border);
 }
 
 /* Issue #10: the World Info panel lock means nothing in Pocket Tavern. */
 html.pt-on #WI_panel_pin_div {
     display: none !important;
+}
+
+/* Issue #29: disable lorebook animations and transitions whenever motion is turned off. */
+html.pt-motion-off #world_popup_entries_list .world_entry,
+html.pt-motion-off #world_popup_entries_list .world_entry.pt-entry-open,
+html.pt-motion-off #world_popup_entries_list .pt-etab,
+html.pt-motion-off #world_popup_entries_list .pt-entry-state,
+html.pt-motion-off #pt-lore-filter .pt-lore-chip {
+    animation: none !important;
+    transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.pt-lorecards #world_popup_entries_list .world_entry,
+    html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open,
+    html.pt-lorecards #world_popup_entries_list .pt-etab,
+    html.pt-lorecards #world_popup_entries_list .pt-entry-state,
+    html.pt-lorecards #pt-lore-filter .pt-lore-chip {
+        animation: none !important;
+        transition: none !important;
+    }
 }

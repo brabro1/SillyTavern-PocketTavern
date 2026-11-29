@@ -76,6 +76,7 @@ html.pt-phone .pt-draft-btn {
     border-color: transparent;
     background: var(--pt-accent);
     color: var(--pt-on-accent);
+    box-shadow: var(--pt-highlight), var(--pt-glow-soft);
 }
 
 .pt-draft-btn-icon {
@@ -125,17 +126,56 @@ html.pt-phone .pt-draft-btn {
     text-align: center;
 }
 
-/* While writing: three soft dots, the words, and Cancel. */
+/* While writing: one quiet pill with soft dots, accurate status label, and Cancel. */
+.pt-draft-busy {
+    width: 100%;
+    justify-content: space-between;
+    padding-block: var(--pt-space-1);
+    padding-inline: var(--pt-space-3) var(--pt-space-1);
+    border: 1px solid color-mix(in srgb, var(--pt-accent) 40%, var(--pt-border));
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-shadow-float), var(--pt-glow-soft);
+}
+
 .pt-draft-busy-text {
-    color: var(--pt-text-secondary);
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--pt-text-primary);
     font-family: var(--pt-font-ui);
     font-size: var(--pt-text-sm);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-draft-words {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 var(--pt-space-3);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-shadow-float);
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.pt-draft-words[hidden] {
+    display: none;
 }
 
 .pt-draft-dots {
     display: inline-flex;
+    flex: 0 0 auto;
     gap: var(--pt-space-1);
-    padding-inline-start: var(--pt-space-2);
 }
 
 .pt-draft-dots > span {

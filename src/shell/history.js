@@ -6,6 +6,7 @@ import { CHARACTER_LIBRARY_OVERLAY } from '../compat/character-library.js';
 import { closeGuidedPopup, guidedPopups, isGuidedPopup, openGuidedPopups } from '../compat/guided-generations.js';
 import { chatFinderOpen, closeChatFinder } from '../features/chat-finder.js';
 import { closeViewer, viewerOpen } from '../features/picture-viewer.js';
+import { closeFullscreenEditor, fullscreenEditorOpen } from '../features/fullscreen-editor.js';
 import { leavePromptEditor, promptEditorOpen, promptFull, setPromptFull } from '../st/ai.js';
 import { closeLoreEntry, openLoreEntry } from '../st/lorebooks.js';
 import { closePageSection, pageSectionOpen } from '../st/settings.js';
@@ -94,6 +95,7 @@ function openLayerCount() {
     count += document.querySelectorAll('dialog.popup[open]').length;
     if (currentSheet()) count += 1;
     if (viewerOpen()) count += 1;
+    if (fullscreenEditorOpen()) count += 1;
     if (editorOpen()) count += 1;
     if (chatFinderOpen()) count += 1;
     if (openLoreEntry()) count += 1;
@@ -159,6 +161,10 @@ function syncHistory() {
 }
 
 function closeTopLayer() {
+    if (fullscreenEditorOpen()) {
+        closeFullscreenEditor();
+        return true;
+    }
     if (viewerOpen()) {
         closeViewer();
         return true;

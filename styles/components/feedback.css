@@ -109,6 +109,12 @@ html.pt-desktop .pt-banners {
     width: var(--pt-col, auto);
 }
 
+/* The "Not connected to an AI" banner belongs to the chat; on a phone, hide it while a full-screen page
+   is open so it never covers page toolbars (the AI tab already shows the warning dot). */
+html.pt-phone.pt-page-open .pt-banners > [data-pt-banner="connection"] {
+    display: none;
+}
+
 @keyframes pt-banner-in {
     from {
         opacity: 0;

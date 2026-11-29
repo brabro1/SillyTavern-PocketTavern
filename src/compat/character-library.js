@@ -10,6 +10,11 @@ const TOGGLE = '#st-gallery-btn, #charlib-launcher-dropdown [data-action="librar
 
 const isShown = element => !!element && getComputedStyle(element).display !== 'none';
 
+/** True while Character Library's embedded panel is visible (so startup never covers it with Chats: issue #21). */
+export function characterLibraryOpen() {
+    return isShown(document.querySelector(PANEL));
+}
+
 /** Closes the embedded panel the way it closes itself (its button toggles it); true when it was open. */
 export function closeCharacterLibrary() {
     const panel = document.querySelector(PANEL);

@@ -467,7 +467,9 @@ export function themeCss(theme, scope) {
     --pt-shadow-bar: 0 10px 28px -18px rgb(22 24 29 / 0.3);
     --pt-shadow-bar-up: 0 -10px 28px -18px rgb(22 24 29 / 0.3);
     --pt-shadow-bar-side: 10px 0 28px -20px rgb(22 24 29 / 0.25);
-    --pt-highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);` : ''}
+    --pt-highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
+    --pt-glow: 0 0 14px -4px color-mix(in srgb, var(--pt-accent) 30%, transparent), 0 0 0 1px color-mix(in srgb, var(--pt-accent) 18%, transparent);
+    --pt-glow-soft: 0 0 12px -4px color-mix(in srgb, var(--pt-accent) 18%, transparent);` : ''}
 }
 /* A chat background shows: the chat itself is clear and each message is a tinted
    card over the picture. Bars, pages, sheets and the composer stay solid. */

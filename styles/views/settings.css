@@ -97,7 +97,7 @@ html.pt-desktop .pt-themes {
 
 .pt-theme-on {
     border-color: var(--pt-accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pt-accent) 25%, transparent), var(--pt-shadow-card);
+    box-shadow: 0 0 0 2px var(--pt-accent), var(--pt-glow), var(--pt-shadow-card);
 }
 
 .pt-theme-preview {
@@ -243,7 +243,7 @@ html.pt-desktop .pt-themes {
 }
 
 .pt-swatch--on {
-    box-shadow: 0 0 0 2px var(--pt-surface), 0 0 0 4px var(--pt-text-primary);
+    box-shadow: 0 0 0 2px var(--pt-surface), 0 0 0 4px var(--pt-text-primary), var(--pt-glow-soft);
 }
 
 .pt-swatch-check {

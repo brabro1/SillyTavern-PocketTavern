@@ -6,7 +6,7 @@ import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { safe } from '../core/lifecycle.js';
 import { shieldFromDrawerAutoClose } from '../st/drawers.js';
-import { CHAT, MESSAGE_EDITOR } from '../st/selectors.js';
+import { CHAT, DELETE_MES_BAR, MESSAGE_EDITOR } from '../st/selectors.js';
 import { chatWhen } from '../ui/chat-row.js';
 import { svgIcon } from '../ui/icons.js';
 
@@ -412,8 +412,13 @@ export function syncTypingIndicator() {
     const context = deps?.context?.();
     const inChat = context?.getCurrentChatId?.() !== undefined;
     const generating = !!deps?.generating();
+    const genType = deps?.generatingType?.() || '';
+    const drafting = !!deps?.drafting?.();
     if (!generating) typing.streamed = false;
-    const want = !!flags?.chat && inChat && generating && !typing.streamed;
+    // Never show the character typing pill during Impersonate, quiet background calls, or Draft helper:
+    // those write into the user's message box (not as an AI character reply in #chat).
+    const suppressed = drafting || genType === 'impersonate' || genType === 'quiet';
+    const want = !!flags?.chat && inChat && generating && !typing.streamed && !suppressed;
     if (!want) {
         typing.pill?.remove();
         typing.pill = null;
@@ -434,4 +439,72 @@ export function syncTypingIndicator() {
     } else if (typing.label) {
         typing.label.textContent = text;
     }
+}
+
+// ---- Delete messages mode (clean selection checkboxes + floating action bar) ---------------------
+
+const delMode = { observer: null, countEl: null, onChatClick: null, chat: null };
+
+function updateDeleteCount() {
+    if (!delMode.countEl) return;
+    const count = document.querySelectorAll(`${CHAT} > .mes.selected`).length
+        || document.querySelectorAll(`${CHAT} > .mes .del_checkbox:checked`).length;
+    delMode.countEl.textContent = count === 0
+        ? t('Select messages')
+        : (count === 1 ? t('1 selected') : t('{count} selected', { count }));
+    delMode.countEl.classList.toggle('pt-del-count--active', count > 0);
+}
+
+function refreshDeleteMode() {
+    const bar = document.querySelector(DELETE_MES_BAR);
+    const on = !!deps?.enabled()?.chat && !!bar && bar.style.display !== 'none' && getComputedStyle(bar).display !== 'none';
+    document.documentElement.classList.toggle('pt-del-mode', on);
+    if (!on) {
+        delMode.countEl?.remove();
+        delMode.countEl = null;
+        return;
+    }
+    if (!delMode.countEl || !delMode.countEl.isConnected) {
+        delMode.countEl = h('span', { class: 'pt-del-count', role: 'status', 'aria-live': 'polite' });
+        bar.prepend(delMode.countEl);
+    }
+    updateDeleteCount();
+}
+
+export function syncDeleteMode() {
+    const want = !!deps?.enabled()?.chat;
+    const bar = document.querySelector(DELETE_MES_BAR);
+    if (!want || !bar) {
+        delMode.observer?.disconnect();
+        delMode.observer = null;
+        if (delMode.chat && delMode.onChatClick) {
+            delMode.chat.removeEventListener('click', delMode.onChatClick);
+            delMode.chat.removeEventListener('change', delMode.onChatClick);
+        }
+        delMode.chat = null;
+        delMode.onChatClick = null;
+        delMode.countEl?.remove();
+        delMode.countEl = null;
+        document.documentElement.classList.remove('pt-del-mode');
+        return;
+    }
+    if (!delMode.observer) {
+        delMode.observer = new MutationObserver(safe('messages: delete mode', refreshDeleteMode));
+        delMode.observer.observe(bar, { attributes: true, attributeFilter: ['style', 'class'] });
+    }
+    const chat = document.querySelector(CHAT);
+    if (chat && delMode.chat !== chat) {
+        if (delMode.chat && delMode.onChatClick) {
+            delMode.chat.removeEventListener('click', delMode.onChatClick);
+            delMode.chat.removeEventListener('change', delMode.onChatClick);
+        }
+        delMode.chat = chat;
+        delMode.onChatClick = safe('messages: delete count', () => {
+            if (!document.documentElement.classList.contains('pt-del-mode')) return;
+            window.setTimeout(safe('messages: delete count update', updateDeleteCount), 0);
+        });
+        chat.addEventListener('click', delMode.onChatClick);
+        chat.addEventListener('change', delMode.onChatClick);
+    }
+    refreshDeleteMode();
 }

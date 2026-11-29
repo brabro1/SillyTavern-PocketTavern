@@ -69,7 +69,7 @@ export function draftSettingsPage(actions) {
                 button({ label: 'Preview the note', icon: 'eye', onClick: actions.preview }),
                 button({ label: 'Reset to defaults', icon: 'reset', onClick: actions.reset }),
             ]));
-            body.append(h('p', { class: 'pt-choice-note', text: 'The Draft helper follows your preset: it runs through SillyTavern’s Impersonate, so the preset, lorebooks, persona and chat history all apply. The result always goes into your message box.' }));
+            body.append(h('p', { class: 'pt-choice-note', text: 'In Smart mode, Draft helper uses your preset and automatically falls back to Clean mode if a preset conflicts. Pick Clean mode to bypass heavy presets and trackers altogether. The result always goes into your message box.' }));
         },
     };
 }

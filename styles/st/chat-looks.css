@@ -14,9 +14,11 @@ html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .
     align-self: flex-end;
     max-width: 84%;
     margin-left: auto;
-    border-color: transparent !important;
+    border-color: color-mix(in srgb, var(--pt-accent) 30%, var(--pt-border)) !important;
     border-bottom-right-radius: 6px;
-    background: color-mix(in srgb, var(--pt-accent) 22%, var(--pt-bg)) !important;
+    /* Respect the active theme's user message tint (issue #33); !important beats SillyTavern & Moonlit Echoes. */
+    background: var(--pt-card-user) !important;
+    background-color: var(--pt-card-user) !important;
 }
 
 html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes:not([is_user="true"]) {
@@ -34,12 +36,15 @@ html.pt-chat[data-pt-look="flat"] body:not(.bubblechat):not(.documentstyle, .ech
     border: 0 !important;
     border-bottom: 1px solid var(--pt-border) !important;
     border-radius: 0;
-    background: transparent !important;
+    /* Keep the active theme's AI/user message colours instead of forcing transparent (issue #33). */
+    background: var(--pt-card-bot) !important;
+    background-color: var(--pt-card-bot) !important;
     box-shadow: none !important;
 }
 
 html.pt-chat[data-pt-look="flat"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
-    background: color-mix(in srgb, var(--pt-accent) 6%, transparent) !important;
+    background: var(--pt-card-user) !important;
+    background-color: var(--pt-card-user) !important;
 }
 
 /* Editorial (Novel) look: book-column reading measure, quiet hairlines, accent bar on your turns. */
@@ -51,7 +56,9 @@ html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle,
     border: 0 !important;
     border-bottom: 1px solid color-mix(in srgb, var(--pt-border) 70%, transparent) !important;
     border-radius: 0;
-    background: transparent !important;
+    /* Respect theme card tints in Editorial look too (issue #33). */
+    background: var(--pt-card-bot) !important;
+    background-color: var(--pt-card-bot) !important;
     box-shadow: none !important;
 }
 
@@ -66,5 +73,6 @@ html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle,
 
 html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
     border-inline-start: 2px solid color-mix(in srgb, var(--pt-accent) 65%, transparent) !important;
-    background: color-mix(in srgb, var(--pt-accent) 5%, transparent) !important;
+    background: var(--pt-card-user) !important;
+    background-color: var(--pt-card-user) !important;
 }

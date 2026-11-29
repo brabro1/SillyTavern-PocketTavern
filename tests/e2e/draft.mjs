@@ -92,9 +92,30 @@ for (const layout of ['phone', 'desktop']) {
             if (await name() !== first) throw new Error(`did not come back to ${first}`);
         });
 
-        await step('Enhance my draft goes through Impersonate with the note, and the box gets the cleaned result', async () => {
+        await step('Enhance my draft goes through Impersonate with the note, shows one busy status without character typing pill, and cleans the result', async () => {
+            // Observe the live busy state while the first stream runs: no character typing pill,
+            // no duplicate "Writing…" in the textarea placeholder, and RP formatting bar stepped aside.
+            await page.evaluate(() => {
+                window.__ptDraftObs = { sawBusy: false, sawCharTyping: false, sawDupPlaceholder: false, sawFormatBar: false, busyText: '' };
+                const check = () => {
+                    const bar = document.getElementById('pt-draft-bar');
+                    if (bar?.classList.contains('pt-draft-bar--busy')) {
+                        window.__ptDraftObs.sawBusy = true;
+                        window.__ptDraftObs.busyText ||= bar.querySelector('.pt-draft-busy-text')?.textContent?.trim() || '';
+                        if (document.getElementById('pt-typing-pill')) window.__ptDraftObs.sawCharTyping = true;
+                        if (document.querySelector('#send_textarea')?.placeholder === 'Writing…') window.__ptDraftObs.sawDupPlaceholder = true;
+                        const fmt = document.getElementById('pt-format-bar');
+                        if (fmt && getComputedStyle(fmt).display !== 'none') window.__ptDraftObs.sawFormatBar = true;
+                    }
+                };
+                window.__ptDraftTimer = setInterval(check, 15);
+            });
             await page.evaluate(sheetRow, 'Enhance my draft');
             await waitFor(page, 'the result bar', () => !!document.querySelector('#pt-draft-bar.pt-draft-bar--in:not(.pt-draft-bar--busy)'), null, 20000);
+            const obs = await page.evaluate(() => { clearInterval(window.__ptDraftTimer); return window.__ptDraftObs; });
+            if (obs.sawCharTyping) throw new Error(`character typing pill showed during Draft helper: ${JSON.stringify(obs)}`);
+            if (obs.sawDupPlaceholder) throw new Error(`duplicate Writing… placeholder showed during Draft helper: ${JSON.stringify(obs)}`);
+            if (obs.sawFormatBar) throw new Error(`formatting bar stayed visible while Draft bar was open: ${JSON.stringify(obs)}`);
             if (sent.length !== 1 || !sent[0].includes('Enhance my draft: this is') || !sent[0].includes('i wave and say hi')) throw new Error(`requests: ${sent.length}`);
             const text = await box(page);
             if (text !== 'I raise a hand in a small wave. "Hi there. Mind if I sit here?"') throw new Error(JSON.stringify(text));
@@ -120,6 +141,76 @@ for (const layout of ['phone', 'desktop']) {
             await page.locator('#pt-draft-bar [data-action="discard"]').click();
             await page.waitForTimeout(200);
             if (await box(page) !== 'i wave and say hi' || !await page.evaluate(() => document.getElementById('pt-draft-bar').hidden)) throw new Error(await box(page));
+        });
+
+        await step('Draft helper 2.0: prompt hygiene (strip prefill, merge user turn), Clean mode & Smart auto-fallback work', async () => {
+            // Test engine hygiene + output cleaner directly via dynamic import against the real extension module.
+            const engineCheck = await page.evaluate(async () => {
+                const mod = await import('/scripts/extensions/third-party/ST-Mobile-UI/src/features/draft/engine.js');
+                const c = SillyTavern.getContext();
+                const origImp = c.chatCompletionSettings.impersonation_prompt;
+                c.chatCompletionSettings.impersonation_prompt = '[Write as {{user}} only]';
+                const subImp = c.substituteParams('[Write as {{user}} only]');
+                const msgs = [
+                    { role: 'system', content: 'System' },
+                    { role: 'user', content: 'Hello there.' },
+                    { role: 'user', content: subImp },
+                    { role: 'assistant', content: '<think>\n' },
+                ];
+                mod.prepareChatPrompt(msgs, 'DRAFT_NOTE', { mode: 'user', who: c.name1 || 'User', other: 'Seraphina', user: c.name1 || 'User', char: 'Seraphina' }, { presetGuard: true });
+                c.chatCompletionSettings.impersonation_prompt = origImp;
+                const roles = msgs.map(m => m.role);
+                const consecutiveUser = roles.some((r, i) => i > 0 && r === 'user' && roles[i - 1] === 'user');
+                const hasImp = msgs.some(m => m.content.includes(subImp));
+                const hasPrefill = msgs.some(m => m.content.includes('<think>'));
+                const hasNote = msgs[msgs.length - 1]?.role === 'user' && msgs[msgs.length - 1].content.includes('DRAFT_NOTE');
+
+                const cleanedWrap = mod.clean('Seraphina:\n<scratchpad>plan</scratchpad><response>*She smiles.* "Welcome back."</response><tracker>HP: 100</tracker>', { cleanReasoning: true, cleanPanels: true, cleanHtml: true, cleanHeaders: true, cleanPreamble: true }, { user: 'User', char: 'Seraphina', who: 'Seraphina' });
+                const cleanedQuote = mod.clean('"*I nod slowly.* "Let us go.""\n\n---\n**Changes made:** Added detail.', { cleanReasoning: true, cleanPanels: true, cleanHtml: true, cleanHeaders: true, cleanPreamble: true }, { user: 'User', char: 'Seraphina', who: 'User' });
+                const refusal = mod.looksLikeRefusal("I'm sorry, I cannot fulfill that request.");
+                const notRefusal = mod.looksLikeRefusal('*I shake my head.* "I\'m sorry, I can\'t leave you here."');
+                return { consecutiveUser, hasImp, hasPrefill, hasNote, cleanedWrap, cleanedQuote, refusal, notRefusal };
+            });
+            if (engineCheck.consecutiveUser || engineCheck.hasImp || engineCheck.hasPrefill || !engineCheck.hasNote) {
+                throw new Error(`prompt hygiene failed: ${JSON.stringify(engineCheck)}`);
+            }
+            if (engineCheck.cleanedWrap !== '*She smiles.* "Welcome back."' || engineCheck.cleanedQuote !== '*I nod slowly.* "Let us go."' || !engineCheck.refusal || engineCheck.notRefusal) {
+                throw new Error(`cleaner/refusal check failed: ${JSON.stringify(engineCheck)}`);
+            }
+
+            // Test Smart mode automatic fallback to REAL Clean mode (generateRaw) when the preset refuses.
+            await page.evaluate(() => {
+                const s = SillyTavern.getContext().extensionSettings.mobileUI;
+                s.draft = { ...(s.draft || {}), promptMode: 'smart', retries: 1 };
+            });
+            const cleanRequests = [];
+            const smartHandler = async route => {
+                const payload = JSON.parse(route.request().postData() || '{}');
+                if (payload.stream) {
+                    const reply = "I'm sorry, I cannot fulfill that request.";
+                    const body = `data: ${JSON.stringify({ choices: [{ delta: { content: reply } }] })}\n\ndata: [DONE]\n\n`;
+                    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body });
+                } else {
+                    cleanRequests.push(payload);
+                    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: '*I wave warmly.* "Good to see you."' } }] }) });
+                }
+            };
+            await page.route('**/api/backends/chat-completions/generate', smartHandler);
+            try {
+                await page.locator('#send_textarea').fill('i wave');
+                await page.locator('.pt-plus-btn').click();
+                await waitFor(page, 'the + menu', () => !!document.querySelector('#pt-sheet .pt-list-header'));
+                await page.evaluate(sheetRow, 'Enhance my draft');
+                await waitFor(page, 'clean fallback result', () => document.getElementById('send_textarea').value.includes('Good to see you.'), null, 10000);
+                if (cleanRequests.length !== 1) throw new Error(`expected 1 real generateRaw fallback request, got ${cleanRequests.length}`);
+                const joined = JSON.stringify(cleanRequests[0]);
+                if (!joined.includes('writing assistant') || !joined.includes('<recent_chat>') || !joined.includes('i wave')) {
+                    throw new Error(`unexpected clean payload: ${joined.slice(0, 300)}`);
+                }
+                await page.locator('#pt-draft-bar [data-action="discard"]').click();
+            } finally {
+                await page.unroute('**/api/backends/chat-completions/generate', smartHandler);
+            }
         });
 
         await step('Settings → Pocket Tavern → Draft helper shows its groups', async () => {

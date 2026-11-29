@@ -8,13 +8,13 @@ import { restartAll } from './lifecycle.js';
 import { foldLongMessages, markSingleVersions, onStreamToken, syncTypingIndicator, updateJump } from '../views/messages.js';
 import { syncCharAccent } from '../features/char-accent.js';
 import { syncPinnedMarks } from '../features/message-pins.js';
-import { refreshAiPage } from '../st/ai.js';
+import { refreshAiPage, syncPresetTabs } from '../st/ai.js';
 import { onCardPeekPress, onCharacterTap, onExportClick } from '../st/characters.js';
 import { chatsHome, endStartWindow, fadeInChat, refreshChatsHome, syncChatsHome } from '../shell/chats-home.js';
 import { currentShell } from '../shell/app-shell.js';
 import { closePages, currentPageId } from '../shell/pages.js';
 import { onPopState } from '../shell/history.js';
-import { currentSheet } from '../shell/sheet.js';
+import { currentSheet, noteSheetOrigin } from '../shell/sheet.js';
 import { markMissingAvatars, onAvatarError } from '../features/missing-avatars.js';
 import { updatePersonaButton } from '../views/message-box.js';
 import { holdAtNewest, primeChatSizes } from '../features/chat-scroll.js';
@@ -22,12 +22,14 @@ import { loadMeterFromHistory, meter, onPromptReady, renderMeter } from '../feat
 import { closeChatFinder } from '../features/chat-finder.js';
 import { clearDraft, restoreDraft } from '../features/drafts.js';
 import { applyPendingAnimated } from '../features/pictures.js';
+import { onEditorMaximizeClick } from '../features/fullscreen-editor.js';
 import { dropTranslation, onWandTranslateClick, queueAutoTranslate } from '../features/translate.js';
 import { guardKeyboard } from '../shell/focus-guard.js';
 import { onComposerInput, onInputHistoryClick } from '../compat/input-history.js';
 import { syncWandShortcut } from '../st/lorebooks.js';
 import { buildSettings, extnav, maybeShowDesktopNotice, maybeShowWhatsNew } from '../st/settings.js';
 import { active, ctx, isWide, loadSettings, LOG, setPaused, settings, shouldBeActive } from './state.js';
+import { HOTSWAP_ENABLED } from '../st/selectors.js';
 import { applyState, chatLoading, onGenerating, onScreenChange, onStrayScroll, scheduleIosViewport, setFeatureClasses, syncConnectionBanner, syncIosViewport } from './activation.js';
 import { setupAiScreenHelpers, setupCharacterScreens, setupCompat, setupFeatures, setupLorebookHelpers, setupMessageView, setupPersonaScreens, setupSettingsHelpers } from './wiring.js';
 import { registerOwnPages } from './own-pages.js';
@@ -86,11 +88,13 @@ function init() {
         document.addEventListener('focusin', safe(SOURCE, scheduleIosViewport));
         document.addEventListener('focusout', safe(SOURCE, () => setTimeout(safe(SOURCE, scheduleIosViewport), 50)));
     }
+    document.addEventListener('click', safe(SOURCE, noteSheetOrigin), true);
     document.addEventListener('click', safe(SOURCE, onInputHistoryClick), true);
     document.addEventListener('input', safe(SOURCE, onComposerInput), true);
     document.addEventListener('error', safe(SOURCE, onAvatarError), true);
     document.addEventListener('click', safe(SOURCE, event => extnav.onClick(event)), true);
     document.addEventListener('click', safe(SOURCE, onExportClick), true);
+    document.addEventListener('click', safe(SOURCE, onEditorMaximizeClick), true);
     document.addEventListener('click', safe(SOURCE, onCharacterTap), true);
     document.addEventListener('click', safe(SOURCE, onCardPeekPress), true);
     document.addEventListener('pointerdown', safe(SOURCE, onCardPeekPress), true);
@@ -119,6 +123,9 @@ function init() {
     }
     for (const name of ['ONLINE_STATUS_CHANGED', 'MAIN_API_CHANGED', 'CHATCOMPLETION_SOURCE_CHANGED', 'CHATCOMPLETION_MODEL_CHANGED', 'PRESET_CHANGED', 'OAI_PRESET_CHANGED_AFTER', 'CONNECTION_PROFILE_LOADED', 'SETTINGS_UPDATED']) {
         if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, refreshAiPage));
+    }
+    if (event_types.MAIN_API_CHANGED) {
+        eventSource?.on?.(event_types.MAIN_API_CHANGED, safe(SOURCE, () => setTimeout(safe(SOURCE, syncPresetTabs), 0)));
     }
     // After SillyTavern has finished switching (or closing) the chat.
     // CHAT_CHANGED can fire more than once for the same chat (AGENTS.md → Known traps): only fade on a real switch.
@@ -228,7 +235,7 @@ function init() {
     }
     if (event_types.GENERATION_STARTED) eventSource?.on?.(event_types.GENERATION_STARTED, safe(SOURCE, (type, options, dryRun) => {
         // Dry runs (prompt token counts) start but never end; they aren't replies.
-        if (!dryRun) onGenerating(true);
+        if (!dryRun) onGenerating(true, type);
     }));
     if (event_types.STREAM_TOKEN_RECEIVED) eventSource?.on?.(event_types.STREAM_TOKEN_RECEIVED, safe(SOURCE, onStreamToken));
     for (const name of ['GENERATION_ENDED', 'GENERATION_STOPPED']) {
@@ -238,6 +245,7 @@ function init() {
         if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, refreshShell));
     }
     document.addEventListener('click', safe(SOURCE, onWandTranslateClick), true);
+    document.querySelector(HOTSWAP_ENABLED)?.addEventListener('change', safe(SOURCE, refreshChatsHome));
     // The wand menu can be (re)built after extensions load.
     setTimeout(safe(SOURCE, syncWandShortcut), 1500);
     setTimeout(safe(SOURCE, syncWandShortcut), 5000);

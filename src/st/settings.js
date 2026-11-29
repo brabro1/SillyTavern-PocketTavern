@@ -11,7 +11,7 @@ import { THEMES } from '../themes/themes.js';
 import { IS_IOS, resolveLayout } from '../shell/layout.js';
 import { refreshOwnPage } from '../shell/page.js';
 import { LOREBOOK_UI_MODES, SWITCHES } from '../views/pocket-tavern.js';
-import { presetTabs, setPresetTab } from '../st/ai.js';
+import { presetTabOf, presetTabs, setPresetTab } from '../st/ai.js';
 import { addFormattingRows, refreshFormattingRows, removeFormattingRows } from './formatting.js';
 import { showChatCompletionTabOf } from '../compat/chat-completion-tabs.js';
 import { safe } from '../core/lifecycle.js';
@@ -96,15 +96,26 @@ export function pickTheme(id, raw, origin) {
 }
 
 /** Opens one section of SillyTavern's settings (Look, Chat, …) once its list of sections is built. */
-export function openSillyTavernSection(section) {
+export function openSillyTavernSection(section, returnPage = 'pt-settings') {
     openPage('user-settings-button');
     let tries = 0;
     const attempt = () => {
         if (!deps.active()) return;
-        if (setnav.home && setnav.has(section)) setnav.open(section);
-        else if (++tries < 20) window.setTimeout(safe(SOURCE, attempt), 100);
+        setnav.sync();
+        if (currentPageId() === 'user-settings-button' && setnav.home && setnav.has(section)) {
+            setnav.open(section, returnPage);
+        } else if (++tries < 25) {
+            window.setTimeout(safe(SOURCE, attempt), 60);
+        }
     };
-    window.setTimeout(safe(SOURCE, attempt), 50);
+    if (currentPageId() === 'user-settings-button') {
+        setnav.sync();
+        if (setnav.home && setnav.has(section)) {
+            setnav.open(section, returnPage);
+            return;
+        }
+    }
+    window.setTimeout(safe(SOURCE, attempt), 40);
 }
 
 // ---------------------------------------------------------- phone extras
@@ -224,16 +235,22 @@ export function settingItems(root) {
     return items;
 }
 
-export function revealSetting(row) {
+export function revealSetting(row, targetPageId = null, returnPage = null) {
     // Chat Completion Tabs keeps Parameters and Prompts apart: switch to the tab that holds it.
     showChatCompletionTabOf(row);
-    // Pocket Tavern's own Parameters / Prompts tabs, the same way.
-    if (presetTabs.bar && row.closest('#ai_response_configuration') && !row.closest('#respective-presets-block')) setPresetTab(row.closest('.pt-ptab-prompts') ? 'prompts' : 'params');
+    // Pocket Tavern's own all-API preset tabs (Parameters / Core, Prompts, Advanced), the same way.
+    if (presetTabs.bar && row.closest('#ai_response_configuration') && !row.closest('#respective-presets-block')) setPresetTab(presetTabOf(row));
     const section = row.closest('[data-pt-sec]')?.dataset.ptSec;
-    const nav = pageSections();
-    if (section && nav?.home && nav.view !== section) nav.open(section);
+    if (targetPageId === 'user-settings-button' && currentPageId() !== 'user-settings-button' && section) {
+        openSillyTavernSection(section, returnPage ?? 'pt-settings');
+    } else {
+        if (targetPageId && currentPageId() !== targetPageId) openPage(targetPageId);
+        const nav = pageSections(targetPageId ?? currentPageId());
+        if (section && nav?.home && nav.view !== section) nav.open(section);
+    }
     // Open any folded sections around it first.
     for (let node = row.parentElement; node; node = node.parentElement) {
+        if (node.tagName === 'DETAILS' && !node.open) node.open = true;
         if (node.classList?.contains('inline-drawer-content') && getComputedStyle(node).display === 'none') {
             node.closest('.inline-drawer')?.querySelector(':scope > .inline-drawer-toggle, :scope > .inline-drawer-header')?.click();
         }
@@ -247,10 +264,13 @@ export function revealSetting(row) {
     }), 260);
 }
 
-export function openSettingSearch() {
-    const pageId = currentPageId();
+export function openSettingSearch(targetPageId = null) {
+    const fromPage = currentPageId();
+    const pageId = targetPageId || fromPage;
     const root = pageId && document.querySelector(`#${pageId} > .drawer-content`);
     if (!root) return;
+    // Ensure section markers exist when searching SillyTavern settings directly from the Settings hub.
+    if (pageId === 'user-settings-button') setnav.sync();
     const items = settingItems(root);
     const title = pageInfo(drawerById(pageId)).title;
     // The search box is the header (Kahvana's feedback: a "Find a setting" title above it only repeated it).
@@ -268,7 +288,7 @@ export function openSettingSearch() {
                     class: 'pt-menu-row',
                     onclick: () => {
                         closeSheet(true);
-                        revealSetting(item.row);
+                        revealSetting(item.row, pageId, fromPage === 'pt-settings' ? 'pt-settings' : null);
                     },
                 }, [
                     ui('search', 'pt-menu-row-icon'),
@@ -318,7 +338,9 @@ class PageSections {
         Object.assign(this, spec);
         this.view = 'home';
         this.home = null;
+        this.pills = null;
         this.marked = [];
+        this.returnPage = null;
     }
 
     markAs(element, id) {
@@ -348,11 +370,35 @@ class PageSections {
             .map(section => this.row(section.icon, section.title, section.note, () => this.open(section.id))));
     }
 
+    sectionPills() {
+        return h('nav', { class: 'pt-sec-pills', 'aria-label': t(this.pageTitle), 'data-pt': '1' },
+            this.sections.filter(section => this.has(section.id)).map(section => h('button', {
+                type: 'button',
+                class: 'pt-sec-pill pt-focus pt-press',
+                'data-sec': section.id,
+                onclick: () => this.open(section.id, this.returnPage),
+            }, [ui(section.icon, 'pt-sec-pill-icon'), h('span', { text: section.short || section.title })])));
+    }
+
     apply() {
         const block = this.block();
         if (!block || !this.home) return;
         block.dataset.ptView = this.view;
         for (const element of this.marked) element.classList.toggle('pt-sec-off', element.dataset.ptSec !== this.view);
+        if (this.pills) {
+            let activePill = null;
+            for (const pill of this.pills.children) {
+                const on = pill.dataset.sec === this.view;
+                pill.classList.toggle('pt-sec-pill--on', on);
+                if (on) {
+                    pill.setAttribute('aria-current', 'page');
+                    activePill = pill;
+                } else {
+                    pill.removeAttribute('aria-current');
+                }
+            }
+            if (activePill) activePill.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
+        }
         this.refresh?.();
     }
 
@@ -361,10 +407,12 @@ class PageSections {
         if (block) block.scrollTop = 0;
     }
 
-    open(id) {
+    open(id, returnPage = null) {
         if (!this.home) return;
+        this.returnPage = returnPage;
         this.view = id;
         this.apply();
+        this.onOpen?.(id, this.block());
         this.scrollTop();
         deps.shell()?.render(currentPageId());
         scheduleHistorySync();
@@ -374,12 +422,18 @@ class PageSections {
         return !!this.home && this.view !== 'home' && currentPageId() === this.pageId;
     }
 
-    /** Back from a section to the list of sections. */
+    /** Back from a section to its hub (when opened straight from Settings) or its own list of sections. */
     close() {
         if (!this.isOpen()) return false;
+        const target = this.returnPage;
+        this.returnPage = null;
         this.view = 'home';
         this.apply();
         this.scrollTop();
+        if (target) {
+            openPage(target);
+            return true;
+        }
         deps.shell()?.render(currentPageId());
         scheduleHistorySync();
         return true;
@@ -387,6 +441,7 @@ class PageSections {
 
     /** The page opens on its list again next time. */
     reset() {
+        this.returnPage = null;
         if (this.view === 'home') return;
         this.view = 'home';
         this.apply();
@@ -399,6 +454,8 @@ class PageSections {
         }
         this.marked = [];
         this.cleanup?.();
+        this.pills?.remove();
+        this.pills = null;
         this.home?.remove();
         this.home = null;
         this.view = 'home';
@@ -410,7 +467,7 @@ class PageSections {
     sync() {
         const block = this.block();
         if (!deps.active() || !deps.settings().touchSizing || !block) {
-            if (this.home || this.marked.length) this.teardown();
+            if (this.home || this.pills || this.marked.length) this.teardown();
             return;
         }
         if (this.home?.isConnected) return;
@@ -421,19 +478,21 @@ class PageSections {
         }
         this.home = h('div', { class: 'pt-set-home', 'data-pt': '1' });
         this.place(this, block, this.home);
+        this.pills = this.sectionPills();
+        block.prepend(this.pills);
         document.documentElement.classList.add(this.rootClass);
         this.apply();
     }
 }
 
-const SETTINGS_SECTIONS = [
-    { id: 'look', icon: 'palette', title: 'Look', note: 'Theme, colors, avatars, text size and chat width' },
-    { id: 'display', icon: 'eye', title: 'Display', note: 'Timestamps, token counts, icons and effects' },
-    { id: 'chat', icon: 'chat', title: 'Chat', note: 'Sending, streaming, swipes and replies' },
-    { id: 'characters', icon: 'users', title: 'Characters', note: 'Character list, card import and avatars' },
-    { id: 'other', icon: 'sliders', title: 'Sounds and more', note: 'Sounds, smooth streaming, tools and window layout' },
-    { id: 'css', icon: 'brush', title: 'Custom CSS', note: 'Your own style rules' },
-    { id: 'stscript', icon: 'scroll', title: 'STscript', note: 'How slash commands are read' },
+export const SETTINGS_SECTIONS = [
+    { id: 'look', icon: 'palette', title: 'Look', short: 'Look', note: 'Theme, colors, avatars, text size and chat width' },
+    { id: 'display', icon: 'eye', title: 'Display', short: 'Display', note: 'Timestamps, token counts, icons and effects' },
+    { id: 'chat', icon: 'chat', title: 'Chat', short: 'Chat', note: 'Sending, streaming, swipes and replies' },
+    { id: 'characters', icon: 'users', title: 'Characters', short: 'Characters', note: 'Character list, card import and avatars' },
+    { id: 'other', icon: 'sliders', title: 'Sounds and more', short: 'Sounds', note: 'Sounds, smooth streaming, tools and window layout' },
+    { id: 'css', icon: 'brush', title: 'Custom CSS', short: 'CSS', note: 'Your own style rules' },
+    { id: 'stscript', icon: 'scroll', title: 'STscript', short: 'STscript', note: 'How slash commands are read' },
 ];
 
 const setnav = new PageSections({
@@ -487,13 +546,13 @@ const setnav = new PageSections({
  * one, becomes a section.
  */
 const FORMATTING_SECTIONS = [
-    { id: 'context', icon: 'file-text', title: 'Context template', note: 'Story string and how the prompt is put together' },
-    { id: 'instruct', icon: 'list', title: 'Instruct template', note: 'Instruct mode and the sequences around messages' },
-    { id: 'sysprompt', icon: 'scroll', title: 'System prompt', note: 'Instructions sent before the chat' },
-    { id: 'reasoning', icon: 'bulb', title: 'Reasoning', note: 'Thinking blocks: finding, showing and sending them' },
-    { id: 'stopping', icon: 'stop', title: 'Stopping strings', note: 'Words that end a reply' },
-    { id: 'tokenizer', icon: 'type', title: 'Tokenizer', note: 'How tokens are counted' },
-    { id: 'misc', icon: 'sliders', title: 'Miscellaneous', note: 'Start reply with, model binding and more' },
+    { id: 'context', icon: 'file-text', title: 'Context template', short: 'Context', note: 'Story string and how the prompt is put together' },
+    { id: 'instruct', icon: 'list', title: 'Instruct template', short: 'Instruct', note: 'Instruct mode and the sequences around messages' },
+    { id: 'sysprompt', icon: 'scroll', title: 'System prompt', short: 'System', note: 'Instructions sent before the chat' },
+    { id: 'reasoning', icon: 'bulb', title: 'Reasoning', short: 'Reasoning', note: 'Thinking blocks: finding, showing and sending them' },
+    { id: 'stopping', icon: 'stop', title: 'Stopping strings', short: 'Stopping', note: 'Words that end a reply' },
+    { id: 'tokenizer', icon: 'type', title: 'Tokenizer', short: 'Tokenizer', note: 'How tokens are counted' },
+    { id: 'misc', icon: 'sliders', title: 'Miscellaneous', short: 'Misc', note: 'Start reply with, model binding and more' },
 ];
 
 const afnav = new PageSections({
@@ -522,6 +581,13 @@ const afnav = new PageSections({
     },
     refresh: refreshFormattingRows,
     cleanup: removeFormattingRows,
+    onOpen: (id, block) => {
+        if (!block) return;
+        // Folded subsections (like Reasoning Formatting) open automatically so their controls are visible right away.
+        for (const details of block.querySelectorAll(`[data-pt-sec="${id}"] details:not([open])`)) {
+            details.open = true;
+        }
+    },
     place: (nav, block, list) => {
         list.append(nav.sectionList());
         // After the title row (Master Import / Export) and the Chat Completion notice.
@@ -542,6 +608,8 @@ export const extnav = {
     /** The open extension's fold-out (`.inline-drawer`), or null on the list. */
     drawer: null,
     rows: [],
+    observer: null,
+    syncTimer: 0,
     block: () => document.getElementById('rm_extensions_block'),
     lists: () => ['extensions_settings', 'extensions_settings2'].map(id => document.getElementById(id)).filter(Boolean),
     headerOf: drawer => drawer.querySelector(':scope > .inline-drawer-header, :scope > .inline-drawer-toggle'),
@@ -604,15 +672,33 @@ export const extnav = {
     /** A click on an extension's name: follow SillyTavern's fold-out once it has opened or closed. */
     onClick(event) {
         if (!deps.active() || !deps.settings().touchSizing || !this.rows.length) return;
-        const drawer = event.target.closest?.('.inline-drawer-toggle')?.closest('.inline-drawer');
+        const drawer = event.target.closest?.('.inline-drawer-toggle, .inline-drawer-header')?.closest('.inline-drawer');
         if (!drawer || !this.rows.includes(drawer)) return;
         const wasOpen = this.shown(drawer);
-        setTimeout(safe(SOURCE, () => {
+        const check = () => {
             if (!wasOpen && this.shown(drawer)) this.enter(drawer);
-            else if (wasOpen && drawer === this.drawer) this.leave({ fold: false });
-        }), 0);
+            else if (wasOpen && drawer === this.drawer && !this.shown(drawer)) this.leave({ fold: false });
+        };
+        setTimeout(safe(SOURCE, check), 0);
+        setTimeout(safe(SOURCE, check), 80);
+    },
+    watchLists() {
+        if (this.observer) return;
+        const lists = this.lists();
+        if (!lists.length) return;
+        this.observer = new MutationObserver(safe(SOURCE, () => {
+            window.clearTimeout(this.syncTimer);
+            this.syncTimer = window.setTimeout(safe(SOURCE, () => {
+                if (deps.active() && deps.settings().touchSizing) this.sync();
+            }), 120);
+        }));
+        for (const list of lists) this.observer.observe(list, { childList: true, subtree: true });
     },
     teardown() {
+        window.clearTimeout(this.syncTimer);
+        this.syncTimer = 0;
+        this.observer?.disconnect();
+        this.observer = null;
         this.leave({ fold: false, render: false });
         for (const node of document.querySelectorAll('.pt-ext-row, .pt-ext-list')) node.classList.remove('pt-ext-row', 'pt-ext-list');
         this.rows = [];
@@ -623,10 +709,11 @@ export const extnav = {
     sync() {
         const block = this.block();
         if (!deps.active() || !deps.settings().touchSizing || !block) {
-            if (this.rows.length || this.drawer) this.teardown();
+            if (this.rows.length || this.drawer || this.observer) this.teardown();
             return;
         }
-        // Extensions add their settings as they load, so mark the rows again each time the page opens.
+        // Extensions add their settings asynchronously as they load: keep watching both columns while active.
+        this.watchLists();
         this.rows = [];
         for (const list of this.lists()) {
             // An extension's fold-outs: the outermost ones in the list (not the ones inside its settings).

@@ -19,9 +19,10 @@
     --pt-ok: color-mix(in srgb, #2ea063 78%, var(--pt-text-primary));
     --pt-info: color-mix(in srgb, #2e84d6 78%, var(--pt-text-primary));
     --pt-gold: color-mix(in srgb, #c99200 78%, var(--pt-text-primary));
-    /* Message cards: the only see-through surfaces (over a chat background). */
-    --pt-card-user: color-mix(in srgb, var(--pt-accent) 9%, transparent);
-    --pt-card-bot: color-mix(in srgb, var(--pt-text-primary) 5%, transparent);
+    /* Message cards: the only see-through surfaces (over a chat background).
+       With "Your theme" they inherit SillyTavern's own User/AI Message colours (issue #33). */
+    --pt-card-user: var(--SmartThemeUserMesBlurTintColor, color-mix(in srgb, var(--pt-accent) 9%, transparent));
+    --pt-card-bot: var(--SmartThemeBotMesBlurTintColor, color-mix(in srgb, var(--pt-text-primary) 5%, transparent));
     --pt-backdrop: var(--pt-bg);
     /* Text on a filled danger button: the canvas colour, which every theme keeps 4.5:1 from danger. */
     --pt-on-danger: var(--pt-bg);
@@ -40,6 +41,9 @@
     --pt-shadow-bar-up: 0 -10px 28px -18px rgb(0 0 0 / 0.75);
     --pt-shadow-bar-side: 10px 0 28px -20px rgb(0 0 0 / 0.7);
     --pt-highlight: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    /* Soft accent glow for primary actions, active navigation and focused controls. */
+    --pt-glow: 0 0 18px -4px color-mix(in srgb, var(--pt-accent) 44%, transparent), 0 0 0 1px color-mix(in srgb, var(--pt-accent) 22%, transparent);
+    --pt-glow-soft: 0 0 14px -4px color-mix(in srgb, var(--pt-accent) 28%, transparent);
     /* The interface font; messages may use SillyTavern's (Appearance → Reading font). */
     --pt-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
     /* Type scale (DESIGN.md, section 2): every font size is one of these. */

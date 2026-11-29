@@ -10,7 +10,7 @@
 
 html.pt-desktop {
     --pt-rail-w: 88px;
-    --pt-rail-item: 64px;
+    --pt-rail-item: 56px;
     --pt-panel-w: clamp(380px, 30vw, 460px);
     --pt-left: var(--pt-rail-w);
     --pt-right: 0px;
@@ -192,14 +192,7 @@ html.pt-desktop .pt-tab-icon {
     height: 32px;
 }
 
-@media (max-height: 800px) {
-    html.pt-desktop {
-        --pt-rail-item: 56px;
-    }
-}
-
-/* A laptop with browser bars (about 620px tall) still shows More without scrolling. */
-@media (max-height: 660px) {
+@media (max-height: 760px) {
     html.pt-desktop {
         --pt-rail-item: 52px;
     }
@@ -207,11 +200,17 @@ html.pt-desktop .pt-tab-icon {
     html.pt-desktop .pt-tabbar {
         padding: 8px 0;
     }
+}
+
+/* A short laptop viewport still keeps the ten rail icons tight and easy to reach. */
+@media (max-height: 620px) {
+    html.pt-desktop {
+        --pt-rail-item: 48px;
+    }
 
     html.pt-desktop .pt-tab {
         gap: 4px;
     }
-
 }
 
 /* The pill sits on the active tab's icon (placed by script: the tabs differ in height). */
@@ -525,6 +524,42 @@ html.pt-desktop .pt-sheet-open .pt-panel {
     opacity: 1;
     transform: none;
     transition: transform var(--pt-dur) var(--pt-ease), opacity var(--pt-dur) var(--pt-ease);
+}
+
+/* Sheets triggered from inside the desktop sidebar integrate seamlessly into the sidebar column
+   without dimming or blocking the chat pane beside it. */
+html.pt-desktop dialog.pt-sheet.pt-sheet-sidebar {
+    justify-content: flex-start;
+    align-items: stretch;
+    padding-top: var(--topBarBlockSize);
+    padding-inline-start: var(--pt-rail-w);
+}
+
+html.pt-desktop dialog.pt-sheet.pt-sheet-sidebar::backdrop,
+html.pt-desktop dialog.pt-sheet.pt-sheet-sidebar.pt-sheet-open::backdrop {
+    background: transparent;
+}
+
+html.pt-desktop dialog.pt-sheet.pt-sheet-sidebar .pt-panel {
+    width: var(--pt-panel-w);
+    max-width: var(--pt-panel-w);
+    height: 100%;
+    max-height: none;
+    border: 0;
+    border-inline-end: 1px solid var(--pt-border);
+    border-radius: 0;
+    box-shadow: var(--pt-shadow-bar-side);
+    opacity: 0;
+    transform: translateX(-12px);
+}
+
+html.pt-desktop.pt-rtl dialog.pt-sheet.pt-sheet-sidebar .pt-panel {
+    transform: translateX(12px);
+}
+
+html.pt-desktop dialog.pt-sheet.pt-sheet-sidebar.pt-sheet-open .pt-panel {
+    opacity: 1;
+    transform: none;
 }
 
 html.pt-desktop.pt-touch dialog.popup:not(.transparent_dialogue_popup) {

@@ -169,15 +169,21 @@ One monochrome, stroke-based set (`src/ui/icons.js`), drawn in `currentColor`. 2
 
 ### The map
 
-Five places, the same on both layouts:
+**Phone** keeps five calm bottom tabs (plus an optional **Extensions** tab). **Desktop** gives every primary SillyTavern tool its own direct icon on the left rail — zero mobile hub detours and no "More" menu:
 
-| Place | What lives there |
-|---|---|
-| **Chats** | Search everything; pinned and recent chats. Opening a chat pushes the chat screen |
-| **Characters** | Character grid (or list) and groups; each character's page; the character editor |
-| **Lorebooks** | Active (global) lorebooks; every lorebook and its entries; the entry editor |
-| **AI** | Connection status; connection profile, model and preset; SillyTavern's connection, sampler, prompt and formatting screens |
-| **Settings** | Appearance, Personas, SillyTavern (its settings sections), Extensions, Pocket Tavern, About |
+| Place | Phone | Desktop rail | What lives there |
+|---|---|---|---|
+| **Chats** | Tab 1 | Rail 1 | Search everything; pinned and recent chats |
+| **Characters** | Tab 2 | Rail 2 | Character grid (or list) and groups; character page and editor |
+| **Lorebooks** | Tab 3 | Rail 3 | Global lorebooks; every lorebook and its entries; entry editor |
+| **AI** | Tab 4 | — | Phone hub: connection status, quick samplers, and links to Presets, API & Formatting |
+| **Presets** | Under AI | Rail 4 | Chat/text completion presets, samplers, and Prompt Manager |
+| **API** | Under AI | Rail 5 | API connection settings (shows the amber warning dot when disconnected) |
+| **Personas** | Under Settings | Rail 6 | Persona cards, editor, and Global Settings |
+| **Formatting** | Under AI | Rail 7 | Context, Instruct, System prompt, Reasoning, Stopping strings, Tokenizer |
+| **Backgrounds** | Under Settings → Appearance | Rail 8 | Chat backgrounds |
+| **Extensions** | Under Settings (or optional tab) | Rail 9 | Grouped extension list (each opens as its own page) and extension menus |
+| **Settings** | Tab 5 | Rail 10 | Flat depth-1 overview: Search settings, Pocket Tavern settings, and every SillyTavern section directly |
 
 ```
 Phone                                  Desktop
@@ -185,8 +191,8 @@ Phone                                  Desktop
 │ Chats                🔍  │           │Chats │ Chats     🔍 │ ◉ Seraphina          ⋯  │
 │ ─ Pinned                 │           │Chars │ ─ Pinned     │                         │
 │ ─ Recent                 │           │Lore  │ ─ Recent     │    messages             │
-│                          │           │AI    │              │                         │
-├──────────────────────────┤           │Sett. │              │ [◉ Message…      +  ➤]  │
+│                          │           │Prsts │              │                         │
+├──────────────────────────┤           │API … │              │ [◉ Message…      +  ➤]  │
 │ Chats Chars Lore AI Sett.│           └──────┴──────────────┴─────────────────────────┘
 └──────────────────────────┘             rail     panel          chat (tool column →)
 ```
@@ -265,14 +271,15 @@ Every long settings page (Chat and layout, Pocket Tavern, About) starts with a f
 ### Desktop navigation
 
 - **Rail | Panel | Chat | (Tool column).** There is no full-width top bar. The panel and the chat each have their own header.
-- The **rail** lists the five places, icon over label (plus **Extensions** when Settings → Pocket Tavern → **Extensions button** is on). Clicking a place opens it in the panel. Clicking the active place hides the panel and resets its place to its root, so opening it again returns to its main menu; switching to another place keeps each place's page consistently.
-- The **panel** is a stack, like the phone (‹ in its header). Drag its edge to resize, until the chat keeps 420px; dragging further snaps it to the full width and hides the chat until the panel closes or is dragged back (issue #13). Double-click the edge to reset. Its width is remembered.
+- The **rail** lists ten direct icons, icon over label: **Chats**, **Characters**, **Lorebooks**, **Presets**, **API**, **Personas**, **Formatting**, **Backgrounds**, **Extensions**, **Settings**. Clicking a rail icon opens it in the panel; clicking the active icon hides the panel. The **API** icon shows the amber warning dot while disconnected.
+- The **panel** is a stack (‹ in its header whenever you step into a section or item). Drag its edge to resize, until the chat keeps 420px; dragging further snaps it to the full width and hides the chat until the panel closes or is dragged back (issue #13). Double-click the edge to reset. Its width is remembered.
 - The **chat column** always shows the open chat. With none open, it shows a calm empty state, and Chats is open in the panel.
 - The **tool column** (Author's Note, CFG, token probabilities) docks at the end. When room runs out the panel narrows first. The chat column never drops below 480px.
-- **Overlays:** menus are popovers anchored to their trigger. Pickers with search, short forms and confirmations are centred dialogs (max 560px). Editors open in the widened panel.
+- **Overlays:** sheets opened from inside an open sidebar panel (lorebook pickers, character filters/sort, settings search/pickers, persona tools) dock cleanly **inside the sidebar column** without dimming or blocking the chat. Menus opened from the chat or composer (message ⋯, chat ⋯, `+`, context ring, persona switcher) open as popovers or dialogs over the chat.
+- **Universal full-screen editor:** clicking any `Expand the editor` (`.editor_maximize`) button across SillyTavern opens a distraction-free Pocket Tavern editor (`#pt-fs-editor`) with field title, live word/character counter, and Done button, syncing every keystroke straight back to SillyTavern's own field.
 - **Keyboard:**
-  - `Ctrl/⌘ K` opens Search everything, which also lists the five places.
-  - `Esc` closes the topmost popover or dialog, then goes back in the panel. It never acts while you are typing in a field.
+  - `Ctrl/⌘ K` opens Search everything, which also lists every place.
+  - `Esc` closes the full-screen editor or topmost sheet/dialog first, then goes back one step in the panel. It never acts while you are typing in a regular field.
   - `Enter` / `Shift+Enter` follow SillyTavern's Send on Enter setting.
   - Tab order follows the visual order.
   - Pocket Tavern adds no other shortcuts. Digit shortcuts clash with browser tab switching.
@@ -482,12 +489,12 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 ## 6. Key screens
 
 ### Chats (home)
-- **Header:** "Chats" and the Search everything field below it.
-- **Quick picks:** a row of 56px pictures with names that scrolls sideways: SillyTavern's **Assistant** first (ask anything, no character needed; its own permanent Assistant chat), then the characters and groups chatted with most recently (up to 10). Tapping a character opens their page (a group opens its latest chat). On desktop the row also scrolls with the mouse wheel and by dragging, and ‹ › appear at its ends while there is more to see.
-- **List:** **Pinned** chat rows, then **Recent** under date headers (Today, Yesterday, Earlier this week, Older): one card per character or group, newest first. Tapping a chat's picture opens the character's page; tapping anywhere else on it opens the chat. Back from a page opened this way returns to Chats. The card shows their latest chat as a row; when there are more, a line under it ("3 more chats") opens a dropdown with **New chat**, **All chats** and **Character**, then their other recent chats. With search text, results are grouped by kind (Places, Characters, Chats, Lorebooks, Settings).
+- **Header:** "Chats" and the Search everything field with a quick **+** **New chat** button beside it (opens a sidebar-docked sheet with New chat with the active character, Choose a character, and Ask the Assistant).
+- **Most chatted:** a clearly labelled horizontal scrolling strip of compact character cards (`56px` picture, bold name, and subtle usage caption such as "2 chats" or "12 msgs") ranked by actual usage across all chats (including pinned chats, with recency as tie-breaker), followed by SillyTavern's **Assistant** when not already ranked among active chats. Tapping a character opens their page (a group opens its latest chat; Assistant opens its chat). On desktop the row also scrolls with the mouse wheel and by dragging, and ‹ › appear at its ends while there is more to see.
+- **View switcher & list:** a **Recent | By character** segmented toggle sits above the list (remembered in settings). **Recent** shows **Pinned** chat rows, then **Recent** under date headers in strict chronological order (**Today**, **Yesterday**, **Earlier this week**, **Older** — never out of order). **By character** keeps **Pinned** on top and lists every character and group alphabetically A–Z with all their chats cleanly tucked inside each character's expandable card. Each section shows a quiet count pill. Tapping a chat's picture opens the character's page; tapping anywhere else on it opens the chat. Back from a page opened this way returns to Chats. The card shows their latest chat as a row; when there are more, a line under it ("3 more chats") opens a dropdown with **New chat**, **All chats** and **Character**, then their other recent chats. With search text, results are grouped by kind (Places, Characters, Chats, Lorebooks, Settings).
 - **No message box** on this screen.
 - **Empty:** "No chats yet" · **Choose a character** (opens Characters).
-- **Where it lives:** on a phone it is the Chats place's screen while no chat is open; opening a chat (from here or anywhere) takes the screen, and ‹ in the chat closes it and comes back here. On desktop it fills the panel and stays there beside the chat it opened; Chats on the rail hides or shows it. With no chat open, desktop's chat column is a welcome: SillyTavern's logo, "Welcome back", its version, and **Ask the Assistant** (primary), **Show chats** (when the list is hidden) and **Choose a character**. SillyTavern's own start screen is hidden. At start-up SillyTavern may reopen its locked Characters panel; Pocket Tavern keeps it invisible and closes it, so Chats is the first thing you see.
+- **Where it lives:** when no chat is open — at start-up and after closing a chat — both phone and desktop land cleanly on the **Welcome home screen** (SillyTavern's logo, "Welcome back", its version, **Ask the Assistant**, **Show chats**, **Choose a character**, and **Pick up where you left off** recent chat cards), without auto-opening the Chats panel or overriding extension startup panels such as Character Library (issue #21). Tapping **Chats** (or **Show chats**) opens the Chats list; tapping **Chats** again toggles back to the Welcome home screen (or hides the panel beside a chat on desktop). On a phone, opening a chat takes the screen and ‹ returns to the Welcome home screen; on desktop, the Chats list can stay open beside the chat. SillyTavern's own start screen is hidden. At start-up SillyTavern may reopen its locked Characters panel; Pocket Tavern keeps it invisible and closes it.
 - **A row's ⋯:** New chat and All chats (with its character), Pin or Unpin and Rename (SillyTavern's own start-screen buttons, so they are there while no chat is open; the open chat is renamed with SillyTavern's `renameChat`), then **Delete** in its own group, for a chat that is not open (SillyTavern's question, then its own delete). The open chat is deleted from its own ⋯ → Chat files.
 - **Search:** Enter opens the first result. Up to 5 places, 12 characters and groups, 12 chats, 8 lorebooks and 12 settings.
 
@@ -508,8 +515,8 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - Quiet calendar **Day dividers** (`Today`, `Yesterday`, `Nov 18`) render via CSS on the first message of each calendar day (zero extra DOM children inside `#chat`), optional via Settings → Pocket Tavern → Day dividers.
   - A message has a header (avatar, name, compact time in `caption` with the full date on hover), then the text across the full width (with styled tables, blockquotes, code blocks with one-tap copy, and rules), then a quiet footer (message number, tokens, as SillyTavern's Display settings choose).
   - **Actions:** two quiet icon buttons, ✎ and ⋯ (which includes **Pin message** / **Unpin message** for Story Moments). On desktop with a mouse they sit at low opacity until the message is hovered or focused. On a phone, long-press opens ⋯ (when the switch is on).
-  - **Live typing indicator:** while a reply is generating, a quiet pill (`{name} is writing…` with three gentle dots) sits above the message box (outside `#chat`).
-  - **RP formatting bar:** while the message box is focused, an optional slim row of one-tap pills (`*Italic*`, `"Quote"`, `**Bold**`, `(OOC)`) sits above the composer and wraps selections without dismissing the keyboard.
+  - **Live typing indicator:** while an AI character reply is generating, a quiet pill (`{name} is writing…` with three gentle dots) sits above the message box (outside `#chat`). It stays hidden during Draft helper, Impersonate, and quiet generations so the character is never shown as writing while the user is drafting.
+  - **RP formatting bar:** while the message box is focused, an optional slim row of one-tap pills (`*Italic*`, `"Quote"`, `**Bold**`, `(OOC)`) sits above the composer and wraps selections without dismissing the keyboard. It hides while the Draft helper bar is shown so bars never stack.
   - **Versions (swipes):** on the last reply, ‹ and › as two 32px round buttons (44px hit area) with the count between them in secondary text, at the end of the footer. One version shows only ›. On a phone, dragging the last reply sideways also changes version.
   - **Thinking** (reasoning) is a quiet box that opens with a tap. While it is still thinking, its title breathes.
   - **Long older messages** fold with "Show more". Code blocks and tables scroll sideways inside themselves.
@@ -528,9 +535,9 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
     - **Tools:** Author's Note, CFG, Token probabilities, quick reply sets, other extensions' tools.
     - This replaces SillyTavern's ☰ and wand menus.
   - **Draft helper** (built in from the Draft Enhancer extension; Settings → Pocket Tavern → Draft helper):
-    - Every request runs through SillyTavern's Impersonate, so the preset, lorebooks, persona and history apply; Pocket Tavern only adds one note describing the task. The result streams into the message box, already cleaned of reasoning, trackers and status blocks, and nothing is sent until the person sends it.
-    - **Result bar**, right above the message box while a result is fresh: ‹ 2/3 › (earlier results, last 8), **Keep**, **Regenerate**, **Refine**, **Discard**, as 44px pill buttons in one row that scrolls sideways when narrow. While working it says "Writing…" with **Cancel**. It goes away on Keep, Discard, sending, or switching chats.
-    - **Refine** opens a sheet: Shorter, Longer, More dialogue, More detail, More emotion, Simpler wording, and a field for your own change.
+    - Supports three prompt modes for broad model and preset compatibility: **Smart** (default — runs through SillyTavern's Impersonate with preset-safe prompt hygiene that strips duplicate impersonation prompts, strips trailing synthetic assistant prefills, and enforces strict role alternation, and automatically falls back to Clean mode if a preset conflicts or refuses), **Follow preset** (Impersonate only), and **Clean** (bypasses heavy RP presets and trackers completely via SillyTavern's `generateRaw` with a lean character, persona and recent-chat prompt). The result lands in the message box already cleaned of reasoning, trackers, prose-wrapper tags and status blocks, and nothing is sent until the person sends it.
+    - **Result bar**, right above the message box while a result is fresh: ‹ 2/3 › (earlier results, last 8), **Keep**, **Regenerate**, **Refine**, **Discard**, and a quiet word-count pill (`{n} words`), as 44px pill buttons in one row that scrolls sideways when narrow. While working, a single busy pill shows the exact task ("Enhancing draft…", "Continuing draft…", "Writing as {name}…", "Refining…", "Thinking…") with **Cancel** — without duplicating "Writing…" in the message box placeholder or triggering the character typing pill. It goes away on Keep, Discard, sending, or switching chats.
+    - **Refine** opens a sheet: Shorter, Longer, More dialogue, More detail, More emotion, More dramatic, Simpler wording, Fix grammar & flow, and a field for your own change.
     - Shortcuts in the message box on desktop: `Alt+E`, `Alt+W`, `Alt+C`, `Alt+Z`. Slash commands: `/enhance-draft`, `/write-for-me`, `/continue-draft`.
     - Its settings page has the groups General, Writing, Model compatibility, Instructions and Clean-up, then **Preview the note** and **Reset to defaults**. Settings saved by the Draft Enhancer extension are taken over the first time.
     - While the Draft Enhancer extension itself is installed and on, the built-in one stays off (its settings page says so), so nothing runs twice.
@@ -566,7 +573,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 
 ### Character editor
 - **Where:** full screen on a phone, the widened panel on desktop. Header: ‹ (back to the character's page when it was opened from there, else to the list), the name.
-- **Top:** the picture (96, SillyTavern's shape) at the start; beside it the name and **New chat** · **Recent chats** (stacked on a phone). The card's tools as labelled 56px tiles under them, four to a row.
+- **Top:** the picture (96, SillyTavern's shape) at the start; beside it the name and **Chat** (primary) above **New chat** · **Recent chats** (stacked on a phone). The card's tools as labelled 56px tiles under them, four to a row.
 - **Fields:** SillyTavern's own form, restyled, in three segmented tabs:
   - **Description**
   - **Greetings** (first message and alternates)
@@ -576,34 +583,40 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **Editing without opening the chat:** SillyTavern's form is filled for that character, and saves go to it. ★, Duplicate, Delete and the character's lorebook act on that character directly, through SillyTavern's own functions (its favourite toggle, `duplicateCharacter`, `deleteCharacter` after a question, `writeExtensionField`), so its chat stays shut. The few controls SillyTavern only offers for the open chat (persona links, tags, external media, the management menu) open that character's chat first, with a short note. Never point SillyTavern's current character at another character without opening its chat, or the open chat saves into the wrong folder.
 
 ### Lorebooks
-- **Top:** **Active lorebooks** (global), a picker row showing how many are on ("3 of 17"); it opens the lorebook multi-picker. With the Easy lorebook picker switch off, it opens SillyTavern's own list instead. Then **Activation settings** (SillyTavern's scan depth, budget and the rest, as a page), **New lorebook** and **Import** (SillyTavern's own buttons).
+- **Top:** **Global lorebooks**, a picker row showing how many are on ("3 of 17"); it opens the lorebook multi-picker. With the Easy lorebook picker switch off, it opens SillyTavern's own list instead. Then **Activation settings** (SillyTavern's scan depth, budget and the rest, as a page), **New lorebook** and **Import** (SillyTavern's own buttons).
 - **Below:** every lorebook as a row, which opens its page. Lorebooks that are active for every chat say so. More than 8 lorebooks get a filter field.
 - **A lorebook's page:** SillyTavern's editor for that one lorebook, restyled: the header shows its name; its tools (accented New entry, export, rename, duplicate, delete), SillyTavern's search, and a quick filter strip (**All**, **Enabled**, **Constant**, **Disabled**) with live approximate token totals. Closed entry cards show a left status indicator, on/off switch, bold title, semantic strategy pill (**Triggered**, **Constant**, **Vectorized** — tapping cycles SillyTavern's select), 2-line content preview, keyword chips, and a compact metadata strip (`↑Char · #100 · ~tok`) instead of bulky raw inputs; tapping anywhere on the card opens it. The other parts of SillyTavern's World Info screen are on the Lorebooks page instead. Deleting the lorebook returns to the Lorebooks page.
-- **An entry** opens its structured tabbed editor (full screen on a phone, the panel on desktop): clean header (back arrow, full-width title, on/off switch, strategy pill, and Move / Duplicate / Delete buttons) plus four segmented tabs (**Content**, **Triggers**, **Placement**, **Advanced**) that show only the active section's SillyTavern controls without moving any DOM nodes.
+- **An entry** opens its structured tabbed editor (full screen on a phone, the panel on desktop): navigation back to the entry list lives in the single top app bar (entry title + lorebook name subtitle, no duplicate inner back arrow), followed by a compact header (full-width title, on/off switch, strategy pill, and Move / Duplicate / Delete buttons) plus four segmented tabs (**Content**, **Triggers**, **Placement**, **Advanced**) that show only the active section's SillyTavern controls without moving any DOM nodes.
 
 ### AI
 - **Status card:**
   - The API and model names, and the connection state with a status-coloured dot.
   - When something is wrong, the card says what, in one sentence, with **Connect** or **Reconnect**.
 - **Quick rows:** Connection profile, Model, Preset (pickers), followed by **Quick samplers** (live Temperature, Response length and Context size sliders wired to SillyTavern's own controls).
-- **Rows to pages** (SillyTavern's own screens, restyled): Connection settings, Samplers, Prompts (Chat Completion only; the Presets page on its Prompts tab) and Formatting (every API: it also holds the tokenizer and other settings Chat Completion uses), each one page.
-- **Formatting** opens on its sections as rows. In **Context template**, **Instruct template** and **System prompt**:
+- **Rows to pages** (SillyTavern's own screens, restyled): Connection settings, **Presets & samplers**, Prompts (Chat Completion only; the Presets page on its Prompts tab) and Formatting (every API: it also holds the tokenizer and other settings Chat Completion uses), each one page. On desktop, leaving a place for another tab resets it to its hub so clicking **AI** always opens the AI hub rather than a stale sub-page.
+- **Presets (all APIs):** unified elevated preset selector card at the top across **Chat Completion**, **Text Completion**, **NovelAI**, **KoboldAI** and **Kobold Horde** (softly accented Save action, clear danger Delete action, noisy slider-tip clutter hidden), followed by a sticky segmented tab bar tailored to the active API (**Parameters | Prompts | Advanced** for Chat Completion unless Chat Completion Tabs is active; **Core | Advanced** for Text Completion, KoboldAI and Horde; **Core | Order & Bias** for NovelAI), with sliders, drawers and sampler-order lists presented as calm surface cards without moving any SillyTavern DOM nodes.
+- **Formatting** opens on its sections as rows, with a sticky horizontal quick-section pill strip inside any open section (`Context`, `Instruct`, `System`, `Reasoning`, `Stopping`, `Tokenizer`, `Misc`) for one-tap switching between sibling sections. Opening a section automatically unfolds its `<details>` subsections (such as Reasoning Formatting) so controls are immediately visible. In **Context template**, **Instruct template** and **System prompt**:
   - Instruct mode and the System prompt have a switch row at the top (it presses SillyTavern's own hidden checkbox), in place of the small ⏻ button.
   - With Chat Completion, a note under it says the greyed-out settings are ignored, with **Open Prompts**.
   - On a phone the preset picker takes its own line with its tools under it, and each prefix and suffix pair stacks.
   - The prompts get tall boxes; templates (story string, sequences) use a fixed-width face.
-- **The AI tab** shows a small warning dot while nothing is connected.
+- **Prompt Manager:** rows are crisp surface cards over the canvas with visible drag handles; the reversible Unlink icon uses neutral secondary ink (`--pt-text-secondary`) for high contrast and colorblind clarity, while the destructive footer Delete prompt button uses `--pt-danger`.
+- **Connection warning:** on phones, the **AI** tab shows a small warning dot while disconnected; on desktop, the **API** rail icon shows it.
 
 ### Settings
-- Rows: **Appearance**, **Chat and layout**, **Personas**, **SillyTavern** (its sections as rows: Display, Chat, Characters, Sounds and more, Custom CSS, STscript), **Extensions** (plus an **Extension menus** group for top-bar pages added by other extensions, unless **Extensions button** moves them to their own tab), **Pocket Tavern**, **About**.
+- Flat depth-1 overview (no nested Settings → SillyTavern → section detours):
+  - **Search settings** at the top searches every SillyTavern setting and jumps straight to its section.
+  - **Pocket Tavern** group: **Appearance**, **Chat and layout**, **Pocket Tavern** (including **Sync across devices** and optional **Persona button in message box**), **About**.
+  - On phones only: **Personas**, **Extensions** (plus **Extension menus**, unless **Extensions button** moves them to their own tab). Desktop keeps Personas, Backgrounds and Extensions directly on the rail so there are no duplicate routes.
+  - **SillyTavern** group: **Look**, **Display**, **Chat**, **Characters**, **Sounds and more**, **Custom CSS**, **STscript** — each opens directly at depth 1 inside modern grouped surface cards with a sticky horizontal quick-section pill strip at the top so switching between sibling sections takes one tap/click, while Back always returns straight to Settings. Redundant controls replaced by Pocket Tavern (**Blur Strength**, **Shadow Width**, **No Blur Effect**, **No Text Shadows**, **Compact Input Area**, **Expand Message Actions**, **MovingUI**) stay hidden while Pocket Tavern owns them, and **Custom CSS** shows a one-tap **Enable Custom CSS** banner when paused by a Pocket Tavern theme.
 - SillyTavern's own look section is part of Appearance, with the controls Pocket Tavern overrides hidden (UI theme colours, blur, Chat Style).
 - Each settings page has its own filter field.
 
 ### Personas
-- SillyTavern's persona screen, restyled (Settings → Personas), with two tabs: **All personas** and **Edit _name_**.
+- SillyTavern's persona screen, restyled (desktop rail **Personas**, phone **Settings → Personas**), with two tabs: **All personas** and **Edit _name_**.
 - **All personas:** one row of tools: **+** (new persona), the search field, the sort, and **⋯** with Usage stats, Backup, Restore and Grid view / List view (SillyTavern's own buttons, pressed hidden). The page controls show only when there is more than one page.
-- Each persona is a card: its picture, name and the first lines of its description. The one in use has an accent edge and an **In use** label; the default one wears a crown. Tapping a card makes it the persona in use (SillyTavern's own behaviour).
-- **Edit:** the picture and name, then its tools as labelled buttons (Rename, Sync name, Lore, Picture, Duplicate, Delete in red), then SillyTavern's own fields.
+- Each persona is a card: its picture, name and the first lines of its description. The one in use has an accent edge and an **In use** label; the default one wears a crown; a direct **✎** Edit button on every card selects it and jumps straight to its editor. Tapping a card makes it the persona in use (SillyTavern's own behaviour).
+- **Edit:** the picture and name, then its tools as labelled buttons (Rename, Sync name, Lore, Picture, Duplicate, Delete in red), then SillyTavern's own fields, and **Global Settings** styled with a quiet section heading and right-aligned toggle rows matching Settings.
 
 ### Using native SillyTavern
 "Use SillyTavern for now" (Settings → Pocket Tavern) switches to native SillyTavern for this visit. A single 44px **Back to Pocket Tavern** pill sits at the end side, just above SillyTavern's message box (never over Send), under SillyTavern's popups and toasts. It is the only thing Pocket Tavern leaves on SillyTavern's interface (`src/shell/native.js`).
@@ -648,6 +661,8 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **SillyTavern's ☰ and wand menus** in the message box. Their items are offered through `+`.
 - **Browser spin arrows** on number inputs.
 - **Controls Pocket Tavern overrides:** blur strength, UI theme colours, Chat Style.
+- **MovingUI** (issue #30): `#movingUIModeCheckBlock`, `#movingUIreset`, `#MovingUI-presets-block` (draggable desktop windows do nothing in Pocket Tavern).
+- **Deprecated Extras API** (issue #23): the Extras API status, auto-connect, URL and key block at the bottom of Extensions.
 
 **Icon toolbars** in SillyTavern's screens (for example a preset's import, export, rename and delete): show the one or two most used as labelled buttons. The rest go behind a ⋯ menu whose items `click()` SillyTavern's hidden buttons.
 

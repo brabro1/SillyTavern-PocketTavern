@@ -1,0 +1,83 @@
+/* Settings → Pocket Tavern → Sync across devices (src/views/sync.js). */
+
+.pt-sync-file {
+    display: none;
+}
+
+.pt-sync-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-3);
+    padding: var(--pt-space-4);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight);
+}
+
+.pt-sync-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pt-space-2);
+}
+
+.pt-sync-card-title {
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-md);
+    font-weight: 700;
+}
+
+.pt-sync-badge {
+    padding: var(--pt-space-1) var(--pt-space-2);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-accent-soft);
+    color: var(--pt-accent);
+    font-size: var(--pt-text-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pt-sync-desc {
+    margin: 0;
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+    line-height: 1.5;
+}
+
+.pt-sync-hint {
+    margin: 0;
+    color: var(--pt-text-muted);
+    font-size: var(--pt-text-xs);
+    line-height: 1.45;
+}
+
+.pt-sync-code-row {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    padding: var(--pt-space-2) var(--pt-space-3);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-bg);
+}
+
+html.pt-on .pt-sync-code {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    overflow-x: auto;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-mono);
+    font-size: var(--pt-text-xs);
+    text-shadow: none;
+    white-space: nowrap;
+    scrollbar-width: none;
+}
+
+.pt-sync-code::-webkit-scrollbar {
+    display: none;
+}

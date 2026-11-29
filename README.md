@@ -35,14 +35,14 @@ Five tabs at the bottom, readable messages and buttons sized for your thumb.
 ### 💻 On desktop
 **Computers, and tablets held sideways**
 
-A rail with the five places, pages beside the chat and keyboard shortcuts.
+A direct 10-icon rail, sidebar-integrated sheets, pages beside the chat and keyboard shortcuts.
 
 </td>
 </tr>
 </table>
 
 > [!NOTE]
-> **Pocket Tavern 3.1** builds on the 3.0 five-place layout (**Chats, Characters, Lorebooks, AI and Settings**) with redesigned Lorebooks, 17 themes with custom accent swatches, an Editorial reading look, Focus mode, Story Moments, Chat insights, live AI Quick samplers, an RP formatting bar and a major smoothness boost. Coming from 2.x? The [guide](docs/guide.md#where-did-it-go-coming-from-2x) shows where everything went, and the [changelog](CHANGELOG.md#310) lists everything new.
+> **Pocket Tavern 3.2** brings a direct 10-icon desktop rail, sidebar-integrated sheets, a redesigned **Presets Studio** across all APIs, modern carded **SillyTavern Settings** with 1-tap quick section pills, **Most chatted** + **Recent | By character** Chats views, **Draft Helper 2.0**, a **Universal Full-Screen Editor (`⛶`)**, **Phone ↔ Desktop Sync**, and fixes for issues #21–#33. Coming from 2.x? The [guide](docs/guide.md#where-did-it-go-coming-from-2x) shows where everything went, and the [changelog](CHANGELOG.md#320) lists everything new.
 
 > [!WARNING]
 > **Pocket Tavern is in alpha.** Things can change between updates and you may find bugs, so keep your own backups. If something breaks, [tell me](#feedback). If Pocket Tavern itself runs into a problem, it steps aside and SillyTavern's own screens show, with a button to come back.
@@ -187,6 +187,7 @@ A rail with the five places, pages beside the chat and keyboard shortcuts.
 
 #### ⚡ Handy extras
 
+- **Sync across devices** (**Settings → Pocket Tavern → Sync across devices**): share one desktop SillyTavern live over Wi-Fi/Tailscale, copy/export Pocket Tavern settings as JSON, or sync two separate PC + Android Termux installs (characters, chats, lorebooks, presets, settings and extensions) with one tap ([sync guide](docs/sync.md)).
 - A banner when the connection drops or SillyTavern stops answering (handy with Termux), with a button that fixes it.
 - Translate a chat, search in it, and open pictures full screen.
 - **Use SillyTavern for now** (Settings → Pocket Tavern) shows the original SillyTavern for this visit, with a button to come back.
@@ -249,6 +250,7 @@ Then reload SillyTavern in your browser.
 | 🔤 Chat look, text size, font, layout, density, message box, chat width, animations | **Settings → Chat and layout** |
 | 🧑 Personas | **Settings → Personas** (switch persona from the message box) |
 | ⚙️ Where it runs, Use SillyTavern for now, and every helper's switch | **Settings → Pocket Tavern** |
+| 🔄 Sync phone & desktop (live access, settings export/import, Termux full sync) | **Settings → Pocket Tavern → Sync across devices** |
 | ⬆️ What's new, updates, Install as an app, the guide | **Settings → About** |
 
 **Choose where it runs:** in **Settings → Pocket Tavern**, set "Use it on this device" to **Automatic** (phones and computers), **Phones only** (keeps the original SillyTavern on your computer) or **Off on this device**.
@@ -268,6 +270,21 @@ Set this up once to get a SillyTavern icon on your home screen. Tap it and Silly
 3. Long-press your home screen, pick **Widgets → Termux:Widget**, and choose **SillyTavern**.
 
 There are also **Update SillyTavern** (updates SillyTavern and starts it again) and **Stop SillyTavern** shortcuts. Already set up before? Run the command once more to get the update shortcut. Set Termux's battery use to **Unrestricted** in Android's settings so it isn't closed in the background. SillyTavern in another folder? Add `--dir ~/your-folder`. To undo everything, run the same command with `--remove`.
+
+</details>
+
+<details>
+<summary><b>Sync phone and desktop SillyTavern</b> &nbsp;<sub>(characters, chats, presets, settings, extensions)</sub></summary>
+<br>
+
+- **Easiest (live sync):** run SillyTavern on your PC with `listen: true` in `config.yaml` and open it on your phone over Wi-Fi or [Tailscale](https://tailscale.com/). Every chat, character, lorebook, preset and extension stays identical in real time.
+- **Two separate installs (PC + Android Termux):** run Pocket Tavern's sync helper once in Termux to set up one-tap **Sync SillyTavern** (via Wi-Fi/Tailscale `rsync` or Syncthing) covering all characters, chats, groups, lorebooks, personas, presets, settings and extensions:
+  ```bash
+  bash ~/SillyTavern/data/default-user/extensions/SillyTavern-PocketTavern/termux/sync.sh --setup
+  ```
+- **Pocket Tavern settings only:** export, copy, import or paste your themes, accents, Draft helper and switches under **Settings → Pocket Tavern → Sync across devices**.
+
+Full instructions live in the [Sync guide](docs/sync.md).
 
 </details>
 

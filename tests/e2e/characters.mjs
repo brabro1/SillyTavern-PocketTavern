@@ -285,10 +285,10 @@ for (const layout of ['phone', 'desktop']) {
             if (!await page.evaluate(() => document.documentElement.classList.contains('pt-card-peek'))) throw new Error('the card closed');
         });
 
-        await step("the card's New chat opens their chat and starts a new one (SillyTavern asks first)", async () => {
-            const label = await page.evaluate(() => document.querySelector('.pt-card-go-chat')?.textContent.trim());
-            if (label !== 'New chat') throw new Error(`the button says ${label}`);
-            await page.locator('.pt-card-go-chat').click();
+        await step("the card shows Chat, New chat and Recent chats, and New chat starts a new one (SillyTavern asks first)", async () => {
+            const labels = await page.evaluate(() => [...document.querySelectorAll('#pt_card_go .pt-card-go-btn')].map(b => b.textContent.trim()));
+            if (labels.join('|') !== 'Chat|New chat|Recent chats') throw new Error(`unexpected card buttons: ${JSON.stringify(labels)}`);
+            await page.locator('.pt-card-go-new').click();
             await waitFor(page, "SillyTavern's new chat question in Seraphina's chat", () => SillyTavern.getContext().name2 === 'Seraphina' && !!document.querySelector('dialog.popup[open] .popup-button-cancel'), null, 12000);
             await page.evaluate(() => document.querySelector('dialog.popup[open] .popup-button-cancel').click());
             await waitFor(page, 'question closed', () => !document.querySelector('dialog.popup[open]'));

@@ -4,6 +4,7 @@ import { closeCharacterLibrary } from '../compat/character-library.js';
 import { closeGuidedPopup, openGuidedPopups } from '../compat/guided-generations.js';
 import { chatFinderHasFocus, chatFinderOpen, closeChatFinder } from '../features/chat-finder.js';
 import { viewerOpen } from '../features/picture-viewer.js';
+import { closeFullscreenEditor, fullscreenEditorOpen } from '../features/fullscreen-editor.js';
 import { focusChatsSearch } from './chats-home.js';
 import { isFocusMode, setFocusMode } from './app-shell.js';
 import { editorOpen, openOverlays } from './history.js';
@@ -44,6 +45,12 @@ export function onWideShortcut(event) {
 export function onWideKeyDown(event) {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     if (!document.documentElement.classList.contains('pt-desktop')) return;
+    // Pocket Tavern's universal full-screen editor closes on Escape even while focused inside its textarea.
+    if (fullscreenEditorOpen()) {
+        event.preventDefault();
+        closeFullscreenEditor();
+        return;
+    }
     // Open sheets and SillyTavern's popups close themselves on Escape.
     if (currentSheet() || viewerOpen() || document.querySelector('dialog[open]') || editorOpen()) return;
     // The prompt editor: full screen first, then the editor (asking if there are unsaved changes).

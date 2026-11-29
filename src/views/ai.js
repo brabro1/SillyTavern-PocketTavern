@@ -68,7 +68,7 @@ export function aiPage({ openPage, status, quick, sliders = () => [], chatComple
 
             body.append(listGroup({ rows: [
                 listRow({ title: 'Connection settings', subtitle: 'API, address and keys', icon: 'plug', onClick: () => openPage('sys-settings-button') }),
-                listRow({ title: 'Samplers', subtitle: 'Temperature, length and more', icon: 'sliders', onClick: openSamplers }),
+                listRow({ title: 'Presets & samplers', subtitle: 'Presets, samplers and parameters', icon: 'sliders', onClick: openSamplers }),
                 // Prompts only for Chat Completion; Formatting for every API (it also holds the tokenizer and
                 // other settings Chat Completion uses).
                 chatCompletion() ? listRow({ title: 'Prompts', subtitle: 'What is sent to the model, in order', icon: 'list', onClick: openPrompts }) : null,

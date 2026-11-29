@@ -233,19 +233,47 @@ html.pt-touch #completion_prompt_manager_popup .pt-prompt-full-btn .pt-svg {
     height: 20px;
 }
 
-/* Prompt list: names get two lines instead of being cut after a few words. */
+/* Prompt list: crisp cards over the canvas with readable two-line titles and high-contrast controls. */
 html.pt-touch #completion_prompt_manager #completion_prompt_manager_list > li {
     grid-template-columns: minmax(0, 1fr) auto 38px !important;
-    column-gap: 4px;
+    column-gap: 8px;
     align-items: center;
 }
 
 html.pt-touch #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt {
-    min-height: 52px;
+    min-height: 48px;
     margin-bottom: 8px;
-    padding-top: 8px;
-    padding-bottom: 8px;
+    padding-block: 8px;
+    padding-inline: 12px;
+    border: 1px solid var(--pt-border) !important;
     border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface) !important;
+    box-shadow: var(--pt-highlight);
+}
+
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt_disabled {
+    background: color-mix(in srgb, var(--pt-surface) 45%, var(--pt-bg)) !important;
+    opacity: 0.72;
+}
+
+/* Unlinking a prompt from the order is reversible (not destructive); SillyTavern's dark crimson .caution failed contrast. */
+html.pt-touch #completion_prompt_manager .prompt-manager-detach-action,
+html.pt-touch #completion_prompt_manager .prompt-manager-detach-action.caution {
+    color: var(--pt-text-secondary) !important;
+    opacity: 1 !important;
+}
+
+@media (hover: hover) {
+    html.pt-touch #completion_prompt_manager .prompt-manager-detach-action:hover,
+    html.pt-touch #completion_prompt_manager .prompt-manager-detach-action.caution:hover {
+        color: var(--pt-text-primary) !important;
+    }
+}
+
+/* The footer's Delete prompt button IS destructive: keep high-contrast theme danger color. */
+html.pt-touch #completion_prompt_manager .completion_prompt_manager_footer .caution {
+    border-color: color-mix(in srgb, var(--pt-danger) 42%, var(--pt-border)) !important;
+    color: var(--pt-danger) !important;
 }
 
 html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_name {
@@ -289,13 +317,14 @@ html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .comple
     min-width: 30px;
     justify-content: center;
     padding: 0 8px;
-    color: var(--pt-text-secondary);
+    color: var(--pt-text-secondary) !important;
+    opacity: 0.85 !important;
     font-size: 20px;
     touch-action: none;
 }
 
 html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt:has(.drag-handle.ui-sortable-handle) {
-    padding-left: 36px;
+    padding-inline-start: 36px;
 }
 
 .pt-trigger-chips {
@@ -328,7 +357,7 @@ html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .comple
    Completion note); inside a section only its own blocks, with the same quiet
    headings and full-width toggle rows as Settings (Kahvana's feedback). */
 html.pt-afnav #AdvancedFormatting[data-pt-view='home'] > .flex-container.spaceEvenly,
-html.pt-afnav #AdvancedFormatting:not([data-pt-view='home']) > :not(.flex-container.spaceEvenly) {
+html.pt-afnav #AdvancedFormatting:not([data-pt-view='home']) > :not(.flex-container.spaceEvenly, .pt-sec-pills) {
     display: none !important;
 }
 
@@ -453,23 +482,34 @@ html.pt-afnav #AdvancedFormatting details[open] > summary::before {
     transform: rotate(45deg);
 }
 
-/* Pocket Tavern's own Parameters / Prompts tabs (html.pt-ptabs, Chat Completion without
-   Chat Completion Tabs): the same 44px bar, sticking to the top of the page as you scroll. The
-   half that is not chosen is hidden (index.js marks the prompt list's block and the boxes around it). */
+/* Pocket Tavern's unified all-API Preset tabs (html.pt-ptabs): sticks cleanly at the top of the
+   Presets page as you scroll across Chat Completion, Text Completion, NovelAI, KoboldAI and Horde.
+   The !important rules beat SillyTavern's inline/flex display rules on preset blocks. */
 html.pt-ptabs #left-nav-panel .pt-segmented.pt-ptabs {
     position: sticky;
-    top: -8px;
+    top: 4px;
     z-index: 5;
     display: flex;
     width: 100%;
-    margin: 8px 0;
+    margin: 0 0 12px;
     padding: 4px;
-    outline: 6px solid var(--pt-bg);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-card);
 }
 
 html.pt-ptabs #left-nav-panel .pt-ptabs > .pt-seg {
-    min-height: 44px;
+    min-height: 40px;
+    gap: 4px;
     font-size: 14px;
+    font-weight: 600;
+}
+
+html.pt-ptabs #left-nav-panel .pt-ptabs > .pt-seg .pt-svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
 }
 
 html.pt-ptabs #left-nav-panel .pt-ptabs > .pt-seg:not(.pt-seg-on) {
@@ -478,15 +518,253 @@ html.pt-ptabs #left-nav-panel .pt-ptabs > .pt-seg:not(.pt-seg-on) {
 
 @media (hover: hover) {
     html.pt-ptabs #left-nav-panel .pt-ptabs > .pt-seg:not(.pt-seg-on):hover {
-            background: var(--pt-surface-elevated);
-            color: var(--pt-text-primary);
-        }
+        background: var(--pt-surface-elevated);
+        color: var(--pt-text-primary);
+    }
 }
 
-html.pt-ptabs #left-nav-panel[data-pt-ptab='params'] .pt-ptab-prompts,
-html.pt-ptabs #left-nav-panel[data-pt-ptab='prompts'] #ai_response_configuration > :not(.pt-ptab-path, #respective-presets-block),
-html.pt-ptabs #left-nav-panel[data-pt-ptab='prompts'] .pt-ptab-path > :not(.pt-ptab-path, .pt-ptab-prompts) {
+html.pt-ptabs #left-nav-panel[data-pt-ptab='params'] [data-pt-ptab-group]:not([data-pt-ptab-group='params']):not(.pt-ptab-host),
+html.pt-ptabs #left-nav-panel[data-pt-ptab='prompts'] [data-pt-ptab-group]:not([data-pt-ptab-group='prompts']):not(.pt-ptab-host),
+html.pt-ptabs #left-nav-panel[data-pt-ptab='advanced'] [data-pt-ptab-group]:not([data-pt-ptab-group='advanced']):not(.pt-ptab-host) {
     display: none !important;
+}
+
+/* -- Modern Presets Studio across ALL APIs (#left-nav-panel / #ai_response_configuration) -------
+   Zero DOM moves: elevates SillyTavern's preset picker, sliders, drawers and sampler-order blocks
+   into calm rounded surface cards across Chat Completion, Text Completion, NovelAI, KoboldAI & Horde.
+   The !important rules beat SillyTavern's .standoutHeader, .menu_button and theme margin/border styles. */
+html.pt-touch #left-nav-panel #clickSlidersTips,
+html.pt-touch #left-nav-panel > a.topRightInset {
+    display: none !important;
+}
+
+html.pt-touch #ai_response_configuration {
+    gap: 12px;
+    padding-bottom: 24px;
+}
+
+/* Unified Preset Picker Card for all 4 API preset headers (#kobold_api-presets, #novel_api-presets,
+   #openai_api-presets, #textgenerationwebui_api-presets). */
+html.pt-touch #respective-presets-block > div {
+    padding: 12px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-card);
+}
+
+html.pt-touch #respective-presets-block .title_restorable.standoutHeader {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 36px;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--pt-text-primary);
+    font-size: 14px;
+    font-weight: 650;
+}
+
+html.pt-touch #respective-presets-block .title_restorable.standoutHeader strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 650;
+}
+
+html.pt-touch #respective-presets-block .title_restorable.standoutHeader .menu_button_icon {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 8px !important;
+}
+
+html.pt-touch #respective-presets-block .flex-container.flexNoGap {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+html.pt-touch #respective-presets-block select[data-preset-manager-for] {
+    flex: 1 1 100%;
+    min-height: 44px;
+    margin: 0 !important;
+    border-radius: var(--pt-radius-sm) !important;
+    background: var(--pt-surface-elevated) !important;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+html.pt-touch #respective-presets-block .flex-container.marginLeft5 {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    gap: 8px;
+    margin: 0 !important;
+}
+
+html.pt-touch #respective-presets-block .menu_button_icon {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 1px solid var(--pt-border) !important;
+    border-radius: var(--pt-radius-sm) !important;
+    background: var(--pt-surface-elevated) !important;
+    color: var(--pt-text-primary) !important;
+}
+
+/* Primary Save/Update preset action gets a soft accent fill; Delete gets clear danger contrast. */
+html.pt-touch #respective-presets-block :is(#update_oai_preset, [data-preset-manager-update]) {
+    border-color: color-mix(in srgb, var(--pt-accent) 44%, var(--pt-border)) !important;
+    background: var(--pt-accent-soft) !important;
+    color: var(--pt-accent) !important;
+}
+
+html.pt-touch #respective-presets-block :is(#delete_oai_preset, [data-preset-manager-delete]) {
+    border-color: color-mix(in srgb, var(--pt-danger) 36%, var(--pt-border)) !important;
+    color: var(--pt-danger) !important;
+}
+
+html.pt-touch #respective-presets-block label[for='bind_preset_to_connection']:has(> input:checked) {
+    border-color: color-mix(in srgb, var(--pt-accent) 50%, var(--pt-border)) !important;
+    background: var(--pt-accent-soft) !important;
+    color: var(--pt-accent) !important;
+}
+
+/* Common Generation Settings (Response / Context tokens for Text Completion, NovelAI, Kobold, Horde). */
+html.pt-touch #common-gen-settings-block > hr {
+    display: none !important;
+}
+
+html.pt-touch #common-gen-settings-block #pro-settings-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight);
+}
+
+html.pt-touch #common-gen-settings-block :is(#amount_gen_block, #max_context_block) {
+    margin: 0 !important;
+    padding: 0;
+}
+
+html.pt-touch #common-gen-settings-block #max_context_unlocked_block label.pt-setrow {
+    border-bottom: 0;
+}
+
+/* Parameter / Slider cards across Chat Completion, NovelAI, Text Completion, KoboldAI & Horde. */
+html.pt-touch #ai_response_configuration :is(#range_block_openai, #range_block_novel, #openai_settings > div) > hr {
+    display: none !important;
+}
+
+html.pt-touch #ai_response_configuration :is(#range_block_openai, #range_block_novel, #ai_module_block_novel, #novel_api-settings, #openai_settings > div) > .range-block:not(.pt-ptab-prompts) {
+    margin: 0 0 8px !important;
+    padding: 12px 16px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight);
+}
+
+html.pt-touch #ai_response_configuration .range-block-title {
+    color: var(--pt-text-primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+html.pt-touch #ai_response_configuration .toggle-description {
+    margin-top: 4px;
+    color: var(--pt-text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+html.pt-touch #ai_response_configuration :is(#textgenerationwebui_api-settings, #kobold_api-settings) > .flex-container.gap10h5v {
+    display: flex;
+    flex-direction: column;
+    gap: 8px !important;
+}
+
+html.pt-touch #ai_response_configuration :is(#textgenerationwebui_api-settings, #kobold_api-settings) > .flex-container.gap10h5v > div {
+    margin: 0 !important;
+    padding: 12px 16px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight);
+}
+
+/* Text Completion top toolbar (Neutralize Samplers / Sampler Select): clean pill buttons. */
+html.pt-touch #textgenerationwebui_api-settings > .flex-container.justifyCenter {
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+html.pt-touch #textgenerationwebui_api-settings :is(#samplerResetButton, #samplerSelectButton) {
+    min-height: 40px;
+    padding: 0 16px !important;
+    border: 1px solid var(--pt-border) !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-surface-elevated) !important;
+    color: var(--pt-text-primary) !important;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Inline drawers inside Presets (Quick Prompts, Utility Prompts, Character Names Behavior, etc.). */
+html.pt-touch #ai_response_configuration .inline-drawer {
+    margin: 0 0 8px !important;
+    border: 1px solid var(--pt-border) !important;
+    border-radius: var(--pt-radius) !important;
+    background: var(--pt-surface) !important;
+    box-shadow: var(--pt-highlight);
+    overflow: hidden;
+}
+
+html.pt-touch #ai_response_configuration .inline-drawer > .inline-drawer-header {
+    min-height: 48px;
+    padding: 8px 16px !important;
+    background: transparent !important;
+    color: var(--pt-text-primary);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+html.pt-touch #ai_response_configuration .inline-drawer > .inline-drawer-content {
+    padding: 4px 16px 16px !important;
+    border-top: 1px solid var(--pt-border);
+}
+
+/* Sortable Sampler Order lists (Kobold, NovelAI, Text Completion): clean tactile pills. */
+html.pt-touch #ai_response_configuration .prompt_order {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 8px 0 12px;
+}
+
+html.pt-touch #ai_response_configuration .prompt_order > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 8px 12px !important;
+    border: 1px solid var(--pt-border) !important;
+    border-radius: var(--pt-radius-sm) !important;
+    background: var(--pt-surface-elevated) !important;
+    color: var(--pt-text-primary);
+    font-size: 14px;
+    font-weight: 500;
 }
 
 html.pt-desktop.pt-page-open:not(.pt-prompt-full) .pt-panel-edge {
@@ -665,4 +943,123 @@ html.pt-phone.pt-afnav #AdvancedFormatting #ContextSettings .flex-container:has(
 
 html.pt-phone.pt-afnav #AdvancedFormatting #InstructSequencesColumn details > .flex-container > * {
     width: 100%;
+}
+
+/* -- Connection settings (#rm_api_block; issue #24): match Pocket Tavern's calm surfaces,
+   accented primary Connect pills, quiet code badges and rounded status indicators without
+   moving a single SillyTavern DOM node. The !important rules beat SillyTavern's .menu_button
+   and theme button/code styles. */
+html.pt-touch #rm_api_block {
+    padding-bottom: 24px;
+}
+
+html.pt-touch #rm_api_block h4,
+html.pt-touch #rm_api_block label:not(.checkbox_label) {
+    margin: 16px 0 8px;
+    color: var(--pt-text-secondary);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+html.pt-touch #rm_api_block > .flex-container > #main-API-selector-block {
+    margin-bottom: 12px;
+}
+
+html.pt-touch #rm_api_block code {
+    padding: 1px 4px;
+    border: 1px solid var(--pt-border);
+    border-radius: 6px;
+    background: var(--pt-surface-elevated) !important;
+    color: var(--pt-text-primary);
+    font-size: 12px;
+}
+
+html.pt-touch #rm_api_block a {
+    color: var(--pt-accent);
+    text-decoration-color: color-mix(in srgb, var(--pt-accent) 45%, transparent);
+    text-underline-offset: 2px;
+}
+
+html.pt-touch #rm_api_block :is(.reverse_proxy_warning, .neutral_warning) {
+    display: block;
+    margin: 8px 0;
+    padding: 8px 12px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface);
+    color: var(--pt-text-secondary);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+/* Primary Connect buttons: pill shape, theme accent fill, subtle glow. */
+html.pt-touch #rm_api_block :is([id^="api_button"], #horde_api_key_button) {
+    min-height: 44px;
+    padding: 0 20px !important;
+    border: 0 !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-accent) !important;
+    color: var(--pt-on-accent) !important;
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow: var(--pt-highlight), var(--pt-glow-soft) !important;
+}
+
+/* Secondary action buttons (Additional Parameters, Test Message, etc.): clean rounded pills. */
+html.pt-touch #rm_api_block .menu_button:not([id^="api_button"]):not(#horde_api_key_button):not(.manage-api-keys):not([id$="_show"]):not([id$="_refresh"]):not(.right_menu_button):not(.fa-solid) {
+    min-height: 44px;
+    padding: 0 16px !important;
+    border: 1px solid var(--pt-border) !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-surface-elevated) !important;
+    color: var(--pt-text-primary) !important;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+html.pt-touch #rm_api_block :is(.manage-api-keys, [id$="_show"]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid var(--pt-border) !important;
+    border-radius: var(--pt-radius-sm) !important;
+    background: var(--pt-surface-elevated) !important;
+}
+
+/* Online / Valid status indicator as a calm rounded status pill. */
+html.pt-touch #rm_api_block :is(.online_status, .online_status4, #online_status) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    margin: 12px 0;
+    padding: 8px 12px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Action button bars wrap cleanly on narrow screens. */
+html.pt-touch #rm_api_block .flex-container:has(> [id^="api_button"]) {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+html.pt-touch #rm_api_block #view_secrets_button,
+html.pt-touch #rm_api_block .view_secrets_button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 8px;
+    color: var(--pt-accent);
+    font-size: 14px;
+    font-weight: 600;
 }

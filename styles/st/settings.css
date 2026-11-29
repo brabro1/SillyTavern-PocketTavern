@@ -161,6 +161,24 @@ html.pt-on #UI-presets-block > .flex-container:has(> #themes) {
     display: none !important;
 }
 
+/* Issue #30: MovingUI (draggable floating panels) does nothing in Pocket Tavern.
+   !important beats SillyTavern's .flex-container display: flex. */
+html.pt-on #movingUIModeCheckBlock,
+html.pt-on #movingUIreset,
+html.pt-on #MovingUI-presets-block,
+html.pt-on #user-settings-block-content .flex-container:has(> #movingUIModeCheckBlock) {
+    display: none !important;
+}
+
+/* Issue #23: SillyTavern's deprecated Extras API section at the bottom of Extensions adds clutter.
+   Scoped strictly to direct children of .extensions_block (which is itself a .flex-container).
+   !important beats SillyTavern's .flex-container display: flex. */
+html.pt-on #rm_extensions_block > .extensions_block > hr:has(+ .flex-container #extensions_autoconnect),
+html.pt-on #rm_extensions_block > .extensions_block > .flex-container:has(#extensions_autoconnect),
+html.pt-on #rm_extensions_block > .extensions_block > .flex-container:has(> #extensions_url) {
+    display: none !important;
+}
+
 .pt-update-status {
     margin: 4px 16px 8px;
     color: var(--pt-text-primary);
@@ -444,9 +462,74 @@ html.pt-setnav #version_display {
     text-align: start;
 }
 
+/* Quick section pill bar (src/st/settings.js → PageSections): switch between sibling sections in
+   SillyTavern Settings or Formatting with 1 tap/click while Back still returns straight to the hub. */
+.pt-sec-pills {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 4px 0 12px;
+    border-bottom: 1px solid var(--pt-border);
+    background: var(--pt-bg);
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+}
+
+.pt-sec-pills::-webkit-scrollbar {
+    display: none;
+}
+
+[data-pt-view='home'] > .pt-sec-pills {
+    display: none !important;
+}
+
+.pt-sec-pill {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface);
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pt-sec-pill-icon {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+}
+
+@media (hover: hover) {
+    .pt-sec-pill:not(.pt-sec-pill--on):hover {
+        background: var(--pt-surface-elevated);
+        color: var(--pt-text-primary);
+    }
+}
+
+.pt-sec-pill--on {
+    border-color: transparent;
+    background: var(--pt-accent);
+    color: var(--pt-on-accent);
+    box-shadow: var(--pt-glow-soft);
+}
+
 /* Section titles inside a page: quiet text, not SillyTavern's dark bars. */
 html.pt-setnav #user-settings-block-content h4 {
-    margin: 24px 0 4px;
+    margin: 16px 0 8px;
     padding: 0;
     border: 0;
     background: none !important;
@@ -462,8 +545,153 @@ html.pt-setnav #user-settings-block-content h4[data-pt-sec]:not(:has(*)) {
     display: none;
 }
 
+html.pt-setnav #user-settings-block-content {
+    padding-bottom: 24px;
+}
+
 html.pt-setnav #user-settings-block-content > div {
     gap: 0;
+}
+
+/* Modern grouped surface cards inside SillyTavern Settings (Look, Display, Chat, Characters,
+   Sounds and more, Custom CSS, STscript). Zero DOM moves; !important beats SillyTavern hr/button rules. */
+html.pt-setnav #user-settings-block-content hr {
+    display: none !important;
+}
+
+html.pt-setnav #user-settings-block-content [data-pt-sec]:not(.pt-sec-off):not(h4):not(hr) {
+    margin: 0 0 12px;
+    padding: 8px 16px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-card);
+}
+
+html.pt-setnav #user-settings-block-content [data-pt-sec]:not(.pt-sec-off) > :last-child.pt-setrow,
+html.pt-setnav #user-settings-block-content [data-pt-sec]:not(.pt-sec-off) > :last-child.pt-selrow,
+html.pt-setnav #user-settings-block-content [data-pt-sec]:not(.pt-sec-off) > .flexBasis48p:last-child {
+    border-bottom: 0;
+}
+
+/* When a Pocket Tavern theme replaces SillyTavern's theme picker with our info banner, drop the outer
+   card chrome so the banner never sits inside a second card border. */
+html.pt-setnav #user-settings-block-content #UI-presets-block:has(> #pt_look_note) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* Hide SillyTavern settings that are replaced or have no effect while Pocket Tavern's own theme,
+   modern composer, or named message menu is active (they return automatically if turned off or
+   when "Your theme" is chosen). !important beats SillyTavern's .flex-container display: flex. */
+html.pt-on.pt-themed #user-settings-block-content .flexBasis48p:has(> #blur_strength),
+html.pt-on.pt-themed #user-settings-block-content .flexBasis48p:has(> #shadow_width),
+html.pt-on.pt-themed #user-settings-block-content label[for='fast_ui_mode'],
+html.pt-on.pt-themed #user-settings-block-content label[for='noShadowsmode'],
+html.pt-on.pt-chat #user-settings-block-content label[for='compact_input_area'],
+html.pt-on.pt-msgmenu #user-settings-block-content label[for='expandMessageActions'] {
+    display: none !important;
+}
+
+/* Utility action buttons in Sounds and more (Reload Chat, Debug Menu, Clean-Up): crisp pills. */
+html.pt-setnav #user-settings-block-content .flex-container.flexGap2:has(> #reload_chat) {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 0 12px;
+    border-bottom: 1px solid var(--pt-border);
+}
+
+html.pt-setnav #user-settings-block-content :is(#reload_chat, #debug_menu, #data_maid_button) {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    margin: 0 !important;
+    padding: 0 16px !important;
+    border: 1px solid var(--pt-border) !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-surface-elevated) !important;
+    color: var(--pt-text-primary) !important;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* UI Theme card in Look: match the modern Preset picker card rhythm. */
+html.pt-setnav #UI-presets-block h4.title_restorable {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 4px 0 8px !important;
+    color: var(--pt-text-primary);
+    font-size: 15px;
+    font-weight: 650;
+}
+
+html.pt-setnav #UI-presets-block .flex-container.flexnowrap {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+html.pt-setnav #UI-presets-block #themes {
+    flex: 1 1 100%;
+    min-height: 44px;
+    margin: 0 !important;
+    border-radius: var(--pt-radius-sm) !important;
+    background: var(--pt-surface-elevated) !important;
+}
+
+html.pt-setnav #UI-presets-block .menu_button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 1px solid var(--pt-border) !important;
+    border-radius: var(--pt-radius-sm) !important;
+    background: var(--pt-surface-elevated) !important;
+    color: var(--pt-text-primary) !important;
+}
+
+html.pt-setnav #UI-presets-block #ui-preset-update-button {
+    border-color: color-mix(in srgb, var(--pt-accent) 44%, var(--pt-border)) !important;
+    background: var(--pt-accent-soft) !important;
+    color: var(--pt-accent) !important;
+}
+
+html.pt-setnav #UI-presets-block #ui-preset-delete-button {
+    border-color: color-mix(in srgb, var(--pt-danger) 36%, var(--pt-border)) !important;
+    color: var(--pt-danger) !important;
+}
+
+/* Theme Colors in Look: tidy 2-column swatch grid inside its collapsible card. */
+html.pt-setnav #user-settings-block-content #color-picker-block {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 8px 0 4px;
+}
+
+html.pt-setnav #user-settings-block-content #color-picker-block > .flex-container {
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    font-size: 14px;
+}
+
+/* Custom CSS section: clean code card with generous writing height. */
+html.pt-setnav #CustomCSS-block #customCSS {
+    min-height: max(260px, 44vh);
+    margin-top: 8px;
+    padding: 12px;
+    border-radius: var(--pt-radius-sm);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.5;
 }
 
 html.pt-afnav #AdvancedFormatting > .pt-set-home {
@@ -612,14 +840,28 @@ html.pt-extnav #rm_extensions_block :is(#extensions_settings, #extensions_settin
     overflow: hidden;
 }
 
+/* Third-party extensions often wrap their .inline-drawer in a styled container; strip wrapper boxes in the list view so every extension joins the uniform list. */
+html.pt-extnav #rm_extensions_block[data-pt-view='home'] :is(#extensions_settings, #extensions_settings2) > :has(.pt-ext-row) {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+html.pt-extnav #rm_extensions_block[data-pt-view='home'] :is(#extensions_settings, #extensions_settings2) > hr {
+    display: none !important;
+}
+
 html.pt-extnav #rm_extensions_block[data-pt-view='home'] .inline-drawer.pt-ext-row {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
     /* The line above each row; the list's own edge hides the first one. */
-    box-shadow: 0 -1px 0 var(--pt-border);
+    box-shadow: 0 -1px 0 var(--pt-border) !important;
 }
 
 html.pt-extnav #rm_extensions_block[data-pt-view='ext'] .pt-ext-path,

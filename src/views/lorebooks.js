@@ -36,7 +36,7 @@ export function lorebooksPage(actions) {
             const active = books.filter(book => book.active).length;
             if (books.length > FILTER_FROM) body.append(filterField(body, 'Filter lorebooks'));
             body.append(listGroup({ rows: [
-                listRow({ title: 'Active lorebooks', subtitle: 'On in every chat', icon: 'book', end: 'picker', value: t('{count} of {total}', { count: active, total: books.length }), onClick: actions.pickActive }),
+                listRow({ title: 'Global lorebooks', subtitle: 'On in every chat', icon: 'book', end: 'picker', value: t('{count} of {total}', { count: active, total: books.length }), onClick: actions.pickActive }),
                 listRow({ title: 'Activation settings', subtitle: 'Scan depth, budget and recursion', icon: 'sliders', onClick: actions.openSettings }),
             ] }));
             body.append(listGroup({ rows: [

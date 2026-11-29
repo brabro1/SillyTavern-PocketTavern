@@ -27,7 +27,8 @@ html.pt-chat .pt-fmt-bar::-webkit-scrollbar {
 }
 
 html.pt-chat .pt-fmt-bar[hidden],
-html.pt-page-open .pt-fmt-bar {
+html.pt-page-open .pt-fmt-bar,
+html.pt-draft-open .pt-fmt-bar {
     display: none;
 }
 

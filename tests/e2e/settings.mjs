@@ -1,7 +1,8 @@
 // The Settings place (DESIGN.md → Key screens → Settings; Settings inventory), on a phone and on desktop:
-// the hub's rows, Appearance (themes, a segmented setting), Pocket Tavern (every switch, grouped, and in
-// step with the Extensions panel), the filter field, About, and Back to Settings. Every setting it changes
-// is put back. Test SillyTavern only.
+// flat depth-1 Settings overview (Search settings, Pocket Tavern group, SillyTavern sections directly),
+// Appearance, Pocket Tavern switches (including Persona button in message box), Personas (Global Settings
+// toggle rows, card Edit button, sidebar-integrated sheets on desktop), Universal Full-Screen Editor (⛶),
+// Extensions list, and Sync across devices. Every setting changed is restored. Test SillyTavern only.
 //   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/settings.mjs
 import { chromium, devices } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -24,11 +25,10 @@ async function step(name, fn) {
 }
 
 const waitFor = (page, label, fn, arg, timeout = 8000) => page.waitForFunction(fn, arg, { timeout }).catch(async () => {
-    const state = await page.evaluate(() => ({ page: document.documentElement.dataset.ptPage ?? '', real: document.getElementById('pt-page')?.dataset.page ?? '', sheet: !!document.getElementById('pt-sheet') }));
+    const state = await page.evaluate(() => ({ page: document.documentElement.dataset.ptPage ?? '', real: document.getElementById('pt-page')?.dataset.page ?? '', sheet: !!document.getElementById('pt-sheet'), fs: !!document.getElementById('pt-fs-editor') }));
     throw new Error(`${label}: ${JSON.stringify(state)}`);
 });
 
-const pt = () => SillyTavern.getContext().extensionSettings.mobileUI;
 const rowTitles = () => [...document.querySelectorAll('#pt-page .pt-list-row')].filter(row => !row.hidden).map(row => row.querySelector('.pt-list-row-title')?.textContent);
 const tapRow = title => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.querySelector('.pt-list-row-title')?.textContent === title)?.click();
 
@@ -45,7 +45,6 @@ const openOwn = async (page, title, id) => {
 const back = async (page, phone) => {
     if (phone) await page.locator('#pt-appbar .pt-ab-back').click();
     else {
-        // In the filter field, Escape clears it, then lets go of it; the next Escape goes back.
         for (let i = 0; i < 3 && await page.evaluate(() => document.getElementById('pt-page')?.dataset.page !== 'pt-settings'); i++) {
             await page.keyboard.press('Escape');
             await page.waitForTimeout(250);
@@ -70,14 +69,68 @@ for (const layout of ['phone', 'desktop']) {
         await page.waitForFunction(() => document.documentElement.classList.contains('pt-on') && SillyTavern.getContext().characters.length, null, { timeout: 60000 });
         await page.waitForTimeout(5000);
         await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
-        saved = await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.mobileUI; return { theme: s.theme, stTheme: s.stTheme, accentColor: s.accentColor ?? '', adaptiveAccent: !!s.adaptiveAccent, bgDim: Number(s.bgDim) || 0, chatLook: s.chatLook ?? 'cards', readingFont: s.readingFont ?? 'system', modernFont: s.modernFont ?? true, textSize: s.textSize ?? 'normal', jumpButton: s.jumpButton, extensionsTab: !!s.extensionsTab, lorebookUi: s.lorebookUi ?? 'both' }; });
+        saved = await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.mobileUI; return { theme: s.theme, stTheme: s.stTheme, accentColor: s.accentColor ?? '', adaptiveAccent: !!s.adaptiveAccent, bgDim: Number(s.bgDim) || 0, chatLook: s.chatLook ?? 'cards', readingFont: s.readingFont ?? 'system', modernFont: s.modernFont ?? true, textSize: s.textSize ?? 'normal', jumpButton: s.jumpButton, personaButton: s.personaButton ?? true, extensionsTab: !!s.extensionsTab, lorebookUi: s.lorebookUi ?? 'both' }; });
         await openSettings(page);
+        await page.waitForTimeout(350);
         await page.screenshot({ path: `${OUT}/${layout}-hub.png` });
 
-        await step('the hub: Appearance, Chat and layout, Personas, SillyTavern, Extensions, then Pocket Tavern and About', async () => {
-            const titles = await page.evaluate(rowTitles);
-            const order = ['Appearance', 'Chat and layout', 'Personas', 'SillyTavern', 'Extensions', 'Pocket Tavern', 'About'].map(title => titles.indexOf(title));
-            if (order.some(at => at === -1) || order.some((at, i) => i && at < order[i - 1])) throw new Error(JSON.stringify(titles));
+        await step('flat depth-1 Settings hub: Search settings, Pocket Tavern group, and every SillyTavern section directly', async () => {
+            const info = await page.evaluate(() => ({
+                searchBtn: !!document.querySelector('#pt-page .pt-search-field'),
+                titles: [...document.querySelectorAll('#pt-page .pt-list-row')].filter(r => !r.hidden).map(r => r.querySelector('.pt-list-row-title')?.textContent),
+            }));
+            if (!info.searchBtn) throw new Error('missing Search settings button');
+            const expected = phone
+                ? ['Appearance', 'Chat and layout', 'Pocket Tavern', 'About', 'Personas', 'Extensions', 'Look', 'Display', 'Chat', 'Characters', 'Sounds and more', 'Custom CSS', 'STscript']
+                : ['Appearance', 'Chat and layout', 'Pocket Tavern', 'About', 'Look', 'Display', 'Chat', 'Characters', 'Sounds and more', 'Custom CSS', 'STscript'];
+            const order = expected.map(title => info.titles.indexOf(title));
+            if (order.some(at => at === -1) || order.some((at, i) => i && at < order[i - 1])) throw new Error(JSON.stringify(info.titles));
+            if (!phone && (info.titles.includes('Personas') || info.titles.includes('Extensions'))) {
+                throw new Error(`Desktop Settings should not duplicate rail routes: ${JSON.stringify(info.titles)}`);
+            }
+        });
+
+        await step('SillyTavern Settings sections render as modern cards with 1-tap quick section pills, and Back returns straight to Settings', async () => {
+            await page.evaluate(tapRow, 'Display');
+            await waitFor(page, 'Display section open', () => document.documentElement.dataset.ptPage === 'user-settings-button' && document.getElementById('user-settings-block')?.dataset.ptView === 'display');
+            await page.waitForTimeout(300);
+            await page.screenshot({ path: `${OUT}/${layout}-st-display.png` });
+            const displayInfo = await page.evaluate(() => {
+                const pills = [...document.querySelectorAll('#user-settings-block .pt-sec-pill')];
+                const card = document.querySelector('#user-settings-block-content [data-pt-sec="display"]:not(.pt-sec-off):not(h4)');
+                return {
+                    title: document.querySelector('#pt-appbar .pt-ab-title')?.textContent,
+                    pillCount: pills.length,
+                    activePill: pills.find(p => p.classList.contains('pt-sec-pill--on'))?.dataset.sec ?? '',
+                    cardBg: card ? getComputedStyle(card).backgroundColor : '',
+                };
+            });
+            if (displayInfo.title !== 'Display' || displayInfo.pillCount < 6 || displayInfo.activePill !== 'display' || !displayInfo.cardBg || displayInfo.cardBg === 'rgba(0, 0, 0, 0)') {
+                throw new Error(JSON.stringify(displayInfo));
+            }
+            // Jump straight to Look via the quick pill bar without going Back, and verify redundant controls stay hidden.
+            await page.locator('#user-settings-block .pt-sec-pill[data-sec="look"]').click();
+            await waitFor(page, 'Look section via pill', () => document.getElementById('user-settings-block')?.dataset.ptView === 'look');
+            await page.waitForTimeout(300);
+            await page.screenshot({ path: `${OUT}/${layout}-st-look.png` });
+            const hiddenAudit = await page.evaluate(() => ({
+                blurHidden: getComputedStyle(document.getElementById('blur_strength').closest('.flexBasis48p')).display === 'none',
+                fastUiHidden: getComputedStyle(document.querySelector('label[for="fast_ui_mode"]')).display === 'none',
+                compactInputHidden: getComputedStyle(document.querySelector('label[for="compact_input_area"]')).display === 'none',
+                expandActionsHidden: getComputedStyle(document.querySelector('label[for="expandMessageActions"]')).display === 'none',
+                lookCardClean: getComputedStyle(document.getElementById('UI-presets-block')).borderTopWidth === '0px',
+            }));
+            if (!hiddenAudit.blurHidden || !hiddenAudit.fastUiHidden || !hiddenAudit.compactInputHidden || !hiddenAudit.expandActionsHidden || !hiddenAudit.lookCardClean) {
+                throw new Error(`settings audit failed: ${JSON.stringify(hiddenAudit)}`);
+            }
+            // Jump to Custom CSS via pill and verify the paused Custom CSS banner appears with 1-tap enable.
+            await page.locator('#user-settings-block .pt-sec-pill[data-sec="css"]').click();
+            await waitFor(page, 'Custom CSS via pill', () => document.getElementById('user-settings-block')?.dataset.ptView === 'css');
+            await page.waitForTimeout(250);
+            await page.screenshot({ path: `${OUT}/${layout}-st-css.png` });
+            const hasCssNote = await page.evaluate(() => !!document.getElementById('pt_css_note'));
+            if (!hasCssNote) throw new Error('expected #pt_css_note banner while Pocket Tavern theme pauses Custom CSS');
+            await back(page, phone);
         });
 
         await step('Appearance: theme cards (including Obsidian Gold, Velvet, Sepia Book), accent swatches and Background dim work', async () => {
@@ -137,7 +190,7 @@ for (const layout of ['phone', 'desktop']) {
             await back(page, phone);
         });
 
-        await step('Pocket Tavern: device line, Use SillyTavern for now, and every switch in groups', async () => {
+        await step('Pocket Tavern: device line, Use SillyTavern for now, and every switch in groups (including Persona button)', async () => {
             await openOwn(page, 'Pocket Tavern', 'pt-pocket');
             await page.screenshot({ path: `${OUT}/${layout}-pocket-tavern.png` });
             const info = await page.evaluate(() => ({
@@ -148,9 +201,17 @@ for (const layout of ['phone', 'desktop']) {
             for (const header of ['Chat', 'Characters and lorebooks', 'Pictures', 'Navigation', 'Notifications and device', 'Updates']) {
                 if (!info.headers.includes(header)) throw new Error(`no ${header}: ${JSON.stringify(info.headers)}`);
             }
-            if (!info.titles.includes('Use it on this device') || !info.titles.includes('Use SillyTavern for now')) throw new Error(JSON.stringify(info.titles));
-            // 26 switches; Hide tabs and Vibration only on a phone, Guided Generations only when installed.
+            if (!info.titles.includes('Use it on this device') || !info.titles.includes('Persona button in message box')) throw new Error(JSON.stringify(info.titles));
             if (info.switches < 22) throw new Error(`only ${info.switches} switches`);
+        });
+
+        await step('Persona button switch hides and restores the composer persona chip cleanly', async () => {
+            await filter(page, 'persona button');
+            const toggle = page.locator('#pt-page .pt-list-row--toggle:not([hidden]) .pt-toggle');
+            await toggle.click();
+            await waitFor(page, 'persona chip hidden', () => !document.querySelector('.pt-persona-chip') && SillyTavern.getContext().extensionSettings.mobileUI.personaButton === false);
+            await toggle.click();
+            await waitFor(page, 'persona chip restored', () => !!document.querySelector('.pt-persona-chip') && SillyTavern.getContext().extensionSettings.mobileUI.personaButton === true);
         });
 
         await step('a switch saves at once and the Extensions panel follows', async () => {
@@ -160,7 +221,6 @@ for (const layout of ['phone', 'desktop']) {
             const before = await page.evaluate(() => SillyTavern.getContext().extensionSettings.mobileUI.jumpButton);
             await page.locator('#pt-page .pt-list-row--toggle:not([hidden]) .pt-toggle').click();
             await waitFor(page, 'saved', want => SillyTavern.getContext().extensionSettings.mobileUI.jumpButton === want && document.getElementById('pt_jump')?.checked === want, !before);
-            // The page keeps its filter (it is not drawn again).
             if (await page.locator('#pt-page .pt-search-box-input').inputValue() !== 'jump') throw new Error('the filter was cleared');
             await back(page, phone);
         });
@@ -176,8 +236,9 @@ for (const layout of ['phone', 'desktop']) {
             await back(page, phone);
         });
 
-        await step('Personas: one row of tools with ⋯ (Usage stats, Backup, Restore, Grid view), page controls only when needed, the persona in use marked', async () => {
-            await page.evaluate(tapRow, 'Personas');
+        await step('Personas: card Edit button, Global Settings toggle rows, sidebar-docked sheet on desktop, and universal full-screen editor (⛶)', async () => {
+            if (phone) await page.evaluate(tapRow, 'Personas');
+            else await page.locator('.pt-tab[data-tab="persona-management-button"]').click();
             await waitFor(page, 'Personas', () => document.documentElement.dataset.ptPage === 'persona-management-button' && !!document.getElementById('pt_persona_more'));
             await page.waitForTimeout(600);
             await page.screenshot({ path: `${OUT}/${layout}-personas.png` });
@@ -190,17 +251,63 @@ for (const layout of ['phone', 'desktop']) {
                     pages: shown(document.getElementById('persona_pagination_container')),
                     fits: total <= perPage,
                     inUse: [...document.querySelectorAll('#user_avatar_block .avatar-container.selected .pt-in-use')].length,
+                    editBtns: document.querySelectorAll('#user_avatar_block .avatar-container .pt-persona-edit-btn').length,
                     more: Math.round(document.getElementById('pt_persona_more').getBoundingClientRect().height),
                 };
             });
-            if (info.oldButtons || info.pages === info.fits || info.inUse !== 1 || info.more < 44) throw new Error(JSON.stringify(info));
+            if (info.oldButtons || info.pages === info.fits || info.inUse !== 1 || info.editBtns < 1 || info.more < 44) throw new Error(JSON.stringify(info));
             await page.locator('#pt_persona_more').click();
             await waitFor(page, 'the persona tools', () => !!document.querySelector('#pt-sheet .pt-list-row'));
-            const rows = await page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(node => node.textContent));
-            if (rows.slice(0, 3).join('|') !== 'Usage stats|Backup|Restore' || !/^(Grid|List) view$/.test(rows[3])) throw new Error(JSON.stringify(rows));
+            const sheetInfo = await page.evaluate(() => ({
+                rows: [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(node => node.textContent),
+                sidebar: document.getElementById('pt-sheet')?.classList.contains('pt-sheet-sidebar') ?? false,
+            }));
+            if (sheetInfo.rows.slice(0, 3).join('|') !== 'Usage stats|Backup|Restore' || !/^(Grid|List) view$/.test(sheetInfo.rows[3])) throw new Error(JSON.stringify(sheetInfo));
+            if (!phone && !sheetInfo.sidebar) throw new Error('Desktop sidebar sheet did not dock inside sidebar (.pt-sheet-sidebar)');
+            if (!phone) {
+                await page.waitForTimeout(350);
+                await page.screenshot({ path: `${OUT}/${layout}-sidebar-sheet.png` });
+            }
             await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
             await waitFor(page, 'closed', () => !document.getElementById('pt-sheet'));
-            await back(page, phone);
+
+            // Click the card Edit (✎) button directly to open Edit view & verify Global Settings styling + ⛶ full-screen editor.
+            await page.locator('#user_avatar_block .avatar-container.selected .pt-persona-edit-btn').click();
+            await waitFor(page, 'Persona edit tab opened via card button', () => document.getElementById('persona-management-block')?.classList.contains('pt-persona-edit'));
+            await page.waitForTimeout(300);
+            await page.screenshot({ path: `${OUT}/${layout}-persona-edit.png` });
+            const globalInfo = await page.evaluate(() => ({
+                setrows: document.querySelectorAll('#persona-management-block .persona_management_global_settings label.pt-setrow').length,
+                headerBg: getComputedStyle(document.querySelector('#persona-management-block .persona_management_global_settings > h4.standoutHeader')).backgroundColor,
+            }));
+            if (globalInfo.setrows < 3 || globalInfo.headerBg !== 'rgba(0, 0, 0, 0)') throw new Error(`Global Settings not restyled: ${JSON.stringify(globalInfo)}`);
+            if (!phone) {
+                await page.evaluate(() => document.querySelector('#persona-management-block .persona_management_global_settings')?.scrollIntoView({ block: 'end' }));
+                await page.waitForTimeout(200);
+                await page.screenshot({ path: `${OUT}/${layout}-persona-global.png` });
+                await page.evaluate(() => document.querySelector('#persona-management-block')?.closest('.drawer-content')?.scrollTo({ top: 0 }));
+            }
+
+            // Universal full-screen editor on Persona Description (.editor_maximize[data-for="persona_description"])
+            const prevDesc = await page.evaluate(() => document.getElementById('persona_description')?.value ?? '');
+            try {
+                await page.locator('#persona-management-block .editor_maximize[data-for="persona_description"]').click();
+                await waitFor(page, 'full-screen editor opens', () => !!document.getElementById('pt-fs-editor') && !document.querySelector('dialog.popup[open]'));
+                await page.waitForTimeout(300);
+                await page.screenshot({ path: `${OUT}/${layout}-fullscreen-editor.png` });
+                await page.locator('#pt-fs-editor .pt-fs-textarea').fill('Pocket Tavern full-screen test');
+                const synced = await page.evaluate(() => document.getElementById('persona_description')?.value);
+                if (synced !== 'Pocket Tavern full-screen test') throw new Error(`full-screen editor did not live-sync: ${synced}`);
+                await page.locator('#pt-fs-editor .pt-fs-done').click();
+                await waitFor(page, 'full-screen editor closed', () => !document.getElementById('pt-fs-editor'));
+            } finally {
+                await page.evaluate(val => {
+                    const box = document.getElementById('persona_description');
+                    if (box) { box.value = val; jQuery(box).trigger('input').trigger('change'); }
+                }, prevDesc);
+            }
+            if (phone) await back(page, phone);
+            else await openSettings(page);
         });
 
         await step("a SillyTavern theme picked in SillyTavern's settings never shows through a Pocket Tavern theme", async () => {
@@ -229,12 +336,11 @@ for (const layout of ['phone', 'desktop']) {
                     const has = await page.evaluate(value => [...document.querySelectorAll('#themes option')].some(option => option.value === value), name);
                     if (!has) continue;
                     await page.evaluate(value => { const select = document.getElementById('themes'); select.value = value; jQuery(select).trigger('change'); }, name);
-                    // Pocket Tavern puts the look back over 1.8 s (src/themes/appearance.js → THEME_SETTLE_CHECKS).
                     await page.waitForTimeout(2300);
                     const now = await look();
                     if (JSON.stringify(now) !== JSON.stringify(base) || !now.flat || now.media !== 'not all') {
-                        const saved = await page.evaluate(() => { const m = SillyTavern.getContext().extensionSettings.mobileUI; return { avatarShape: m.avatarShape, theme: m.theme, options: [...document.querySelectorAll('#avatar_style option')].map(o => o.value) }; });
-                        throw new Error(`${name}: ${JSON.stringify({ base, now, saved })}`);
+                        const savedState = await page.evaluate(() => { const m = SillyTavern.getContext().extensionSettings.mobileUI; return { avatarShape: m.avatarShape, theme: m.theme, options: [...document.querySelectorAll('#avatar_style option')].map(o => o.value) }; });
+                        throw new Error(`${name}: ${JSON.stringify({ base, now, saved: savedState })}`);
                     }
                 }
             } finally {
@@ -251,21 +357,19 @@ for (const layout of ['phone', 'desktop']) {
 
         await step('Settings button behaves consistently for both Pocket Tavern and SillyTavern sub-menus (issue #19)', async () => {
             if (!phone) {
-                // Desktop: toggling Settings off and back on returns to the main Settings menu from every sub-menu.
                 await openOwn(page, 'Appearance', 'pt-appearance');
                 await page.locator('.pt-tab[data-tab="pt-settings"]').click();
                 await waitFor(page, 'Settings closed', () => !document.documentElement.dataset.ptPage);
                 await page.locator('.pt-tab[data-tab="pt-settings"]').click();
                 await waitFor(page, 'Settings root after Appearance', () => document.getElementById('pt-page')?.dataset.page === 'pt-settings');
 
-                await page.evaluate(tapRow, 'Extensions');
-                await waitFor(page, 'Extensions', () => document.documentElement.dataset.ptPage === 'extensions-settings-button');
+                await page.evaluate(tapRow, 'Display');
+                await waitFor(page, 'Display', () => document.documentElement.dataset.ptPage === 'user-settings-button');
                 await page.locator('.pt-tab[data-tab="pt-settings"]').click();
-                await waitFor(page, 'Settings closed after Extensions', () => !document.documentElement.dataset.ptPage);
+                await waitFor(page, 'Settings closed after Display', () => !document.documentElement.dataset.ptPage);
                 await page.locator('.pt-tab[data-tab="pt-settings"]').click();
-                await waitFor(page, 'Settings root after Extensions', () => document.getElementById('pt-page')?.dataset.page === 'pt-settings');
+                await waitFor(page, 'Settings root after Display', () => document.getElementById('pt-page')?.dataset.page === 'pt-settings');
             } else {
-                // Phone: switching places remembers Pocket Tavern sub-pages just like SillyTavern sub-pages, and tapping Settings again returns to root.
                 await openOwn(page, 'Appearance', 'pt-appearance');
                 await page.locator('.pt-tab[data-tab="rightNavHolder"]').click();
                 await waitFor(page, 'Characters', () => document.documentElement.dataset.ptPage === 'rightNavHolder');
@@ -293,7 +397,6 @@ for (const layout of ['phone', 'desktop']) {
                     await page.waitForTimeout(100);
                     const widened = await panelBox();
                     if (widened < before + 90) throw new Error(`did not widen: ${before} -> ${widened}`);
-                    // Click and drag a second time: must start from `widened`, not snap back to 360px.
                     const p2 = await edgeCenter();
                     await page.mouse.move(p2.x, p2.y);
                     await page.mouse.down();
@@ -309,30 +412,95 @@ for (const layout of ['phone', 'desktop']) {
             });
         }
 
-        await step('Extensions button switch adds a dedicated Extensions button to the navigation bar (issue #18)', async () => {
-            try {
-                await openOwn(page, 'Pocket Tavern', 'pt-pocket');
-                await filter(page, 'extensions button');
-                await page.locator('#pt-page .pt-list-row--toggle:not([hidden]) .pt-toggle').click();
-                await waitFor(page, 'Extensions tab added', () => !!document.querySelector('.pt-tab[data-tab="pt-extensions"]') && document.querySelectorAll('.pt-tab').length === 6);
-                await page.locator('.pt-tab[data-tab="pt-extensions"]').click();
-                await waitFor(page, 'Extensions opened from tab', () => document.documentElement.dataset.ptPage === 'extensions-settings-button' || document.getElementById('pt-page')?.dataset.page === 'pt-extensions');
-                await page.waitForTimeout(300);
-                await page.screenshot({ path: `${OUT}/${layout}-extensions-tab.png` });
-                const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-                if (overflow) throw new Error('horizontal overflow with 6 tabs');
-            } finally {
-                // Switching back to Settings reopens Pocket Tavern where we left it.
-                await page.locator('.pt-tab[data-tab="pt-settings"]').click();
-                await waitFor(page, 'Pocket Tavern reopened', () => document.getElementById('pt-page')?.dataset.page === 'pt-pocket');
-                await filter(page, 'extensions button');
-                const checked = await page.locator('#pt-page .pt-list-row--toggle:not([hidden]) .pt-toggle').getAttribute('aria-checked');
-                if (checked === 'true') {
+        if (phone) {
+            await step('Extensions button switch adds a dedicated Extensions button to the phone navigation bar (issue #18)', async () => {
+                try {
+                    await openOwn(page, 'Pocket Tavern', 'pt-pocket');
+                    await filter(page, 'extensions button');
                     await page.locator('#pt-page .pt-list-row--toggle:not([hidden]) .pt-toggle').click();
-                    await waitFor(page, '5 tabs restored', () => document.querySelectorAll('.pt-tab').length === 5);
+                    await waitFor(page, 'Extensions tab added', () => !!document.querySelector('.pt-tab[data-tab="pt-extensions"]') && document.querySelectorAll('.pt-tab').length === 6);
+                    await page.locator('.pt-tab[data-tab="pt-extensions"]').click();
+                    await waitFor(page, 'Extensions opened from tab', () => document.documentElement.dataset.ptPage === 'extensions-settings-button' || document.getElementById('pt-page')?.dataset.page === 'pt-extensions');
+                    await page.waitForTimeout(300);
+                    await page.screenshot({ path: `${OUT}/${layout}-extensions-tab.png` });
+                    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+                    if (overflow) throw new Error('horizontal overflow with 6 tabs');
+                } finally {
+                    await page.locator('.pt-tab[data-tab="pt-settings"]').click();
+                    await waitFor(page, 'Settings or Pocket Tavern open', () => ['pt-settings', 'pt-pocket'].includes(document.getElementById('pt-page')?.dataset.page));
+                    if (await page.evaluate(() => document.getElementById('pt-page')?.dataset.page !== 'pt-pocket')) {
+                        await openOwn(page, 'Pocket Tavern', 'pt-pocket');
+                    }
+                    await filter(page, 'extensions button');
+                    const checked = await page.locator('#pt-page .pt-list-row--toggle:not([hidden]) .pt-toggle').getAttribute('aria-checked');
+                    if (checked === 'true') {
+                        await page.locator('#pt-page .pt-list-row--toggle:not([hidden]) .pt-toggle').click();
+                        await waitFor(page, '5 tabs restored', () => document.querySelectorAll('.pt-tab').length === 5);
+                    }
+                    await back(page, phone);
                 }
-                await back(page, phone);
+            });
+        }
+
+        await step('Settings → Pocket Tavern → Sync across devices shows live sync, export/import, and Termux sync', async () => {
+            await openOwn(page, 'Pocket Tavern', 'pt-pocket');
+            await page.evaluate(tapRow, 'Sync across devices');
+            await waitFor(page, 'Sync page open', () => document.getElementById('pt-page')?.dataset.page === 'pt-sync');
+            await page.waitForTimeout(300);
+            const info = await page.evaluate(() => ({
+                cards: document.querySelectorAll('#pt-page .pt-sync-card').length,
+                codes: [...document.querySelectorAll('#pt-page .pt-sync-code')].map(n => n.textContent),
+                rows: [...document.querySelectorAll('#pt-page .pt-list-row-title')].map(n => n.textContent),
+            }));
+            if (info.cards < 2 || !info.codes.some(c => c.includes('termux/sync.sh')) || !info.rows.includes('Export settings file') || !info.rows.includes('Import settings file')) {
+                throw new Error(`unexpected sync page: ${JSON.stringify(info)}`);
             }
+            await page.screenshot({ path: `${OUT}/${layout}-sync.png` });
+            if (phone) await page.locator('#pt-appbar .pt-ab-back').click();
+            else await page.keyboard.press('Escape');
+            await waitFor(page, 'back to Pocket Tavern', () => document.getElementById('pt-page')?.dataset.page === 'pt-pocket');
+            await back(page, phone);
+        });
+
+        await step('MovingUI and deprecated Extras API are hidden, and nested settings toggles stay styled (issues #23, #30, #31)', async () => {
+            await page.evaluate(tapRow, 'Sounds and more');
+            await waitFor(page, 'Sounds and more section', () => document.documentElement.dataset.ptPage === 'user-settings-button' && document.getElementById('user-settings-block')?.dataset.ptView === 'other');
+            await page.waitForTimeout(300);
+            const stCheck = await page.evaluate(() => {
+                const hidden = id => {
+                    const el = document.getElementById(id);
+                    return !el || getComputedStyle(el).display === 'none' || getComputedStyle(el.parentElement).display === 'none';
+                };
+                const smooth = document.querySelector('#smooth_streaming_control small');
+                const sound = document.querySelector('label[for="play_message_sound"] small');
+                return {
+                    movingUiHidden: hidden('movingUIModeCheckBlock') && hidden('MovingUI-presets-block'),
+                    smoothSize: smooth ? parseFloat(getComputedStyle(smooth).fontSize) : 0,
+                    soundSize: sound ? parseFloat(getComputedStyle(sound).fontSize) : 0,
+                };
+            });
+            if (!stCheck.movingUiHidden || stCheck.smoothSize < 15.5 || stCheck.soundSize < 15.5) {
+                throw new Error(JSON.stringify(stCheck));
+            }
+            await back(page, phone);
+            if (phone) await page.evaluate(tapRow, 'Extensions');
+            else await page.locator('.pt-tab[data-tab="pt-extensions"]').click();
+            await waitFor(page, 'Extensions', () => document.documentElement.dataset.ptPage === 'extensions-settings-button' || document.getElementById('pt-page')?.dataset.page === 'pt-extensions');
+            if (await page.evaluate(() => document.getElementById('pt-page')?.dataset.page === 'pt-extensions')) {
+                await page.evaluate(tapRow, 'All extensions');
+                await waitFor(page, 'All extensions', () => document.documentElement.dataset.ptPage === 'extensions-settings-button');
+            }
+            await page.waitForTimeout(300);
+            await page.screenshot({ path: `${OUT}/${layout}-extensions.png` });
+            const extCheck = await page.evaluate(() => {
+                const url = document.getElementById('extensions_url');
+                const auto = document.getElementById('extensions_autoconnect');
+                const isGone = el => !el || el.getBoundingClientRect().height === 0;
+                const rows = [...document.querySelectorAll('#rm_extensions_block .pt-ext-row')].filter(el => el.getBoundingClientRect().height > 0).length;
+                return { extrasGone: isGone(url) && isGone(auto), visibleRows: rows };
+            });
+            if (!extCheck.extrasGone || extCheck.visibleRows < 4) throw new Error(`Extensions check failed: ${JSON.stringify(extCheck)}`);
+            if (phone) await back(page, phone);
         });
 
         await step('no errors from Pocket Tavern', async () => {

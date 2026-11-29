@@ -50,8 +50,8 @@ html.pt-rtl .pt-scroll-arrow svg {
     pointer-events: none;
 }
 
-/* Quick picks (DESIGN.md → Chats (home)): the Assistant and the people chatted with most recently, as 56px
-   pictures with names in a row that scrolls sideways. The open chat's pick gets an accent ring. */
+/* Most chatted picks (DESIGN.md → Chats (home)): compact character cards in a horizontal scrolling strip
+   with 56px avatar, bold name and usage caption. The top/open card gets a clean accent highlight. */
 .pt-quick-picks {
     display: flex;
     gap: var(--pt-space-2);
@@ -74,11 +74,12 @@ html.pt-rtl .pt-scroll-arrow svg {
     flex-direction: column;
     align-items: center;
     gap: var(--pt-space-1);
-    width: 72px;
-    padding: var(--pt-space-1) 0;
-    border: 0;
-    border-radius: var(--pt-radius-sm);
-    background: transparent;
+    width: 84px;
+    padding: var(--pt-space-2);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-card);
     color: var(--pt-text-primary);
     font-family: var(--pt-font-ui);
     cursor: pointer;
@@ -86,8 +87,22 @@ html.pt-rtl .pt-scroll-arrow svg {
     -webkit-tap-highlight-color: transparent;
 }
 
+.pt-quick-pick:active {
+    background: var(--pt-surface-elevated);
+}
+
 .pt-quick-pick .pt-avatar {
     box-shadow: var(--pt-shadow-card);
+}
+
+.pt-quick-pick--top {
+    border-color: color-mix(in srgb, var(--pt-accent) 36%, var(--pt-border));
+    background: color-mix(in srgb, var(--pt-accent-soft) 32%, var(--pt-surface));
+}
+
+.pt-quick-pick--open {
+    border-color: color-mix(in srgb, var(--pt-accent) 62%, var(--pt-border));
+    box-shadow: var(--pt-highlight), var(--pt-glow-soft);
 }
 
 .pt-quick-pick--open .pt-avatar {
@@ -98,20 +113,35 @@ html.pt-rtl .pt-scroll-arrow svg {
 .pt-quick-pick-name {
     max-width: 100%;
     overflow: hidden;
+    color: var(--pt-text-primary);
     font-size: var(--pt-text-xs);
+    font-weight: 600;
     line-height: 1.3;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
+.pt-quick-pick-meta {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--pt-text-muted);
+    font-size: var(--pt-text-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 @media (hover: hover) {
-    .pt-quick-pick:hover .pt-avatar {
+    .pt-quick-pick:hover {
+        border-color: color-mix(in srgb, var(--pt-accent) 38%, var(--pt-border));
+        background: var(--pt-surface-elevated);
         transform: translateY(-2px);
     }
 }
 
-html.pt-motion-full .pt-quick-pick .pt-avatar {
-    transition: transform var(--pt-dur-fast) var(--pt-ease);
+html.pt-motion-full .pt-quick-pick {
+    transition: transform var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease), border-color var(--pt-dur-fast) var(--pt-ease);
 }
 
 /* Portrait picks (Characters → Favorites): small 3:4 cards like the character grid's, the picture filling the

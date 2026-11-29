@@ -12,7 +12,7 @@ import { closeSheet, currentSheet } from '../shell/sheet.js';
 import { leavePromptEditor, promptEditorMode, promptEditorOpen, promptFull, setPromptFull, syncPresetTabs } from '../st/ai.js';
 import { checkCardPeek, syncCharacterPage } from '../st/characters.js';
 import { shieldFromDrawerAutoClose } from '../st/drawers.js';
-import { editedLorebook, syncLorebookMode, wiPage } from '../st/lorebooks.js';
+import { closeLoreEntry, editedLorebook, openLoreEntry, syncLorebookMode, wiPage } from '../st/lorebooks.js';
 import { addSliderSteppers, closePageSection, describeExtensions, describeSettings, openSettingSearch, PAGE_SECTIONS, pageSections, SEARCH_PAGES } from '../st/settings.js';
 import { fillRanges } from '../st/slider-fill.js';
 import { LOREBOOK_PAGE } from '../views/lorebooks.js';
@@ -121,11 +121,15 @@ class Shell {
             type: 'button',
             class: 'pt-ab-btn pt-ab-back',
             'aria-label': 'Back',
-            // Step back one level: prompt full-screen / dirty check first, then settings section, then page.
+            // Step back one level: prompt full-screen / dirty check first, then open lorebook entry, then settings section, then page.
             onclick: () => {
                 if (promptEditorOpen()) {
                     if (promptFull()) setPromptFull(false);
                     else leavePromptEditor();
+                    return;
+                }
+                if (openLoreEntry()) {
+                    closeLoreEntry();
                     return;
                 }
                 // In a chat (phone): back to the Chats home.
@@ -446,7 +450,7 @@ class Shell {
         }
     }
 
-    /** Rebuilds the tab bar / rail when the Extensions button is turned on or off (issue #18). */
+    /** Rebuilds the tab bar / rail when layout (phone ⇄ desktop) or the Extensions button changes. */
     syncTabs() {
         const list = activeTabs();
         if (this.tabCount === list.length && list.every(tab => this.tabs.has(tab.id))) return;
@@ -458,6 +462,7 @@ class Shell {
                 class: 'pt-tab',
                 'data-tab': tab.id,
                 'aria-label': tab.label,
+                title: tab.label,
                 onclick: () => this.onTab(tab.id),
             }, [
                 h('span', { class: 'pt-tab-icon' }, [deps.ui(tab.icon)]),
@@ -468,7 +473,7 @@ class Shell {
         });
         this.tabbar.replaceChildren(this.indicator, ...buttons);
         this.tabbar.style.setProperty('--pt-tab-count', String(list.length));
-        document.documentElement.classList.toggle('pt-tabs-6', list.length > 5);
+        document.documentElement.classList.toggle('pt-tabs-6', !deps.isWide() && list.length > 5);
     }
 
     /**
@@ -567,14 +572,18 @@ class Shell {
         if (id === 'chat') {
             const open = currentPageId();
             // Desktop: the list in the panel beside the chat; Chats again hides it.
+            // Leaving another place resets it to its root so returning to AI/Settings opens its hub (issue #32).
             if (deps.isWide()) {
+                if (open && open !== 'pt-chats') delete this.lastInPlace[placeOf(open)];
                 if (open === 'pt-chats') closePages();
                 else openPage('pt-chats');
                 return;
             }
-            // Phone: the Chats page is the place's screen while no chat is open; with a chat open, the chat.
-            if (open === 'pt-chats') scrollOwnPageToTop();
-            else if (!open && this.tabsOut) this.tuckAgain();
+            // Phone: tapping Chats toggles the Chats list over the Welcome home screen while no chat is open.
+            if (open === 'pt-chats') {
+                if (deps.context().getCurrentChatId?.() === undefined) closePages();
+                else scrollOwnPageToTop();
+            } else if (!open && this.tabsOut) this.tuckAgain();
             else {
                 // Leaving a place back to Chats or the chat resets that place to its root (issue #19).
                 if (open) delete this.lastInPlace[placeOf(open)];
@@ -628,8 +637,14 @@ class Shell {
             }
         }
         if (isOwnPage(id)) {
-            // Each place keeps its page consistently (both Pocket Tavern's own sub-pages and SillyTavern's
-            // drawers): switching places and coming back opens the page you left it on.
+            // On desktop, switching between places always opens the new place's hub (and resets the place you left)
+            // so users never get trapped in a stale sub-page like API when clicking AI (issue #32).
+            // On phones, switching tabs remembers sub-pages as tested by issue #19.
+            if (deps.isWide()) {
+                if (open && placeOf(open) !== id) delete this.lastInPlace[placeOf(open)];
+                openPage(id);
+                return;
+            }
             const last = this.lastInPlace[id];
             const validLast = last
                 && last !== id
@@ -730,12 +745,16 @@ class Shell {
         const tabId = placeOf(pageId);
         if (pageId) this.lastInPlace[tabId] = pageId;
         // A place's root has its title only; a page pushed in a place gets ‹ (DESIGN.md → Headers).
-        // A character's card inside Characters is a level down too.
+        // A character's card inside Characters, an open lorebook entry (issue #28), or an open section
+        // inside Formatting / Extensions / SillyTavern settings are a level down too.
+        const loreUi = deps.lorebookUiOn();
+        const openEntry = pageId === LOREBOOK_PAGE && loreUi ? openLoreEntry() : null;
         const card = pageId === 'rightNavHolder' && characterCardShown();
-        const isRoot = tabId === pageId
+        const sectionOpen = !!pageSections(pageId)?.current();
+        const isRoot = !openEntry && !sectionOpen && (tabId === pageId
             || pageId === 'pt-chats'
-            || (pageId === LOREBOOK_PAGE && !deps.lorebookUiOn())
-            || (pageId === 'extensions-settings-button' && deps.settings().extensionsTab && !extensionDrawers().length);
+            || (pageId === LOREBOOK_PAGE && !loreUi)
+            || (pageId === 'extensions-settings-button' && (wide || deps.settings().extensionsTab) && !extensionDrawers().length));
         this.appbar.classList.toggle('pt-ab-root', !!pageId && !card && isRoot);
         const tabs = activeTabs();
         this.tabbar.style.setProperty('--pt-tab-index', String(Math.max(0, tabs.findIndex(tab => tab.id === tabId))));
@@ -756,9 +775,9 @@ class Shell {
                     this.lastDecoratedPage = pageId;
                     requestAnimationFrame(safe(SOURCE, () => fillRanges(drawer)));
                     addSliderSteppers(drawer);
-                    if (SEARCH_PAGES.includes(pageId)) {
+                    if (SEARCH_PAGES.includes(pageId) || pageId === 'persona-management-button') {
                         describeSettings(drawer);
-                        // Presets and API fill parts of their page a moment later.
+                        // Presets, API and Personas fill parts of their page a moment later.
                         this.after(600, () => describeSettings(drawer));
                     }
                     if (pageId === 'extensions-settings-button') describeExtensions();
@@ -779,12 +798,23 @@ class Shell {
                 refreshOwnPage();
             }
             syncLorebookMode(pageId);
-            const loreUi = deps.lorebookUiOn();
-            if (pageId === LOREBOOK_PAGE && loreUi && wiPage.mode === 'settings') this.titleEl.textContent = t('Activation settings');
-            else if (pageId === LOREBOOK_PAGE && loreUi && editedLorebook()) this.titleEl.textContent = editedLorebook();
-            else if (typeof info.rawTitle === 'function') this.titleEl.textContent = info.rawTitle();
-            else this.titleEl.textContent = t(info.title);
-            this.subEl.textContent = t(info.long ?? '');
+            if (openEntry) {
+                const entryName = openEntry.querySelector('textarea[name="comment"]')?.value?.trim();
+                this.titleEl.textContent = entryName || t('Edit entry');
+                this.subEl.textContent = editedLorebook();
+            } else if (pageId === LOREBOOK_PAGE && loreUi && wiPage.mode === 'settings') {
+                this.titleEl.textContent = t('Activation settings');
+                this.subEl.textContent = t(info.long ?? '');
+            } else if (pageId === LOREBOOK_PAGE && loreUi && editedLorebook()) {
+                this.titleEl.textContent = editedLorebook();
+                this.subEl.textContent = t(info.long ?? '');
+            } else if (typeof info.rawTitle === 'function') {
+                this.titleEl.textContent = info.rawTitle();
+                this.subEl.textContent = t(info.long ?? '');
+            } else {
+                this.titleEl.textContent = t(info.title);
+                this.subEl.textContent = t(info.long ?? '');
+            }
             // Switch back to "Presets" as soon as the editor starts sliding away.
             const editorMode = promptEditorOpen() ? promptEditorMode() : null;
             root.classList.toggle('pt-prompt-editor', !!editorMode);

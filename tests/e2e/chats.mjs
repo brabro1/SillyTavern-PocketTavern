@@ -113,33 +113,73 @@ for (const layout of ['phone', 'desktop']) {
         await page.waitForTimeout(5000);
         await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
 
-        await step("start-up with no chat open: Chats first, and SillyTavern's Characters panel never flashes", async () => {
-            const start = await page.evaluate(() => ({ page: document.documentElement.dataset.ptPage, flash: window.__ptFlash, noChat: SillyTavern.getContext().getCurrentChatId?.() === undefined }));
+        await step("start-up with no chat open: clean Welcome home screen first, and SillyTavern's Characters panel never flashes (issue #21)", async () => {
+            const start = await page.evaluate(() => {
+                const el = document.getElementById('pt-no-chat');
+                const style = el ? getComputedStyle(el) : null;
+                return {
+                    page: document.documentElement.dataset.ptPage ?? '',
+                    flash: window.__ptFlash,
+                    noChat: SillyTavern.getContext().getCurrentChatId?.() === undefined,
+                    welcomeVisible: !!el && style.display !== 'none' && el.getBoundingClientRect().height > 100,
+                };
+            });
             if (!start.noChat) return;
-            if (start.page !== 'pt-chats' || start.flash) throw new Error(JSON.stringify(start));
+            await page.screenshot({ path: `${OUT}/${layout}-home-only.png` });
+            if (start.page !== '' || !start.welcomeVisible || start.flash) throw new Error(JSON.stringify(start));
+            // Open Chats from the Welcome home screen for the Chats-list checks below.
+            await page.locator('#pt-no-chat .pt-welcome button', { hasText: 'Show chats' }).click();
+            await waitFor(page, 'Chats opened from Show chats', () => document.documentElement.dataset.ptPage === 'pt-chats');
         });
+        await waitFor(page, 'Chats list loaded', () => !!document.querySelector('#pt-page .pt-quick-picks') && !!document.querySelector('#pt-page .pt-chat-row'));
+        await page.waitForTimeout(250);
         await page.screenshot({ path: `${OUT}/${layout}-home.png` });
 
-        await step('quick picks first (the Assistant, then recent people), then pinned and recent chats under date headers; no message box', async () => {
+        await step('Most chatted cards first (ranked by usage), then pinned and recent chats in strict chronological order (Today before Yesterday); no message box', async () => {
             const home = await page.evaluate(() => ({
                 first: document.querySelector('#pt-page .pt-chats-results > *')?.querySelector('.pt-quick-picks') ? 'pt-quick-picks' : '',
+                firstHeader: document.querySelector('#pt-page .pt-chats-picks-section .pt-list-header')?.textContent ?? '',
                 picks: [...document.querySelectorAll('#pt-page .pt-quick-pick-name')].map(el => el.textContent),
+                metas: [...document.querySelectorAll('#pt-page .pt-quick-pick-meta')].map(el => el.textContent),
                 size: Math.round(document.querySelector('#pt-page .pt-quick-pick .pt-avatar')?.getBoundingClientRect().width ?? 0),
                 headers: [...document.querySelectorAll('#pt-page .pt-list-header')].map(el => el.textContent),
                 rows: document.querySelectorAll('#pt-page .pt-chat-row').length,
                 box: getComputedStyle(document.getElementById('form_sheld')).display,
                 root: document.getElementById('pt-appbar').classList.contains('pt-ab-root'),
             }));
-            const dated = home.headers.some(header => ['Today', 'Yesterday', 'Earlier this week', 'Older'].includes(header));
-            if (!home.first.includes('pt-quick-picks') || home.picks[0] !== 'Assistant' || home.picks.length < 2 || home.size !== 56) throw new Error(`picks: ${JSON.stringify(home)}`);
-            if (!dated || !home.rows || home.box !== 'none' || !home.root) throw new Error(JSON.stringify(home));
+            const dayOrder = ['Today', 'Yesterday', 'Earlier this week', 'Older'];
+            const dateHeaders = home.headers.filter(header => dayOrder.includes(header));
+            const sortedDates = [...dateHeaders].sort((a, b) => dayOrder.indexOf(a) - dayOrder.indexOf(b));
+            if (home.first !== 'pt-quick-picks' || home.firstHeader !== 'Most chatted' || home.picks.length < 2 || home.size !== 56 || !home.metas.length) throw new Error(`picks: ${JSON.stringify(home)}`);
+            if (!dateHeaders.length || dateHeaders.join('|') !== sortedDates.join('|')) throw new Error(`date headers out of order: ${JSON.stringify(dateHeaders)}`);
+            if (!home.rows || home.box !== 'none' || !home.root) throw new Error(JSON.stringify(home));
             if (new Set(home.picks).size !== home.picks.length) throw new Error(`a pick shows twice: ${home.picks}`);
         });
 
-        await step("a quick pick opens that person's page, not a chat, and Back returns to Chats", async () => {
-            const name = await page.evaluate(() => document.querySelectorAll('#pt-page .pt-quick-pick-name')[1]?.textContent);
-            await page.evaluate(() => document.querySelectorAll('#pt-page .pt-quick-pick')[1].click());
-            await waitFor(page, `${name}'s page`, who => document.getElementById('pt-page')?.dataset.page === 'pt-character' && document.querySelector('#pt-page .pt-character-name, #pt-page [role="heading"]')?.textContent.includes(who), name, 10000);
+        await step('Recent | By character toggle switches cleanly and quick + New chat opens its sheet', async () => {
+            await page.locator('#pt-page .pt-chats-mode-btn[data-mode="character"]').click();
+            await waitFor(page, 'By character view active', () => document.querySelector('#pt-page .pt-chats-mode-btn[data-mode="character"]')?.getAttribute('aria-selected') === 'true'
+                && [...document.querySelectorAll('#pt-page .pt-list-header')].some(el => el.textContent === 'Characters'));
+            await page.screenshot({ path: `${OUT}/${layout}-by-character.png` });
+            await page.locator('#pt-page .pt-chats-mode-btn[data-mode="recent"]').click();
+            await waitFor(page, 'Recent view restored', () => document.querySelector('#pt-page .pt-chats-mode-btn[data-mode="recent"]')?.getAttribute('aria-selected') === 'true');
+            await page.locator('#pt-page .pt-chats-new').click();
+            await waitFor(page, 'New chat sheet open', () => !!document.querySelector('#pt-sheet .pt-list-row'));
+            const sheetRows = await page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(el => el.textContent));
+            if (!sheetRows.includes('Choose a character')) throw new Error(`unexpected New chat sheet rows: ${JSON.stringify(sheetRows)}`);
+            await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
+            await waitFor(page, 'New chat sheet closed', () => !document.getElementById('pt-sheet'));
+        });
+
+        await step("a Most chatted character card opens that person's page, not a chat, and Back returns to Chats", async () => {
+            const target = await page.evaluate(() => {
+                const picks = [...document.querySelectorAll('#pt-page .pt-quick-pick')];
+                const idx = picks.findIndex(el => el.querySelector('.pt-quick-pick-name')?.textContent !== 'Assistant');
+                return { idx, name: picks[idx]?.querySelector('.pt-quick-pick-name')?.textContent ?? '' };
+            });
+            if (target.idx < 0 || !target.name) throw new Error('no non-Assistant pick found');
+            await page.evaluate(idx => document.querySelectorAll('#pt-page .pt-quick-pick')[idx].click(), target.idx);
+            await waitFor(page, `${target.name}'s page`, who => document.getElementById('pt-page')?.dataset.page === 'pt-character' && document.querySelector('#pt-page .pt-character-name, #pt-page [role="heading"]')?.textContent.includes(who), target.name, 10000);
             const chat = await page.evaluate(() => SillyTavern.getContext().getCurrentChatId?.());
             if (chat !== undefined) throw new Error(`a chat opened: ${chat}`);
             await page.locator('#pt-appbar .pt-ab-back').click();
@@ -161,6 +201,8 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, `${name}'s chat`, who => SillyTavern.getContext().name2 === who && document.querySelectorAll('#chat .mes').length > 0, name, 10000);
             if (phone) {
                 await page.locator('#pt-appbar .pt-ab-back').click();
+                await waitFor(page, 'back on Welcome home', () => SillyTavern.getContext().getCurrentChatId?.() === undefined && !document.documentElement.dataset.ptPage);
+                await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
                 await waitFor(page, 'back on Chats', () => document.getElementById('pt-page')?.dataset.page === 'pt-chats');
             } else {
                 // The next steps start with no chat open, as before. The chat settles first (closing one that is
@@ -252,8 +294,8 @@ for (const layout of ['phone', 'desktop']) {
         });
 
         await step(phone
-            ? 'a row opens its chat over the Chats page; ‹ closes it and comes back'
-            : 'a row opens its chat beside the list, marked Open now; home closes it and shows the welcome', async () => {
+            ? 'a row opens its chat over the Chats page; ‹ closes it and returns cleanly to the Welcome home screen (issue #21)'
+            : 'a row opens its chat beside the list, marked Open now; home closes it and stays on the Welcome home screen (issue #21)', async () => {
             await page.evaluate(openRow, 'Seraphina');
             await waitFor(page, 'wait 9', () => document.querySelectorAll('#chat .mes').length > 0 && document.querySelector('.pt-ab-title')?.textContent === 'Seraphina', null, 10000);
             await page.waitForTimeout(600);
@@ -261,15 +303,23 @@ for (const layout of ['phone', 'desktop']) {
             if (phone ? opened.page !== '' : (opened.page !== 'pt-chats' || opened.now !== 'Seraphina')) throw new Error(JSON.stringify(opened));
             await page.screenshot({ path: `${OUT}/${layout}-opened.png` });
             await page.locator(phone ? '#pt-appbar .pt-ab-back' : '#pt-appbar .pt-ab-home').click();
-            await waitFor(page, 'wait 10', () => SillyTavern.getContext().getCurrentChatId?.() === undefined && document.documentElement.dataset.ptPage === 'pt-chats', null, 8000);
-            if (!phone) await waitFor(page, 'the welcome in the chat column', () => !!document.querySelector('#pt-no-chat .pt-welcome'));
+            await waitFor(page, 'wait 10', () => SillyTavern.getContext().getCurrentChatId?.() === undefined, null, 8000);
+            // Wait past timers to confirm pt-chats never pops back up over the Welcome home screen.
+            await page.waitForTimeout(700);
+            const closed = await page.evaluate(() => {
+                const el = document.getElementById('pt-no-chat');
+                const style = el ? getComputedStyle(el) : null;
+                return {
+                    page: document.documentElement.dataset.ptPage ?? '',
+                    welcomeVisible: !!el && style.display !== 'none' && el.getBoundingClientRect().height > 100,
+                };
+            });
+            if (closed.page !== '' || !closed.welcomeVisible) throw new Error(JSON.stringify(closed));
         });
 
         if (!phone) {
-            await step('the welcome offers Ask the Assistant and Choose a character, and Show chats while the list is hidden', async () => {
-                await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
-                await waitFor(page, 'wait 11', () => !document.documentElement.classList.contains('pt-page-open'));
-                await page.waitForTimeout(300);
+            await step('the welcome offers Ask the Assistant, Show chats and Choose a character', async () => {
+                await page.waitForTimeout(200);
                 const labels = await page.evaluate(() => [...document.querySelectorAll('#pt-no-chat .pt-welcome button')].map(el => el.textContent.trim()));
                 await page.screenshot({ path: `${OUT}/${layout}-welcome.png` });
                 if (labels.join() !== 'Ask the Assistant,Show chats,Choose a character') throw new Error(labels.join(', '));
@@ -283,6 +333,29 @@ for (const layout of ['phone', 'desktop']) {
                 await waitFor(page, 'wait 13', () => document.activeElement?.closest?.('.pt-chats-search'));
             });
         }
+
+        await step('Quick picks in Chats can be hidden via Pocket Tavern setting or SillyTavern Hotswap (issue #27)', async () => {
+            const prev = await page.evaluate(() => ({
+                quickPicks: SillyTavern.getContext().extensionSettings.mobileUI.quickPicks,
+                hotswap: SillyTavern.getContext().powerUserSettings.hotswap_enabled,
+            }));
+            try {
+                await page.evaluate(() => {
+                    SillyTavern.getContext().extensionSettings.mobileUI.quickPicks = false;
+                    document.querySelector('.pt-tab[data-tab="pt-settings"]').click();
+                });
+                await waitFor(page, 'Settings open', () => document.getElementById('pt-page')?.dataset.page === 'pt-settings');
+                await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
+                await waitFor(page, 'Chats reopened without quick picks', () => document.getElementById('pt-page')?.dataset.page === 'pt-chats' && !document.querySelector('#pt-page .pt-picks'));
+            } finally {
+                await page.evaluate(({ quickPicks, hotswap }) => {
+                    const ctx = SillyTavern.getContext();
+                    ctx.extensionSettings.mobileUI.quickPicks = quickPicks;
+                    ctx.powerUserSettings.hotswap_enabled = hotswap;
+                    ctx.saveSettingsDebounced();
+                }, prev).catch(() => {});
+            }
+        });
 
         await step('no errors from Pocket Tavern', async () => {
             if (errors.length) throw new Error(errors.join(' | '));

@@ -181,6 +181,7 @@ export function applyAppearance() {
     }
     syncThemeColor(theme);
     syncChatStyleForTheme();
+    syncThemeNotes();
     watchStThemePicks();
 }
 
@@ -422,9 +423,30 @@ function syncLookNote() {
     block.prepend(note);
 }
 
+/**
+ * At the top of Settings → Custom CSS: SillyTavern's Custom CSS is paused while a Pocket Tavern
+ * theme is active unless Appearance → "SillyTavern's Custom CSS" is enabled, so tell the user
+ * and offer a one-tap Enable button right there instead of letting edits silently do nothing.
+ */
+function syncCustomCssNote() {
+    const block = document.getElementById('CustomCSS-block');
+    let note = document.getElementById('pt_css_note');
+    const paused = deps.active() && ownThemeOn() && !deps.settings().stCustomCss;
+    if (!block || !paused) {
+        note?.remove();
+        return;
+    }
+    if (note) return;
+    note = themeNote('pt_css_note', 'css-paused', "Custom CSS is paused while a Pocket Tavern theme is on so old theme styles don't clash.", [
+        ['Enable Custom CSS', () => setAppearance('stCustomCss', true)],
+    ]);
+    block.prepend(note);
+}
+
 export function syncThemeNotes() {
     syncBackgroundNote();
     syncLookNote();
+    syncCustomCssNote();
 }
 
 /**

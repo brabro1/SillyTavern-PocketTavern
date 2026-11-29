@@ -8,13 +8,25 @@
 
 /* -- Toggle rows: label and explanation on the left, the switch on the right -- */
 
-html.pt-touch .pt-setrow > :is(small, span):not(.pt-help) {
+html.pt-touch .pt-setrow > :is(small, span, div):not(.pt-help) {
     flex: 0 1 auto;
     min-width: 0;
     color: var(--pt-text-primary);
     opacity: 1;
     font-size: 16px;
     white-space: normal;
+}
+
+/* SillyTavern wraps some labels in <div><small> or <span><small> (Smooth Streaming, Message Sound; issue #31). */
+html.pt-touch .pt-setrow > :is(div, span):not(.pt-help) > small {
+    color: inherit;
+    opacity: 1;
+    font-size: 16px;
+    white-space: normal;
+}
+
+html.pt-touch .pt-setrow > audio {
+    display: none;
 }
 
 html.pt-touch .pt-setrow > .pt-help {

@@ -46,10 +46,11 @@ export function syncPersonaTabs() {
         if (look && button && !tag) button.append(h('span', { class: 'pt-btn-label', text: label }));
         else if (!look) tag?.remove();
     }
-    if (!look) document.querySelectorAll('#user_avatar_block :is(.pt-default-badge, .pt-in-use)').forEach(node => node.remove());
+    if (!look) document.querySelectorAll('#user_avatar_block :is(.pt-default-badge, .pt-in-use, .pt-persona-edit-btn)').forEach(node => node.remove());
     syncPersonaTools(!!want);
     if (!want) {
         bar?.remove();
+        document.querySelectorAll('#user_avatar_block .pt-persona-edit-btn').forEach(node => node.remove());
         document.querySelector('#persona_controls .pt-persona-face')?.remove();
         block?.classList.remove('pt-persona-split', 'pt-persona-edit');
         persona.observer?.disconnect();
@@ -158,6 +159,25 @@ function updatePersonaTabs() {
             const isDefault = card.classList.contains('default_persona');
             if (isDefault && !badge) card.append(h('span', { class: 'pt-default-badge', title: t('Default persona'), 'aria-label': t('Default persona') }, [ui('crown')]));
             else if (!isDefault && badge) badge.remove();
+            // Direct Edit action on every persona card: selects the persona if needed and opens its editor.
+            if (!card.querySelector(':scope > .pt-persona-edit-btn')) {
+                const editBtn = h('button', {
+                    type: 'button',
+                    class: 'pt-persona-edit-btn pt-focus pt-press',
+                    'aria-label': t('Edit persona'),
+                    title: t('Edit persona'),
+                    onclick: event => {
+                        event.stopPropagation();
+                        if (!card.classList.contains('selected')) card.click();
+                        window.setTimeout(safe('personas', () => {
+                            block.classList.add('pt-persona-edit');
+                            updatePersonaTabs();
+                            block.closest('.drawer-content')?.scrollTo?.({ top: 0 });
+                        }), 40);
+                    },
+                }, [ui('pencil')]);
+                card.append(editBtn);
+            }
         }
     }
     // The current persona's picture next to its name.

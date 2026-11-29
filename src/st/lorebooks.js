@@ -41,7 +41,7 @@ const LOREBOOK_TARGETS = [
     {
         selector: '#world_info',
         kind: 'multi',
-        title: 'Active lorebooks',
+        title: 'Global lorebooks',
         subtitle: 'Global: applies to every chat',
         emptyLabel: 'No lorebooks active',
         buttonLabel: 'Choose lorebooks',
@@ -1133,7 +1133,16 @@ async function decorateEntries(forceRefresh = false) {
     syncFilterBar(list, counts, totalTokens);
     const anyOpen = !!list.querySelector('.world_entry.pt-entry-open');
     if (anyOpen) lore.edited = true;
+    const wasEditing = document.documentElement.classList.contains('pt-entry-editing');
     document.documentElement.classList.toggle('pt-entry-editing', anyOpen);
+    // Keep the top app bar in step when entering or leaving an entry editor (issue #28).
+    if (wasEditing !== anyOpen) deps.shell()?.update();
+}
+
+/** Ends SillyTavern's jQuery slideToggle() animation immediately so entry cards never flash or animate with motion off (issue #29). */
+function finishEntrySlide(entry) {
+    const content = entry?.querySelector('.world_entry_form > .inline-drawer > .inline-drawer-content');
+    if (content) $j?.()?.(content)?.stop?.(true, true);
 }
 
 export function openLoreEntry() {
@@ -1143,8 +1152,12 @@ export function openLoreEntry() {
 export function closeLoreEntry() {
     const entry = openLoreEntry();
     entry?.querySelector('.world_entry_thin_controls > .inline-drawer-toggle')?.click();
-    setTimeout(safe(SOURCE, () => decorateEntries(false)), 50);
-    setTimeout(safe(SOURCE, () => decorateEntries(false)), 400);
+    finishEntrySlide(entry);
+    decorateEntries(false);
+    setTimeout(safe(SOURCE, () => {
+        finishEntrySlide(entry);
+        decorateEntries(false);
+    }), 50);
 }
 
 export function syncLoreEntries() {
@@ -1174,13 +1187,31 @@ export function syncLoreEntries() {
     if (list && !lore.observer) {
         lore.observer = new MutationObserver(safe(SOURCE, records => {
             if (records.every(record => record.target.closest?.('.pt-entry-keys, .pt-entry-preview, .pt-entry-meta, .pt-entry-state, .pt-entry-tabs'))) return;
+            // Stop jQuery's 200ms slideToggle() on entry drawers immediately so cards snap cleanly into the editor (issue #29).
+            let drawerToggle = false;
+            for (const record of records) {
+                const target = record.target;
+                if (target?.classList?.contains('inline-drawer-content') && target.closest?.('.world_entry')) {
+                    $j?.()?.(target)?.stop?.(true, true);
+                    drawerToggle = true;
+                }
+            }
             window.clearTimeout(lore.timer);
-            lore.timer = window.setTimeout(safe(SOURCE, () => decorateEntries(false)), 120);
+            if (drawerToggle) {
+                lore.timer = window.setTimeout(safe(SOURCE, () => decorateEntries(false)), 0);
+            } else {
+                lore.timer = window.setTimeout(safe(SOURCE, () => decorateEntries(false)), 80);
+            }
         }));
         lore.observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
         wireOnce(list, 'input', event => {
             // Entry cards may have been switched off since (the observer goes with them).
-            if (lore.observer && event.target.matches?.('textarea[name="key"], textarea[name="content"], input[name="order"], input[name="depth"], input[name="probability"]')) {
+            if (!lore.observer) return;
+            if (event.target.matches?.('textarea[name="comment"]')) {
+                if (openLoreEntry()) deps.shell()?.render(currentPageId());
+                return;
+            }
+            if (event.target.matches?.('textarea[name="key"], textarea[name="content"], input[name="order"], input[name="depth"], input[name="probability"]')) {
                 window.clearTimeout(lore.timer);
                 lore.timer = window.setTimeout(safe(SOURCE, () => decorateEntries(false)), 300);
             }
@@ -1198,6 +1229,8 @@ export function syncLoreEntries() {
             if (!entry) return;
             if (event.target.closest?.('.killSwitch, textarea, input, select, button, .inline-drawer-toggle, i.menu_button, .drag-handle')) return;
             entry.querySelector('.world_entry_thin_controls > .inline-drawer-toggle')?.click();
+            finishEntrySlide(entry);
+            decorateEntries(false);
         });
     }
     decorateEntries(true);

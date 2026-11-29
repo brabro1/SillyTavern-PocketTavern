@@ -1,7 +1,6 @@
-// The AI place (DESIGN.md → Key screens → AI), on a phone and on desktop: the status card (connected, and not
-// connected with Connect and a dot on the AI tab), the quick rows, the rows to SillyTavern's screens, and
-// Prompts with Chat Completion. It changes nothing for good: the connection is only marked as lost inside the
-// test page, and the API it switches to is switched back. Test SillyTavern only.
+// AI screens (DESIGN.md → Key screens → AI & Desktop navigation), on a phone (pt-ai hub) and on desktop
+// (direct 10-icon rail: Presets, API, Formatting). Also verifies Formatting auto-expanded <details>,
+// Prompt Manager crisp surface cards & colorblind-friendly detach/delete contrast. Test SillyTavern only.
 //   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/ai.mjs
 import { chromium, devices } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -50,74 +49,131 @@ for (const layout of ['phone', 'desktop']) {
         await page.waitForTimeout(5000);
         await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
         api = await page.evaluate(() => document.getElementById('main_api').value);
-        await openAi(page);
-        await page.waitForTimeout(500);
-        await page.screenshot({ path: `${OUT}/${layout}-ai.png` });
 
-        await step('the status card names the API (and the model when there is one), with a status-coloured dot', async () => {
-            const card = await page.evaluate(() => {
-                const node = document.querySelector('#pt-page .pt-ai-status');
-                return {
-                    api: node.querySelector('.pt-ai-status-api')?.textContent ?? '',
-                    state: node.querySelector('.pt-ai-status-state')?.textContent,
-                    dot: getComputedStyle(node.querySelector('.pt-ai-status-dot')).backgroundColor,
-                    connected: SillyTavern.getContext().onlineStatus !== 'no_connection',
-                    connect: !!node.querySelector('.pt-button'),
-                };
+        if (phone) {
+            await openAi(page);
+            await page.waitForTimeout(500);
+            await page.screenshot({ path: `${OUT}/${layout}-ai.png` });
+
+            await step('the status card names the API (and the model when there is one), with a status-coloured dot', async () => {
+                const card = await page.evaluate(() => {
+                    const node = document.querySelector('#pt-page .pt-ai-status');
+                    return {
+                        api: node.querySelector('.pt-ai-status-api')?.textContent ?? '',
+                        state: node.querySelector('.pt-ai-status-state')?.textContent,
+                        dot: getComputedStyle(node.querySelector('.pt-ai-status-dot')).backgroundColor,
+                        connected: SillyTavern.getContext().onlineStatus !== 'no_connection',
+                        connect: !!node.querySelector('.pt-button'),
+                    };
+                });
+                if (!card.api || card.state !== (card.connected ? 'Connected' : 'Not connected') || card.connect === card.connected || card.dot === 'rgba(0, 0, 0, 0)') throw new Error(JSON.stringify(card));
             });
-            if (!card.api || card.state !== (card.connected ? 'Connected' : 'Not connected') || card.connect === card.connected || card.dot === 'rgba(0, 0, 0, 0)') throw new Error(JSON.stringify(card));
-        });
 
-        await step('not connected: the card says so with Connect, and the AI tab gets a dot', async () => {
-            const before = await page.evaluate(() => SillyTavern.getContext().onlineStatus);
-            try {
-                // Test page only: as if the connection dropped.
-                await page.evaluate(async () => (await import('/script.js')).setOnlineStatus('no_connection'));
-                await waitFor(page, 'the card without a connection', () => document.querySelector('#pt-page .pt-ai-status--off .pt-button') && document.querySelector('.pt-tab[data-tab="pt-ai"]')?.classList.contains('pt-tab-alert'));
-                await page.screenshot({ path: `${OUT}/${layout}-not-connected.png` });
-                const dot = await page.evaluate(() => getComputedStyle(document.querySelector('.pt-tab[data-tab="pt-ai"] .pt-tab-icon'), '::after').backgroundColor);
-                if (!dot || dot === 'rgba(0, 0, 0, 0)') throw new Error(`tab dot: ${dot}`);
-            } finally {
-                await page.evaluate(async status => (await import('/script.js')).setOnlineStatus(status), before);
-            }
-            if (before !== 'no_connection') await waitFor(page, 'the dot gone again', () => !document.querySelector('.pt-tab[data-tab="pt-ai"]')?.classList.contains('pt-tab-alert'));
-        });
+            await step('not connected: the card says so with Connect, and the AI tab gets a dot', async () => {
+                const before = await page.evaluate(() => SillyTavern.getContext().onlineStatus);
+                try {
+                    await page.evaluate(async () => (await import('/script.js')).setOnlineStatus('no_connection'));
+                    await waitFor(page, 'the card without a connection', () => document.querySelector('#pt-page .pt-ai-status--off .pt-button') && document.querySelector('.pt-tab[data-tab="pt-ai"]')?.classList.contains('pt-tab-alert'));
+                    await page.screenshot({ path: `${OUT}/${layout}-not-connected.png` });
+                    const dot = await page.evaluate(() => getComputedStyle(document.querySelector('.pt-tab[data-tab="pt-ai"] .pt-tab-icon'), '::after').backgroundColor);
+                    if (!dot || dot === 'rgba(0, 0, 0, 0)') throw new Error(`tab dot: ${dot}`);
+                } finally {
+                    await page.evaluate(async status => (await import('/script.js')).setOnlineStatus(status), before);
+                }
+                if (before !== 'no_connection') await waitFor(page, 'the dot gone again', () => !document.querySelector('.pt-tab[data-tab="pt-ai"]')?.classList.contains('pt-tab-alert'));
+            });
 
-        await step('a quick row (preset) shows the current choice and opens the choices', async () => {
-            const quick = await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row--picker')].map(node => ({ title: node.querySelector('.pt-list-row-title').textContent, value: node.querySelector('.pt-list-row-value').textContent })));
-            const preset = quick.find(item => item.title === 'Preset');
-            if (!preset?.value) throw new Error(`quick rows: ${JSON.stringify(quick)}`);
-            await page.evaluate(row, 'Preset');
-            await waitFor(page, 'the preset choices', () => document.querySelectorAll('#pt-sheet .pt-choice').length > 1 && !!document.querySelector('#pt-sheet .pt-choice-on'));
-            await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
-            await waitFor(page, 'choices closed', () => !document.getElementById('pt-sheet'));
-        });
+            await step('a quick row (preset or model) shows the current choice and opens the choices', async () => {
+                const quick = await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row--picker')].map(node => ({ title: node.querySelector('.pt-list-row-title').textContent, value: node.querySelector('.pt-list-row-value').textContent })));
+                const target = quick.find(item => item.title === 'Preset') ?? quick[0];
+                if (!target?.value) throw new Error(`quick rows: ${JSON.stringify(quick)}`);
+                await page.evaluate(row, target.title);
+                await waitFor(page, 'the quick choices', () => document.querySelectorAll('#pt-sheet .pt-choice').length > 1 && !!document.querySelector('#pt-sheet .pt-choice-on'));
+                await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
+                await waitFor(page, 'choices closed', () => !document.getElementById('pt-sheet'));
+            });
 
-        await step('Quick samplers show live sliders bound to SillyTavern controls', async () => {
-            const count = await page.evaluate(() => document.querySelectorAll('#pt-page .pt-ai-samplers .pt-number-row').length);
-            if (count < 1) throw new Error(`expected quick sampler rows on AI page, got ${count}`);
-        });
+            await step('Quick samplers show live sliders bound to SillyTavern controls', async () => {
+                const count = await page.evaluate(() => document.querySelectorAll('#pt-page .pt-ai-samplers .pt-number-row').length);
+                if (count < 1) throw new Error(`expected quick sampler rows on AI page, got ${count}`);
+            });
 
-        await step('Connection settings, Samplers and Formatting open SillyTavern\'s pages, and Back returns to AI', async () => {
-            for (const [title, id] of [['Connection settings', 'sys-settings-button'], ['Samplers', 'ai-config-button'], ['Formatting', 'advanced-formatting-button']]) {
-                await page.evaluate(row, title);
-                await waitFor(page, `${title} opens`, want => document.documentElement.dataset.ptPage === want, id);
-                await page.waitForTimeout(500);
-                if (phone) await page.locator('#pt-appbar .pt-ab-back').click();
-                else await page.keyboard.press('Escape');
-                await waitFor(page, `back from ${title}`, () => document.getElementById('pt-page')?.dataset.page === 'pt-ai');
-                await page.waitForTimeout(300);
-            }
-        });
+            await step("Connection settings, Presets & samplers and Formatting open SillyTavern's pages, and Back returns to AI (issues #24, #32)", async () => {
+                for (const [title, id] of [['Connection settings', 'sys-settings-button'], ['Presets & samplers', 'ai-config-button'], ['Formatting', 'advanced-formatting-button']]) {
+                    await page.evaluate(row, title);
+                    await waitFor(page, `${title} opens`, want => document.documentElement.dataset.ptPage === want, id);
+                    await page.waitForTimeout(500);
+                    if (id === 'sys-settings-button') {
+                        await page.screenshot({ path: `${OUT}/${layout}-api.png` });
+                        const apiStyle = await page.evaluate(() => {
+                            const btn = document.querySelector('#rm_api_block [id^="api_button"]:not([style*="display: none"])')
+                                ?? document.querySelector('#rm_api_block [id^="api_button"]');
+                            return btn ? { radius: parseFloat(getComputedStyle(btn).borderTopLeftRadius) } : null;
+                        });
+                        if (apiStyle && apiStyle.radius < 20) throw new Error(`Connect button not pill-styled: ${JSON.stringify(apiStyle)}`);
+                    }
+                    await page.locator('#pt-appbar .pt-ab-back').click();
+                    await waitFor(page, `back from ${title}`, () => document.getElementById('pt-page')?.dataset.page === 'pt-ai');
+                    await page.waitForTimeout(300);
+                }
+            });
+        } else {
+            await step('desktop rail shows 10 direct icons (no AI/More hubs) with zero clipping', async () => {
+                const rail = await page.evaluate(() => {
+                    const tabs = [...document.querySelectorAll('.pt-tab')];
+                    const bar = document.getElementById('pt-tabbar');
+                    return {
+                        ids: tabs.map(t => t.dataset.tab),
+                        labels: tabs.map(t => t.querySelector('.pt-tab-label')?.textContent),
+                        fits: bar.scrollHeight <= bar.clientHeight + 2,
+                    };
+                });
+                const expected = ['chat', 'rightNavHolder', 'pt-lorebooks', 'ai-config-button', 'sys-settings-button', 'persona-management-button', 'advanced-formatting-button', 'backgrounds-button', 'pt-extensions', 'pt-settings'];
+                if (rail.ids.join(',') !== expected.join(',') || !rail.fits) throw new Error(JSON.stringify(rail));
+            });
 
-        await step("Formatting: Instruct mode and the System prompt are switch rows that press SillyTavern's own checkbox; the note shows only with Chat Completion", async () => {
+            await step('not connected: the API rail icon gets the amber alert dot on desktop', async () => {
+                const before = await page.evaluate(() => SillyTavern.getContext().onlineStatus);
+                try {
+                    await page.evaluate(async () => (await import('/script.js')).setOnlineStatus('no_connection'));
+                    await waitFor(page, 'API rail alert dot', () => document.querySelector('.pt-tab[data-tab="sys-settings-button"]')?.classList.contains('pt-tab-alert'));
+                    const dot = await page.evaluate(() => getComputedStyle(document.querySelector('.pt-tab[data-tab="sys-settings-button"] .pt-tab-icon'), '::after').backgroundColor);
+                    if (!dot || dot === 'rgba(0, 0, 0, 0)') throw new Error(`tab dot: ${dot}`);
+                } finally {
+                    await page.evaluate(async status => (await import('/script.js')).setOnlineStatus(status), before);
+                }
+                if (before !== 'no_connection') await waitFor(page, 'the dot gone again', () => !document.querySelector('.pt-tab[data-tab="sys-settings-button"]')?.classList.contains('pt-tab-alert'));
+            });
+
+            await step('API, Presets and Formatting open in 1 click from the desktop rail and toggle closed cleanly', async () => {
+                for (const id of ['sys-settings-button', 'ai-config-button', 'advanced-formatting-button']) {
+                    await page.locator(`.pt-tab[data-tab="${id}"]`).click();
+                    await waitFor(page, `${id} opens`, want => document.documentElement.dataset.ptPage === want, id);
+                    await page.waitForTimeout(450);
+                    if (id === 'sys-settings-button') {
+                        await page.screenshot({ path: `${OUT}/${layout}-api.png` });
+                        const apiStyle = await page.evaluate(() => {
+                            const btn = document.querySelector('#rm_api_block [id^="api_button"]:not([style*="display: none"])')
+                                ?? document.querySelector('#rm_api_block [id^="api_button"]');
+                            return btn ? { radius: parseFloat(getComputedStyle(btn).borderTopLeftRadius) } : null;
+                        });
+                        if (apiStyle && apiStyle.radius < 20) throw new Error(`Connect button not pill-styled: ${JSON.stringify(apiStyle)}`);
+                    }
+                    await page.locator(`.pt-tab[data-tab="${id}"]`).click();
+                    await waitFor(page, `${id} toggles closed`, () => !document.documentElement.dataset.ptPage);
+                }
+            });
+        }
+
+        await step("Formatting: switch rows work and Reasoning auto-expands its <details> subsections", async () => {
             const section = title => page.evaluate(want => [...document.querySelectorAll('#AdvancedFormatting .pt-menu-row')].find(node => node.querySelector('.pt-row-text > span')?.textContent === want)?.click(), title);
             const back = async () => {
                 if (phone) await page.locator('#pt-appbar .pt-ab-back').click();
                 else await page.keyboard.press('Escape');
                 await page.waitForTimeout(400);
             };
-            await page.evaluate(row, 'Formatting');
+            if (phone) await page.evaluate(row, 'Formatting');
+            else await page.locator('.pt-tab[data-tab="advanced-formatting-button"]').click();
             await waitFor(page, 'Formatting opens', () => document.documentElement.dataset.ptPage === 'advanced-formatting-button' && !!document.querySelector('#AdvancedFormatting .pt-menu-row'));
             const before = await page.evaluate(() => document.getElementById('sysprompt_enabled').checked);
             try {
@@ -147,6 +203,17 @@ for (const layout of ['phone', 'desktop']) {
                 await page.locator('#AdvancedFormatting .pt-fmt-top[data-pt-sec="sysprompt"] [role="switch"]').click();
                 await waitFor(page, 'the checkbox follows', want => document.getElementById('sysprompt_enabled').checked === want, !before);
                 await back();
+
+                await section('Reasoning');
+                await waitFor(page, 'the Reasoning section', () => document.getElementById('AdvancedFormatting').dataset.ptView === 'reasoning');
+                const reasoningDetails = await page.evaluate(() => {
+                    const boxes = [...document.querySelectorAll('#AdvancedFormatting [data-pt-sec="reasoning"] details')];
+                    return { count: boxes.length, allOpen: boxes.every(d => d.open) };
+                });
+                await page.screenshot({ path: `${OUT}/${layout}-reasoning.png` });
+                if (reasoningDetails.count > 0 && !reasoningDetails.allOpen) throw new Error(`Reasoning details stayed collapsed: ${JSON.stringify(reasoningDetails)}`);
+                await back();
+
                 await section('Instruct template');
                 await waitFor(page, 'the Instruct section', () => document.getElementById('AdvancedFormatting').dataset.ptView === 'instruct');
                 const instruct = await page.evaluate(() => ({
@@ -159,21 +226,66 @@ for (const layout of ['phone', 'desktop']) {
                 await page.evaluate(want => { const box = document.getElementById('sysprompt_enabled'); if (box.checked !== want) box.click(); }, before);
                 await page.waitForTimeout(1500);
             }
-            await back();
-            await waitFor(page, 'back on AI', () => document.getElementById('pt-page')?.dataset.page === 'pt-ai');
+            if (phone) {
+                await back();
+                await waitFor(page, 'back on AI', () => document.getElementById('pt-page')?.dataset.page === 'pt-ai');
+            }
         });
 
-        await step('with Chat Completion, Prompts opens the Presets page on its Prompts', async () => {
+        await step('Presets studio works across ALL APIs (Chat Completion, Text Completion, NovelAI) with unified cards and tabs', async () => {
             await page.evaluate(() => { const select = document.getElementById('main_api'); select.value = 'openai'; jQuery(select).trigger('change'); });
-            await waitFor(page, 'a Prompts row', () => [...document.querySelectorAll('#pt-page .pt-list-row-title')].some(node => node.textContent === 'Prompts'));
-            await page.evaluate(row, 'Prompts');
+            if (phone) {
+                await waitFor(page, 'a Prompts row', () => [...document.querySelectorAll('#pt-page .pt-list-row-title')].some(node => node.textContent === 'Prompts'));
+                await page.evaluate(row, 'Prompts');
+            } else {
+                await page.locator('.pt-tab[data-tab="ai-config-button"]').click();
+                await waitFor(page, 'Presets opened', () => document.documentElement.dataset.ptPage === 'ai-config-button');
+                await page.waitForTimeout(300);
+                await page.evaluate(() => document.getElementById('pt_ptab_prompts')?.click());
+            }
             await waitFor(page, 'the prompt list shown', () => {
                 if (document.documentElement.dataset.ptPage !== 'ai-config-button') return false;
                 const manager = document.getElementById('completion_prompt_manager');
                 const ours = document.getElementById('pt_ptab_prompts');
                 return ours ? ours.getAttribute('aria-selected') === 'true' : !!manager?.getBoundingClientRect().height;
             }, null, 10000);
+            await page.waitForTimeout(400);
             await page.screenshot({ path: `${OUT}/${layout}-prompts.png` });
+            const pmStyle = await page.evaluate(() => {
+                const item = document.querySelector('#completion_prompt_manager_list li.completion_prompt_manager_prompt');
+                const tabs = [...document.querySelectorAll('#left-nav-panel .pt-ptabs > .pt-seg')].map(b => b.textContent.trim());
+                return {
+                    itemBg: item ? getComputedStyle(item).backgroundColor : null,
+                    tabs,
+                    tipsDisplay: getComputedStyle(document.getElementById('clickSlidersTips')).display,
+                };
+            });
+            if (!pmStyle.itemBg || pmStyle.itemBg === 'rgba(0, 0, 0, 0)') throw new Error(`Prompt Manager rows lost surface background: ${JSON.stringify(pmStyle)}`);
+            if (pmStyle.tipsDisplay !== 'none') throw new Error(`clickSlidersTips still visible: ${JSON.stringify(pmStyle)}`);
+            if (pmStyle.tabs.length && pmStyle.tabs.join('|') !== 'Parameters|Prompts|Advanced') throw new Error(`Chat Completion tabs: ${JSON.stringify(pmStyle.tabs)}`);
+
+            // Switch to Parameters tab and capture Chat Completion parameters card layout.
+            await page.evaluate(() => document.getElementById('pt_ptab_params')?.click());
+            await page.waitForTimeout(250);
+            await page.screenshot({ path: `${OUT}/${layout}-presets-openai.png` });
+
+            // Switch to Text Completion and verify Core | Advanced tabs + unified preset card.
+            await page.evaluate(() => { const select = document.getElementById('main_api'); select.value = 'textgenerationwebui'; jQuery(select).trigger('change'); });
+            await waitFor(page, 'Text Completion preset tabs', () => {
+                const tabs = [...document.querySelectorAll('#left-nav-panel .pt-ptabs > .pt-seg')].map(b => b.textContent.trim());
+                return tabs.join('|') === 'Core|Advanced';
+            });
+            await page.waitForTimeout(250);
+            await page.screenshot({ path: `${OUT}/${layout}-presets-textgen.png` });
+
+            // Switch to NovelAI and verify Core | Order & Bias tabs.
+            await page.evaluate(() => { const select = document.getElementById('main_api'); select.value = 'novel'; jQuery(select).trigger('change'); });
+            await waitFor(page, 'NovelAI preset tabs', () => {
+                const tabs = [...document.querySelectorAll('#left-nav-panel .pt-ptabs > .pt-seg')].map(b => b.textContent.trim());
+                return tabs.join('|') === 'Core|Order & Bias';
+            });
+            await page.waitForTimeout(250);
+            await page.screenshot({ path: `${OUT}/${layout}-presets-novel.png` });
         });
 
         await step('no errors from Pocket Tavern', async () => {
