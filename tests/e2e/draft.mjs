@@ -146,9 +146,19 @@ for (const layout of ['phone', 'desktop']) {
         await step('Draft helper 2.0: prompt hygiene (strip prefill, merge user turn), Clean mode & Smart auto-fallback work', async () => {
             // Test engine hygiene + output cleaner directly via dynamic import against the real extension module.
             const engineCheck = await page.evaluate(async () => {
-                const mainUrl = performance.getEntriesByType('resource').find(e => /\/src\/main\.js(\?|$)/.test(e.name))?.name
-                    ?? new URL('/scripts/extensions/third-party/ST-Mobile-UI/src/main.js', location.origin).href;
-                const mod = await import(new URL('./features/draft/engine.js', mainUrl).href);
+                const link = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].find(el => {
+                    try { return [...(el.sheet?.cssRules ?? [])].some(r => /styles\/tokens\.css/.test(r.href || r.cssText || '')); } catch { return false; }
+                });
+                const candidates = [
+                    link ? new URL('./src/features/draft/engine.js', link.href).href : null,
+                    '/scripts/extensions/third-party/SillyTavern-PocketTavern/src/features/draft/engine.js',
+                    '/scripts/extensions/third-party/ST-Mobile-UI/src/features/draft/engine.js',
+                ].filter(Boolean);
+                let mod = null;
+                for (const url of candidates) {
+                    try { mod = await import(url); break; } catch { /* try next folder name */ }
+                }
+                if (!mod) throw new Error(`could not import draft engine from ${candidates.join(', ')}`);
                 const c = SillyTavern.getContext();
                 const origImp = c.chatCompletionSettings.impersonation_prompt;
                 c.chatCompletionSettings.impersonation_prompt = '[Write as {{user}} only]';
