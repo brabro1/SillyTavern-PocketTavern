@@ -146,7 +146,9 @@ for (const layout of ['phone', 'desktop']) {
         await step('Draft helper 2.0: prompt hygiene (strip prefill, merge user turn), Clean mode & Smart auto-fallback work', async () => {
             // Test engine hygiene + output cleaner directly via dynamic import against the real extension module.
             const engineCheck = await page.evaluate(async () => {
-                const mod = await import('/scripts/extensions/third-party/ST-Mobile-UI/src/features/draft/engine.js');
+                const mainUrl = performance.getEntriesByType('resource').find(e => /\/src\/main\.js(\?|$)/.test(e.name))?.name
+                    ?? new URL('/scripts/extensions/third-party/ST-Mobile-UI/src/main.js', location.origin).href;
+                const mod = await import(new URL('./features/draft/engine.js', mainUrl).href);
                 const c = SillyTavern.getContext();
                 const origImp = c.chatCompletionSettings.impersonation_prompt;
                 c.chatCompletionSettings.impersonation_prompt = '[Write as {{user}} only]';
