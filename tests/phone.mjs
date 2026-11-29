@@ -513,12 +513,12 @@ await step('closing a chat returns to the Welcome home screen; Chats opens pinne
     });
     const dated = home.headers.some(header => ['Today', 'Yesterday', 'Earlier this week', 'Older'].includes(header));
     if (!home.root || home.box !== 'none' || !home.bubble || !home.avatar || !dated) throw new Error(`Chats page: ${JSON.stringify(home)}`);
-    // The Assistant first among the quick picks; a character with several chats gets a dropdown with New chat, All chats and Character.
+    // Most chatted picks rank active characters by usage and include the Assistant; a character with several chats gets a dropdown with New chat, All chats and Character.
     const extras = await page.evaluate(() => ({
-        assistant: document.querySelector('#pt-page .pt-quick-pick-name')?.textContent === 'Assistant',
+        assistant: [...document.querySelectorAll('#pt-page .pt-quick-pick-name')].some(el => el.textContent === 'Assistant'),
         toggle: !!document.querySelector('#pt-page .pt-chat-group-toggle'),
     }));
-    if (!extras.assistant) throw new Error('the Assistant is not the first quick pick');
+    if (!extras.assistant) throw new Error('the Assistant is missing from Most chatted picks');
     if (extras.toggle) {
         await page.locator('#pt-page .pt-chat-group-toggle').first().click();
         const actions = await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-chat-group-card--open .pt-chat-group-action')].map(el => el.textContent));
