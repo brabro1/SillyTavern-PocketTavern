@@ -152,7 +152,8 @@ EOF
         remote_host="$(prompt_val "Desktop user@host" "")"
         [ -z "$remote_host" ] && { say "Desktop address is required."; exit 1; }
         ssh_port="$(prompt_val "SSH port" "22")"
-        remote_st="$(prompt_val "Desktop SillyTavern folder (POSIX path, e.g. /c/SillyTavern or ~/SillyTavern)" "~/SillyTavern")"
+        # shellcheck disable=SC2088
+        remote_st="$(prompt_val "Desktop SillyTavern folder (POSIX path, e.g. /c/SillyTavern or ~/SillyTavern)" '~/SillyTavern')"
         if ! command -v rsync > /dev/null 2>&1 || ! command -v ssh > /dev/null 2>&1; then
             say "Installing rsync and openssh..."
             pkg install -y rsync openssh > /dev/null 2>&1 || apt-get install -y rsync openssh-client > /dev/null 2>&1
@@ -212,6 +213,13 @@ if [ "$DO_SETUP" = 1 ] || [ ! -f "$CONF_FILE" ]; then
     run_setup
 fi
 
+TRANSPORT=""
+SYNC_FOLDER=""
+REMOTE_HOST=""
+REMOTE_ST=""
+SSH_PORT="22"
+SYNC_GLOBAL_EXT="y"
+SYNC_SECRETS="n"
 # shellcheck disable=SC1090
 . "$CONF_FILE"
 [ -n "$ST_DIR_ARG" ] && ST_DIR="$ST_DIR_ARG"
@@ -229,7 +237,7 @@ fi
 ACTION="${MODE_ARG:-both}"
 
 # Common safe excludes: never sync live caches, thumbnails, temp uploads or git internals.
-RSYNC_OPTS=(-a -u -h --info=stats1,name)
+RSYNC_OPTS=(-a -u -h '--info=stats1,name')
 [ "$DRY_RUN" = 1 ] && RSYNC_OPTS+=(--dry-run)
 RSYNC_EXCLUDES=(
     --exclude='cache/'
