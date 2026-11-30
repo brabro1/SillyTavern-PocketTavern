@@ -1,6 +1,6 @@
-// End-to-end encryption & hashing for Pocket Sync (Web Crypto API — zero dependencies).
-// Every synced payload (chats, characters, lorebooks, presets, personas, settings) is encrypted locally
-// with AES-256-GCM before leaving the device, so cloud hosts (GitHub, WebDAV) only ever see ciphertext.
+// End-to-end encryption, gzip compression & hashing for Pocket Sync (Web Crypto API — zero dependencies).
+// Every synced payload (chats, characters, lorebooks, presets, personas, settings) is gzip-compressed
+// and encrypted locally with AES-256-GCM before leaving the device, so cloud hosts only ever see ciphertext.
 
 const PAIRING_PREFIX = 'PTSYNC1:';
 const encoder = new TextEncoder();
@@ -36,6 +36,26 @@ export function bytesToBase64Url(bytes) {
     return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
+async function gzipCompress(bytes) {
+    if (typeof CompressionStream !== 'function') return null;
+    try {
+        const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+        const buf = await new Response(stream).arrayBuffer();
+        return new Uint8Array(buf);
+    } catch {
+        return null;
+    }
+}
+
+async function gzipDecompress(bytes) {
+    if (typeof DecompressionStream !== 'function') {
+        throw new Error('This browser cannot decompress gzip sync payloads.');
+    }
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const buf = await new Response(stream).arrayBuffer();
+    return new Uint8Array(buf);
+}
+
 /** Generates a random 256-bit AES sync key as base64url (43 chars). */
 export function generateSyncKey() {
     const raw = new Uint8Array(32);
@@ -63,32 +83,42 @@ async function importAesKey(keyB64) {
 }
 
 /**
- * Encrypts a UTF-8 string or Uint8Array with AES-256-GCM.
- * Returns a JSON string envelope `{ v: 1, iv, ct }` ready for upload.
+ * Compresses (gzip when worthwhile) and encrypts a UTF-8 string or Uint8Array with AES-256-GCM.
+ * Returns a JSON string envelope `{ v: 1, alg: 'A256GCM', z?: 'gzip', iv, ct }` ready for upload.
  */
 export async function encryptData(input, keyB64) {
     const key = await importAesKey(keyB64);
-    const plain = typeof input === 'string' ? encoder.encode(input) : (input instanceof Uint8Array ? input : new Uint8Array(input));
+    let plain = typeof input === 'string' ? encoder.encode(input) : (input instanceof Uint8Array ? input : new Uint8Array(input));
+    let compressed = false;
+    if (plain.length > 512) {
+        const gz = await gzipCompress(plain);
+        if (gz && gz.length < plain.length) {
+            plain = gz;
+            compressed = true;
+        }
+    }
     const iv = new Uint8Array(12);
     globalThis.crypto.getRandomValues(iv);
     const cipher = await globalThis.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
-    return JSON.stringify({
+    const envelope = {
         v: 1,
         alg: 'A256GCM',
         iv: bytesToBase64Url(iv),
         ct: bytesToBase64(new Uint8Array(cipher)),
-    });
+    };
+    if (compressed) envelope.z = 'gzip';
+    return JSON.stringify(envelope);
 }
 
-/** Decrypts an envelope JSON string back to Uint8Array. */
+/** Decrypts (and gunzips if compressed) an envelope JSON string back to Uint8Array. */
 export async function decryptBytes(envelopeJson, keyB64) {
     const key = await importAesKey(keyB64);
     const env = typeof envelopeJson === 'string' ? JSON.parse(envelopeJson) : envelopeJson;
     if (!env || env.v !== 1 || !env.iv || !env.ct) throw new Error('Invalid encrypted vault payload.');
     const iv = base64ToBytes(env.iv);
     const ct = base64ToBytes(env.ct);
-    const plain = await globalThis.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
-    return new Uint8Array(plain);
+    const plain = new Uint8Array(await globalThis.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct));
+    return env.z === 'gzip' ? gzipDecompress(plain) : plain;
 }
 
 /** Decrypts an envelope JSON string back to a UTF-8 string. */
@@ -105,7 +135,6 @@ export async function contentHash(input) {
         const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
         return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
     }
-    // Lightweight fallback hash when running outside a secure context (never throws).
     let h1 = 0x811c9dc5;
     let h2 = 0x9e3779b9;
     for (let i = 0; i < bytes.length; i++) {

@@ -82,7 +82,7 @@ If Pocket Tavern itself runs into a problem, it steps aside by itself: SillyTave
 
 ## Syncing phone and computer
 
-Open **Settings → Pocket Tavern → Sync across devices** to copy your server address for live phone access (Wi-Fi or Tailscale), export/import your Pocket Tavern settings as JSON, or grab the one-command `termux/sync.sh --setup` helper for syncing two separate PC + Android Termux SillyTavern installs. See the full [Sync guide](sync.md) for step-by-step instructions.
+Open **Settings → Pocket Tavern → Sync across devices** to connect a free AES-256 encrypted private GitHub vault (or WebDAV) with zero terminal commands, pair your second device in one tap with a `PTSYNC1:` code, switch anytime between **Synced copy** and **Normal local copy** without losing your vault or uploads, or export/import a full offline `.ptsync` backup or settings JSON. See the full [Sync guide](sync.md) for details.
 
 ---
 

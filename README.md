@@ -187,7 +187,7 @@ A direct 10-icon rail, sidebar-integrated sheets, pages beside the chat and keyb
 
 #### ⚡ Handy extras
 
-- **Sync across devices** (**Settings → Pocket Tavern → Sync across devices**): share one desktop SillyTavern live over Wi-Fi/Tailscale, copy/export Pocket Tavern settings as JSON, or sync two separate PC + Android Termux installs (characters, chats, lorebooks, presets, settings and extensions) with one tap ([sync guide](docs/sync.md)).
+- **Sync across devices** (**Settings → Pocket Tavern → Sync across devices**): fast, zero-terminal, AES-256 encrypted automatic sync across phone and desktop (private GitHub vault or WebDAV) with 1-tap pairing codes, offline queuing, a 1-tap **Synced copy ⇄ Normal local copy** switcher, and full `.ptsync` offline backups ([sync guide](docs/sync.md)).
 - A banner when the connection drops or SillyTavern stops answering (handy with Termux), with a button that fixes it.
 - Translate a chat, search in it, and open pictures full screen.
 - **Use SillyTavern for now** (Settings → Pocket Tavern) shows the original SillyTavern for this visit, with a button to come back.
@@ -250,7 +250,7 @@ Then reload SillyTavern in your browser.
 | 🔤 Chat look, text size, font, layout, density, message box, chat width, animations | **Settings → Chat and layout** |
 | 🧑 Personas | **Settings → Personas** (switch persona from the message box) |
 | ⚙️ Where it runs, Use SillyTavern for now, and every helper's switch | **Settings → Pocket Tavern** |
-| 🔄 Sync phone & desktop (live access, settings export/import, Termux full sync) | **Settings → Pocket Tavern → Sync across devices** |
+| 🔄 Sync phone & desktop (encrypted automatic sync, local/synced switcher, full backups) | **Settings → Pocket Tavern → Sync across devices** |
 | ⬆️ What's new, updates, Install as an app, the guide | **Settings → About** |
 
 **Choose where it runs:** in **Settings → Pocket Tavern**, set "Use it on this device" to **Automatic** (phones and computers), **Phones only** (keeps the original SillyTavern on your computer) or **Off on this device**.
@@ -277,12 +277,9 @@ There are also **Update SillyTavern** (updates SillyTavern and starts it again) 
 <summary><b>Sync phone and desktop SillyTavern</b> &nbsp;<sub>(characters, chats, presets, settings, extensions)</sub></summary>
 <br>
 
-- **Easiest (live sync):** run SillyTavern on your PC with `listen: true` in `config.yaml` and open it on your phone over Wi-Fi or [Tailscale](https://tailscale.com/). Every chat, character, lorebook, preset and extension stays identical in real time.
-- **Two separate installs (PC + Android Termux):** run Pocket Tavern's sync helper once in Termux to set up one-tap **Sync SillyTavern** (via Wi-Fi/Tailscale `rsync` or Syncthing) covering all characters, chats, groups, lorebooks, personas, presets, settings and extensions:
-  ```bash
-  bash ~/SillyTavern/data/default-user/extensions/SillyTavern-PocketTavern/termux/sync.sh --setup
-  ```
-- **Pocket Tavern settings only:** export, copy, import or paste your themes, accents, Draft helper and switches under **Settings → Pocket Tavern → Sync across devices**.
+- **Built-in automatic encrypted sync (zero terminal):** open **Settings → Pocket Tavern → Sync across devices**, create a free private GitHub sync vault (or connect WebDAV) in one button, then copy the `PTSYNC1:` pairing code onto your second device. Everything is gzip-compressed and AES-256-GCM encrypted locally, works offline and catches up when internet returns, and includes a 1-tap **Synced copy ⇄ Normal local copy** switcher so you can return to any device's normal local copy without losing your vault or uploads.
+- **Offline full backup (`.ptsync`) & settings JSON:** export/import a single `.ptsync` full snapshot or lightweight Pocket Tavern settings JSON right from the same screen.
+- **Optional live access / Termux helper:** you can still share one desktop SillyTavern over Wi-Fi/Tailscale or use `termux/sync.sh --setup` if you prefer (`docs/sync.md`).
 
 Full instructions live in the [Sync guide](docs/sync.md).
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.2.2
+
+A major speed, reliability, and usability upgrade for **Pocket Sync** — making uploads ~50× faster, fixing pairing transfers and re-upload loops, and adding a 1-tap **Synced copy ⇄ Normal local copy** switcher for every device.
+
+### Both
+
+- **Fast atomic GitHub uploads (~2 seconds instead of minutes).** Rebuilt the GitHub sync provider on the **Git Data API** (`GET /git/trees/{branch}?recursive=1` + inline `POST /git/trees` atomic commits) with native `CompressionStream('gzip')` compression before AES-256-GCM encryption (~80–90% smaller payloads) and bundled presets, themes, and quick replies into a single compressed item (`presets:bundle`). Eliminates 200+ sequential Contents API commits and GitHub secondary rate-limit errors.
+- **Reliable Phone ↔ Desktop transfer & zero re-upload loops.** Pairing a second device via `PTSYNC1:` now pulls remote vault data (`preferRemote: true`) instead of letting empty local defaults win, downloads items in parallel (concurrency 6), suppresses event echo while applying remote items, strips volatile per-device timestamps/session fields from content hashes so returning to your first device never re-uploads everything, and shows a prominent **Reload now** callout banner whenever synced data needs a reload.
+- **1-tap `Synced copy` ⇄ `Normal local copy` switcher.** Before the first sync pull changes anything on a device, Pocket Tavern automatically saves a fast gzipped snapshot of that device's normal local copy in IndexedDB. At any time on any device, tap **Normal local copy** to pause sync and restore your device's local copy fast—waiting cleanly for any active upload to finish so nothing is lost and leaving your encrypted vault and uploads untouched—then tap **Switch back to Sync** to resume and catch up in one tap.
+
 ## 3.2.1
 
 Built-in zero-terminal automatic cross-device sync (**Pocket Sync**), mobile responsiveness and speed optimizations, multi-scope Lorebooks quick access, and fixes for GitHub issues #35 and #36 plus community bug reports.

@@ -1,7 +1,8 @@
 // Built-in Zero-Terminal Cross-Device Sync ("Pocket Sync"):
-// Tests GitHub private vault auto-creation, client-side AES-256-GCM encryption verification,
-// 1-tap Pairing Code round-trip, offline change queuing & automatic online resume,
-// conflict-safe chat merging, and 1-tap offline .ptsync full backup/restore.
+// Tests GitHub private vault auto-creation, Git Data API atomic single-commit batching,
+// gzip + client-side AES-256-GCM encryption, REAL two-device transfer (lorebook + chat),
+// zero ping-pong re-upload on second sync, 1-tap Pairing Code, offline queuing + auto-resume,
+// conflict-safe chat merging, and 1-tap offline .ptsync full backup.
 //   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/sync.mjs
 import { chromium, devices } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -22,7 +23,7 @@ async function step(name, fn) {
     }
 }
 
-const waitFor = (page, label, fn, arg, timeout = 12000) => page.waitForFunction(fn, arg, { timeout }).catch(async () => {
+const waitFor = (page, label, fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout }).catch(async () => {
     const state = await page.evaluate(() => ({
         page: document.getElementById('pt-page')?.dataset.page ?? '',
         title: document.querySelector('#pt-page .pt-sync-card-title')?.textContent ?? '',
@@ -36,67 +37,139 @@ const waitFor = (page, label, fn, arg, timeout = 12000) => page.waitForFunction(
 const tapRow = title => [...document.querySelectorAll('#pt-page .pt-list-row')]
     .find(row => row.querySelector('.pt-list-row-title')?.textContent === title)?.click();
 
-/** In-memory mock of GitHub REST API so we test real fetch/crypto/encoding without real credentials. */
+/** In-memory mock of GitHub REST + Git Data API (git/blobs, git/trees, git/commits, git/refs, contents). */
 function createMockGitHub() {
     let repoCreated = false;
     let seq = 1;
-    /** @type {Map<string, { contentB64: string, sha: string }>} */
+    let headCommitSha = 'commit_init_0';
+    let commitCount = 0;
+    let blobPostCount = 0;
+    /** @type {Map<string, string>} blobSha -> utf8 text */
+    const blobs = new Map();
+    /** @type {Map<string, { path: string, sha: string }>} path -> latest { path, sha } */
     const files = new Map();
-    let putCalls = 0;
+    /** @type {Map<string, { treeSha: string }>} */
+    const commits = new Map([[headCommitSha, { treeSha: 'tree_init_0' }]]);
 
     async function handler(route) {
         const req = route.request();
         const url = new URL(req.url());
         const method = req.method().toUpperCase();
         const path = url.pathname;
-        const corsHeaders = {
+        const headers = {
             'access-control-allow-origin': '*',
             'content-type': 'application/json',
         };
 
-        if (method === 'OPTIONS') {
-            return route.fulfill({ status: 204, headers: corsHeaders });
-        }
+        if (method === 'OPTIONS') return route.fulfill({ status: 204, headers });
         if (path === '/user' && method === 'GET') {
-            return route.fulfill({ status: 200, headers: corsHeaders, body: JSON.stringify({ login: 'tester' }) });
+            return route.fulfill({ status: 200, headers, body: JSON.stringify({ login: 'tester' }) });
         }
         if (path === '/repos/tester/pocket-tavern-sync' && method === 'GET') {
-            if (!repoCreated) return route.fulfill({ status: 404, headers: corsHeaders, body: JSON.stringify({ message: 'Not Found' }) });
-            return route.fulfill({ status: 200, headers: corsHeaders, body: JSON.stringify({ name: 'pocket-tavern-sync', default_branch: 'main', private: true }) });
+            if (!repoCreated) return route.fulfill({ status: 404, headers, body: JSON.stringify({ message: 'Not Found' }) });
+            return route.fulfill({ status: 200, headers, body: JSON.stringify({ name: 'pocket-tavern-sync', default_branch: 'main', private: true }) });
         }
         if (path === '/user/repos' && method === 'POST') {
             const body = JSON.parse(req.postData() || '{}');
-            if (!body.private) return route.fulfill({ status: 422, headers: corsHeaders, body: JSON.stringify({ message: 'Vault repo must be private!' }) });
+            if (!body.private) return route.fulfill({ status: 422, headers, body: JSON.stringify({ message: 'Vault repo must be private!' }) });
             repoCreated = true;
-            return route.fulfill({ status: 201, headers: corsHeaders, body: JSON.stringify({ name: body.name, default_branch: 'main', private: true }) });
+            return route.fulfill({ status: 201, headers, body: JSON.stringify({ name: body.name, default_branch: 'main', private: true }) });
         }
+
+        // Git Data API: Blobs
+        if (path === '/repos/tester/pocket-tavern-sync/git/blobs' && method === 'POST') {
+            const body = JSON.parse(req.postData() || '{}');
+            const sha = `blob_${seq++}`;
+            blobPostCount++;
+            const text = body.encoding === 'base64' ? Buffer.from(body.content || '', 'base64').toString('utf8') : String(body.content ?? '');
+            blobs.set(sha, text);
+            return route.fulfill({ status: 201, headers, body: JSON.stringify({ sha }) });
+        }
+        const getBlobMatch = path.match(/^\/repos\/tester\/pocket-tavern-sync\/git\/blobs\/([^/]+)$/);
+        if (getBlobMatch && method === 'GET') {
+            const sha = decodeURIComponent(getBlobMatch[1]);
+            const text = blobs.get(sha);
+            if (text === undefined) return route.fulfill({ status: 404, headers, body: JSON.stringify({ message: 'Blob not found' }) });
+            return route.fulfill({ status: 200, headers, body: JSON.stringify({ sha, content: Buffer.from(text, 'utf8').toString('base64'), encoding: 'base64' }) });
+        }
+
+        // Git Data API: Refs
+        if (path === '/repos/tester/pocket-tavern-sync/git/ref/heads/main' && method === 'GET') {
+            if (!repoCreated) return route.fulfill({ status: 404, headers, body: JSON.stringify({ message: 'Not Found' }) });
+            return route.fulfill({ status: 200, headers, body: JSON.stringify({ ref: 'refs/heads/main', object: { sha: headCommitSha } }) });
+        }
+        if (path === '/repos/tester/pocket-tavern-sync/git/refs/heads/main' && method === 'PATCH') {
+            const body = JSON.parse(req.postData() || '{}');
+            headCommitSha = body.sha;
+            return route.fulfill({ status: 200, headers, body: JSON.stringify({ ref: 'refs/heads/main', object: { sha: headCommitSha } }) });
+        }
+
+        // Git Data API: Commits & Trees
+        const getTreeMatch = path.match(/^\/repos\/tester\/pocket-tavern-sync\/git\/trees\/([^/]+)$/);
+        if (getTreeMatch && method === 'GET') {
+            if (!repoCreated) return route.fulfill({ status: 404, headers, body: JSON.stringify({ message: 'Not Found' }) });
+            const tree = [...files.values()].map(f => ({ path: f.path, mode: '100644', type: 'blob', sha: f.sha }));
+            return route.fulfill({ status: 200, headers, body: JSON.stringify({ sha: 'tree_latest', tree }) });
+        }
+        const getCommitMatch = path.match(/^\/repos\/tester\/pocket-tavern-sync\/git\/commits\/([^/]+)$/);
+        if (getCommitMatch && method === 'GET') {
+            const c = commits.get(decodeURIComponent(getCommitMatch[1])) || { treeSha: 'tree_init_0' };
+            return route.fulfill({ status: 200, headers, body: JSON.stringify({ sha: getCommitMatch[1], tree: { sha: c.treeSha } }) });
+        }
+        if (path === '/repos/tester/pocket-tavern-sync/git/trees' && method === 'POST') {
+            const body = JSON.parse(req.postData() || '{}');
+            const treeSha = `tree_${seq++}`;
+            const createdTree = [];
+            for (const entry of (body.tree || [])) {
+                let sha = entry.sha;
+                if (!sha && typeof entry.content === 'string') {
+                    sha = `blob_${seq++}`;
+                    blobs.set(sha, entry.content);
+                }
+                files.set(entry.path, { path: entry.path, sha });
+                createdTree.push({ path: entry.path, mode: '100644', type: 'blob', sha });
+            }
+            return route.fulfill({ status: 201, headers, body: JSON.stringify({ sha: treeSha, tree: createdTree }) });
+        }
+        if (path === '/repos/tester/pocket-tavern-sync/git/commits' && method === 'POST') {
+            const body = JSON.parse(req.postData() || '{}');
+            const cSha = `commit_${seq++}`;
+            commitCount++;
+            commits.set(cSha, { treeSha: body.tree });
+            return route.fulfill({ status: 201, headers, body: JSON.stringify({ sha: cSha }) });
+        }
+
+        // Contents API (used for manifest.enc lookup & single-file fallback)
         const contentMatch = path.match(/^\/repos\/tester\/pocket-tavern-sync\/contents\/(.+)$/);
         if (contentMatch) {
             const filePath = decodeURIComponent(contentMatch[1]);
             if (method === 'GET') {
                 const entry = files.get(filePath);
-                if (!entry) return route.fulfill({ status: 404, headers: corsHeaders, body: JSON.stringify({ message: 'Not Found' }) });
-                return route.fulfill({ status: 200, headers: corsHeaders, body: JSON.stringify({ path: filePath, sha: entry.sha, content: entry.contentB64, encoding: 'base64' }) });
+                if (!entry) return route.fulfill({ status: 404, headers, body: JSON.stringify({ message: 'Not Found' }) });
+                const text = blobs.get(entry.sha) ?? '';
+                return route.fulfill({ status: 200, headers, body: JSON.stringify({ path: filePath, sha: entry.sha, content: Buffer.from(text, 'utf8').toString('base64'), encoding: 'base64' }) });
             }
             if (method === 'PUT') {
                 const body = JSON.parse(req.postData() || '{}');
-                const sha = `sha_${seq++}`;
-                files.set(filePath, { contentB64: body.content, sha });
-                putCalls++;
-                return route.fulfill({ status: 200, headers: corsHeaders, body: JSON.stringify({ content: { path: filePath, sha } }) });
+                const sha = `blob_${seq++}`;
+                blobs.set(sha, Buffer.from(body.content || '', 'base64').toString('utf8'));
+                files.set(filePath, { path: filePath, sha });
+                commitCount++;
+                return route.fulfill({ status: 200, headers, body: JSON.stringify({ content: { path: filePath, sha } }) });
             }
         }
-        return route.fulfill({ status: 404, headers: corsHeaders, body: JSON.stringify({ message: `Unhandled mock route: ${method} ${path}` }) });
+        return route.fulfill({ status: 404, headers, body: JSON.stringify({ message: `Unhandled mock route: ${method} ${path}` }) });
     }
 
     return {
         handler,
-        stats: () => ({ repoCreated, fileCount: files.size, putCalls, files }),
+        stats: () => ({ repoCreated, fileCount: files.size, commitCount, blobPostCount, files, blobs }),
     };
 }
 
 const mockGh = createMockGitHub();
 let sharedPairingCode = '';
+const TEST_LOREBOOK = 'PT_Sync_Transfer_Test_Book';
 
 for (const layout of ['phone', 'desktop']) {
     const phone = layout === 'phone';
@@ -115,8 +188,9 @@ for (const layout of ['phone', 'desktop']) {
         await page.waitForTimeout(3000);
 
         // Start clean on each layout
-        await page.evaluate(() => {
+        await page.evaluate(async () => {
             for (const key of ['pt_sync_vault', 'pt_sync_state', 'pt_sync_queue']) localStorage.removeItem(key);
+            try { await new Promise(r => { const req = indexedDB.deleteDatabase('pt_sync_snapshots'); req.onsuccess = req.onerror = req.onblocked = () => r(); }); } catch { /* ignore */ }
         });
 
         // Navigate to Settings → Pocket Tavern → Sync across devices
@@ -138,22 +212,34 @@ for (const layout of ['phone', 'desktop']) {
             await page.screenshot({ path: `${OUT}/${layout}-sync-setup.png` });
         });
 
-        let pairingCode = '';
-
         if (phone) {
-            await step('1-button GitHub private vault auto-creates repo and encrypts every uploaded file with AES-256-GCM', async () => {
+            await step('1-button GitHub private vault uploads ALL data in ONE atomic commit (gzip + AES-256-GCM)', async () => {
+                // Create a test lorebook on "Phone" so we prove real end-to-end transfer to "Desktop" next!
+                await page.evaluate(async name => {
+                    const ctx = SillyTavern.getContext();
+                    await fetch('/api/worldinfo/edit', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', ...ctx.getRequestHeaders() },
+                        body: JSON.stringify({ name, data: { entries: { '0': { uid: 0, key: ['pocket-sync'], content: 'Synced from Phone to Desktop!', disable: false } } } }),
+                    });
+                }, TEST_LOREBOOK);
+
                 await page.locator('#pt-page input[aria-label="GitHub personal access token"]').fill('ghp_test_pocket_sync_token');
                 await page.locator('#pt-page button:has-text("Create & Connect Vault")').click();
                 await waitFor(page, 'connected status', () =>
                     document.querySelector('#pt-page .pt-sync-card-title')?.textContent === 'Connected & up to date',
                     null, 20000);
+
                 const gh = mockGh.stats();
                 if (!gh.repoCreated) throw new Error('expected private GitHub repo to be auto-created');
-                if (!gh.files.has('manifest.enc')) throw new Error('manifest.enc was not uploaded');
-                if (gh.fileCount < 2) throw new Error(`expected encrypted items + manifest, got ${gh.fileCount} files`);
+                if (!gh.files.has('manifest.enc')) throw new Error('manifest.enc was not committed');
+                if (gh.commitCount < 1 || gh.commitCount > 3) throw new Error(`expected 1-3 inline tree commits, got ${gh.commitCount}`);
+                // Presets/themes/QRs are bundled into 1 file and uploaded inline in /git/trees (no 200+ per-file commits!).
+                if (gh.fileCount >= 180) throw new Error(`too many unbundled files (${gh.fileCount}); presets should be bundled`);
+                if (gh.blobPostCount > 10) throw new Error(`expected inline tree uploads, got ${gh.blobPostCount} separate blob POSTs`);
                 for (const [path, entry] of gh.files.entries()) {
-                    const decoded = Buffer.from(entry.contentB64, 'base64').toString('utf8');
-                    const envelope = JSON.parse(decoded);
+                    const raw = gh.blobs.get(entry.sha) || '';
+                    const envelope = JSON.parse(raw);
                     if (envelope.v !== 1 || envelope.alg !== 'A256GCM' || !envelope.iv || !envelope.ct) {
                         throw new Error(`vault file ${path} is NOT AES-256-GCM encrypted!`);
                     }
@@ -162,51 +248,71 @@ for (const layout of ['phone', 'desktop']) {
                 await page.screenshot({ path: `${OUT}/${layout}-sync-connected.png` });
             });
 
-            await step('Pair another device generates a valid PTSYNC1 pairing code and pairs cleanly after disconnect', async () => {
+            await step('second Sync now pushes 0 items (no infinite re-upload loop)', async () => {
+                const commitsBefore = mockGh.stats().commitCount;
+                await page.locator('#pt-page button:has-text("Sync now")').click();
+                await page.waitForTimeout(800);
+                await waitFor(page, 'idle after second sync', () =>
+                    document.querySelector('#pt-page .pt-sync-card-title')?.textContent === 'Connected & up to date');
+                if (mockGh.stats().commitCount !== commitsBefore) {
+                    throw new Error(`expected 0 extra commits when nothing changed, got ${mockGh.stats().commitCount - commitsBefore}`);
+                }
+            });
+
+            await step('Pair another device generates PTSYNC1 code and pairs cleanly', async () => {
                 await page.locator('#pt-page button:has-text("Pair another device")').click();
                 await waitFor(page, 'pairing code shown', () =>
                     (document.querySelector('#pt-page .pt-sync-code')?.textContent || '').startsWith('PTSYNC1:'));
-                pairingCode = await page.locator('#pt-page .pt-sync-code').textContent();
-                sharedPairingCode = pairingCode;
+                sharedPairingCode = await page.locator('#pt-page .pt-sync-code').textContent();
                 await page.screenshot({ path: `${OUT}/${layout}-sync-pair-code.png` });
+            });
 
-                // Disconnect and re-pair using ONLY the 1-tap pairing code!
-                await page.evaluate(tapRow, 'Disconnect this device');
-                await waitFor(page, 'disconnected setup', () => !!document.querySelector('#pt-page .pt-sync-tab'));
-                await page.locator('#pt-page .pt-sync-tab:has-text("Pair second device")').click();
-                await page.locator('#pt-page input[aria-label="Pairing code"]').fill(pairingCode);
-                await page.locator('#pt-page button:has-text("Connect & Sync")').click();
-                await waitFor(page, 'paired & synced', () =>
+            await step('phone can switch to Normal local copy and back to Sync without losing vault or uploads', async () => {
+                const commitsBefore = mockGh.stats().commitCount;
+                await page.locator('#pt-page .pt-sync-tab--mode:has-text("Normal local copy")').click();
+                await waitFor(page, 'phone normal local copy mode', () =>
+                    document.querySelector('#pt-page .pt-sync-card-title')?.textContent === 'Normal local copy',
+                    null, 15000);
+                const vaultKept = await page.evaluate(() => !!localStorage.getItem('pt_sync_vault'));
+                if (!vaultKept) throw new Error('vault credentials were lost when switching to normal local copy');
+                await page.waitForTimeout(250);
+                await page.screenshot({ path: `${OUT}/${layout}-sync-local-mode.png` });
+
+                await page.locator('#pt-page button:has-text("Switch back to Sync")').click();
+                await waitFor(page, 'phone returned to synced copy', () =>
                     document.querySelector('#pt-page .pt-sync-card-title')?.textContent === 'Connected & up to date',
-                    null, 20000);
+                    null, 15000);
+                if (mockGh.stats().commitCount !== commitsBefore) {
+                    throw new Error(`expected 0 extra commits across local<->sync toggle, got ${mockGh.stats().commitCount - commitsBefore}`);
+                }
             });
 
             await step('offline edits queue persistently and auto-sync immediately when internet returns', async () => {
-                const beforePuts = mockGh.stats().putCalls;
-                await context.setOffline(true);
-                await page.evaluate(() => {
-                    window.dispatchEvent(new Event('offline'));
-                    const ctx = SillyTavern.getContext();
-                    ctx.eventSource.emit(ctx.event_types.MESSAGE_SENT, 0);
-                });
-                await waitFor(page, 'offline status with queued change', () => {
-                    const title = document.querySelector('#pt-page .pt-sync-card-title')?.textContent || '';
-                    const desc = document.querySelector('#pt-page .pt-sync-desc')?.textContent || '';
-                    const q = JSON.parse(localStorage.getItem('pt_sync_queue') || '{}');
-                    return title.includes('Offline') && desc.includes('1') && Object.keys(q).length >= 1;
-                });
-                await page.screenshot({ path: `${OUT}/${layout}-sync-offline.png` });
+                try {
+                    await context.setOffline(true);
+                    await page.evaluate(() => {
+                        window.dispatchEvent(new Event('offline'));
+                        const ctx = SillyTavern.getContext();
+                        ctx.eventSource.emit(ctx.event_types.MESSAGE_SENT, 0);
+                    });
+                    await waitFor(page, 'offline status with queued change', () => {
+                        const title = document.querySelector('#pt-page .pt-sync-card-title')?.textContent || '';
+                        const desc = document.querySelector('#pt-page .pt-sync-desc')?.textContent || '';
+                        const q = JSON.parse(localStorage.getItem('pt_sync_queue') || '{}');
+                        return title.includes('Offline') && desc.includes('1') && Object.keys(q).length >= 1;
+                    });
+                    await page.screenshot({ path: `${OUT}/${layout}-sync-offline.png` });
 
-                // Reconnect internet -> engine must automatically wake up, sync, and drain the offline queue!
-                await context.setOffline(false);
-                await page.evaluate(() => window.dispatchEvent(new Event('online')));
-                await waitFor(page, 'auto-resumed & queue drained', () => {
-                    const title = document.querySelector('#pt-page .pt-sync-card-title')?.textContent || '';
-                    const q = JSON.parse(localStorage.getItem('pt_sync_queue') || '{}');
-                    return title === 'Connected & up to date' && Object.keys(q).length === 0;
-                }, null, 20000);
-                // Confirm no regression in sync status
-                if (mockGh.stats().putCalls < beforePuts) throw new Error('unexpected mock state');
+                    await context.setOffline(false);
+                    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+                    await waitFor(page, 'auto-resumed & queue drained', () => {
+                        const title = document.querySelector('#pt-page .pt-sync-card-title')?.textContent || '';
+                        const q = JSON.parse(localStorage.getItem('pt_sync_queue') || '{}');
+                        return title === 'Connected & up to date' && Object.keys(q).length === 0;
+                    }, null, 20000);
+                } finally {
+                    await context.setOffline(false);
+                }
             });
 
             await step('1-tap offline .ptsync full backup & conflict-safe chat comparison work cleanly', async () => {
@@ -217,17 +323,13 @@ for (const layout of ['phone', 'desktop']) {
                     const adapters = await import(`${base}src/features/sync/adapters.js`);
                     const raw = await engine.exportFullBundle();
                     const parsed = JSON.parse(raw);
-                    const same = adapters.compareChats([{ mes: 'a' }], [{ mes: 'a' }]);
-                    const superset = adapters.compareChats([{ mes: 'a' }, { mes: 'b' }], [{ mes: 'a' }]);
-                    const subset = adapters.compareChats([{ mes: 'a' }], [{ mes: 'a' }, { mes: 'b' }]);
-                    const diverged = adapters.compareChats([{ mes: 'a' }, { mes: 'phone edit' }], [{ mes: 'a' }, { mes: 'desktop edit' }]);
                     return {
                         format: parsed.format,
                         count: parsed.items?.length ?? 0,
-                        same,
-                        superset,
-                        subset,
-                        diverged,
+                        same: adapters.compareChats([{ mes: 'a' }], [{ mes: 'a' }]),
+                        superset: adapters.compareChats([{ mes: 'a' }, { mes: 'b' }], [{ mes: 'a' }]),
+                        subset: adapters.compareChats([{ mes: 'a' }], [{ mes: 'a' }, { mes: 'b' }]),
+                        diverged: adapters.compareChats([{ mes: 'a' }, { mes: 'phone edit' }], [{ mes: 'a' }, { mes: 'desktop edit' }]),
                     };
                 });
                 if (check.format !== 'ptsync-bundle' || check.count < 1) throw new Error(`bad bundle: ${JSON.stringify(check)}`);
@@ -236,16 +338,92 @@ for (const layout of ['phone', 'desktop']) {
                 }
             });
         } else {
-            // Desktop layout: pair as the second device using the 1-tap Pairing Code from Phone!
-            await step('desktop pairs with Phone vault using 1-tap Pairing Code and renders cleanly', async () => {
+            // Desktop layout: set Desktop's own normal local content FIRST, then pair with Phone's PTSYNC1 code
+            // and prove: (1) Phone's data transfers to Desktop, (2) 1-tap switch back to Normal local copy restores
+            // Desktop's original local content fast without losing the vault/uploads, and (3) Switch back to Sync restores synced data!
+            await step('desktop pairs with Phone vault, actually transfers Phone lorebook, and shows Reload prompt', async () => {
+                await page.evaluate(async name => {
+                    const ctx = SillyTavern.getContext();
+                    await fetch('/api/worldinfo/edit', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', ...ctx.getRequestHeaders() },
+                        body: JSON.stringify({ name, data: { entries: { '0': { uid: 0, key: ['pocket-sync'], content: 'Desktop normal local copy!', disable: false } } } }),
+                    });
+                }, TEST_LOREBOOK);
+
                 await page.locator('#pt-page .pt-sync-tab:has-text("Pair second device")').click();
                 await page.locator('#pt-page input[aria-label="Pairing code"]').fill(sharedPairingCode);
                 await page.locator('#pt-page button:has-text("Connect & Sync")').click();
                 await waitFor(page, 'desktop connected', () =>
                     document.querySelector('#pt-page .pt-sync-card-title')?.textContent === 'Connected & up to date',
                     null, 20000);
+
+                // Verify the Phone lorebook was genuinely decrypted & written into Desktop's SillyTavern!
+                const transferred = await page.evaluate(async name => {
+                    const ctx = SillyTavern.getContext();
+                    const res = await fetch('/api/worldinfo/get', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', ...ctx.getRequestHeaders() },
+                        body: JSON.stringify({ name }),
+                    });
+                    if (!res.ok) return null;
+                    return res.json();
+                }, TEST_LOREBOOK);
+                if (transferred?.entries?.['0']?.content !== 'Synced from Phone to Desktop!') {
+                    throw new Error(`lorebook did not transfer to desktop: ${JSON.stringify(transferred)}`);
+                }
+                const reloadShown = await page.locator('#pt-page .pt-sync-reload-box:not([hidden])').isVisible();
+                if (!reloadShown) throw new Error('expected Reload now prompt after pulling remote items');
                 await page.waitForTimeout(300);
                 await page.screenshot({ path: `${OUT}/${layout}-sync-connected.png` });
+            });
+
+            await step('desktop switches fast to Normal local copy (restoring Desktop data without losing vault) and back to Sync', async () => {
+                const commitsBefore = mockGh.stats().commitCount;
+                const readLore = () => page.evaluate(async name => {
+                    const ctx = SillyTavern.getContext();
+                    const res = await fetch('/api/worldinfo/get', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', ...ctx.getRequestHeaders() },
+                        body: JSON.stringify({ name }),
+                    });
+                    return res.ok ? res.json() : null;
+                }, TEST_LOREBOOK);
+
+                // 1. Switch to Normal local copy -> Desktop's original lorebook returns, vault stays intact, events stay paused!
+                await page.locator('#pt-page .pt-sync-tab--mode:has-text("Normal local copy")').click();
+                await waitFor(page, 'desktop normal local copy', () =>
+                    document.querySelector('#pt-page .pt-sync-card-title')?.textContent === 'Normal local copy',
+                    null, 15000);
+                const restoredLocal = await readLore();
+                if (restoredLocal?.entries?.['0']?.content !== 'Desktop normal local copy!') {
+                    throw new Error(`normal local copy was not restored: ${JSON.stringify(restoredLocal)}`);
+                }
+                const pausedCheck = await page.evaluate(() => {
+                    const ctx = SillyTavern.getContext();
+                    ctx.eventSource.emit(ctx.event_types.MESSAGE_SENT, 0);
+                    return {
+                        hasVault: !!localStorage.getItem('pt_sync_vault'),
+                        queueLen: Object.keys(JSON.parse(localStorage.getItem('pt_sync_queue') || '{}')).length,
+                    };
+                });
+                if (!pausedCheck.hasVault) throw new Error('vault config was lost when switching to normal copy');
+                if (pausedCheck.queueLen !== 0) throw new Error('sync queue should stay paused in normal local copy mode');
+                await page.waitForTimeout(250);
+                await page.screenshot({ path: `${OUT}/${layout}-sync-local-mode.png` });
+
+                // 2. Switch right back to Sync -> Phone's synced lorebook returns with zero redundant re-uploads!
+                await page.locator('#pt-page button:has-text("Switch back to Sync")').click();
+                await waitFor(page, 'desktop back to synced copy', () =>
+                    document.querySelector('#pt-page .pt-sync-card-title')?.textContent === 'Connected & up to date',
+                    null, 15000);
+                const restoredSync = await readLore();
+                if (restoredSync?.entries?.['0']?.content !== 'Synced from Phone to Desktop!') {
+                    throw new Error(`synced copy was not restored: ${JSON.stringify(restoredSync)}`);
+                }
+                if (mockGh.stats().commitCount !== commitsBefore) {
+                    throw new Error(`expected 0 extra vault commits across desktop local<->sync toggle, got ${mockGh.stats().commitCount - commitsBefore}`);
+                }
             });
         }
 
@@ -253,9 +431,18 @@ for (const layout of ['phone', 'desktop']) {
             if (errors.length) throw new Error(errors.join('; '));
         });
     } finally {
-        await page.evaluate(() => {
+        await page.evaluate(async name => {
             for (const key of ['pt_sync_vault', 'pt_sync_state', 'pt_sync_queue']) localStorage.removeItem(key);
-        }).catch(() => {});
+            try { await new Promise(r => { const req = indexedDB.deleteDatabase('pt_sync_snapshots'); req.onsuccess = req.onerror = req.onblocked = () => r(); }); } catch { /* ignore */ }
+            try {
+                const ctx = SillyTavern.getContext();
+                await fetch('/api/worldinfo/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', ...ctx.getRequestHeaders() },
+                    body: JSON.stringify({ name }),
+                });
+            } catch { /* ignore */ }
+        }, TEST_LOREBOOK).catch(() => {});
         await context.close();
     }
 }

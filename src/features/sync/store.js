@@ -19,6 +19,10 @@ export const DEFAULT_CATEGORIES = Object.freeze({
 
 export const DEFAULT_SYNC_STATE = Object.freeze({
     autoSync: true,
+    /** 'sync' = live vault copy active; 'local' = this device's normal local copy active (sync paused, vault untouched). */
+    mode: 'sync',
+    localSnapshotAt: 0,
+    syncSnapshotAt: 0,
     intervalSec: 120,
     categories: { ...DEFAULT_CATEGORIES },
     lastSyncAt: 0,

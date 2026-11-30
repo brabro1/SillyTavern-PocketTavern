@@ -42,7 +42,8 @@ import { setupFocusGuard } from '../shell/focus-guard.js';
 import { setupGuidedGenerations } from '../compat/guided-generations.js';
 import { setupInputHistory } from '../compat/input-history.js';
 import { setupLorebookScreens } from '../st/lorebooks.js';
-import { setupSettingsScreens } from '../st/settings.js';
+import { setupSettingsScreens, syncSettingsInputs } from '../st/settings.js';
+import { migrateSettings } from './settings.js';
 import { $j, active, buzz, COMPACT_BELOW, ctx, detectPhone, EASE, EXTENSION_ROOT, highlight, icon, isWide, LOG, lorebookUiOn, MOTION_LABELS, motionAllowed, normalizeText, readMode, saveSettings, settings, ui, wireOnce, writeMode } from './state.js';
 import { applyState, connection, extras, isConnected, syncExtras } from './activation.js';
 import { characterFromChats } from './own-pages.js';
@@ -82,7 +83,24 @@ export function setupFeatures() {
     setupTranslate({ active: () => active, settings: () => settings, context: ctx, shell: currentShell, buzz, icon, ui, normalizeText, saveSettings, primeChatSizes, showSheet, closeSheet, MenuSheet });
     setupFocusGuard({ active: () => active, isWide });
     setupAutoReload({ settings: () => settings, context: ctx, sheetOpen: () => !!currentSheet() || viewerOpen(), generating: () => extras.generating, editorOpen });
-    setupSyncEngine({ active: () => active, ctx, generating: () => extras.generating, onDataChanged: () => syncChatsHome() });
+    setupSyncEngine({
+        active: () => active,
+        ctx,
+        generating: () => extras.generating,
+        onDataChanged: () => syncChatsHome(),
+        onSettingsRestored: incoming => {
+            if (!incoming || typeof incoming !== 'object') return;
+            const merged = migrateSettings(incoming);
+            Object.assign(settings, merged);
+            const ext = ctx()?.extensionSettings;
+            if (ext && typeof ext === 'object') {
+                if (ext.mobileUI && typeof ext.mobileUI === 'object') Object.assign(ext.mobileUI, merged);
+                else ext.mobileUI = { ...merged };
+            }
+            applyState();
+            syncSettingsInputs();
+        },
+    });
 }
 
 /** src/st/personas.js: the Personas page, with the switches and helpers from here. */

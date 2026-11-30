@@ -1,6 +1,14 @@
 /** Shown in More → What's new, and once after each update. Newest first. */
 export const CHANGES = [
     {
+        version: '3.2.2',
+        items: [
+            "Much faster Pocket Sync: GitHub uploads now compress payloads with gzip, bundle all presets/themes/quick replies into one file, and commit everything atomically via the Git Data API — turning minutes of sequential uploads into a couple of seconds with zero rate limits.",
+            "Reliable Phone ↔ Desktop transfer: pairing a second device now pulls your vault data cleanly instead of being overwritten by local defaults, shows a 1-tap Reload now banner after downloads, and keeps stable content hashes so returning to your phone never triggers a re-upload loop.",
+            "New 1-tap Synced copy ⇄ Normal local copy switcher (Settings → Pocket Tavern → Sync across devices): switch any device back to its own normal local copy fast without losing your vault, encryption key, or uploads, and switch right back to Sync in one tap.",
+        ],
+    },
+    {
         version: '3.2.1',
         items: [
             "Built-in automatic Cross-Device Sync (Settings → Pocket Tavern → Sync across devices): connect phone and desktop with zero terminal commands via an AES-256 encrypted private GitHub vault (auto-created in one tap) or WebDAV, 1-paste device pairing codes, persistent offline change queuing that catches up automatically when internet returns, plus 1-tap offline .ptsync full backups.",

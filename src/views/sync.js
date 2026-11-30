@@ -38,6 +38,18 @@ function formatRelativeTime(ts) {
 
 function statusMeta(snap) {
     switch (snap.status) {
+        case 'switching':
+            return {
+                dot: 'syncing',
+                title: t('Switching copy…'),
+                detail: snap.progress || t('Updating this device cleanly…'),
+            };
+        case 'paused':
+            return {
+                dot: 'paused',
+                title: t('Normal local copy'),
+                detail: t("Sync is paused on this device and your normal local copy is active. Your encrypted vault and uploads are untouched."),
+            };
         case 'syncing':
             return {
                 dot: 'syncing',
@@ -126,6 +138,51 @@ export function syncPage(actions) {
                     h('div', { class: 'pt-sync-progress-bar' }),
                 ]);
 
+                const runSwitchToLocal = safe('sync: switch to local', async () => {
+                    if (actions.snapshot().mode === 'local') return;
+                    const res = await actions.switchToLocal();
+                    if (res?.ok && !res.already) {
+                        actions.notify('success', t('Switched to your normal local copy. Sync is paused and your vault is untouched.'));
+                    } else if (res?.reason === 'error') {
+                        actions.notify('error', res.error || t('Could not switch to normal local copy.'));
+                    }
+                });
+
+                const runSwitchToSynced = safe('sync: switch to synced', async () => {
+                    if (actions.snapshot().mode !== 'local') return;
+                    const res = await actions.switchToSynced();
+                    if (res?.ok && !res.already) {
+                        const s = res.syncResult?.stats;
+                        const msg = s && (s.pushed || s.pulled)
+                            ? t('Switched back to Sync (↑ {pushed}, ↓ {pulled})', { pushed: s.pushed, pulled: s.pulled })
+                            : t('Switched back to Sync!');
+                        actions.notify('success', msg);
+                    } else if (res?.reason === 'error') {
+                        actions.notify('error', res.error || t('Could not switch back to Sync.'));
+                    }
+                });
+
+                const syncedModeTab = h('button', {
+                    type: 'button',
+                    class: 'pt-sync-tab pt-sync-tab--mode pt-focus',
+                    onclick: runSwitchToSynced,
+                }, [
+                    svgIcon('refresh', 'pt-sync-tab-icon'),
+                    h('span', { text: 'Synced copy' }),
+                ]);
+                const localModeTab = h('button', {
+                    type: 'button',
+                    class: 'pt-sync-tab pt-sync-tab--mode pt-focus',
+                    onclick: runSwitchToLocal,
+                }, [
+                    svgIcon('home', 'pt-sync-tab-icon'),
+                    h('span', { text: 'Normal local copy' }),
+                ]);
+                const modeBox = h('div', { class: 'pt-sync-mode-box' }, [
+                    h('span', { class: 'pt-sync-label', text: 'Active copy on this device' }),
+                    h('div', { class: 'pt-sync-tabs', role: 'group', 'aria-label': 'Active copy on this device' }, [syncedModeTab, localModeTab]),
+                ]);
+
                 const syncBtn = button({
                     label: 'Sync now',
                     kind: 'primary',
@@ -148,6 +205,13 @@ export function syncPage(actions) {
                             setBusy(syncBtn, false);
                         }
                     }),
+                });
+
+                const resumeSyncBtn = button({
+                    label: 'Switch back to Sync',
+                    kind: 'primary',
+                    icon: 'refresh',
+                    onClick: runSwitchToSynced,
                 });
 
                 const pairingPanel = h('div', { class: 'pt-sync-pair-box', hidden: !pairingOpen });
@@ -179,14 +243,27 @@ export function syncPage(actions) {
                     }),
                 });
 
+                const reloadDescEl = h('p', { class: 'pt-sync-desc' });
+                const reloadBox = h('div', { class: 'pt-sync-reload-box', hidden: !snap.reloadNeeded }, [
+                    reloadDescEl,
+                    button({
+                        label: 'Reload now',
+                        kind: 'primary',
+                        icon: 'refresh',
+                        onClick: () => location.reload(),
+                    }),
+                ]);
+
                 const card = h('section', { class: 'pt-sync-card pt-sync-card--status' }, [
                     h('div', { class: 'pt-sync-card-head' }, [
                         h('div', { class: 'pt-sync-status-lead' }, [dot, titleEl]),
                         badgeEl,
                     ]),
                     detailEl,
+                    modeBox,
                     progressWrap,
-                    h('div', { class: 'pt-sync-actions' }, [syncBtn, pairBtn]),
+                    reloadBox,
+                    h('div', { class: 'pt-sync-actions' }, [syncBtn, resumeSyncBtn, pairBtn]),
                     pairingPanel,
                 ]);
 
@@ -225,7 +302,7 @@ export function syncPage(actions) {
                     })),
                 });
 
-                liveRefs = { dot, titleEl, detailEl, progressWrap, syncBtn, badgeEl };
+                liveRefs = { dot, titleEl, detailEl, progressWrap, syncBtn, resumeSyncBtn, syncedModeTab, localModeTab, badgeEl, reloadBox, reloadDescEl };
                 updateLiveConnected(snap);
                 return [card, behaviorGroup, categoryGroup];
             }
@@ -233,12 +310,33 @@ export function syncPage(actions) {
             function updateLiveConnected(snap) {
                 if (!liveRefs) return;
                 const meta = statusMeta(snap);
+                const isLocal = snap.mode === 'local';
+                const busy = !!snap.syncing || !!snap.switching;
                 liveRefs.dot.className = `pt-sync-dot pt-sync-dot--${meta.dot}`;
                 liveRefs.titleEl.textContent = meta.title;
                 liveRefs.detailEl.textContent = meta.detail;
-                liveRefs.progressWrap.hidden = !snap.syncing;
-                if (snap.syncing) setBusy(liveRefs.syncBtn, true);
+                liveRefs.progressWrap.hidden = !busy;
+                if (liveRefs.reloadBox) {
+                    liveRefs.reloadBox.hidden = !snap.reloadNeeded;
+                    liveRefs.reloadDescEl.textContent = isLocal
+                        ? t('Your normal local copy was restored. Reload to refresh all characters, chats, lorebooks, presets and settings.')
+                        : t('New data was downloaded from your other device. Reload to see all synced characters, chats, lorebooks, presets and settings.');
+                }
+
+                liveRefs.syncedModeTab.classList.toggle('pt-sync-tab--on', !isLocal);
+                liveRefs.localModeTab.classList.toggle('pt-sync-tab--on', isLocal);
+                liveRefs.syncedModeTab.setAttribute('aria-pressed', String(!isLocal));
+                liveRefs.localModeTab.setAttribute('aria-pressed', String(isLocal));
+                liveRefs.syncedModeTab.disabled = !!snap.switching;
+                liveRefs.localModeTab.disabled = !!snap.switching;
+
+                liveRefs.syncBtn.hidden = isLocal;
+                liveRefs.resumeSyncBtn.hidden = !isLocal;
+
+                if (snap.syncing || snap.switching) setBusy(liveRefs.syncBtn, true);
                 else if (liveRefs.syncBtn.classList.contains('pt-button--busy')) setBusy(liveRefs.syncBtn, false);
+                if (snap.switching) setBusy(liveRefs.resumeSyncBtn, true);
+                else if (liveRefs.resumeSyncBtn.classList.contains('pt-button--busy')) setBusy(liveRefs.resumeSyncBtn, false);
             }
 
             function buildDisconnectedView(snap) {
@@ -414,8 +512,11 @@ export function syncPage(actions) {
                         }
                         setBusy(pairConnectBtn, true);
                         try {
-                            await actions.connectCode(code);
-                            actions.notify('success', t('Device paired and synced!'));
+                            const res = await actions.connectCode(code);
+                            const s = res?.result?.stats;
+                            actions.notify('success', s && (s.pulled || s.pushed)
+                                ? t('Device paired! Synced (↓ {pulled}, ↑ {pushed})', { pulled: s.pulled, pushed: s.pushed })
+                                : t('Device paired and synced!'));
                         } catch (err) {
                             showError(String(err?.message ?? err ?? t('Could not pair with that code.')));
                         } finally {

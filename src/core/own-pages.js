@@ -24,6 +24,8 @@ import {
     importFullBundle,
     onSyncStatus,
     setSyncPref,
+    switchToLocalCopy,
+    switchToSyncedCopy,
     syncNow,
 } from '../features/sync/engine.js';
 import { migrateSettings } from './settings.js';
@@ -287,6 +289,8 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         syncStatus: () => {
             const snap = getSyncSnapshot();
             if (!snap.connected) return '';
+            if (snap.status === 'switching') return t('Switching copy…');
+            if (snap.status === 'paused') return t('Normal local copy');
             if (snap.status === 'syncing') return t('Syncing…');
             if (snap.status === 'offline') return snap.pending ? t('Offline ({count})', { count: snap.pending }) : t('Offline');
             if (snap.status === 'error') return t('Sync error');
@@ -304,6 +308,8 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         connectCode: connectWithPairingCode,
         pairingCode: getPairingCode,
         disconnect: disconnectVault,
+        switchToLocal: switchToLocalCopy,
+        switchToSynced: switchToSyncedCopy,
         syncNow: () => syncNow({ full: false, silent: false }),
         setPref: setSyncPref,
         exportFullBundle,

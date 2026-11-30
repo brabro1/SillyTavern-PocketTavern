@@ -1,7 +1,8 @@
-// Pocket Sync Engine: automatic, end-to-end encrypted, offline-resilient sync across Phone & Desktop.
+// Pocket Sync Engine: fast, atomic, end-to-end encrypted, offline-resilient sync across Phone & Desktop.
+// - Compresses & encrypts payloads locally (gzip + AES-256-GCM) and commits ALL changed items + manifest
+//   in ONE atomic Git commit (or parallel WebDAV batch) — seconds instead of minutes, zero rate limits.
 // - Watches SillyTavern events -> queues changes persistently in localStorage so offline work is never lost.
 // - Auto-syncs when idle, on tab resume, and immediately when internet returns ('online' event).
-// - Delta-only transfers using SHA-256 hashes (only changed items upload/download).
 // - Conflict-safe: never auto-deletes user data; saves a conflict copy if the same chat diverged offline.
 // - Also supports 1-tap full offline bundle export/import (.ptsync).
 import { safe } from '../../core/lifecycle.js';
@@ -17,6 +18,7 @@ import {
     vaultItemPath,
 } from './crypto.js';
 import { createProvider } from './providers.js';
+import { loadDeviceSnapshot, saveDeviceSnapshot } from './snapshots.js';
 import {
     clearOfflineQueue,
     DEFAULT_CATEGORIES,
@@ -33,15 +35,28 @@ import {
 const SOURCE = 'sync';
 const MANIFEST_PATH = 'manifest.enc';
 const DEBOUNCE_MS = 6000;
+const SNAPSHOT_CATEGORIES = Object.freeze({
+    chats: true,
+    characters: false,
+    lorebooks: true,
+    presets: true,
+    personas: false,
+    settings: true,
+    backgrounds: false,
+});
 
-/** @type {{ active: () => boolean, ctx: () => any, generating: () => boolean, onDataChanged?: () => void } | null} */
+/** @type {{ active: () => boolean, ctx: () => any, generating: () => boolean, onDataChanged?: () => void, onSettingsRestored?: (ptSettings: any) => void } | null} */
 let deps = null;
 
 /** Live runtime state (observed by the Sync page UI). */
 const runtime = {
     wired: false,
     syncing: false,
+    switching: false,
+    activeSyncPromise: null,
     progress: '',
+    reloadNeeded: false,
+    suppressUntil: 0,
     online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
     debounceTimer: 0,
     pollTimer: 0,
@@ -49,6 +64,19 @@ const runtime = {
     stHandlers: [],
     winHandlers: [],
 };
+
+async function runPool(items, concurrency, fn) {
+    const out = new Array(items.length);
+    let next = 0;
+    const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+        while (next < items.length) {
+            const idx = next++;
+            out[idx] = await fn(items[idx], idx);
+        }
+    });
+    await Promise.all(workers);
+    return out;
+}
 
 export function setupSyncEngine(supplied) {
     deps = supplied;
@@ -67,14 +95,100 @@ function emitStatus() {
     }
 }
 
+function isSyncPaused(state = loadSyncState()) {
+    return state.mode === 'local';
+}
+
+function maybeApplyPtSettings(payloadJson) {
+    if (!deps?.onSettingsRestored) return;
+    try {
+        const parsed = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
+        const pt = parsed?.kind === 'settings' ? parsed.data?.extension_settings?.mobileUI : null;
+        if (pt && typeof pt === 'object') deps.onSettingsRestored(pt);
+    } catch { /* ignore */ }
+}
+
+async function saveSnapshotFromScanned(localItems, slot) {
+    const items = [];
+    for (const [key, entry] of localItems.entries()) {
+        if (!SNAPSHOT_CATEGORIES[entry.kind]) continue;
+        const payload = await entry.loadPayload();
+        items.push({ key, kind: entry.kind, hash: entry.hash, payload });
+    }
+    const saved = await saveDeviceSnapshot(slot, items);
+    const cur = loadSyncState();
+    saveSyncState({
+        ...cur,
+        ...(slot === 'local' ? { localSnapshotAt: saved.savedAt } : { syncSnapshotAt: saved.savedAt }),
+    });
+    return { ...saved, items };
+}
+
+async function captureDeviceSnapshot(ctx, slot, onProgress) {
+    const localItems = await scanLocalItems(ctx, SNAPSHOT_CATEGORIES, onProgress);
+    const saved = await saveSnapshotFromScanned(localItems, slot);
+    const byKey = new Map();
+    for (const [key, entry] of localItems.entries()) byKey.set(key, entry.hash);
+    return { ...saved, byKey };
+}
+
+async function restoreDeviceSnapshot(ctx, slot, currentByKey, onProgress) {
+    const snap = await loadDeviceSnapshot(slot);
+    if (!snap?.items?.length) return { restored: 0, needsReload: false };
+    const rank = k => (k.startsWith('wi:') ? 0 : k.startsWith('group:') ? 1 : k.startsWith('chat:') || k.startsWith('gchat:') ? 2 : k.startsWith('presets:') ? 3 : 4);
+    const diff = snap.items
+        .filter(item => !currentByKey || currentByKey.get(item.key) !== item.hash)
+        .sort((a, b) => rank(a.key || '') - rank(b.key || ''));
+    if (!diff.length) return { restored: 0, needsReload: false };
+
+    const deviceId = getDeviceId();
+    let restored = 0;
+    let needsReload = false;
+    runtime.suppressUntil = Date.now() + 5000;
+
+    // Apply changed items (fast parallel pool for lorebooks/chats, then presets & settings).
+    const parallelizable = diff.filter(item => item.key !== 'settings:main' && item.key !== 'presets:bundle');
+    const sequential = diff.filter(item => item.key === 'presets:bundle' || item.key === 'settings:main');
+
+    let done = 0;
+    const total = diff.length;
+    if (parallelizable.length) {
+        await runPool(parallelizable, 6, async item => {
+            const res = await applyRemoteItem(ctx, item.payload, { deviceId, allowConflictCopy: false });
+            done++;
+            onProgress?.(`Restoring ${done}/${total}…`);
+            if (res.applied) {
+                restored++;
+                if (res.needsReload) needsReload = true;
+            }
+        });
+    }
+    for (const item of sequential) {
+        const res = await applyRemoteItem(ctx, item.payload, { deviceId, allowConflictCopy: false });
+        done++;
+        onProgress?.(`Restoring ${done}/${total}…`);
+        if (res.applied) {
+            restored++;
+            if (res.needsReload) needsReload = true;
+            if (item.key === 'settings:main') maybeApplyPtSettings(item.payload);
+        }
+    }
+    runtime.suppressUntil = Date.now() + 4000;
+    deps?.onDataChanged?.();
+    return { restored, needsReload };
+}
+
 /** Current status snapshot for the UI (Settings row subtitle + Sync dashboard). */
 export function getSyncSnapshot() {
     const vault = loadVaultConfig();
     const state = loadSyncState();
     const pending = pendingQueueCount();
+    const mode = state.mode === 'local' ? 'local' : 'sync';
     let status = 'disconnected';
     if (vault) {
-        if (runtime.syncing) status = 'syncing';
+        if (runtime.switching) status = 'switching';
+        else if (mode === 'local') status = 'paused';
+        else if (runtime.syncing) status = 'syncing';
         else if (!runtime.online) status = 'offline';
         else if (state.lastError) status = 'error';
         else if (pending > 0) status = 'pending';
@@ -82,6 +196,7 @@ export function getSyncSnapshot() {
     }
     return {
         connected: !!vault,
+        mode,
         vault: vault ? {
             type: vault.type,
             label: vault.type === 'github' ? `${vault.owner}/${vault.repo}` : vault.url.replace(/^https?:\/\//i, ''),
@@ -90,10 +205,14 @@ export function getSyncSnapshot() {
         status,
         online: runtime.online,
         syncing: runtime.syncing,
+        switching: runtime.switching,
         progress: runtime.progress,
+        reloadNeeded: runtime.reloadNeeded,
         pending,
         autoSync: state.autoSync,
         categories: state.categories,
+        localSnapshotAt: state.localSnapshotAt || 0,
+        syncSnapshotAt: state.syncSnapshotAt || 0,
         lastSyncAt: state.lastSyncAt,
         lastError: state.lastError,
         lastStats: state.lastStats,
@@ -119,7 +238,6 @@ export async function connectGitHubVault({ token, repo = 'pocket-tavern-sync' })
     if (!hasWebCrypto()) throw new Error('Encrypted sync requires 127.0.0.1, localhost, or HTTPS.');
     const provider = createProvider({ type: 'github', token, repo });
     const ready = await provider.ensureReady();
-    // If an existing vault already has a manifest and we don't hold its key locally, guide the user to Pair second device!
     const existingVault = loadVaultConfig();
     const sameVaultKey = existingVault?.type === 'github' && existingVault.owner === ready.owner && existingVault.repo === ready.repo && existingVault.key
         ? existingVault.key
@@ -133,7 +251,7 @@ export async function connectGitHubVault({ token, repo = 'pocket-tavern-sync' })
     const key = sameVaultKey || generateSyncKey();
     const config = { type: 'github', token: token.trim(), owner: ready.owner, repo: ready.repo, branch: ready.branch, key };
     saveVaultConfig(config);
-    saveSyncState({ ...loadSyncState(), lastError: '' });
+    saveSyncState({ ...loadSyncState(), mode: 'sync', lastError: '' });
     emitStatus();
     schedulePoll();
     const result = await syncNow({ full: true });
@@ -149,7 +267,7 @@ export async function connectWebDavVault({ url, username = '', password = '', pa
     const ready = await provider.ensureReady();
     const config = { type: 'webdav', url: ready.url, username, password, key };
     saveVaultConfig(config);
-    saveSyncState({ ...loadSyncState(), lastError: '' });
+    saveSyncState({ ...loadSyncState(), mode: 'sync', lastError: '' });
     emitStatus();
     schedulePoll();
     const result = await syncNow({ full: true });
@@ -163,11 +281,12 @@ export async function connectWithPairingCode(code) {
     const provider = createProvider(config);
     await provider.ensureReady();
     saveVaultConfig(config);
-    // Reset local baseline so the newly paired device merges cleanly with everything in the vault!
-    saveSyncState({ ...loadSyncState(), baseline: {}, lastError: '' });
+    // Reset local baseline and prefer vault data on initial pairing so Phone's settings/presets/cards pull cleanly!
+    // (syncNow automatically saves this device's normal local copy snapshot before applying any remote data.)
+    saveSyncState({ ...loadSyncState(), mode: 'sync', baseline: {}, lastError: '' });
     emitStatus();
     schedulePoll();
-    const result = await syncNow({ full: true });
+    const result = await syncNow({ full: true, preferRemote: true });
     return { config, result };
 }
 
@@ -178,12 +297,143 @@ export function getPairingCode() {
     return encodePairingCode(vault);
 }
 
+/**
+ * Switches this device back to its normal local copy fast, without losing your vault, uploads,
+ * encryption key, baseline, or any unsynced edits from synced mode.
+ * If an upload is currently running, waits for it to finish cleanly before switching.
+ */
+export async function switchToLocalCopy() {
+    const vault = loadVaultConfig();
+    if (!vault) return { ok: false, reason: 'disconnected' };
+    if (runtime.switching) return { ok: false, reason: 'busy' };
+    if (isSyncPaused()) return { ok: true, already: true, restored: 0, needsReload: false };
+
+    const ctx = deps?.ctx?.();
+    if (!ctx) return { ok: false, reason: 'no-context' };
+
+    runtime.switching = true;
+    window.clearTimeout(runtime.debounceTimer);
+    window.clearInterval(runtime.pollTimer);
+    runtime.debounceTimer = 0;
+    runtime.pollTimer = 0;
+
+    try {
+        // Never interrupt or lose an active upload — wait for it to commit cleanly first.
+        if (runtime.syncing && runtime.activeSyncPromise) {
+            runtime.progress = 'Finishing current upload…';
+            emitStatus();
+            await runtime.activeSyncPromise.catch(() => {});
+        }
+
+        // 1. Preserve current synced state into 'synced' snapshot so offline/pending synced work is never lost.
+        runtime.progress = 'Saving synced copy…';
+        emitStatus();
+        const syncedSnap = await captureDeviceSnapshot(ctx, 'synced', label => {
+            runtime.progress = label;
+            emitStatus();
+        });
+
+        // 2. If this device has never saved a 'local' snapshot yet (e.g. first device), capture it now so both slots stay valid.
+        const existingLocal = await loadDeviceSnapshot('local');
+        let restored = 0;
+        let needsReload = false;
+        if (!existingLocal) {
+            await saveDeviceSnapshot('local', syncedSnap.items);
+            const cur = loadSyncState();
+            saveSyncState({ ...cur, localSnapshotAt: Date.now() });
+        } else {
+            runtime.progress = 'Restoring normal local copy…';
+            emitStatus();
+            const res = await restoreDeviceSnapshot(ctx, 'local', syncedSnap.byKey, label => {
+                runtime.progress = label;
+                emitStatus();
+            });
+            restored = res.restored;
+            needsReload = res.needsReload;
+        }
+
+        // 3. Pause sync mode while keeping vault config, encryption key, baseline and queue untouched.
+        const state = loadSyncState();
+        saveSyncState({ ...state, mode: 'local', lastError: '' });
+        if (restored > 0 && needsReload) runtime.reloadNeeded = true;
+        if (restored > 0) runtime.suppressUntil = Date.now() + 1200;
+        return { ok: true, restored, needsReload };
+    } catch (error) {
+        const message = String(error?.message ?? error ?? 'Could not switch to normal local copy');
+        console.warn('[Pocket Tavern] Switch to local copy failed:', error);
+        return { ok: false, reason: 'error', error: message };
+    } finally {
+        runtime.switching = false;
+        runtime.progress = '';
+        emitStatus();
+    }
+}
+
+/**
+ * Switches this device back to live Synced mode fast:
+ * 1. Saves any edits made in Normal local copy back into the 'local' slot.
+ * 2. Restores this device's preserved 'synced' copy (diff-only) so local-mode edits never overwrite the vault.
+ * 3. Resumes auto-sync and runs a fast delta sync to pick up latest changes from other devices.
+ */
+export async function switchToSyncedCopy() {
+    const vault = loadVaultConfig();
+    if (!vault) return { ok: false, reason: 'disconnected' };
+    if (runtime.switching || runtime.syncing) return { ok: false, reason: 'busy' };
+    if (!isSyncPaused()) return { ok: true, already: true, restored: 0, syncResult: null };
+
+    const ctx = deps?.ctx?.();
+    if (!ctx) return { ok: false, reason: 'no-context' };
+
+    runtime.switching = true;
+    try {
+        // 1. Save any edits made while using the normal local copy.
+        runtime.progress = 'Saving normal local copy…';
+        emitStatus();
+        const localSnap = await captureDeviceSnapshot(ctx, 'local', label => {
+            runtime.progress = label;
+            emitStatus();
+        });
+
+        // 2. Restore the saved synced snapshot before contacting the vault so local copy never overwrites synced data.
+        runtime.progress = 'Restoring synced copy…';
+        emitStatus();
+        const { restored, needsReload } = await restoreDeviceSnapshot(ctx, 'synced', localSnap.byKey, label => {
+            runtime.progress = label;
+            emitStatus();
+        });
+
+        // 3. Resume synced mode cleanly.
+        const state = loadSyncState();
+        saveSyncState({ ...state, mode: 'sync', lastError: '' });
+        if (restored > 0 && needsReload) runtime.reloadNeeded = true;
+        if (restored > 0) runtime.suppressUntil = Date.now() + 1200;
+        schedulePoll();
+
+        runtime.switching = false;
+        runtime.progress = '';
+        emitStatus();
+
+        // 4. Fast delta sync to pull anything updated on other devices while paused.
+        const syncResult = runtime.online ? await syncNow({ full: false, silent: false }) : { ok: false, reason: 'offline' };
+        return { ok: true, restored, needsReload, syncResult };
+    } catch (error) {
+        const message = String(error?.message ?? error ?? 'Could not switch back to Sync');
+        console.warn('[Pocket Tavern] Switch to synced copy failed:', error);
+        return { ok: false, reason: 'error', error: message };
+    } finally {
+        runtime.switching = false;
+        runtime.progress = '';
+        emitStatus();
+    }
+}
+
 /** Disconnects this device from the vault locally (does NOT delete anything on the remote vault). */
 export function disconnectVault() {
     saveVaultConfig(null);
     clearOfflineQueue();
+    runtime.reloadNeeded = false;
     const state = loadSyncState();
-    saveSyncState({ ...state, baseline: {}, lastError: '' });
+    saveSyncState({ ...state, mode: 'sync', baseline: {}, lastError: '' });
     window.clearTimeout(runtime.debounceTimer);
     window.clearInterval(runtime.pollTimer);
     runtime.debounceTimer = 0;
@@ -198,13 +448,16 @@ function isNetworkError(error) {
 }
 
 /**
- * Runs a full delta sync with the connected Encrypted Sync Vault.
- * Safe when offline: keeps queued items intact and exits gracefully with status='offline'.
+ * Runs a fast, atomic delta sync with the connected Encrypted Sync Vault.
+ * - Parallel downloads (6 concurrent) + ordered apply.
+ * - Parallel gzip+AES-GCM blob uploads + ONE single atomic commit (including manifest.enc!).
+ * - Safe when offline: keeps queued items intact and exits gracefully with status='offline'.
  */
-export async function syncNow({ full = false, silent = false } = {}) {
+export async function syncNow({ full = false, silent = false, preferRemote = false } = {}) {
     const vault = loadVaultConfig();
     if (!vault) return { ok: false, reason: 'disconnected' };
-    if (runtime.syncing) return { ok: false, reason: 'busy' };
+    if (isSyncPaused()) return { ok: false, reason: 'paused' };
+    if (runtime.syncing || runtime.switching) return { ok: false, reason: 'busy' };
     if (deps?.generating?.()) {
         scheduleDebouncedSync();
         return { ok: false, reason: 'generating' };
@@ -222,24 +475,24 @@ export async function syncNow({ full = false, silent = false } = {}) {
     runtime.progress = 'Connecting to vault…';
     emitStatus();
 
+    const run = (async () => {
     const state = loadSyncState();
     const deviceId = getDeviceId();
     const provider = createProvider(vault);
     const stats = { pushed: 0, pulled: 0, conflicts: 0, total: 0, needsReload: false };
 
     try {
-        // 1. Read remote encrypted manifest (if vault already initialized).
+        // 1. Load vault tree index (1 fast call on GitHub) + read remote encrypted manifest.
+        await provider.loadTreeIndex?.();
         let remoteManifest = { version: 1, updatedAt: 0, items: {} };
-        let manifestSha = '';
         const rawManifest = await provider.getFile(MANIFEST_PATH);
         if (rawManifest?.text) {
-            manifestSha = rawManifest.sha || '';
             const plain = await decryptText(rawManifest.text, vault.key);
             const parsed = JSON.parse(plain);
             if (parsed?.items && typeof parsed.items === 'object') remoteManifest = parsed;
         }
 
-        // 2. Scan local SillyTavern items via official APIs.
+        // 2. Scan local SillyTavern items via official APIs (in parallel batches).
         const categories = { ...DEFAULT_CATEGORIES, ...(state.categories || {}) };
         const localItems = await scanLocalItems(ctx, categories, label => {
             runtime.progress = label;
@@ -251,13 +504,12 @@ export async function syncNow({ full = false, silent = false } = {}) {
         const allKeys = new Set([...localItems.keys(), ...Object.keys(nextManifestItems)]);
         stats.total = allKeys.size;
 
-        // Apply characters first so imported chats link cleanly to newly pulled characters!
-        const orderedKeys = [...allKeys].sort((a, b) => {
-            const rank = k => (k.startsWith('char:') ? 0 : k.startsWith('group:') ? 1 : k.startsWith('wi:') ? 2 : 3);
-            return rank(a) - rank(b);
-        });
+        const orderRank = k => (k.startsWith('char:') ? 0 : k.startsWith('group:') ? 1 : k.startsWith('wi:') ? 2 : k.startsWith('chat:') || k.startsWith('gchat:') ? 3 : 4);
+        const orderedKeys = [...allKeys].sort((a, b) => orderRank(a) - orderRank(b));
 
-        let manifestChanged = !rawManifest;
+        const toPush = [];
+        const toPull = [];
+        const toMergeChat = [];
         const processedQueueKeys = Object.keys(loadOfflineQueue());
 
         for (const key of orderedKeys) {
@@ -270,115 +522,139 @@ export async function syncNow({ full = false, silent = false } = {}) {
             const localChanged = !!local && (!base || base.hash !== local.hash);
             const remoteChanged = !!remote && (!base || base.hash !== remote.hash);
 
-            // Already identical on both sides!
             if (local && remote && local.hash === remote.hash) {
                 baseline[key] = { hash: local.hash, updatedAt: remote.updatedAt, path: remote.path, sha: remote.sha || '' };
                 continue;
             }
-
-            // Case A: Only local exists OR local changed while remote stayed at baseline -> PUSH.
             if (local && (!remote || (localChanged && !remoteChanged))) {
-                runtime.progress = `Uploading ${stats.pushed + 1}…`;
-                emitStatus();
-                const payload = await local.loadPayload();
-                const encrypted = await encryptData(payload, vault.key);
-                const path = remote?.path || await vaultItemPath(local.folder, key);
-                const saved = await provider.putFile(path, encrypted, remote?.sha || '', `sync: ${local.kind}`);
-                const now = Date.now();
-                nextManifestItems[key] = { kind: local.kind, folder: local.folder, path, hash: local.hash, updatedAt: now, deviceId, sha: saved.sha };
-                baseline[key] = { hash: local.hash, updatedAt: now, path, sha: saved.sha };
-                manifestChanged = true;
-                stats.pushed++;
+                toPush.push({ key, local, remote });
                 continue;
             }
-
-            // Case B: Only remote exists OR remote changed while local stayed unchanged -> PULL.
             if (remote && (!local || (!localChanged && remoteChanged))) {
-                runtime.progress = `Downloading ${stats.pulled + 1}…`;
+                toPull.push({ key, remote });
+                continue;
+            }
+            if (local && remote && localChanged && remoteChanged) {
+                if (local.kind === 'chats') {
+                    toMergeChat.push({ key, local, remote });
+                } else if (preferRemote || !base || (remote.updatedAt && (!local.updatedAt || remote.updatedAt >= local.updatedAt))) {
+                    // When pairing or when there is no shared baseline yet, pull vault data instead of overwriting with local defaults!
+                    toPull.push({ key, remote });
+                } else {
+                    toPush.push({ key, local, remote });
+                }
+            }
+        }
+
+        // 3. Download remote items in parallel (6 concurrent), then apply in dependency order!
+        const allDownloads = [...toPull.map(x => ({ ...x, merge: false })), ...toMergeChat.map(x => ({ ...x, merge: true }))];
+        if (allDownloads.length) {
+            // Auto-preserve this device's normal local copy BEFORE any remote data overwrites it!
+            if (!state.localSnapshotAt) {
+                runtime.progress = 'Saving local backup snapshot…';
                 emitStatus();
-                const enc = await provider.getFile(remote.path);
-                if (!enc?.text) continue;
-                const payload = await decryptText(enc.text, vault.key);
-                const applied = await applyRemoteItem(ctx, payload, { deviceId, allowConflictCopy: false });
+                await saveSnapshotFromScanned(localItems, 'local').catch(() => {});
+            }
+
+            let dlDone = 0;
+            runtime.progress = `Downloading 0/${allDownloads.length}…`;
+            emitStatus();
+            const downloaded = await runPool(allDownloads, 6, async entry => {
+                const enc = await provider.getFile(entry.remote.path, entry.remote.sha || '');
+                const payload = enc?.text ? await decryptText(enc.text, vault.key) : null;
+                dlDone++;
+                runtime.progress = `Downloading ${dlDone}/${allDownloads.length}…`;
+                emitStatus();
+                return { ...entry, payload };
+            });
+
+            // Apply characters -> groups -> lorebooks -> chats -> presets -> settings cleanly.
+            for (let i = 0; i < downloaded.length; i++) {
+                const entry = downloaded[i];
+                if (!entry.payload) continue;
+                runtime.progress = `Applying ${i + 1}/${downloaded.length}…`;
+                emitStatus();
+                const applied = await applyRemoteItem(ctx, entry.payload, { deviceId, allowConflictCopy: entry.merge });
+                if (applied.conflict) stats.conflicts++;
                 if (applied.applied) {
                     stats.pulled++;
                     if (applied.needsReload) stats.needsReload = true;
+                    if (entry.key === 'settings:main') maybeApplyPtSettings(entry.payload);
+                    baseline[entry.key] = { hash: entry.remote.hash, updatedAt: entry.remote.updatedAt, path: entry.remote.path, sha: entry.remote.sha || '' };
+                } else if (entry.merge && entry.local) {
+                    // Local chat was a clean superset of remote -> queue for push!
+                    toPush.push({ key: entry.key, local: entry.local, remote: entry.remote });
                 }
-                baseline[key] = { hash: remote.hash, updatedAt: remote.updatedAt, path: remote.path, sha: remote.sha || '' };
-                continue;
             }
+        }
 
-            // Case C: Both changed offline! Conflict-safe resolution:
-            // - For chats/gchats: pull remote with conflict-copy protection, then re-hash if local won.
-            // - For everything else: newest updatedAt wins (never deletes).
-            if (local && remote && localChanged && remoteChanged) {
-                if (local.kind === 'chats') {
-                    runtime.progress = 'Merging offline chat changes…';
+        // 4. Prepare & encrypt items to push in parallel, then commit EVERYTHING + manifest.enc in ONE atomic batch!
+        const needsManifestWrite = !rawManifest || toPush.length > 0;
+        if (needsManifestWrite) {
+            const now = Date.now();
+            const uploadFiles = [];
+            if (toPush.length) {
+                let prepDone = 0;
+                runtime.progress = `Encrypting 0/${toPush.length}…`;
+                emitStatus();
+                const prepared = await runPool(toPush, 4, async entry => {
+                    const payload = await entry.local.loadPayload();
+                    const encrypted = await encryptData(payload, vault.key);
+                    const path = entry.remote?.path || await vaultItemPath(entry.local.folder, entry.key);
+                    prepDone++;
+                    runtime.progress = `Encrypting ${prepDone}/${toPush.length}…`;
                     emitStatus();
-                    const enc = await provider.getFile(remote.path);
-                    if (enc?.text) {
-                        const payload = await decryptText(enc.text, vault.key);
-                        const applied = await applyRemoteItem(ctx, payload, { deviceId, allowConflictCopy: true });
-                        if (applied.conflict) stats.conflicts++;
-                        if (applied.applied) {
-                            stats.pulled++;
-                            baseline[key] = { hash: remote.hash, updatedAt: remote.updatedAt, path: remote.path, sha: remote.sha || '' };
-                        } else {
-                            // Local chat was a clean superset of remote -> push local!
-                            const localPayload = await local.loadPayload();
-                            const encrypted = await encryptData(localPayload, vault.key);
-                            const saved = await provider.putFile(remote.path, encrypted, remote.sha || '', 'sync: merge chat');
-                            const now = Date.now();
-                            nextManifestItems[key] = { ...remote, hash: local.hash, updatedAt: now, deviceId, sha: saved.sha };
-                            baseline[key] = { hash: local.hash, updatedAt: now, path: remote.path, sha: saved.sha };
-                            manifestChanged = true;
-                            stats.pushed++;
-                        }
-                    }
-                } else if (local.updatedAt > (remote.updatedAt || 0)) {
-                    const localPayload = await local.loadPayload();
-                    const encrypted = await encryptData(localPayload, vault.key);
-                    const saved = await provider.putFile(remote.path, encrypted, remote.sha || '', `sync: ${local.kind}`);
-                    const now = Date.now();
-                    nextManifestItems[key] = { ...remote, hash: local.hash, updatedAt: now, deviceId, sha: saved.sha };
-                    baseline[key] = { hash: local.hash, updatedAt: now, path: remote.path, sha: saved.sha };
-                    manifestChanged = true;
-                    stats.pushed++;
-                } else {
-                    const enc = await provider.getFile(remote.path);
-                    if (enc?.text) {
-                        const payload = await decryptText(enc.text, vault.key);
-                        const applied = await applyRemoteItem(ctx, payload, { deviceId, allowConflictCopy: false });
-                        if (applied.applied) {
-                            stats.pulled++;
-                            if (applied.needsReload) stats.needsReload = true;
-                        }
-                        baseline[key] = { hash: remote.hash, updatedAt: remote.updatedAt, path: remote.path, sha: remote.sha || '' };
-                    }
+                    return { ...entry, path, encrypted };
+                });
+
+                for (const item of prepared) {
+                    uploadFiles.push({ path: item.path, text: item.encrypted });
+                    nextManifestItems[item.key] = {
+                        kind: item.local.kind,
+                        folder: item.local.folder,
+                        path: item.path,
+                        hash: item.local.hash,
+                        updatedAt: now,
+                        deviceId,
+                        sha: item.remote?.sha || '',
+                    };
                 }
+                stats.pushed = prepared.length;
+
+                const updatedManifest = { version: 1, updatedAt: now, lastDevice: deviceId, items: nextManifestItems };
+                const encManifest = await encryptData(JSON.stringify(updatedManifest), vault.key);
+                uploadFiles.push({ path: MANIFEST_PATH, text: encManifest });
+
+                runtime.progress = `Uploading ${stats.pushed} items…`;
+                emitStatus();
+                const shaMap = await provider.putBatch(uploadFiles, `Pocket Sync (${stats.pushed} items)`, (done, total) => {
+                    runtime.progress = `Uploading ${done}/${total}…`;
+                    emitStatus();
+                });
+                for (const item of prepared) {
+                    const sha = shaMap.get(item.path) || item.remote?.sha || '';
+                    nextManifestItems[item.key].sha = sha;
+                    baseline[item.key] = { hash: item.local.hash, updatedAt: now, path: item.path, sha };
+                }
+            } else {
+                // Vault had no manifest yet and nothing to push -> write empty initial manifest.
+                runtime.progress = 'Initializing vault…';
+                emitStatus();
+                const updatedManifest = { version: 1, updatedAt: now, lastDevice: deviceId, items: nextManifestItems };
+                const encManifest = await encryptData(JSON.stringify(updatedManifest), vault.key);
+                await provider.putBatch([{ path: MANIFEST_PATH, text: encManifest }], 'Pocket Sync: initialize vault');
             }
         }
 
-        // 3. Write updated encrypted manifest back to the vault if anything was pushed.
-        if (manifestChanged) {
-            runtime.progress = 'Saving sync index…';
-            emitStatus();
-            const updatedManifest = {
-                version: 1,
-                updatedAt: Date.now(),
-                lastDevice: deviceId,
-                items: nextManifestItems,
-            };
-            const encManifest = await encryptData(JSON.stringify(updatedManifest), vault.key);
-            await provider.putFile(MANIFEST_PATH, encManifest, manifestSha, 'sync: update manifest');
-        }
-
-        // 4. Clear processed offline queue entries & persist clean state.
+        // 5. Clear processed offline queue entries & persist clean state.
         if (full) clearOfflineQueue();
         else clearOfflineQueue(processedQueueKeys);
 
+        if (stats.pulled > 0 && stats.needsReload) runtime.reloadNeeded = true;
+        if (stats.pulled > 0) runtime.suppressUntil = Date.now() + 1200;
+
         saveSyncState({
-            ...state,
+            ...loadSyncState(),
             baseline,
             lastSyncAt: Date.now(),
             lastError: '',
@@ -394,18 +670,22 @@ export async function syncNow({ full = false, silent = false } = {}) {
     } catch (error) {
         if (isNetworkError(error)) {
             runtime.online = false;
-            saveSyncState({ ...state, lastError: '' });
+            saveSyncState({ ...loadSyncState(), lastError: '' });
             return { ok: false, reason: 'offline' };
         }
         const message = String(error?.message ?? error ?? 'Sync failed');
-        saveSyncState({ ...state, lastError: message });
+        saveSyncState({ ...loadSyncState(), lastError: message });
         if (!silent) console.warn('[Pocket Tavern] Sync failed:', error);
         return { ok: false, reason: 'error', error: message };
     } finally {
         runtime.syncing = false;
+        runtime.activeSyncPromise = null;
         runtime.progress = '';
         emitStatus();
     }
+    })();
+    runtime.activeSyncPromise = run;
+    return run;
 }
 
 /**
@@ -442,6 +722,7 @@ export async function importFullBundle(rawText, onProgress) {
     });
     const deviceId = getDeviceId();
     const stats = { imported: 0, conflicts: 0, needsReload: false };
+    runtime.suppressUntil = Date.now() + 5000;
     for (let i = 0; i < ordered.length; i++) {
         onProgress?.(`Restoring ${i + 1}/${ordered.length}…`);
         const res = await applyRemoteItem(ctx, ordered[i].payload, { deviceId, allowConflictCopy: true });
@@ -456,7 +737,7 @@ export async function importFullBundle(rawText, onProgress) {
 
 /** Queues a local change (persisted across reloads/offline periods) and schedules background auto-sync. */
 export function markLocalChange(kind, id = 'all') {
-    if (!loadVaultConfig()) return;
+    if (!loadVaultConfig() || isSyncPaused() || runtime.syncing || runtime.switching || Date.now() < runtime.suppressUntil) return;
     enqueueOfflineChange(kind, id);
     emitStatus();
     scheduleDebouncedSync();
@@ -464,11 +745,12 @@ export function markLocalChange(kind, id = 'all') {
 
 function scheduleDebouncedSync() {
     const state = loadSyncState();
-    if (!loadVaultConfig() || !state.autoSync) return;
+    if (!loadVaultConfig() || isSyncPaused(state) || !state.autoSync) return;
     window.clearTimeout(runtime.debounceTimer);
     runtime.debounceTimer = window.setTimeout(safe(SOURCE, () => {
         runtime.debounceTimer = 0;
-        if (deps?.active?.() && loadVaultConfig() && loadSyncState().autoSync) {
+        const cur = loadSyncState();
+        if (deps?.active?.() && loadVaultConfig() && !isSyncPaused(cur) && cur.autoSync) {
             syncNow({ silent: true });
         }
     }), DEBOUNCE_MS);
@@ -478,10 +760,10 @@ function schedulePoll() {
     window.clearInterval(runtime.pollTimer);
     runtime.pollTimer = 0;
     const state = loadSyncState();
-    if (!deps?.active?.() || !loadVaultConfig() || !state.autoSync) return;
+    if (!deps?.active?.() || !loadVaultConfig() || isSyncPaused(state) || !state.autoSync) return;
     const ms = Math.max(30, Number(state.intervalSec) || 120) * 1000;
     runtime.pollTimer = window.setInterval(safe(SOURCE, () => {
-        if (document.visibilityState === 'visible' && runtime.online && !runtime.syncing && !deps?.generating?.()) {
+        if (document.visibilityState === 'visible' && runtime.online && !isSyncPaused() && !runtime.syncing && !runtime.switching && !deps?.generating?.()) {
             syncNow({ silent: true });
         }
     }), ms);
@@ -530,7 +812,8 @@ export function startSyncEngine() {
     const onOnline = safe(SOURCE, () => {
         runtime.online = true;
         emitStatus();
-        if (loadVaultConfig() && loadSyncState().autoSync) {
+        const cur = loadSyncState();
+        if (loadVaultConfig() && !isSyncPaused(cur) && cur.autoSync) {
             syncNow({ silent: true });
         }
     });
@@ -539,8 +822,9 @@ export function startSyncEngine() {
         emitStatus();
     });
     const onVisible = safe(SOURCE, () => {
-        if (document.visibilityState === 'visible' && runtime.online && loadVaultConfig() && loadSyncState().autoSync) {
-            if (pendingQueueCount() > 0 || Date.now() - (loadSyncState().lastSyncAt || 0) > 45000) {
+        const cur = loadSyncState();
+        if (document.visibilityState === 'visible' && runtime.online && loadVaultConfig() && !isSyncPaused(cur) && cur.autoSync) {
+            if (pendingQueueCount() > 0 || Date.now() - (cur.lastSyncAt || 0) > 60000) {
                 syncNow({ silent: true });
             }
         }
@@ -554,11 +838,13 @@ export function startSyncEngine() {
         [document, 'visibilitychange', onVisible],
     );
     schedulePoll();
-    // On start-up, if connected and online with pending offline changes (or stale), sync quietly after settling.
-    if (loadVaultConfig() && loadSyncState().autoSync && runtime.online) {
+    // On start-up, only sync quietly if not paused and there are pending offline changes or last sync was > 2 minutes ago.
+    const state = loadSyncState();
+    if (loadVaultConfig() && !isSyncPaused(state) && state.autoSync && runtime.online && (pendingQueueCount() > 0 || Date.now() - (state.lastSyncAt || 0) > 120000)) {
         runtime.debounceTimer = window.setTimeout(safe(SOURCE, () => {
             runtime.debounceTimer = 0;
-            if (deps?.active?.() && loadVaultConfig() && loadSyncState().autoSync) syncNow({ silent: true });
+            const cur = loadSyncState();
+            if (deps?.active?.() && loadVaultConfig() && !isSyncPaused(cur) && cur.autoSync) syncNow({ silent: true });
         }), 4000);
     }
 }
