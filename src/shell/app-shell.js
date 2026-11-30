@@ -773,14 +773,18 @@ class Shell {
                 pageSections(pageId)?.sync();
                 if (this.lastDecoratedPage !== pageId) {
                     this.lastDecoratedPage = pageId;
-                    requestAnimationFrame(safe(SOURCE, () => fillRanges(drawer)));
-                    addSliderSteppers(drawer);
-                    if (SEARCH_PAGES.includes(pageId) || pageId === 'persona-management-button') {
-                        describeSettings(drawer);
-                        // Presets, API and Personas fill parts of their page a moment later.
-                        this.after(600, () => describeSettings(drawer));
-                    }
-                    if (pageId === 'extensions-settings-button') describeExtensions();
+                    const decorateId = pageId;
+                    requestAnimationFrame(safe(SOURCE, () => {
+                        if (this.destroyed || this.lastDecoratedPage !== decorateId) return;
+                        fillRanges(drawer);
+                        addSliderSteppers(drawer);
+                        if (SEARCH_PAGES.includes(decorateId) || decorateId === 'persona-management-button') {
+                            describeSettings(drawer);
+                            // Presets, API and Personas fill parts of their page a moment later.
+                            this.after(600, () => describeSettings(drawer));
+                        }
+                        if (decorateId === 'extensions-settings-button') describeExtensions();
+                    }));
                     if (pageId === 'ai-config-button') {
                         syncPresetTabs();
                         // Chat Completion Tabs builds its own tabs up to 2 seconds after an API switch; ours step aside then.

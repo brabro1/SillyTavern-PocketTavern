@@ -122,6 +122,11 @@
     gap: var(--pt-space-2);
 }
 
+.pt-chats-rows > .pt-chat-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 72px;
+}
+
 .pt-chats-note {
     margin: 0;
     padding: var(--pt-space-4);

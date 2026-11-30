@@ -124,6 +124,10 @@ export const BACKGROUND_THUMB = '#bg_menu_content .bg_example';
 
 /** The lorebook picker in World Info (its options name every lorebook). */
 export const LOREBOOK_PICKER = '#world_editor_select';
+/** SillyTavern's buttons that open Character, Chat and Persona lorebook dialogs. */
+export const CHARACTER_LORE_BUTTON = '#world_button';
+export const CHAT_LORE_BUTTON = '.chat_lorebook_button';
+export const PERSONA_LORE_BUTTON = '#persona_lore_button';
 /** The recent chats on SillyTavern's welcome screen. */
 export const WELCOME_RECENT_CHATS = '#chat .welcomePanel .recentChat';
 /** Image Generation's menu items (when that extension is on). */

@@ -63,10 +63,6 @@ html.pt-desktop.pt-focus-mode .pt-tabbar {
     display: none;
 }
 
-html.pt-desktop.pt-focus-mode .pt-appbar {
-    left: 0;
-}
-
 /* -- Desktop per-column headers (DESIGN.md → Desktop navigation) ----------- */
 
 /* The rail rises all the way to the top; headers sit beside it, aligned to their own columns. */
@@ -80,6 +76,12 @@ html.pt-desktop.pt-shell .pt-appbar {
     background: transparent;
     box-shadow: none;
     pointer-events: none;
+}
+
+/* Placed after .pt-shell .pt-appbar so Focus mode extends the top bar full width (issue #36). */
+html.pt-desktop.pt-shell.pt-focus-mode .pt-appbar {
+    left: 0;
+    right: 0;
 }
 
 html.pt-desktop.pt-shell .pt-ab-main,

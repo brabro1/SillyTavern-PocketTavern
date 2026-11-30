@@ -40,6 +40,7 @@ import { closeViewer, onAvatarClick } from '../features/picture-viewer.js';
 import { closeFullscreenEditor } from '../features/fullscreen-editor.js';
 import { onAvatarPicked, syncPictures } from '../features/pictures.js';
 import { stopTranslation } from '../features/translate.js';
+import { startSyncEngine, teardownSyncEngine } from '../features/sync/engine.js';
 import { onFocusGuardFocus, onFocusGuardPointer } from '../shell/focus-guard.js';
 import { clearBanners, hideBanner, showBanner } from '../shell/banners.js';
 import { scan, startObserver, stopObserver, syncLoreEntries, syncLorebookMode, syncWandShortcut, watchLorebooks } from '../st/lorebooks.js';
@@ -177,6 +178,8 @@ export function syncExtras() {
     if (!active || !settings.imageViewer) closeViewer(true);
     if (active) patchClipboard();
     else unpatchClipboard();
+    if (active) startSyncEngine();
+    else teardownSyncEngine();
     if (extras.wired) return;
     extras.wired = true;
     document.addEventListener('click', safe(SOURCE, onBackgroundPick), true);

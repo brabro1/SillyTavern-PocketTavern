@@ -13,7 +13,7 @@ import { openTranslateSheet } from '../features/translate.js';
 import { isFocusMode, toggleFocusMode } from './app-shell.js';
 import { closeSheet, currentSheet, MenuSheet, showSheet } from './sheet.js';
 import { aiQuickRows } from '../st/ai.js';
-import { lorebookList, pickActiveLorebooks } from '../st/lorebooks.js';
+import { activeLorebookScopes, lorebookList, openLorebookScope } from '../st/lorebooks.js';
 import { listGroup, listRow } from '../ui/list.js';
 import { chatMenu } from '../views/chat-menu.js';
 import { plusMenu } from '../views/plus-menu.js';
@@ -161,15 +161,18 @@ function openPlusMenu(anchor) {
         })),
         (() => {
             const books = lorebookList();
-            if (!books.length) return null;
-            const activeCount = books.filter(book => book.active).length;
+            const scopes = activeLorebookScopes();
+            if (!books.length && !scopes.all.length) return null;
+            const value = scopes.all.length === 0
+                ? t('None')
+                : (scopes.all.length === 1 ? scopes.all[0] : t('{count} active', { count: scopes.all.length }));
             return {
                 icon: 'book',
                 label: 'Lorebooks',
-                value: activeCount ? `${activeCount}/${books.length}` : t('None'),
+                value,
                 run: () => {
                     closeSheet(true);
-                    requestAnimationFrame(safe(SOURCE, () => pickActiveLorebooks()));
+                    requestAnimationFrame(safe(SOURCE, () => openLorebooksQuickSheet(anchor)));
                 },
             };
         })(),
@@ -182,6 +185,56 @@ function openPlusMenu(anchor) {
             const groups = plusMenu({ quick, write: inChat ? draftMenuItems() : [], reply, tools });
             body.append(...(groups.length ? groups : [h('p', { class: 'pt-menu-foot', text: 'Open a chat first.' })]));
         },
+    }));
+}
+
+/** Multi-scope Lorebooks sheet from +: shows and changes Global, Character, Chat, and Persona lorebooks. */
+function openLorebooksQuickSheet(anchor) {
+    const scopes = activeLorebookScopes();
+    const labelFor = list => (list.length === 0 ? t('None') : (list.length === 1 ? list[0] : t('{count} active', { count: list.length })));
+    const pick = scope => () => {
+        closeSheet(true);
+        requestAnimationFrame(safe(SOURCE, () => openLorebookScope(scope)));
+    };
+    const rows = [
+        listRow({
+            title: 'Global lorebooks',
+            subtitle: 'Global: applies to every chat',
+            icon: 'globe',
+            end: 'picker',
+            value: labelFor(scopes.global),
+            onClick: pick('global'),
+        }),
+        scopes.hasChar ? listRow({
+            title: 'Character lorebooks',
+            subtitle: 'Primary and additional lorebooks for this character',
+            icon: 'user',
+            end: 'picker',
+            value: labelFor(scopes.character),
+            onClick: pick('character'),
+        }) : null,
+        listRow({
+            title: 'Chat lorebook',
+            subtitle: 'Bound to this chat only',
+            icon: 'chat',
+            end: 'picker',
+            value: labelFor(scopes.chat),
+            onClick: pick('chat'),
+        }),
+        listRow({
+            title: 'Persona lorebook',
+            subtitle: 'Linked to your active persona',
+            icon: 'smile',
+            end: 'picker',
+            value: labelFor(scopes.persona),
+            onClick: pick('persona'),
+        }),
+    ].filter(Boolean);
+    showSheet(new MenuSheet({
+        title: t('Lorebooks'),
+        subtitle: t('Active in this chat'),
+        anchor,
+        fill: body => body.append(listGroup({ rows })),
     }));
 }
 

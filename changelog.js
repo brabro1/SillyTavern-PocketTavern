@@ -1,6 +1,15 @@
 /** Shown in More → What's new, and once after each update. Newest first. */
 export const CHANGES = [
     {
+        version: '3.2.1',
+        items: [
+            "Built-in automatic Cross-Device Sync (Settings → Pocket Tavern → Sync across devices): connect phone and desktop with zero terminal commands via an AES-256 encrypted private GitHub vault (auto-created in one tap) or WebDAV, 1-paste device pairing codes, persistent offline change queuing that catches up automatically when internet returns, plus 1-tap offline .ptsync full backups.",
+            "On a phone, noticeably faster and more responsive when opening chats, entering a character, scrolling long chats, and opening Settings/Characters/Presets (coalesced message rendering, lazy offscreen card layout, no full-chat layout spikes on long chats, instant character chat transitions, and lighter hero blur).",
+            "The Lorebooks pill in + (Reply and tools) now counts active lorebooks across all scopes — Global, Character (primary & additional), Chat, and Persona — and opens a quick sheet to manage all four right from the chat.",
+            "Fixed: the Context sheet ring no longer shows a double %% (46%% → 46%), desktop Focus mode extends the top bar edge-to-edge without cutting off on the left (#36), and updating or installing Pocket Tavern while disabled never breaks vanilla SillyTavern (#35).",
+        ],
+    },
+    {
         version: '3.2.0',
         items: [
             "On a computer, a direct 10-icon left rail (Chats, Characters, Lorebooks, Presets, API, Personas, Formatting, Backgrounds, Extensions, Settings), sidebar-integrated sheets that never dim or cover the chat, and a flat depth-1 Settings overview with zero extra clicks.",

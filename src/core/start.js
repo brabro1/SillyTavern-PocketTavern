@@ -9,7 +9,7 @@ import { foldLongMessages, markSingleVersions, onStreamToken, syncTypingIndicato
 import { syncCharAccent } from '../features/char-accent.js';
 import { syncPinnedMarks } from '../features/message-pins.js';
 import { refreshAiPage, syncPresetTabs } from '../st/ai.js';
-import { onCardPeekPress, onCharacterTap, onExportClick } from '../st/characters.js';
+import { clearCharacterChatsCache, onCardPeekPress, onCharacterTap, onExportClick } from '../st/characters.js';
 import { chatsHome, endStartWindow, fadeInChat, refreshChatsHome, syncChatsHome } from '../shell/chats-home.js';
 import { currentShell } from '../shell/app-shell.js';
 import { closePages, currentPageId } from '../shell/pages.js';
@@ -28,7 +28,7 @@ import { guardKeyboard } from '../shell/focus-guard.js';
 import { onComposerInput, onInputHistoryClick } from '../compat/input-history.js';
 import { syncWandShortcut } from '../st/lorebooks.js';
 import { buildSettings, extnav, maybeShowDesktopNotice, maybeShowWhatsNew } from '../st/settings.js';
-import { active, ctx, isWide, loadSettings, LOG, setPaused, settings, shouldBeActive } from './state.js';
+import { active, ctx, EXTENSION_ROOT, isWide, loadSettings, LOG, setPaused, settings, shouldBeActive } from './state.js';
 import { HOTSWAP_ENABLED } from '../st/selectors.js';
 import { applyState, chatLoading, onGenerating, onScreenChange, onStrayScroll, scheduleIosViewport, setFeatureClasses, syncConnectionBanner, syncIosViewport } from './activation.js';
 import { setupAiScreenHelpers, setupCharacterScreens, setupCompat, setupFeatures, setupLorebookHelpers, setupMessageView, setupPersonaScreens, setupSettingsHelpers } from './wiring.js';
@@ -37,9 +37,37 @@ import { safe } from './lifecycle.js';
 
 const SOURCE = 'start';
 
+/**
+ * Guards against hook-only module imports while Pocket Tavern is disabled in SillyTavern (issue #35):
+ * when SillyTavern updates a disabled extension, it calls `import(index.js)` to invoke `hooks.update`
+ * without ever loading `style.css`. Booting then would inject unstyled DOM into vanilla SillyTavern.
+ */
+function ownExtensionId() {
+    const match = EXTENSION_ROOT.pathname.match(/\/scripts\/extensions\/(.+?)\/?$/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+function ownStylesheetLink() {
+    const want = new URL('style.css', EXTENSION_ROOT).pathname;
+    return [...document.querySelectorAll('link[rel="stylesheet"]')].find(link => {
+        try { return new URL(link.href, location.href).pathname === want; } catch { return false; }
+    }) ?? null;
+}
+
 function init() {
     if (!globalThis.SillyTavern?.getContext || !globalThis.jQuery) {
         console.warn(LOG, 'SillyTavern context is not available; extension not started.');
+        return;
+    }
+    const extId = ownExtensionId();
+    const disabled = ctx().extensionSettings?.disabledExtensions;
+    if (extId && Array.isArray(disabled) && disabled.includes(extId)) {
+        console.info(LOG, 'Extension is disabled in SillyTavern; skipping activation.');
+        return;
+    }
+    const styleLink = ownStylesheetLink();
+    if (!styleLink) {
+        console.info(LOG, 'Stylesheet is not loaded (hook-only import); skipping activation.');
         return;
     }
     loadSettings();
@@ -55,7 +83,20 @@ function init() {
     // Pick the language before anything is drawn.
     setLocale(ctx().getCurrentLocale?.() ?? navigator.language);
     buildSettings();
-    applyState();
+    // On fresh mid-session install, wait until style.css finishes loading before activating the UI (issue #35).
+    if (styleLink.sheet) {
+        applyState();
+    } else {
+        let applied = false;
+        const activate = safe(SOURCE, () => {
+            if (applied) return;
+            applied = true;
+            applyState();
+        });
+        styleLink.addEventListener('load', activate, { once: true });
+        styleLink.addEventListener('error', activate, { once: true });
+        window.setTimeout(activate, 3000);
+    }
 
     let resizeTimer = 0;
     let lastWidth = window.innerWidth;
@@ -147,15 +188,18 @@ function init() {
         }));
     }
     for (const name of ['CHAT_DELETED', 'GROUP_CHAT_DELETED', 'CHAT_RENAMED', 'CHAT_CREATED']) {
-        if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, refreshChatsHome));
+        if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, () => {
+            clearCharacterChatsCache();
+            refreshChatsHome();
+        }));
     }
     eventSource?.on?.(event_types.CHAT_CHANGED, safe(SOURCE, () => {
+        clearCharacterChatsCache();
         applyPendingAnimated();
         currentSheet()?.refresh();
         currentShell()?.onChatChanged();
         syncCharAccent();
         syncTypingIndicator();
-        syncPinnedMarks();
         guardKeyboard();
         restoreDraft();
         // A new chat starts at the bottom; hide the jump button until you scroll up.

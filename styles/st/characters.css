@@ -57,6 +57,11 @@ html.pt-touch #character_sort_order {
     border-radius: var(--pt-radius-sm);
 }
 
+html.pt-phone.pt-touch #rm_print_characters_block .character_select {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 180px;
+}
+
 html.pt-touch #rm_print_characters_pagination {
     flex-wrap: nowrap;
     align-items: center;

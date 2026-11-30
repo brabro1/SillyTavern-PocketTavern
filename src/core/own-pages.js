@@ -13,6 +13,19 @@ import { LOREBOOK_PAGE, lorebooksPage } from '../views/lorebooks.js';
 import { syncTypingIndicator } from '../views/messages.js';
 import { draftSettingsPage } from '../views/draft-settings.js';
 import { syncPage } from '../views/sync.js';
+import {
+    connectGitHubVault,
+    connectWebDavVault,
+    connectWithPairingCode,
+    disconnectVault,
+    exportFullBundle,
+    getPairingCode,
+    getSyncSnapshot,
+    importFullBundle,
+    onSyncStatus,
+    setSyncPref,
+    syncNow,
+} from '../features/sync/engine.js';
 import { migrateSettings } from './settings.js';
 import { copyText } from '../features/message-menu.js';
 import { SECTIONS as DRAFT_SECTIONS } from '../features/draft/engine.js';
@@ -271,13 +284,37 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         useSillyTavernForNow,
         openDraft: () => openPage('pt-draft'),
         openSync: () => openPage('pt-sync'),
+        syncStatus: () => {
+            const snap = getSyncSnapshot();
+            if (!snap.connected) return '';
+            if (snap.status === 'syncing') return t('Syncing…');
+            if (snap.status === 'offline') return snap.pending ? t('Offline ({count})', { count: snap.pending }) : t('Offline');
+            if (snap.status === 'error') return t('Sync error');
+            if (snap.status === 'pending') return t('{count} pending', { count: snap.pending });
+            return t('Synced');
+        },
     }));
     definePage('pt-sync', syncPage({
         origin: () => window.location.origin,
         isLocalhost: () => /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname),
+        snapshot: getSyncSnapshot,
+        onStatus: onSyncStatus,
+        connectGitHub: connectGitHubVault,
+        connectWebDav: connectWebDavVault,
+        connectCode: connectWithPairingCode,
+        pairingCode: getPairingCode,
+        disconnect: disconnectVault,
+        syncNow: () => syncNow({ full: false, silent: false }),
+        setPref: setSyncPref,
+        exportFullBundle,
+        importFullBundle,
         copy: (text, label) => {
             copyText(text);
             globalThis.toastr?.success?.(t(label), t('Sync across devices'), { timeOut: 1600 });
+        },
+        notify: (kind, message) => {
+            const fn = globalThis.toastr?.[kind];
+            fn?.(message, t('Sync across devices'), { timeOut: kind === 'error' ? 4000 : 2200 });
         },
         exportJson: () => JSON.stringify({ pocketTavern: VERSION, settings: structuredClone(settings) }, null, 2),
         importJson: raw => {

@@ -1,5 +1,28 @@
 # Changelog
 
+## 3.2.1
+
+Built-in zero-terminal automatic cross-device sync (**Pocket Sync**), mobile responsiveness and speed optimizations, multi-scope Lorebooks quick access, and fixes for GitHub issues #35 and #36 plus community bug reports.
+
+### Both
+
+- **Built-in Automatic Encrypted Sync (Pocket Sync).** Replaced terminal-based syncing under **Settings → Pocket Tavern → Sync across devices** with a built-in, button-driven sync tool:
+  - **Encrypted Sync Vault (GitHub Private Repo & WebDAV):** auto-creates a private `pocket-tavern-sync` GitHub repository in one click (or connects to WebDAV/Nextcloud), encrypts every payload locally with Web Crypto `AES-256-GCM` before upload, and transfers only changed items via SHA-256 delta sync.
+  - **1-Tap Pairing Code (`PTSYNC1:`):** tap **Pair another device**, paste the code on your second device, and everything syncs immediately.
+  - **Offline-first & conflict-safe:** watches SillyTavern events, persists offline edits in a local queue when internet drops, and automatically resumes when internet returns. Syncs Chats & Group Chats, Characters & Avatars, Groups, Lorebooks, Presets (all 8 APIs) + Themes + Quick Replies, Personas & Avatars, Settings & Preferences, and optional Backgrounds — strictly through SillyTavern's official REST APIs, never auto-deleting user data and preserving conflict copies if the same chat diverged offline. API secrets (`secrets.json`) are never synced.
+  - **1-Tap Offline Full Backup (`.ptsync`):** pack or restore all selected SillyTavern data into a single file with no account required, alongside the existing Pocket Tavern settings JSON export/import.
+- **Multi-scope Lorebooks quick access in `+`.** The **Lorebooks** chip in **`+` (Reply and tools)** now reflects active lorebooks across all four SillyTavern scopes (**Global**, **Character primary & additional**, **Chat**, and **Persona**) instead of only Global, and opens a quick sheet to view and switch every scope directly from the chat.
+- **Context ring double `%%` fix.** Removed the duplicate percent sign on the Context sheet's large ring (`46%%` → `46%`).
+- **Safe disabled updates & fresh installs (#35).** Guarded start-up against hook-only module imports when SillyTavern updates a disabled extension (where `style.css` is not loaded) and waited for `style.css` to load on fresh mid-session installs, so vanilla SillyTavern is never disrupted.
+
+### Phone
+
+- **Faster chat loading, character transitions & scrolling.** Coalesced per-message render work into a single frame with incremental timestamp/code-copy marking, stopped forcing offscreen layout on long chats (`> 24` messages) during chat open, eliminated forced `getBoundingClientRect()` calls on small chat avatars during scroll, removed the artificial 150ms delay when entering a character's chat, cached character chat lists briefly, deferred non-critical page decorations and avatar colour sampling off the opening frame, added `content-visibility: auto` to Chats rows and phone Character cards, and lightened the Character hero backdrop blur (`contain: strict`).
+
+### Desktop
+
+- **Focus mode top bar fix (#36).** Fixed CSS source order so desktop Focus mode extends the top app bar edge-to-edge (`left: 0; right: 0`) when the left rail hides.
+
 ## 3.2.0
 
 A major navigation, Presets, Settings, Chats, Draft Helper and cross-device workflow release — incorporating community feedback (including Kahvana's desktop UX review) and fixing GitHub issues #21–#33.

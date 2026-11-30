@@ -106,18 +106,25 @@ export function syncCharAccent() {
     }
     if (pending.has(url)) return;
     pending.add(url);
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = safe(SOURCE, () => {
-        pending.delete(url);
-        const color = sampleImage(img);
-        cache.set(url, color);
-        if (currentUrl === url && deps?.active()) applyTint(color ?? '');
-    });
-    img.onerror = safe(SOURCE, () => {
-        pending.delete(url);
-        cache.set(url, null);
-        if (currentUrl === url) applyTint('');
-    });
-    img.src = url;
+    // Defer uncached avatar decode briefly so it never competes with opening a chat on phones.
+    window.setTimeout(safe(SOURCE, () => {
+        if (currentUrl !== url || !deps?.active()) {
+            pending.delete(url);
+            return;
+        }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = safe(SOURCE, () => {
+            pending.delete(url);
+            const color = sampleImage(img);
+            cache.set(url, color);
+            if (currentUrl === url && deps?.active()) applyTint(color ?? '');
+        });
+        img.onerror = safe(SOURCE, () => {
+            pending.delete(url);
+            cache.set(url, null);
+            if (currentUrl === url) applyTint('');
+        });
+        img.src = url;
+    }), 120);
 }

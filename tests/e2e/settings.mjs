@@ -442,17 +442,19 @@ for (const layout of ['phone', 'desktop']) {
             });
         }
 
-        await step('Settings → Pocket Tavern → Sync across devices shows live sync, export/import, and Termux sync', async () => {
+        await step('Settings → Pocket Tavern → Sync across devices shows zero-terminal encrypted sync, full backup, and settings JSON', async () => {
             await openOwn(page, 'Pocket Tavern', 'pt-pocket');
             await page.evaluate(tapRow, 'Sync across devices');
             await waitFor(page, 'Sync page open', () => document.getElementById('pt-page')?.dataset.page === 'pt-sync');
             await page.waitForTimeout(300);
             const info = await page.evaluate(() => ({
                 cards: document.querySelectorAll('#pt-page .pt-sync-card').length,
-                codes: [...document.querySelectorAll('#pt-page .pt-sync-code')].map(n => n.textContent),
+                tabs: [...document.querySelectorAll('#pt-page .pt-sync-tab')].map(n => n.textContent),
                 rows: [...document.querySelectorAll('#pt-page .pt-list-row-title')].map(n => n.textContent),
             }));
-            if (info.cards < 2 || !info.codes.some(c => c.includes('termux/sync.sh')) || !info.rows.includes('Export settings file') || !info.rows.includes('Import settings file')) {
+            if (info.cards < 1 || !info.tabs.includes('Set up first device') || !info.tabs.includes('Pair second device')
+                || !info.rows.includes('Export full backup (.ptsync)') || !info.rows.includes('Export settings file')
+                || !info.rows.includes('Import settings file')) {
                 throw new Error(`unexpected sync page: ${JSON.stringify(info)}`);
             }
             await page.screenshot({ path: `${OUT}/${layout}-sync.png` });

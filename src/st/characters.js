@@ -128,7 +128,12 @@ export function onCharacterTap(event) {
     openCharacterPage(chid);
 }
 
+/** Short-lived cache (6 s) so reopening a character page renders its chats immediately. */
+const charChatsCache = new Map();
+
 export async function fetchCharacterChats(avatar) {
+    const cached = charChatsCache.get(avatar);
+    if (cached && Date.now() - cached.at < 6000) return cached.list;
     const response = await fetch('/api/characters/chats', {
         method: 'POST',
         headers: ctx().getRequestHeaders(),
@@ -137,9 +142,16 @@ export async function fetchCharacterChats(avatar) {
     if (!response.ok) return [];
     const data = await response.json();
     if (!data || typeof data !== 'object' || data.error) return [];
-    return Object.values(data)
+    const list = Object.values(data)
         .filter(chat => chat?.file_name)
         .sort((a, b) => (Number(b.last_mes) || 0) - (Number(a.last_mes) || 0));
+    charChatsCache.set(avatar, { at: Date.now(), list });
+    if (charChatsCache.size > 20) charChatsCache.delete(charChatsCache.keys().next().value);
+    return list;
+}
+
+export function clearCharacterChatsCache() {
+    charChatsCache.clear();
 }
 
 /** Runs `then` once SillyTavern has switched chats (or after a while, if it never says so). */
@@ -151,7 +163,7 @@ function afterChatChange(then) {
         if (done) return;
         done = true;
         if (eventName) context.eventSource?.removeListener?.(eventName, once);
-        setTimeout(safe(SOURCE, then), 150);
+        requestAnimationFrame(safe(SOURCE, then));
     };
     if (eventName) context.eventSource?.on?.(eventName, once);
     setTimeout(once, 2500);

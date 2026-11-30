@@ -37,6 +37,7 @@ import { setupPictureViewer, viewerOpen } from '../features/picture-viewer.js';
 import { setupFullscreenEditor } from '../features/fullscreen-editor.js';
 import { setupPictures } from '../features/pictures.js';
 import { setupTranslate } from '../features/translate.js';
+import { setupSyncEngine } from '../features/sync/engine.js';
 import { setupFocusGuard } from '../shell/focus-guard.js';
 import { setupGuidedGenerations } from '../compat/guided-generations.js';
 import { setupInputHistory } from '../compat/input-history.js';
@@ -81,6 +82,7 @@ export function setupFeatures() {
     setupTranslate({ active: () => active, settings: () => settings, context: ctx, shell: currentShell, buzz, icon, ui, normalizeText, saveSettings, primeChatSizes, showSheet, closeSheet, MenuSheet });
     setupFocusGuard({ active: () => active, isWide });
     setupAutoReload({ settings: () => settings, context: ctx, sheetOpen: () => !!currentSheet() || viewerOpen(), generating: () => extras.generating, editorOpen });
+    setupSyncEngine({ active: () => active, ctx, generating: () => extras.generating, onDataChanged: () => syncChatsHome() });
 }
 
 /** src/st/personas.js: the Personas page, with the switches and helpers from here. */

@@ -162,7 +162,7 @@ async function setup() {
         const index = context.characters.findIndex(character => character.name === 'Seraphina');
         await context.selectCharacterById(String(index));
     });
-    await until(() => document.querySelectorAll('#chat .mes').length > 1);
+    await until(() => document.querySelectorAll('#chat .mes').length >= 1);
     await page.evaluate(async () => {
         const context = SillyTavern.getContext();
         // Keep the test chat on disk exactly as it is.

@@ -38,15 +38,18 @@ export function setupMessages(supplied) {
  */
 function syncTimestamps(on) {
     if (!on) {
-        for (const el of document.querySelectorAll(`${CHAT} .timestamp[data-pt-full-time]`)) {
-            el.textContent = el.dataset.ptFullTime;
-            if (el.getAttribute('title') === el.dataset.ptFullTime) el.removeAttribute('title');
-            delete el.dataset.ptFullTime;
+        for (const el of document.querySelectorAll(`${CHAT} .timestamp[data-pt-ts]`)) {
+            if (el.dataset.ptFullTime) {
+                el.textContent = el.dataset.ptFullTime;
+                if (el.getAttribute('title') === el.dataset.ptFullTime) el.removeAttribute('title');
+                delete el.dataset.ptFullTime;
+            }
+            delete el.dataset.ptTs;
         }
         return;
     }
-    for (const el of document.querySelectorAll(`${CHAT} > .mes .ch_name .timestamp`)) {
-        if (el.dataset.ptFullTime) continue;
+    for (const el of document.querySelectorAll(`${CHAT} > .mes .ch_name .timestamp:not([data-pt-ts])`)) {
+        el.dataset.ptTs = '1';
         const full = el.textContent?.trim();
         if (!full) continue;
         const short = chatWhen(full);
@@ -63,9 +66,11 @@ function syncTimestamps(on) {
 function syncCodeCopy(on) {
     if (!on) {
         document.querySelectorAll(`${CHAT} .pt-code-copy`).forEach(btn => btn.remove());
+        document.querySelectorAll(`${CHAT} pre[data-pt-copy]`).forEach(pre => delete pre.dataset.ptCopy);
         return;
     }
-    for (const pre of document.querySelectorAll(`${CHAT} > .mes .mes_text pre`)) {
+    for (const pre of document.querySelectorAll(`${CHAT} > .mes .mes_text pre:not([data-pt-copy])`)) {
+        pre.dataset.ptCopy = '1';
         if (pre.querySelector(':scope > .pt-code-copy')) continue;
         const btn = h('button', {
             type: 'button',
@@ -163,20 +168,27 @@ function syncDayDividers(on) {
     }
 }
 
+let versionsFrame = 0;
+
 /**
  * The version pill shows "1/3" only when there is more than one version. With one, it is just the round
- * "new version" button (styles/views/messages.css → .pt-one-swipe).
+ * "new version" button (styles/views/messages.css → .pt-one-swipe). Coalesced to one rAF so loading a
+ * 50-message chat runs once instead of 50 times.
  */
 export function markSingleVersions() {
     // Turning off (or falling back after an error) clears the marks at once: callbacks stop running then.
     if (!deps.enabled().chat) {
+        cancelAnimationFrame(versionsFrame);
+        versionsFrame = 0;
         document.querySelectorAll(`${CHAT} > .mes.pt-one-swipe`).forEach(mes => mes.classList.remove('pt-one-swipe'));
         syncTimestamps(false);
         syncCodeCopy(false);
         syncDayDividers(false);
         return;
     }
-    requestAnimationFrame(safe('messages: versions', () => {
+    if (versionsFrame) return;
+    versionsFrame = requestAnimationFrame(safe('messages: versions', () => {
+        versionsFrame = 0;
         const chat = deps.context().chat ?? [];
         const flags = deps.enabled();
         const on = flags.chat;

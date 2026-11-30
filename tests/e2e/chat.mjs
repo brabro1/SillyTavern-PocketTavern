@@ -373,6 +373,86 @@ for (const layout of ['phone', 'desktop']) {
             }
         });
 
+        await step('desktop Focus mode spans full top bar (issue #36), context ring has no double %%, and + Lorebooks shows all scopes', async () => {
+            if (!phone) {
+                const focusBtn = page.locator('#pt-appbar .pt-ab-focus:visible').first();
+                await focusBtn.click();
+                await page.waitForFunction(() => document.documentElement.classList.contains('pt-focus-mode'), null, { timeout: 5000 });
+                await page.waitForTimeout(200);
+                const barRect = await page.evaluate(() => {
+                    const rect = document.getElementById('pt-appbar').getBoundingClientRect();
+                    return { left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), vw: window.innerWidth };
+                });
+                await page.screenshot({ path: `${OUT}/desktop-focus-mode.png` });
+                await focusBtn.click();
+                await page.waitForFunction(() => !document.documentElement.classList.contains('pt-focus-mode'), null, { timeout: 5000 });
+                if (barRect.left !== 0 || barRect.width < barRect.vw - 2) {
+                    throw new Error(`Focus mode top bar cut off: ${JSON.stringify(barRect)}`);
+                }
+            }
+
+            // Context ring big sheet must not render double %% (JS sets bare number, CSS ::after adds '%').
+            const ctxInfo = await page.evaluate(async () => {
+                const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
+                const base = link ? new URL('.', link.href).href : `${location.origin}/scripts/extensions/third-party/ST-Mobile-UI/`;
+                const mod = await import(`${base}src/features/context-ring.js`);
+                const prev = { used: mod.meter.used, max: mod.meter.max, breakdown: mod.meter.breakdown };
+                mod.meter.used = 4600;
+                mod.meter.max = 10000;
+                mod.meter.breakdown = null;
+                mod.openContextSheet();
+                await new Promise(r => setTimeout(r, 250));
+                const num = document.querySelector('#pt-sheet .pt-ctx-big .pt-ctx-num');
+                const text = num?.textContent ?? '';
+                const after = num ? getComputedStyle(num, '::after').content : '';
+                document.querySelector('#pt-sheet .pt-overlay-close')?.click();
+                mod.meter.used = prev.used;
+                mod.meter.max = prev.max;
+                mod.meter.breakdown = prev.breakdown;
+                return { text, after };
+            });
+            await page.waitForFunction(() => !document.getElementById('pt-sheet'), null, { timeout: 5000 });
+            if (ctxInfo.text !== '46' || !ctxInfo.after.includes('%')) {
+                throw new Error(`context ring double/missing %: ${JSON.stringify(ctxInfo)}`);
+            }
+
+            // + Lorebooks pill reflects chat-bound lorebooks (not just global) and opens multi-scope sheet.
+            const prevChatLore = await page.evaluate(() => {
+                const meta = SillyTavern.getContext().chatMetadata;
+                const prev = meta.world_info;
+                meta.world_info = 'TestChatLore';
+                return prev;
+            });
+            try {
+                await page.locator('.pt-plus-btn').click();
+                await page.waitForFunction(() => !!document.querySelector('#pt-sheet.pt-sheet-open .pt-panel'), null, { timeout: 5000 });
+                await page.waitForTimeout(200);
+                const chipText = await page.evaluate(() => {
+                    const chip = [...document.querySelectorAll('#pt-sheet .pt-plus-quick-chip')].find(el => el.textContent.includes('Lorebooks'));
+                    return chip?.textContent ?? '';
+                });
+                if (!chipText || chipText.includes('None')) throw new Error(`Lorebooks chip missed chat lorebook: ${chipText}`);
+                await page.locator('#pt-sheet .pt-plus-quick-chip:has-text("Lorebooks")').click();
+                await page.waitForFunction(() => {
+                    const titles = [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(n => n.textContent);
+                    return titles.includes('Global lorebooks') && titles.includes('Chat lorebook');
+                }, null, { timeout: 5000 });
+                const scopes = await page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(n => n.textContent));
+                if (!scopes.includes('Global lorebooks') || !scopes.includes('Character lorebooks') || !scopes.includes('Chat lorebook') || !scopes.includes('Persona lorebook')) {
+                    throw new Error(`missing scopes in Lorebooks sheet: ${JSON.stringify(scopes)}`);
+                }
+                await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
+                await page.waitForFunction(() => !document.getElementById('pt-sheet'), null, { timeout: 5000 });
+            } finally {
+                await page.evaluate(prev => {
+                    const meta = SillyTavern.getContext().chatMetadata;
+                    if (prev === undefined) delete meta.world_info;
+                    else meta.world_info = prev;
+                    document.querySelector('#pt-sheet .pt-overlay-close')?.click();
+                }, prevChatLore).catch(() => {});
+            }
+        });
+
         await step('no errors from Pocket Tavern', async () => {
             if (errors.length) throw new Error(errors.join(' | '));
         });

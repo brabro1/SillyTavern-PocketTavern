@@ -1,55 +1,569 @@
 // Settings → Pocket Tavern → Sync across devices (DESIGN.md → Settings inventory):
-// Helps keep phone and desktop in sync via live host sharing, one-tap Pocket Tavern settings export/import,
-// and the companion Termux full-data sync script (termux/sync.sh). Never touches SillyTavern's own files directly.
+// Zero-terminal, automatic, end-to-end encrypted cross-device sync (Encrypted Sync Vault over
+// GitHub Private Repo or WebDAV + 1-tap Pairing Code), plus 1-tap offline full backup (.ptsync)
+// and lightweight Pocket Tavern settings JSON export/import.
 import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { safe } from '../core/lifecycle.js';
-import { button } from '../ui/button.js';
+import { button, setBusy } from '../ui/button.js';
+import { svgIcon } from '../ui/icons.js';
 import { listGroup, listRow } from '../ui/list.js';
 
-const SYNC_GUIDE_URL = 'https://github.com/brabro1/SillyTavern-PocketTavern/blob/main/docs/sync.md';
-const TERMUX_CMD = 'bash ~/SillyTavern/data/default-user/extensions/SillyTavern-PocketTavern/termux/sync.sh --setup';
+const GITHUB_TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=repo&description=Pocket+Tavern+Sync';
+const DEFAULT_REPO_NAME = 'pocket-tavern-sync';
+const DAV_URL_EXAMPLE = 'https://cloud.example.com/remote.php/dav/files/you/';
+const PAIR_CODE_EXAMPLE = 'PTSYNC1:…';
+
+const SYNC_CATEGORIES = [
+    { key: 'chats', title: 'Chats and group chats', subtitle: 'Every conversation, swipe and branch (conflict-safe).' },
+    { key: 'characters', title: 'Characters and avatars', subtitle: 'Character cards, portraits and tags.' },
+    { key: 'lorebooks', title: 'Lorebooks', subtitle: 'All World Info books and entries.' },
+    { key: 'presets', title: 'Presets, themes and quick replies', subtitle: 'All API presets, instruct/context templates, themes and quick replies.' },
+    { key: 'personas', title: 'Personas and avatars', subtitle: 'User personas and profile pictures.' },
+    { key: 'settings', title: 'Settings and preferences', subtitle: 'SillyTavern and Pocket Tavern settings (API keys stay private on each device).' },
+    { key: 'backgrounds', title: 'Backgrounds', subtitle: 'Chat wallpaper images (off by default to keep sync fast).' },
+];
+
+function formatRelativeTime(ts) {
+    if (!ts) return t('Not synced yet');
+    const diffSec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+    if (diffSec < 15) return t('Just now');
+    if (diffSec < 60) return t('{count}s ago', { count: diffSec });
+    const diffMin = Math.round(diffSec / 60);
+    if (diffMin < 60) return t('{count}m ago', { count: diffMin });
+    const diffHr = Math.round(diffMin / 60);
+    if (diffHr < 24) return t('{count}h ago', { count: diffHr });
+    return new Date(ts).toLocaleDateString();
+}
+
+function statusMeta(snap) {
+    switch (snap.status) {
+        case 'syncing':
+            return {
+                dot: 'syncing',
+                title: t('Syncing…'),
+                detail: snap.progress || t('Updating your encrypted vault…'),
+            };
+        case 'offline':
+            return {
+                dot: 'offline',
+                title: t('Offline — waiting to reconnect'),
+                detail: snap.pending > 0
+                    ? t('{count} changes queued offline. Will sync automatically when internet returns.', { count: snap.pending })
+                    : t('Changes you make offline are queued and sync automatically when internet returns.'),
+            };
+        case 'error':
+            return {
+                dot: 'error',
+                title: t('Sync needs attention'),
+                detail: snap.lastError || t('Could not reach your sync vault.'),
+            };
+        case 'pending':
+            return {
+                dot: 'pending',
+                title: t('Waiting to sync'),
+                detail: t('{count} local changes queued for background sync.', { count: snap.pending }),
+            };
+        case 'synced': {
+            const when = formatRelativeTime(snap.lastSyncAt);
+            const parts = [t('Last synced: {when}', { when })];
+            if (snap.lastStats && (snap.lastStats.pushed || snap.lastStats.pulled)) {
+                parts.push(`↑ ${snap.lastStats.pushed} · ↓ ${snap.lastStats.pulled}`);
+            }
+            return {
+                dot: 'synced',
+                title: t('Connected & up to date'),
+                detail: parts.join('  ·  '),
+            };
+        }
+        default:
+            return {
+                dot: 'idle',
+                title: t('Not connected'),
+                detail: t('Connect a free private vault to sync automatically across phone and desktop.'),
+            };
+    }
+}
+
+function downloadBlob(text, filename, mime = 'application/json') {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const link = h('a', { href: url, download: filename });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 /**
  * @param {object} actions
- * @param {() => string} actions.origin current SillyTavern URL (window.location.origin)
- * @param {() => boolean} actions.isLocalhost true when served only on 127.0.0.1 / localhost
- * @param {(text: string, label: string) => void} actions.copy copies a string and shows a toast
- * @param {() => string} actions.exportJson returns formatted Pocket Tavern settings JSON
- * @param {(raw: string) => boolean} actions.importJson validates & applies imported Pocket Tavern settings JSON
- * @param {(url: string) => void} actions.openLink
  * @returns {import('../shell/page.js').PageSpec}
  */
 export function syncPage(actions) {
     return {
         title: 'Sync across devices',
-        long: 'Keep phone and desktop in sync',
+        long: 'Automatic encrypted sync & full backups',
         icon: 'refresh',
         render: body => {
-            const origin = actions.origin();
-            const local = actions.isLocalhost();
+            const vaultSlot = h('div', { class: 'pt-sync-slot' });
+            body.append(vaultSlot);
 
-            // 1. Live sync (recommended — single host over Wi-Fi / Tailscale)
-            body.append(h('section', { class: 'pt-sync-card' }, [
-                h('div', { class: 'pt-sync-card-head' }, [
-                    h('div', { class: 'pt-sync-card-title', role: 'heading', 'aria-level': '2', text: 'Live sync (easiest)' }),
-                    h('span', { class: 'pt-sync-badge', text: 'Recommended' }),
-                ]),
-                h('p', {
-                    class: 'pt-sync-desc',
-                    text: 'Run SillyTavern on one computer and open its address from your phone over Wi-Fi or Tailscale. Every character, chat, lorebook, preset, setting and extension stays identical in real time with nothing to copy.',
+            let renderedConnected = null;
+            let liveRefs = null;
+            let setupMode = 'first'; // 'first' | 'pair'
+            let webdavOpen = false;
+            let pairingOpen = false;
+
+            function buildConnectedView(snap) {
+                const dot = h('span', { class: 'pt-sync-dot', 'aria-hidden': 'true' });
+                const titleEl = h('div', { class: 'pt-sync-card-title', role: 'heading', 'aria-level': '2' });
+                const badgeEl = h('span', { class: 'pt-sync-badge pt-sync-badge--lock' }, [
+                    svgIcon('lock', 'pt-sync-badge-icon'),
+                    h('span', { raw: snap.vault?.label || '' }),
+                ]);
+                const detailEl = h('p', { class: 'pt-sync-desc' });
+                const progressWrap = h('div', { class: 'pt-sync-progress', hidden: true }, [
+                    h('div', { class: 'pt-sync-progress-bar' }),
+                ]);
+
+                const syncBtn = button({
+                    label: 'Sync now',
+                    kind: 'primary',
+                    icon: 'refresh',
+                    onClick: safe('sync: manual sync', async () => {
+                        setBusy(syncBtn, true);
+                        try {
+                            const res = await actions.syncNow();
+                            if (res?.ok) {
+                                const msg = res.stats.pushed || res.stats.pulled
+                                    ? t('Synced (↑ {pushed}, ↓ {pulled})', { pushed: res.stats.pushed, pulled: res.stats.pulled })
+                                    : t('Everything is up to date');
+                                actions.notify('success', msg);
+                            } else if (res?.reason === 'offline') {
+                                actions.notify('info', t('You are offline. Changes stay queued and will sync automatically when back online.'));
+                            } else if (res?.reason === 'error') {
+                                actions.notify('error', res.error || t('Sync failed'));
+                            }
+                        } finally {
+                            setBusy(syncBtn, false);
+                        }
+                    }),
+                });
+
+                const pairingPanel = h('div', { class: 'pt-sync-pair-box', hidden: !pairingOpen });
+                const fillPairingPanel = () => {
+                    pairingPanel.replaceChildren();
+                    let code = '';
+                    try { code = actions.pairingCode(); } catch { return; }
+                    pairingPanel.append(
+                        h('p', {
+                            class: 'pt-sync-hint',
+                            text: 'Copy this private code and paste it on your other device under Sync across devices → Pair second device. Keep it private — it contains your vault access and encryption key.',
+                        }),
+                        h('div', { class: 'pt-sync-code-row' }, [
+                            h('code', { class: 'pt-sync-code', raw: code, dir: 'ltr' }),
+                            button({ label: 'Copy', icon: 'copy', onClick: () => actions.copy(code, 'Pairing code copied') }),
+                        ]),
+                    );
+                };
+                if (pairingOpen) fillPairingPanel();
+
+                const pairBtn = button({
+                    label: 'Pair another device',
+                    kind: 'secondary',
+                    icon: 'key',
+                    onClick: safe('sync: toggle pairing code', () => {
+                        pairingOpen = !pairingOpen;
+                        pairingPanel.hidden = !pairingOpen;
+                        if (pairingOpen) fillPairingPanel();
+                    }),
+                });
+
+                const card = h('section', { class: 'pt-sync-card pt-sync-card--status' }, [
+                    h('div', { class: 'pt-sync-card-head' }, [
+                        h('div', { class: 'pt-sync-status-lead' }, [dot, titleEl]),
+                        badgeEl,
+                    ]),
+                    detailEl,
+                    progressWrap,
+                    h('div', { class: 'pt-sync-actions' }, [syncBtn, pairBtn]),
+                    pairingPanel,
+                ]);
+
+                const behaviorGroup = listGroup({
+                    header: 'Automatic sync',
+                    rows: [
+                        listRow({
+                            title: 'Auto-sync in background',
+                            subtitle: 'Syncs after edits, queues changes while offline, and resumes automatically when internet returns.',
+                            end: 'toggle',
+                            checked: snap.autoSync !== false,
+                            onToggle: on => actions.setPref({ autoSync: on }),
+                        }),
+                        listRow({
+                            title: 'Disconnect this device',
+                            subtitle: 'Stops syncing on this device. Your encrypted vault and other devices are untouched.',
+                            icon: 'unlink',
+                            end: 'none',
+                            onClick: safe('sync: disconnect', () => {
+                                actions.disconnect();
+                                pairingOpen = false;
+                                actions.notify('info', t('Sync vault disconnected on this device.'));
+                            }),
+                        }),
+                    ],
+                });
+
+                const categoryGroup = listGroup({
+                    header: 'What to sync',
+                    rows: SYNC_CATEGORIES.map(cat => listRow({
+                        title: cat.title,
+                        subtitle: cat.subtitle,
+                        end: 'toggle',
+                        checked: !!snap.categories?.[cat.key],
+                        onToggle: on => actions.setPref({ categories: { [cat.key]: on } }),
+                    })),
+                });
+
+                liveRefs = { dot, titleEl, detailEl, progressWrap, syncBtn, badgeEl };
+                updateLiveConnected(snap);
+                return [card, behaviorGroup, categoryGroup];
+            }
+
+            function updateLiveConnected(snap) {
+                if (!liveRefs) return;
+                const meta = statusMeta(snap);
+                liveRefs.dot.className = `pt-sync-dot pt-sync-dot--${meta.dot}`;
+                liveRefs.titleEl.textContent = meta.title;
+                liveRefs.detailEl.textContent = meta.detail;
+                liveRefs.progressWrap.hidden = !snap.syncing;
+                if (snap.syncing) setBusy(liveRefs.syncBtn, true);
+                else if (liveRefs.syncBtn.classList.contains('pt-button--busy')) setBusy(liveRefs.syncBtn, false);
+            }
+
+            function buildDisconnectedView(snap) {
+                liveRefs = null;
+                const errorBanner = h('p', { class: 'pt-sync-error', hidden: true });
+                const showError = msg => {
+                    errorBanner.textContent = msg;
+                    errorBanner.hidden = !msg;
+                };
+
+                // Segmented mode toggle: First device vs Pair second device
+                const firstTab = h('button', {
+                    type: 'button',
+                    class: 'pt-sync-tab pt-focus',
+                    text: 'Set up first device',
+                    onclick: safe('sync: first tab', () => {
+                        setupMode = 'first';
+                        syncSetupTabs();
+                    }),
+                });
+                const pairTab = h('button', {
+                    type: 'button',
+                    class: 'pt-sync-tab pt-focus',
+                    text: 'Pair second device',
+                    onclick: safe('sync: pair tab', () => {
+                        setupMode = 'pair';
+                        syncSetupTabs();
+                    }),
+                });
+
+                // --- Panel A: First device setup (GitHub Private Vault + optional WebDAV) ---
+                const tokenInput = h('input', {
+                    type: 'password',
+                    class: 'pt-sync-input pt-focus',
+                    placeholder: 'Paste GitHub token (ghp_…)',
+                    autocomplete: 'off',
+                    spellcheck: 'false',
+                    'aria-label': 'GitHub personal access token',
+                });
+                const repoInput = h('input', {
+                    type: 'text',
+                    class: 'pt-sync-input pt-focus',
+                    value: 'pocket-tavern-sync',
+                    autocomplete: 'off',
+                    spellcheck: 'false',
+                    'aria-label': 'Private repository name',
+                });
+                repoInput.setAttribute('placeholder', DEFAULT_REPO_NAME);
+                const ghConnectBtn = button({
+                    label: 'Create & Connect Vault',
+                    kind: 'primary',
+                    icon: 'lock',
+                    onClick: safe('sync: connect github', async () => {
+                        showError('');
+                        const token = tokenInput.value.trim();
+                        const repo = repoInput.value.trim() || 'pocket-tavern-sync';
+                        if (!token) {
+                            showError(t('Paste a GitHub personal access token first.'));
+                            tokenInput.focus();
+                            return;
+                        }
+                        setBusy(ghConnectBtn, true);
+                        try {
+                            const res = await actions.connectGitHub({ token, repo });
+                            actions.notify('success', res.created
+                                ? t('Private sync vault created and synced!')
+                                : t('Connected to your encrypted sync vault!'));
+                        } catch (err) {
+                            showError(String(err?.message ?? err ?? t('Could not connect to GitHub.')));
+                        } finally {
+                            setBusy(ghConnectBtn, false);
+                        }
+                    }),
+                });
+
+                // Collapsible WebDAV setup
+                const davUrl = h('input', { type: 'url', class: 'pt-sync-input pt-focus', autocomplete: 'off', 'aria-label': 'WebDAV URL' });
+                davUrl.setAttribute('placeholder', DAV_URL_EXAMPLE);
+                const davUser = h('input', { type: 'text', class: 'pt-sync-input pt-focus', placeholder: 'Username', autocomplete: 'username', 'aria-label': 'WebDAV username' });
+                const davPass = h('input', { type: 'password', class: 'pt-sync-input pt-focus', placeholder: 'Password or app password', autocomplete: 'current-password', 'aria-label': 'WebDAV password' });
+                const davKey = h('input', { type: 'password', class: 'pt-sync-input pt-focus', placeholder: 'Encryption passphrase (6+ chars)', autocomplete: 'off', 'aria-label': 'Sync encryption passphrase' });
+                const davConnectBtn = button({
+                    label: 'Connect WebDAV Vault',
+                    kind: 'secondary',
+                    icon: 'globe',
+                    onClick: safe('sync: connect webdav', async () => {
+                        showError('');
+                        setBusy(davConnectBtn, true);
+                        try {
+                            await actions.connectWebDav({
+                                url: davUrl.value.trim(),
+                                username: davUser.value.trim(),
+                                password: davPass.value,
+                                passphrase: davKey.value,
+                            });
+                            actions.notify('success', t('Connected to your WebDAV sync vault!'));
+                        } catch (err) {
+                            showError(String(err?.message ?? err ?? t('Could not connect to WebDAV.')));
+                        } finally {
+                            setBusy(davConnectBtn, false);
+                        }
+                    }),
+                });
+                const davFields = h('div', { class: 'pt-sync-form', hidden: !webdavOpen }, [
+                    h('label', { class: 'pt-sync-field' }, [h('span', { class: 'pt-sync-label', text: 'WebDAV folder URL' }), davUrl]),
+                    h('label', { class: 'pt-sync-field' }, [h('span', { class: 'pt-sync-label', text: 'Username' }), davUser]),
+                    h('label', { class: 'pt-sync-field' }, [h('span', { class: 'pt-sync-label', text: 'Password' }), davPass]),
+                    h('label', { class: 'pt-sync-field' }, [h('span', { class: 'pt-sync-label', text: 'Encryption passphrase' }), davKey]),
+                    h('div', { class: 'pt-sync-actions' }, [davConnectBtn]),
+                ]);
+                const davToggle = h('button', {
+                    type: 'button',
+                    class: 'pt-sync-disclosure pt-focus',
+                    'aria-expanded': String(webdavOpen),
+                    onclick: safe('sync: toggle webdav', () => {
+                        webdavOpen = !webdavOpen;
+                        davFields.hidden = !webdavOpen;
+                        davToggle.setAttribute('aria-expanded', String(webdavOpen));
+                    }),
+                }, [
+                    svgIcon('globe', 'pt-sync-disclosure-icon'),
+                    h('span', { text: 'Or use WebDAV (Nextcloud / self-hosted)' }),
+                    svgIcon('chevron-down', 'pt-sync-disclosure-chevron'),
+                ]);
+
+                const firstPanel = h('div', { class: 'pt-sync-form' }, [
+                    h('p', {
+                        class: 'pt-sync-desc',
+                        text: 'Pocket Tavern creates one private, encrypted GitHub repository for you automatically. Everything is encrypted with AES-256 on your device before it ever leaves.',
+                    }),
+                    h('div', { class: 'pt-sync-actions' }, [
+                        button({
+                            label: 'Get a free GitHub token',
+                            kind: 'secondary',
+                            icon: 'external',
+                            onClick: () => actions.openLink(GITHUB_TOKEN_URL),
+                        }),
+                    ]),
+                    h('label', { class: 'pt-sync-field' }, [
+                        h('span', { class: 'pt-sync-label', text: 'GitHub token (with repo permission)' }),
+                        tokenInput,
+                    ]),
+                    h('label', { class: 'pt-sync-field' }, [
+                        h('span', { class: 'pt-sync-label', text: 'Private vault repository name' }),
+                        repoInput,
+                    ]),
+                    h('div', { class: 'pt-sync-actions' }, [ghConnectBtn]),
+                    h('div', { class: 'pt-sync-divider' }),
+                    davToggle,
+                    davFields,
+                ]);
+
+                // --- Panel B: Second device 1-tap Pairing Code ---
+                const pairInput = h('input', {
+                    type: 'password',
+                    class: 'pt-sync-input pt-focus',
+                    autocomplete: 'off',
+                    spellcheck: 'false',
+                    'aria-label': 'Pairing code',
+                });
+                pairInput.setAttribute('placeholder', PAIR_CODE_EXAMPLE);
+                const pairConnectBtn = button({
+                    label: 'Connect & Sync',
+                    kind: 'primary',
+                    icon: 'link',
+                    onClick: safe('sync: connect pair code', async () => {
+                        showError('');
+                        const code = pairInput.value.trim();
+                        if (!code) {
+                            showError(t('Paste the pairing code from your first device.'));
+                            pairInput.focus();
+                            return;
+                        }
+                        setBusy(pairConnectBtn, true);
+                        try {
+                            await actions.connectCode(code);
+                            actions.notify('success', t('Device paired and synced!'));
+                        } catch (err) {
+                            showError(String(err?.message ?? err ?? t('Could not pair with that code.')));
+                        } finally {
+                            setBusy(pairConnectBtn, false);
+                        }
+                    }),
+                });
+                const pastePairBtn = button({
+                    label: 'Paste code',
+                    kind: 'secondary',
+                    icon: 'clipboard',
+                    onClick: safe('sync: paste pair code', async () => {
+                        showError('');
+                        try {
+                            const text = await navigator.clipboard?.readText?.();
+                            if (text?.trim()) {
+                                pairInput.value = text.trim();
+                                return;
+                            }
+                        } catch { /* fall through */ }
+                        pairInput.focus();
+                    }),
+                });
+                const pairPanel = h('div', { class: 'pt-sync-form' }, [
+                    h('p', {
+                        class: 'pt-sync-desc',
+                        text: 'Already connected your first device? Tap Pair another device there, copy the code, and paste it below. Your characters, chats, lorebooks, presets, personas and settings will sync right away.',
+                    }),
+                    h('label', { class: 'pt-sync-field' }, [
+                        h('span', { class: 'pt-sync-label', text: 'Pairing code' }),
+                        pairInput,
+                    ]),
+                    h('div', { class: 'pt-sync-actions' }, [pairConnectBtn, pastePairBtn]),
+                ]);
+
+                function syncSetupTabs() {
+                    firstTab.classList.toggle('pt-sync-tab--on', setupMode === 'first');
+                    pairTab.classList.toggle('pt-sync-tab--on', setupMode === 'pair');
+                    firstTab.setAttribute('aria-pressed', String(setupMode === 'first'));
+                    pairTab.setAttribute('aria-pressed', String(setupMode === 'pair'));
+                    firstPanel.hidden = setupMode !== 'first';
+                    pairPanel.hidden = setupMode !== 'pair';
+                }
+                syncSetupTabs();
+
+                const card = h('section', { class: 'pt-sync-card' }, [
+                    h('div', { class: 'pt-sync-card-head' }, [
+                        h('div', { class: 'pt-sync-card-title', role: 'heading', 'aria-level': '2', text: 'Automatic encrypted sync' }),
+                        h('span', { class: 'pt-sync-badge', raw: 'AES-256' }),
+                    ]),
+                    h('p', {
+                        class: 'pt-sync-desc',
+                        text: 'Keep phone and desktop automatically in sync with zero terminal commands. Works offline and catches up as soon as internet returns.',
+                    }),
+                    !snap.cryptoReady ? h('p', {
+                        class: 'pt-sync-error',
+                        text: 'Encrypted sync needs localhost, 127.0.0.1, or HTTPS. You can still use Full offline backup below.',
+                    }) : null,
+                    h('div', { class: 'pt-sync-tabs', role: 'group', 'aria-label': 'Setup mode' }, [firstTab, pairTab]),
+                    errorBanner,
+                    firstPanel,
+                    pairPanel,
+                ]);
+                return [card];
+            }
+
+            function renderVault(snap) {
+                if (renderedConnected === snap.connected) {
+                    if (snap.connected) updateLiveConnected(snap);
+                    return;
+                }
+                renderedConnected = snap.connected;
+                vaultSlot.replaceChildren(...(snap.connected ? buildConnectedView(snap) : buildDisconnectedView(snap)));
+            }
+
+            renderVault(actions.snapshot());
+            const unsub = actions.onStatus(snap => {
+                if (!body.isConnected) {
+                    unsub();
+                    return;
+                }
+                renderVault(snap);
+            });
+
+            // --- Offline Full Backup (.ptsync) — zero account required ---
+            const bundleStatus = h('p', { class: 'pt-sync-hint pt-sync-bundle-status', hidden: true });
+            const bundleInput = h('input', {
+                type: 'file',
+                accept: '.ptsync,application/json,.json',
+                class: 'pt-sync-file',
+                onchange: safe('sync: import full bundle', async event => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (!file) return;
+                    bundleStatus.hidden = false;
+                    bundleStatus.textContent = t('Reading backup file…');
+                    try {
+                        const text = await file.text();
+                        const res = await actions.importFullBundle(text, label => {
+                            bundleStatus.textContent = label;
+                        });
+                        bundleStatus.textContent = t('Restored {count} items safely.', { count: res.imported });
+                        actions.notify('success', t('Backup restored ({count} items)', { count: res.imported }));
+                    } catch (err) {
+                        bundleStatus.textContent = String(err?.message ?? err ?? t('Could not restore backup.'));
+                        actions.notify('error', bundleStatus.textContent);
+                    }
                 }),
-                h('div', { class: 'pt-sync-code-row' }, [
-                    h('code', { class: 'pt-sync-code', raw: origin, dir: 'ltr' }),
-                    button({ label: 'Copy', icon: 'copy', onClick: () => actions.copy(origin, 'Address copied') }),
-                ]),
-                local ? h('p', {
-                    class: 'pt-sync-hint',
-                    text: 'This address is local to this device. To reach it from your phone, set listen: true in SillyTavern’s config.yaml and use your computer’s Wi-Fi or Tailscale IP.',
-                }) : null,
-            ]));
+            });
+            body.append(bundleInput);
 
-            // 2. Pocket Tavern settings transfer (instant JSON export / import)
+            body.append(listGroup({
+                header: 'Offline full backup',
+                rows: [
+                    listRow({
+                        title: 'Export full backup (.ptsync)',
+                        subtitle: 'Packs all characters, chats, lorebooks, presets, personas and settings into one file.',
+                        icon: 'download',
+                        end: 'none',
+                        onClick: safe('sync: export full bundle', async () => {
+                            bundleStatus.hidden = false;
+                            bundleStatus.textContent = t('Preparing full backup…');
+                            try {
+                                const json = await actions.exportFullBundle(label => {
+                                    bundleStatus.textContent = label;
+                                });
+                                const stamp = new Date().toISOString().slice(0, 10);
+                                downloadBlob(json, `pocket-tavern-backup-${stamp}.ptsync`);
+                                bundleStatus.textContent = t('Full backup saved.');
+                                actions.notify('success', t('Full backup exported'));
+                            } catch (err) {
+                                bundleStatus.textContent = String(err?.message ?? err ?? t('Backup failed.'));
+                                actions.notify('error', bundleStatus.textContent);
+                            }
+                        }),
+                    }),
+                    listRow({
+                        title: 'Import full backup (.ptsync)',
+                        subtitle: 'Restores and merges a .ptsync backup safely without deleting existing chats.',
+                        icon: 'upload',
+                        end: 'none',
+                        onClick: () => bundleInput.click(),
+                    }),
+                ],
+            }));
+            body.append(bundleStatus);
+
+            // --- Lightweight Pocket Tavern Settings JSON transfer ---
             const fileInput = h('input', {
                 type: 'file',
                 accept: 'application/json,.json',
@@ -65,7 +579,7 @@ export function syncPage(actions) {
             body.append(fileInput);
 
             body.append(listGroup({
-                header: 'Pocket Tavern settings',
+                header: 'Pocket Tavern settings only',
                 rows: [
                     listRow({
                         title: 'Export settings file',
@@ -73,15 +587,8 @@ export function syncPage(actions) {
                         icon: 'download',
                         end: 'none',
                         onClick: () => {
-                            const json = actions.exportJson();
-                            const blob = new Blob([json], { type: 'application/json' });
-                            const url = URL.createObjectURL(blob);
-                            const link = h('a', { href: url, download: 'pocket-tavern-settings.json' });
-                            document.body.append(link);
-                            link.click();
-                            link.remove();
-                            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-                            globalThis.toastr?.success?.(t('Settings exported'), t('Sync across devices'), { timeOut: 1800 });
+                            downloadBlob(actions.exportJson(), 'pocket-tavern-settings.json');
+                            actions.notify('success', t('Settings exported'));
                         },
                     }),
                     listRow({
@@ -114,34 +621,6 @@ export function syncPage(actions) {
                             const pasted = window.prompt(t('Paste Pocket Tavern settings JSON:'));
                             if (pasted?.trim()) actions.importJson(pasted);
                         },
-                    }),
-                ],
-            }));
-
-            // 3. Full two-way sync between two installs (Desktop ↔ Android Termux)
-            body.append(h('section', { class: 'pt-sync-card' }, [
-                h('div', { class: 'pt-sync-card-head' }, [
-                    h('div', { class: 'pt-sync-card-title', role: 'heading', 'aria-level': '2', text: 'Full data sync (Desktop & Termux)' }),
-                ]),
-                h('p', {
-                    class: 'pt-sync-desc',
-                    text: 'Running two separate SillyTavern installs (PC + Android Termux)? Run Pocket Tavern’s sync helper once in Termux to add a one-tap “Sync SillyTavern” shortcut that syncs all characters, chats, lorebooks, presets, settings and extensions via Wi-Fi/Tailscale or Syncthing.',
-                }),
-                h('div', { class: 'pt-sync-code-row' }, [
-                    h('code', { class: 'pt-sync-code', raw: TERMUX_CMD, dir: 'ltr' }),
-                    button({ label: 'Copy', icon: 'copy', onClick: () => actions.copy(TERMUX_CMD, 'Command copied') }),
-                ]),
-            ]));
-
-            body.append(listGroup({
-                header: 'Guides',
-                rows: [
-                    listRow({
-                        title: 'Full sync setup guide',
-                        subtitle: 'Step-by-step instructions for Tailscale, Termux rsync and Syncthing.',
-                        icon: 'book',
-                        end: 'none',
-                        onClick: () => actions.openLink(SYNC_GUIDE_URL),
                     }),
                 ],
             }));

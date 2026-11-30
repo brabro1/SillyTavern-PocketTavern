@@ -158,7 +158,8 @@ function paintRing(ring, share, empty) {
     ring.classList.toggle('pt-ctx-warn', !empty && share > 0.85 && share <= 0.98);
     ring.classList.toggle('pt-ctx-full', !empty && share > 0.98);
     const num = ring.querySelector('.pt-ctx-num');
-    if (num) num.textContent = empty ? '' : `${percent}%`;
+    // The big sheet ring draws its own styled '%' via CSS ::after, so only the small composer ring includes '%'.
+    if (num) num.textContent = empty ? '' : (ring.classList.contains('pt-ctx-big') ? String(percent) : `${percent}%`);
 }
 
 export function onPromptReady(data) {

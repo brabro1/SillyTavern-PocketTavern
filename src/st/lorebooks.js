@@ -9,6 +9,7 @@ import { h } from '../core/dom.js';
 import { overlayHead, wireOverlay } from '../shell/overlay.js';
 import { refreshOwnPage } from '../shell/page.js';
 import { LOREBOOK_PAGE } from '../views/lorebooks.js';
+import { CHARACTER_LORE_BUTTON, CHAT_LORE_BUTTON, PERSONA_LORE_BUTTON } from './selectors.js';
 import { safe } from '../core/lifecycle.js';
 
 const SOURCE = 'lorebooks';
@@ -758,11 +759,70 @@ export function editedLorebook() {
     return select && select.value !== '' ? (select.selectedOptions[0]?.textContent?.trim() ?? '') : '';
 }
 
+/** Cached reference to SillyTavern's world-info module so charLore can be read synchronously. */
+let wiMod = null;
+function loadWiModule() {
+    if (wiMod) return;
+    import('/scripts/world-info.js').then(mod => { wiMod = mod; }).catch(() => {});
+}
+
 export function lorebookList() {
     const on = new Set(Array.from(document.getElementById('world_info')?.selectedOptions ?? []).map(option => option.textContent.trim()));
     return Array.from(document.getElementById('world_editor_select')?.options ?? [])
         .filter(option => option.value !== '')
         .map(option => ({ name: option.textContent.trim(), active: on.has(option.textContent.trim()) }));
+}
+
+/**
+ * Every lorebook active in the current chat, across all four SillyTavern scopes:
+ * Global, Character (primary + additional), Chat, and Persona.
+ */
+export function activeLorebookScopes() {
+    loadWiModule();
+    const context = ctx();
+    const global = Array.from(document.getElementById('world_info')?.selectedOptions ?? [])
+        .map(option => option.textContent.trim())
+        .filter(Boolean);
+
+    const character = [];
+    const hasChar = !context.groupId && context.characterId !== undefined && !!context.characters?.[context.characterId];
+    if (hasChar) {
+        const charObj = context.characters[context.characterId];
+        const primary = String(charObj?.data?.extensions?.world ?? '').trim();
+        if (primary) character.push(primary);
+        const baseName = String(charObj?.avatar ?? '').replace(/\.[^.]+$/, '');
+        const extra = wiMod?.world_info?.charLore?.find?.(entry => entry?.name === baseName)?.extraBooks;
+        if (Array.isArray(extra)) {
+            for (const name of extra) {
+                const clean = String(name ?? '').trim();
+                if (clean && !character.includes(clean)) character.push(clean);
+            }
+        }
+    }
+
+    const rawChat = context.chatMetadata?.world_info;
+    const chat = Array.isArray(rawChat)
+        ? rawChat.map(name => String(name ?? '').trim()).filter(Boolean)
+        : (typeof rawChat === 'string' && rawChat.trim() ? [rawChat.trim()] : []);
+
+    const personaName = String(context.powerUserSettings?.persona_description_lorebook ?? '').trim();
+    const persona = personaName ? [personaName] : [];
+
+    const all = [...new Set([...global, ...character, ...chat, ...persona])];
+    return { global, character, chat, persona, all, hasChar };
+}
+
+/** Opens SillyTavern's own picker/dialog for a lorebook scope (Global, Character, Chat, or Persona). */
+export function openLorebookScope(scope) {
+    if (scope === 'global') {
+        pickActiveLorebooks();
+        return;
+    }
+    const $ = $j();
+    const event = $.Event('click', { shiftKey: true });
+    if (scope === 'character') $(CHARACTER_LORE_BUTTON).trigger(event);
+    else if (scope === 'chat') $(CHAT_LORE_BUTTON).first().trigger(event);
+    else if (scope === 'persona') $(PERSONA_LORE_BUTTON).trigger(event);
 }
 
 /** html[data-pt-wi] says which part of World Info shows (styles/st/lorebooks.css); off on every other page or when Pocket Tavern's Lorebook UI is off. */
@@ -813,6 +873,7 @@ function onLorebooksChanged() {
 }
 
 export function watchLorebooks() {
+    loadWiModule();
     const $ = $j();
     $(document).off('.ptLore');
     wiPage.observer?.disconnect();

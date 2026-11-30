@@ -109,9 +109,17 @@ export function pocketTavernPage(actions) {
                 listRow({ title: 'Use it on this device', subtitle: actions.status(), icon: 'phone', end: 'picker', value: t(MODE_NAMES[actions.mode()] ?? MODE_NAMES.auto), onClick: actions.pickMode }),
                 listRow({ title: 'Use SillyTavern for now', subtitle: "SillyTavern's own screens until you come back or reload.", icon: 'log-out', onClick: actions.useSillyTavernForNow }),
             ] }));
+            const syncStateText = actions.syncStatus?.() || '';
             body.append(listGroup({ rows: [
                 listRow({ title: 'Draft helper', subtitle: 'Enhance, write or continue your message', icon: 'wand', onClick: actions.openDraft }),
-                listRow({ title: 'Sync across devices', subtitle: 'Keep phone and desktop in sync', icon: 'refresh', onClick: actions.openSync }),
+                listRow({
+                    title: 'Sync across devices',
+                    subtitle: 'Automatic encrypted sync & full backups',
+                    icon: 'refresh',
+                    end: syncStateText ? 'picker' : 'nav',
+                    value: syncStateText,
+                    onClick: actions.openSync,
+                }),
             ] }));
             for (const group of SWITCH_GROUPS) {
                 const rows = group.switches

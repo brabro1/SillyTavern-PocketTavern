@@ -27,6 +27,12 @@ export function primeChatSizes(delay = 0) {
     fastChat.timer = window.setTimeout(safe(SOURCE, () => {
         const chat = document.querySelector(CHAT);
         if (!deps.active() || !deps.settings().fastChat || !chat) return;
+        // On long chats (> 24 messages), forcing every offscreen message to lay out at once freezes
+        // mid-range phones on chat open; contain-intrinsic-size: auto 260px handles them lazily instead.
+        if (chat.children.length > 24) {
+            keepAtNewest();
+            return;
+        }
         chat.classList.add('pt-fast-prime');
         // Drawn in the next frame (heights are remembered then), skipped again after it.
         requestAnimationFrame(safe(SOURCE, () => requestAnimationFrame(safe(SOURCE, () => {
@@ -59,7 +65,7 @@ export function holdAtNewest(ms = 2500) {
     newest.timers.clear();
     newest.until = Date.now() + ms;
     newest.started = userScrollSince();
-    for (const delay of [60, 250, 500, 900, 1400, 2200]) {
+    for (const delay of [80, 350, 900]) {
         const id = window.setTimeout(safe(SOURCE, () => {
             newest.timers.delete(id);
             keepAtNewest();

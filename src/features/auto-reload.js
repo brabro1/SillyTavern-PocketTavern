@@ -28,7 +28,7 @@ export function setupAutoReload(supplied) {
 export const updateReload = { pending: false, timer: 0 };
 
 export function onPocketTavernUpdate() {
-    if (!deps.settings()?.autoReload || updateReload.pending) return;
+    if (!deps?.settings?.()?.autoReload || updateReload.pending) return;
     updateReload.pending = true;
     globalThis.toastr?.info(t('The page reloads by itself when nothing is in progress.'), t('Pocket Tavern was updated'), { timeOut: 6000 });
     window.clearTimeout(updateReload.timer);

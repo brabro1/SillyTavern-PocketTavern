@@ -198,7 +198,8 @@ function sharpPicture(info, width) {
 }
 
 function pumpPictures() {
-    while (pictures.running < 3 && pictures.queue.length) {
+    const limit = document.documentElement.classList.contains('pt-phone') ? 2 : 3;
+    while (pictures.running < limit && pictures.queue.length) {
         const task = pictures.queue.shift();
         pictures.running++;
         task().finally(() => {
@@ -226,8 +227,12 @@ function upgradePicture(img) {
         if (img.dataset.ptThumb && current !== img.dataset.ptThumb) img.setAttribute('src', img.dataset.ptThumb);
         return;
     }
+    const dpr = window.devicePixelRatio || 1;
+    // Chat avatars are ~36-40px; on <= 2.2x screens SillyTavern's 96px thumbnail is already sharp,
+    // so skip getBoundingClientRect() completely to avoid forced layouts during chat scrolling.
+    if (dpr <= 2.2 && img.closest(CHAT)) return;
     const shown = img.getBoundingClientRect().width || img.clientWidth;
-    const needed = shown * (window.devicePixelRatio || 1);
+    const needed = shown * dpr;
     // The thumbnail is 96 pixels wide; only bigger pictures need the original.
     if (needed <= 100 || pictures.noSharp.has(info.file)) return;
     const width = needed <= 200 ? 200 : needed <= 400 ? 400 : 640;
@@ -371,7 +376,7 @@ export function syncPictures() {
                 }
                 if (record.target instanceof Element && record.target.closest('.mes_text')) continue;
                 for (const node of record.addedNodes) {
-                    if (node.nodeType === 1) pictures.added.add(node);
+                    if (node.nodeType === 1 && (node.tagName === 'IMG' || node.childElementCount > 0)) pictures.added.add(node);
                 }
             }
             // Added nodes are scanned once per frame (a streaming reply adds some on every token),
