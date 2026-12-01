@@ -144,15 +144,15 @@ html.pt-motion-full .pt-quick-pick {
     transition: transform var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease), border-color var(--pt-dur-fast) var(--pt-ease);
 }
 
-/* Portrait picks (Characters → Favorites): small 3:4 cards like the character grid's, the picture filling the
-   card and the name on a neutral scrim at its foot. They scroll sideways in the same row as the picks above. */
+/* Portrait picks (Characters → Favorites): 2:3 cards matching SillyTavern's native character card ratio,
+   the picture filling the card edge-to-edge and the name on a neutral scrim at its foot. */
 .pt-pick-card {
     position: relative;
     display: block;
     flex: 0 0 auto;
     overflow: hidden;
     width: 88px;
-    aspect-ratio: 3 / 4;
+    aspect-ratio: 2 / 3;
     padding: 0;
     border: 0;
     border-radius: var(--pt-radius);
@@ -167,7 +167,7 @@ html.pt-motion-full .pt-quick-pick {
 }
 
 /* The picture (or the name's initial on its colour) fills the card, whatever SillyTavern's avatar shape. */
-.pt-pick-card .pt-avatar {
+html.pt-on .pt-pick-card .pt-avatar {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -177,7 +177,7 @@ html.pt-motion-full .pt-quick-pick {
 }
 
 .pt-pick-card .pt-avatar-img {
-    object-position: center 20%;
+    object-position: center;
 }
 
 .pt-pick-card .pt-avatar--initial {

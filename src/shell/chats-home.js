@@ -61,7 +61,7 @@ export async function openChatFile(chat) {
     if (context.getCurrentChatId?.() !== file) await deps.context().openCharacterChat?.(file);
 }
 
-export const chatsHome = { observer: null, timer: 0, empty: null, pinned: null, recent: [], recentLoaded: false, noChat: null, homeTimer: 0, startUntil: Date.now() + 20000, welcome: null, version: '' };
+export const chatsHome = { observer: null, timer: 0, empty: null, pinned: null, recent: [], recentLoaded: false, recentLoading: false, noChat: null, homeTimer: 0, startUntil: Date.now() + 20000, welcome: null, version: '' };
 
 /**
  * The first seconds after SillyTavern is ready: it may reopen its locked Characters panel, which Pocket
@@ -75,8 +75,14 @@ export function endStartWindow() {
 
 /** SillyTavern's Assistant (its start screen's) and its version text, for the Chats page and the welcome. */
 export function loadStartModules() {
-    import('/scripts/welcome-screen.js').then(module => { chatsHome.welcome = module; }).catch(() => {});
-    import('/script.js').then(module => { chatsHome.version = String(module.displayVersion ?? ''); }).catch(() => {});
+    import('/scripts/welcome-screen.js').then(module => {
+        chatsHome.welcome = module;
+        if (deps?.active() && deps.context().getCurrentChatId?.() === undefined) syncChatsWelcome();
+    }).catch(() => {});
+    import('/script.js').then(module => {
+        chatsHome.version = String(module.displayVersion ?? '');
+        if (deps?.active() && deps.context().getCurrentChatId?.() === undefined) syncChatsWelcome();
+    }).catch(() => {});
 }
 
 /** The Assistant row: SillyTavern's own permanent Assistant chat (it creates the Assistant if needed). */
@@ -135,6 +141,7 @@ export function isPinnedChat(chat) {
 
 /** Recent chats, pinned first (SillyTavern's own endpoint, as its start screen asks for them). */
 export async function recentChatsForHome() {
+    chatsHome.recentLoading = true;
     const pinned = await loadPinnedChats();
     try {
         const response = await fetch('/api/chats/recent', {
@@ -145,16 +152,20 @@ export async function recentChatsForHome() {
         });
         const list = response.ok ? await response.json() : [];
         const context = deps.context();
+        const hasOwners = (context.characters?.length ?? 0) > 0 || (context.groups?.length ?? 0) > 0;
         // Like the start screen: only chats whose character or group still exists.
         const filtered = (Array.isArray(list) ? list : []).filter(chat => (chat.group
             ? context.groups?.some(group => String(group.id) === String(chat.group))
             : context.characters?.some(character => character.avatar === chat.avatar)));
         chatsHome.recent = filtered;
-        chatsHome.recentLoaded = true;
+        // If characters have not finished loading yet on startup, keep recentLoaded false so we retry once they arrive.
+        chatsHome.recentLoaded = response.ok && (hasOwners || !Array.isArray(list) || list.length === 0);
         if (context.getCurrentChatId?.() === undefined) syncChatsWelcome();
         return filtered;
     } catch {
         return [];
+    } finally {
+        chatsHome.recentLoading = false;
     }
 }
 
@@ -301,8 +312,9 @@ export function syncChatsWelcome() {
         chatsHome.empty = null;
         return;
     }
-    if (!chatsHome.recentLoaded) {
-        chatsHome.recentLoaded = true;
+    const context = deps.context();
+    const hasOwners = (context.characters?.length ?? 0) > 0 || (context.groups?.length ?? 0) > 0;
+    if (!chatsHome.recentLoaded && !chatsHome.recentLoading && hasOwners) {
         recentChatsForHome();
     }
     const assistant = assistantEntry();

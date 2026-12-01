@@ -9,8 +9,8 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const GH_API = 'https://api.github.com';
 const MAX_INLINE_FILE_BYTES = 1.5 * 1024 * 1024; // Files > 1.5 MB use /git/blobs; smaller files go inline in /git/trees!
-const MAX_TREE_CHUNK_BYTES = 4 * 1024 * 1024;
-const MAX_TREE_CHUNK_FILES = 150;
+const MAX_TREE_CHUNK_BYTES = 3.5 * 1024 * 1024;
+const MAX_TREE_CHUNK_FILES = 100;
 
 function encodePathSegments(filePath) {
     return String(filePath).split('/').filter(Boolean).map(encodeURIComponent).join('/');
@@ -43,6 +43,36 @@ export class GitHubVault {
         this.branch = String(config.branch ?? 'main').trim() || 'main';
         /** @type {Map<string, string>} path -> blob sha from recursive tree index */
         this.treeShas = new Map();
+        this.lastHeadRef = '';
+        this.lastHeadEtag = '';
+    }
+
+    /**
+     * Ultra-cheap single-request remote change probe (~60ms).
+     * Sends `If-None-Match` so GitHub returns `304 Not Modified` with ZERO API rate-limit cost when idle!
+     */
+    async checkRemoteChanged(lastRef = '', lastEtag = '') {
+        const headers = {};
+        if (lastEtag) headers['If-None-Match'] = lastEtag;
+        const res = await fetch(`${GH_API}${this.repoBase()}/git/ref/heads/${encodeURIComponent(this.branch)}`, {
+            headers: this.headers(headers),
+            cache: 'no-cache',
+        });
+        if (res.status === 304) {
+            this.lastHeadRef = lastRef;
+            this.lastHeadEtag = lastEtag;
+            return { changed: false, ref: lastRef, etag: lastEtag };
+        }
+        if (res.status === 404 || res.status === 409) {
+            return { changed: false, ref: '', etag: '', empty: true };
+        }
+        if (!res.ok) throw new Error(`Vault check failed (HTTP ${res.status}).`);
+        const etag = res.headers.get('etag') || '';
+        const data = await res.json().catch(() => null);
+        const ref = data?.object?.sha || '';
+        this.lastHeadRef = ref;
+        this.lastHeadEtag = etag;
+        return { changed: !lastRef || (!!ref && ref !== lastRef), ref, etag };
     }
 
     repoBase() {
@@ -228,6 +258,8 @@ export class GitHubVault {
                 body: JSON.stringify({ sha: newCommit.sha, force: false }),
             });
             if (patchRes.ok) {
+                this.lastHeadRef = newCommit.sha;
+                this.lastHeadEtag = '';
                 const out = new Map();
                 for (const node of (Array.isArray(treeData?.tree) ? treeData.tree : [])) {
                     if (node?.path && node?.sha) {
@@ -374,6 +406,16 @@ export class WebDavVault {
         // Not needed for WebDAV.
     }
 
+    async checkRemoteChanged(lastRef = '') {
+        const res = await fetch(this.fullUrl('manifest.enc'), { method: 'HEAD', headers: this.headers(), cache: 'no-store' });
+        if (res.status === 404) return { changed: false, ref: '', etag: '', empty: true };
+        if (!res.ok) throw new Error(`WebDAV check failed (HTTP ${res.status}).`);
+        const ref = res.headers.get('etag') || res.headers.get('last-modified') || '';
+        this.lastHeadRef = ref;
+        this.lastHeadEtag = ref;
+        return { changed: !lastRef || !ref || ref !== lastRef, ref, etag: ref };
+    }
+
     async getFile(filePath) {
         const res = await fetch(this.fullUrl(filePath), { method: 'GET', headers: this.headers(), cache: 'no-store' });
         if (res.status === 404) return null;
@@ -407,6 +449,8 @@ export class WebDavVault {
         if (manifest) {
             const saved = await this.putFile(manifest.path, manifest.text);
             shaMap.set(manifest.path, saved.sha || '');
+            this.lastHeadRef = saved.sha || '';
+            this.lastHeadEtag = saved.sha || '';
             done++;
             onProgress?.(done, files.length);
         }

@@ -1,6 +1,6 @@
 // Pages (DESIGN.md → Information architecture): SillyTavern's top-bar drawers and Pocket Tavern's own pages, one open at
 // a time; which place (tab) each belongs to; Back from a page to its place; Characters' list, page and card.
-import { characterTarget, openCharacterPage, targetCharacter } from '../st/characters.js';
+import { characterTarget, endCardPeek, openCharacterPage, targetCharacter } from '../st/characters.js';
 import { closePromptEditor } from '../st/ai.js';
 import { CHARACTER_LIST, OPEN_PAGE, TOP_DRAWERS } from '../st/selectors.js';
 import { closeOwnPage, currentOwnPage, isOwnPage, openOwnPage } from './page.js';
@@ -169,6 +169,7 @@ export function backFromPage() {
     if (id === 'rightNavHolder' && characterCardShown()) {
         const target = targetCharacter();
         const fromPage = !!target && document.getElementById('avatar_url_pole')?.value === target.avatar;
+        endCardPeek();
         document.getElementById('rm_button_characters')?.click();
         if (fromPage) openCharacterPage(characterTarget.chid);
         return;

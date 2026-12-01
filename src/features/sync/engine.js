@@ -6,7 +6,7 @@
 // - Conflict-safe: never auto-deletes user data; saves a conflict copy if the same chat diverged offline.
 // - Also supports 1-tap full offline bundle export/import (.ptsync).
 import { safe } from '../../core/lifecycle.js';
-import { applyRemoteItem, scanLocalItems } from './adapters.js';
+import { applyRemoteItem, scanLocalItems, scanTargetedItems } from './adapters.js';
 import {
     decodePairingCode,
     decryptText,
@@ -34,7 +34,9 @@ import {
 
 const SOURCE = 'sync';
 const MANIFEST_PATH = 'manifest.enc';
-const DEBOUNCE_MS = 6000;
+const DEBOUNCE_MS = 1500;
+const CHUNK_MAX_FILES = 80;
+const CHUNK_MAX_BYTES = 3 * 1024 * 1024;
 const SNAPSHOT_CATEGORIES = Object.freeze({
     chats: true,
     characters: false,
@@ -53,6 +55,7 @@ const runtime = {
     wired: false,
     syncing: false,
     switching: false,
+    checking: false,
     activeSyncPromise: null,
     progress: '',
     reloadNeeded: false,
@@ -283,7 +286,7 @@ export async function connectWithPairingCode(code) {
     saveVaultConfig(config);
     // Reset local baseline and prefer vault data on initial pairing so Phone's settings/presets/cards pull cleanly!
     // (syncNow automatically saves this device's normal local copy snapshot before applying any remote data.)
-    saveSyncState({ ...loadSyncState(), mode: 'sync', baseline: {}, lastError: '' });
+    saveSyncState({ ...loadSyncState(), mode: 'sync', baseline: {}, lastHeadRef: '', lastHeadEtag: '', lastError: '' });
     emitStatus();
     schedulePoll();
     const result = await syncNow({ full: true, preferRemote: true });
@@ -433,7 +436,7 @@ export function disconnectVault() {
     clearOfflineQueue();
     runtime.reloadNeeded = false;
     const state = loadSyncState();
-    saveSyncState({ ...state, mode: 'sync', baseline: {}, lastError: '' });
+    saveSyncState({ ...state, mode: 'sync', baseline: {}, lastHeadRef: '', lastHeadEtag: '', lastError: '' });
     window.clearTimeout(runtime.debounceTimer);
     window.clearInterval(runtime.pollTimer);
     runtime.debounceTimer = 0;
@@ -447,13 +450,49 @@ function isNetworkError(error) {
     return /Failed to fetch|NetworkError|Load failed|ERR_INTERNET|fetch failed/i.test(msg);
 }
 
+function cleanChatName(name) {
+    return String(name ?? '').trim().replace(/\.jsonl$/i, '');
+}
+
 /**
- * Runs a fast, atomic delta sync with the connected Encrypted Sync Vault.
- * - Parallel downloads (6 concurrent) + ordered apply.
- * - Parallel gzip+AES-GCM blob uploads + ONE single atomic commit (including manifest.enc!).
- * - Safe when offline: keeps queued items intact and exits gracefully with status='offline'.
+ * Live-refreshes SillyTavern's open chat, character list, and Chats home without a full page reload.
+ * Never interrupts active generation or an open inline message editor.
  */
-export async function syncNow({ full = false, silent = false, preferRemote = false } = {}) {
+async function refreshLiveUi(ctx, live) {
+    if (!ctx) return;
+    if (live.characters) {
+        try { await ctx.getCharacters?.(); } catch { /* ignore */ }
+    }
+    const editingInline = !!deps?.editorOpen?.();
+    if (!deps?.generating?.() && !editingInline) {
+        let shouldReloadChat = false;
+        if (ctx.groupId && live.groupChats.size) {
+            const curGroupChat = cleanChatName(ctx.getCurrentChatId?.() || ctx.chatId);
+            if (curGroupChat && live.groupChats.has(curGroupChat)) shouldReloadChat = true;
+        } else if (ctx.characterId !== undefined && ctx.characterId !== null && live.chats.size) {
+            const activeChar = ctx.characters?.[ctx.characterId];
+            const curAvatar = String(activeChar?.avatar ?? '').trim();
+            const curChat = cleanChatName(ctx.getCurrentChatId?.() || ctx.chatId || activeChar?.chat);
+            if (curAvatar && curChat && live.chats.has(`${curAvatar}::${curChat}`)) {
+                shouldReloadChat = true;
+            }
+        }
+        if (shouldReloadChat && typeof ctx.reloadCurrentChat === 'function') {
+            runtime.suppressUntil = Date.now() + 1500;
+            try { await ctx.reloadCurrentChat(); } catch { /* ignore */ }
+        }
+    }
+    deps?.onDataChanged?.();
+}
+
+/**
+ * Runs a fast, incremental or full delta sync with the connected Encrypted Sync Vault:
+ * - Path A (remoteOnly / empty queue + baseline): skips local disk scan completely (~250ms pull!).
+ * - Path B (targeted dirty push + pull): scans ONLY the specific dirty chat/character/category (~400ms!).
+ * - Path C (full connect/pair/manual sync): full scan + checkpointed chunked commits that persist manifest
+ *   and baseline after EVERY chunk so interrupted uploads NEVER restart from the beginning!
+ */
+export async function syncNow({ full = false, silent = false, preferRemote = false, remoteOnly = false } = {}) {
     const vault = loadVaultConfig();
     if (!vault) return { ok: false, reason: 'disconnected' };
     if (isSyncPaused()) return { ok: false, reason: 'paused' };
@@ -480,10 +519,22 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
     const deviceId = getDeviceId();
     const provider = createProvider(vault);
     const stats = { pushed: 0, pulled: 0, conflicts: 0, total: 0, needsReload: false };
+    const live = { chats: new Set(), groupChats: new Set(), characters: false };
 
     try {
-        // 1. Load vault tree index (1 fast call on GitHub) + read remote encrypted manifest.
-        await provider.loadTreeIndex?.();
+        const categories = { ...DEFAULT_CATEGORIES, ...(state.categories || {}) };
+        const baseline = { ...(state.baseline || {}) };
+        const hasBaseline = Object.keys(baseline).length > 0;
+        const queueMap = loadOfflineQueue();
+        const processedQueueKeys = Object.keys(queueMap);
+        const queueEntries = Object.values(queueMap);
+        const useRemoteOnly = !full && hasBaseline && (remoteOnly || queueEntries.length === 0);
+        const useTargeted = !full && hasBaseline && !useRemoteOnly;
+
+        // 1. Read remote encrypted manifest (skip full tree listing on tiny incremental syncs!).
+        if (full || !hasBaseline) {
+            await provider.loadTreeIndex?.();
+        }
         let remoteManifest = { version: 1, updatedAt: 0, items: {} };
         const rawManifest = await provider.getFile(MANIFEST_PATH);
         if (rawManifest?.text) {
@@ -492,14 +543,23 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
             if (parsed?.items && typeof parsed.items === 'object') remoteManifest = parsed;
         }
 
-        // 2. Scan local SillyTavern items via official APIs (in parallel batches).
-        const categories = { ...DEFAULT_CATEGORIES, ...(state.categories || {}) };
-        const localItems = await scanLocalItems(ctx, categories, label => {
-            runtime.progress = label;
-            emitStatus();
-        });
+        // 2. Scan local SillyTavern items ONLY as needed:
+        //    - Remote-only pull: 0 local disk reads!
+        //    - Targeted dirty push: scans ONLY the 1 dirty chat / character / category!
+        //    - Full sync: full parallel scan.
+        let localItems = new Map();
+        if (useTargeted) {
+            localItems = await scanTargetedItems(ctx, categories, queueEntries, label => {
+                runtime.progress = label;
+                emitStatus();
+            });
+        } else if (!useRemoteOnly) {
+            localItems = await scanLocalItems(ctx, categories, label => {
+                runtime.progress = label;
+                emitStatus();
+            });
+        }
 
-        const baseline = { ...(state.baseline || {}) };
         const nextManifestItems = { ...(remoteManifest.items || {}) };
         const allKeys = new Set([...localItems.keys(), ...Object.keys(nextManifestItems)]);
         stats.total = allKeys.size;
@@ -510,7 +570,6 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         const toPush = [];
         const toPull = [];
         const toMergeChat = [];
-        const processedQueueKeys = Object.keys(loadOfflineQueue());
 
         for (const key of orderedKeys) {
             const local = localItems.get(key) || null;
@@ -518,6 +577,21 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
             const base = baseline[key] || null;
             const categoryKind = local?.kind || remote?.kind || '';
             if (categoryKind && categories[categoryKind] === false) continue;
+
+            if (useRemoteOnly) {
+                if (remote && (!base || base.hash !== remote.hash)) {
+                    toPull.push({ key, remote });
+                }
+                continue;
+            }
+
+            if (useTargeted && !local) {
+                // Key wasn't scanned locally; still pull if the other device updated it!
+                if (remote && (!base || base.hash !== remote.hash)) {
+                    toPull.push({ key, remote });
+                }
+                continue;
+            }
 
             const localChanged = !!local && (!base || base.hash !== local.hash);
             const remoteChanged = !!remote && (!base || base.hash !== remote.hash);
@@ -538,7 +612,6 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
                 if (local.kind === 'chats') {
                     toMergeChat.push({ key, local, remote });
                 } else if (preferRemote || !base || (remote.updatedAt && (!local.updatedAt || remote.updatedAt >= local.updatedAt))) {
-                    // When pairing or when there is no shared baseline yet, pull vault data instead of overwriting with local defaults!
                     toPull.push({ key, remote });
                 } else {
                     toPush.push({ key, local, remote });
@@ -549,8 +622,13 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         // 3. Download remote items in parallel (6 concurrent), then apply in dependency order!
         const allDownloads = [...toPull.map(x => ({ ...x, merge: false })), ...toMergeChat.map(x => ({ ...x, merge: true }))];
         if (allDownloads.length) {
+            // If downloading many items on an incremental sync and any lack a cached SHA, load tree index once.
+            if ((useRemoteOnly || useTargeted) && allDownloads.length > 3 && allDownloads.some(d => !d.remote?.sha)) {
+                await provider.loadTreeIndex?.();
+            }
+
             // Auto-preserve this device's normal local copy BEFORE any remote data overwrites it!
-            if (!state.localSnapshotAt) {
+            if (!state.localSnapshotAt && localItems.size) {
                 runtime.progress = 'Saving local backup snapshot…';
                 emitStatus();
                 await saveSnapshotFromScanned(localItems, 'local').catch(() => {});
@@ -574,11 +652,16 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
                 if (!entry.payload) continue;
                 runtime.progress = `Applying ${i + 1}/${downloaded.length}…`;
                 emitStatus();
-                const applied = await applyRemoteItem(ctx, entry.payload, { deviceId, allowConflictCopy: entry.merge });
+                // Always keep conflict-copy protection on chats during remoteOnly pulls too so local edits never get overwritten!
+                const allowConflict = entry.merge || (useRemoteOnly && (entry.key.startsWith('chat:') || entry.key.startsWith('gchat:')));
+                const applied = await applyRemoteItem(ctx, entry.payload, { deviceId, allowConflictCopy: allowConflict });
                 if (applied.conflict) stats.conflicts++;
                 if (applied.applied) {
                     stats.pulled++;
                     if (applied.needsReload) stats.needsReload = true;
+                    if (applied.liveChat) live.chats.add(`${applied.liveChat.avatar}::${cleanChatName(applied.liveChat.fileName)}`);
+                    if (applied.liveGroupChat) live.groupChats.add(cleanChatName(applied.liveGroupChat));
+                    if (applied.liveCharacter) live.characters = true;
                     if (entry.key === 'settings:main') maybeApplyPtSettings(entry.payload);
                     baseline[entry.key] = { hash: entry.remote.hash, updatedAt: entry.remote.updatedAt, path: entry.remote.path, sha: entry.remote.sha || '' };
                 } else if (entry.merge && entry.local) {
@@ -588,16 +671,16 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
             }
         }
 
-        // 4. Prepare & encrypt items to push in parallel, then commit EVERYTHING + manifest.enc in ONE atomic batch!
+        // 4. Prepare & encrypt items to push in parallel, then commit in CHECKPOINTED chunks
+        //    (manifest.enc + local baseline saved after EVERY chunk so interrupted uploads NEVER restart!).
         const needsManifestWrite = !rawManifest || toPush.length > 0;
         if (needsManifestWrite) {
             const now = Date.now();
-            const uploadFiles = [];
             if (toPush.length) {
                 let prepDone = 0;
                 runtime.progress = `Encrypting 0/${toPush.length}…`;
                 emitStatus();
-                const prepared = await runPool(toPush, 4, async entry => {
+                const prepared = await runPool(toPush, 6, async entry => {
                     const payload = await entry.local.loadPayload();
                     const encrypted = await encryptData(payload, vault.key);
                     const path = entry.remote?.path || await vaultItemPath(entry.local.folder, entry.key);
@@ -607,34 +690,66 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
                     return { ...entry, path, encrypted };
                 });
 
+                // Group prepared items into resumable checkpoint chunks.
+                const chunks = [];
+                let curChunk = [];
+                let curBytes = 0;
                 for (const item of prepared) {
-                    uploadFiles.push({ path: item.path, text: item.encrypted });
-                    nextManifestItems[item.key] = {
-                        kind: item.local.kind,
-                        folder: item.local.folder,
-                        path: item.path,
-                        hash: item.local.hash,
-                        updatedAt: now,
-                        deviceId,
-                        sha: item.remote?.sha || '',
-                    };
+                    const size = item.encrypted.length;
+                    if (curChunk.length && (curChunk.length >= CHUNK_MAX_FILES || curBytes + size > CHUNK_MAX_BYTES)) {
+                        chunks.push(curChunk);
+                        curChunk = [];
+                        curBytes = 0;
+                    }
+                    curChunk.push(item);
+                    curBytes += size;
                 }
-                stats.pushed = prepared.length;
+                if (curChunk.length) chunks.push(curChunk);
 
-                const updatedManifest = { version: 1, updatedAt: now, lastDevice: deviceId, items: nextManifestItems };
-                const encManifest = await encryptData(JSON.stringify(updatedManifest), vault.key);
-                uploadFiles.push({ path: MANIFEST_PATH, text: encManifest });
+                let uploadedCount = 0;
+                for (let ci = 0; ci < chunks.length; ci++) {
+                    const chunk = chunks[ci];
+                    const uploadFiles = [];
+                    for (const item of chunk) {
+                        uploadFiles.push({ path: item.path, text: item.encrypted });
+                        nextManifestItems[item.key] = {
+                            kind: item.local.kind,
+                            folder: item.local.folder,
+                            path: item.path,
+                            hash: item.local.hash,
+                            updatedAt: now,
+                            deviceId,
+                            sha: item.remote?.sha || '',
+                        };
+                    }
+                    const updatedManifest = { version: 1, updatedAt: now, lastDevice: deviceId, items: nextManifestItems };
+                    const encManifest = await encryptData(JSON.stringify(updatedManifest), vault.key);
+                    uploadFiles.push({ path: MANIFEST_PATH, text: encManifest });
 
-                runtime.progress = `Uploading ${stats.pushed} items…`;
-                emitStatus();
-                const shaMap = await provider.putBatch(uploadFiles, `Pocket Sync (${stats.pushed} items)`, (done, total) => {
-                    runtime.progress = `Uploading ${done}/${total}…`;
+                    runtime.progress = chunks.length > 1
+                        ? `Uploading batch ${ci + 1}/${chunks.length} (${uploadedCount}/${prepared.length})…`
+                        : `Uploading ${prepared.length} item${prepared.length === 1 ? '' : 's'}…`;
                     emitStatus();
-                });
-                for (const item of prepared) {
-                    const sha = shaMap.get(item.path) || item.remote?.sha || '';
-                    nextManifestItems[item.key].sha = sha;
-                    baseline[item.key] = { hash: item.local.hash, updatedAt: now, path: item.path, sha };
+
+                    const label = chunks.length > 1
+                        ? `Pocket Sync (${uploadedCount + chunk.length}/${prepared.length})`
+                        : `Pocket Sync (${chunk.length} item${chunk.length === 1 ? '' : 's'})`;
+                    const shaMap = await provider.putBatch(uploadFiles, label);
+
+                    for (const item of chunk) {
+                        const sha = shaMap.get(item.path) || item.remote?.sha || '';
+                        nextManifestItems[item.key].sha = sha;
+                        baseline[item.key] = { hash: item.local.hash, updatedAt: now, path: item.path, sha };
+                    }
+                    uploadedCount += chunk.length;
+                    stats.pushed = uploadedCount;
+
+                    // Checkpoint baseline & headRef immediately after every committed chunk!
+                    saveSyncState({
+                        ...loadSyncState(),
+                        baseline,
+                        ...(provider.lastHeadRef ? { lastHeadRef: provider.lastHeadRef, lastHeadEtag: '' } : {}),
+                    });
                 }
             } else {
                 // Vault had no manifest yet and nothing to push -> write empty initial manifest.
@@ -643,6 +758,17 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
                 const updatedManifest = { version: 1, updatedAt: now, lastDevice: deviceId, items: nextManifestItems };
                 const encManifest = await encryptData(JSON.stringify(updatedManifest), vault.key);
                 await provider.putBatch([{ path: MANIFEST_PATH, text: encManifest }], 'Pocket Sync: initialize vault');
+            }
+        }
+
+        // Capture latest remote HEAD ref/ETag so the 8s heartbeat gets 304 Not Modified while idle!
+        let headRef = provider.lastHeadRef || state.lastHeadRef || '';
+        let headEtag = provider.lastHeadRef ? '' : (state.lastHeadEtag || '');
+        if (!provider.lastHeadRef && typeof provider.checkRemoteChanged === 'function') {
+            const probe = await provider.checkRemoteChanged(headRef, headEtag).catch(() => null);
+            if (probe?.ref) {
+                headRef = probe.ref;
+                headEtag = probe.etag || '';
             }
         }
 
@@ -657,14 +783,15 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
             ...loadSyncState(),
             baseline,
             lastSyncAt: Date.now(),
+            lastHeadRef: headRef,
+            lastHeadEtag: headEtag,
             lastError: '',
             lastStats: stats,
         });
         runtime.online = true;
 
         if (stats.pulled > 0) {
-            try { await ctx.getCharacters?.(); } catch { /* ignore */ }
-            deps?.onDataChanged?.();
+            await refreshLiveUi(ctx, live);
         }
         return { ok: true, stats };
     } catch (error) {
@@ -735,12 +862,81 @@ export async function importFullBundle(rawText, onProgress) {
     return stats;
 }
 
-/** Queues a local change (persisted across reloads/offline periods) and schedules background auto-sync. */
-export function markLocalChange(kind, id = 'all') {
+/** Queues a targeted local change (persisted across reloads/offline periods) and schedules fast background auto-sync. */
+export function markLocalChange(kind, id = 'all', explicitMeta = null) {
     if (!loadVaultConfig() || isSyncPaused() || runtime.syncing || runtime.switching || Date.now() < runtime.suppressUntil) return;
-    enqueueOfflineChange(kind, id);
+    let targetId = id;
+    let meta = explicitMeta;
+    if (targetId === 'all' && !meta) {
+        const ctx = deps?.ctx?.();
+        if (ctx) {
+            if (kind === 'chats') {
+                if (ctx.groupId) {
+                    targetId = `group:${ctx.groupId}`;
+                    meta = { groupId: String(ctx.groupId) };
+                } else if (ctx.characterId !== undefined && ctx.characterId !== null) {
+                    const ch = ctx.characters?.[ctx.characterId];
+                    const avatar = String(ch?.avatar ?? '').trim();
+                    const fileName = cleanChatName(ctx.getCurrentChatId?.() || ctx.chatId || ch?.chat);
+                    if (avatar && fileName) {
+                        targetId = `${avatar}::${fileName}`;
+                        meta = { avatar, fileName };
+                    }
+                }
+            } else if (kind === 'characters' && ctx.characterId !== undefined && ctx.characterId !== null) {
+                const avatar = String(ctx.characters?.[ctx.characterId]?.avatar ?? '').trim();
+                if (avatar) {
+                    targetId = avatar;
+                    meta = { avatar };
+                }
+            }
+        }
+    }
+    enqueueOfflineChange(kind, targetId, meta);
     emitStatus();
     scheduleDebouncedSync();
+}
+
+/**
+ * Ultra-fast background heartbeat:
+ * - If local edits are queued -> pushes ONLY the dirty items (~400ms).
+ * - If idle -> sends ONE conditional HEAD check (`304 Not Modified` = 0 GitHub rate-limit cost, ~60ms).
+ * - If the other device pushed anything -> pulls ONLY the changed items and live-updates the open chat!
+ */
+export async function checkAndSync() {
+    const vault = loadVaultConfig();
+    const state = loadSyncState();
+    if (!deps?.active?.() || !vault || isSyncPaused(state) || !state.autoSync) return { ok: false, reason: 'idle' };
+    if (!runtime.online || runtime.syncing || runtime.switching || runtime.checking || deps?.generating?.()) {
+        return { ok: false, reason: 'busy' };
+    }
+    if (pendingQueueCount() > 0) {
+        return syncNow({ full: false, silent: true });
+    }
+    if (!Object.keys(state.baseline || {}).length) {
+        return syncNow({ full: true, silent: true });
+    }
+    runtime.checking = true;
+    try {
+        const provider = createProvider(vault);
+        const probe = await provider.checkRemoteChanged?.(state.lastHeadRef || '', state.lastHeadEtag || '');
+        if (probe && !probe.changed) {
+            if ((probe.ref && probe.ref !== state.lastHeadRef) || (probe.etag && probe.etag !== state.lastHeadEtag)) {
+                saveSyncState({ ...loadSyncState(), lastHeadRef: probe.ref || state.lastHeadRef, lastHeadEtag: probe.etag || state.lastHeadEtag });
+            }
+            return { ok: true, unchanged: true };
+        }
+        return await syncNow({ full: false, silent: true, remoteOnly: true });
+    } catch (error) {
+        if (isNetworkError(error)) {
+            runtime.online = false;
+            emitStatus();
+            return { ok: false, reason: 'offline' };
+        }
+        return { ok: false, reason: 'error' };
+    } finally {
+        runtime.checking = false;
+    }
 }
 
 function scheduleDebouncedSync() {
@@ -751,7 +947,7 @@ function scheduleDebouncedSync() {
         runtime.debounceTimer = 0;
         const cur = loadSyncState();
         if (deps?.active?.() && loadVaultConfig() && !isSyncPaused(cur) && cur.autoSync) {
-            syncNow({ silent: true });
+            syncNow({ full: false, silent: true });
         }
     }), DEBOUNCE_MS);
 }
@@ -761,10 +957,10 @@ function schedulePoll() {
     runtime.pollTimer = 0;
     const state = loadSyncState();
     if (!deps?.active?.() || !loadVaultConfig() || isSyncPaused(state) || !state.autoSync) return;
-    const ms = Math.max(30, Number(state.intervalSec) || 120) * 1000;
+    const ms = Math.max(5, Number(state.intervalSec) || 8) * 1000;
     runtime.pollTimer = window.setInterval(safe(SOURCE, () => {
-        if (document.visibilityState === 'visible' && runtime.online && !isSyncPaused() && !runtime.syncing && !runtime.switching && !deps?.generating?.()) {
-            syncNow({ silent: true });
+        if (document.visibilityState === 'visible') {
+            checkAndSync();
         }
     }), ms);
 }
@@ -773,21 +969,38 @@ const WATCHED_EVENTS = [
     ['MESSAGE_SENT', 'chats'],
     ['MESSAGE_RECEIVED', 'chats'],
     ['MESSAGE_EDITED', 'chats'],
+    ['MESSAGE_UPDATED', 'chats'],
     ['MESSAGE_DELETED', 'chats'],
     ['MESSAGE_SWIPED', 'chats'],
+    ['MESSAGE_SWIPE_DELETED', 'chats'],
+    ['MESSAGE_REASONING_EDITED', 'chats'],
+    ['CHARACTER_FIRST_MESSAGE_SELECTED', 'chats'],
     ['CHAT_CREATED', 'chats'],
     ['CHAT_RENAMED', 'chats'],
     ['CHARACTER_EDITED', 'characters'],
     ['CHARACTER_RENAMED', 'characters'],
+    ['CHARACTER_DUPLICATED', 'characters'],
     ['GROUP_UPDATED', 'chats'],
+    ['GROUP_CHAT_CREATED', 'chats'],
     ['WORLDINFO_UPDATED', 'lorebooks'],
+    ['WORLDINFO_SETTINGS_UPDATED', 'settings'],
     ['PRESET_CHANGED', 'presets'],
+    ['PRESET_RENAMED', 'presets'],
     ['OAI_PRESET_CHANGED_AFTER', 'presets'],
+    ['OAI_PRESET_IMPORT_READY', 'presets'],
+    ['MAIN_API_CHANGED', 'settings'],
+    ['CHATCOMPLETION_MODEL_CHANGED', 'settings'],
+    ['CHATCOMPLETION_SOURCE_CHANGED', 'settings'],
+    ['CONNECTION_PROFILE_CREATED', 'settings'],
+    ['CONNECTION_PROFILE_UPDATED', 'settings'],
     ['SETTINGS_UPDATED', 'settings'],
+    ['PERSONA_CREATED', 'personas'],
     ['PERSONA_UPDATED', 'personas'],
+    ['PERSONA_RENAMED', 'personas'],
+    ['PERSONA_CHANGED', 'settings'],
 ];
 
-/** Starts background change watching + offline/online auto-resume while Pocket Tavern is active. */
+/** Starts background change watching + live 8s heartbeat + offline/online auto-resume while Pocket Tavern is active. */
 export function startSyncEngine() {
     if (!deps?.active?.()) {
         teardownSyncEngine();
@@ -804,7 +1017,9 @@ export function startSyncEngine() {
         for (const [eventName, kind] of WATCHED_EVENTS) {
             const ev = event_types[eventName];
             if (!ev) continue;
-            const fn = safe(SOURCE, () => markLocalChange(kind));
+            // Renames/duplicates affect multiple filenames -> scan whole category; edits/messages target the active item!
+            const broad = eventName === 'CHAT_RENAMED' || eventName === 'CHARACTER_RENAMED' || eventName === 'CHARACTER_DUPLICATED';
+            const fn = safe(SOURCE, () => markLocalChange(kind, broad ? 'broad' : 'all'));
             eventSource.on(ev, fn);
             runtime.stHandlers.push([ev, fn]);
         }
@@ -812,40 +1027,40 @@ export function startSyncEngine() {
     const onOnline = safe(SOURCE, () => {
         runtime.online = true;
         emitStatus();
-        const cur = loadSyncState();
-        if (loadVaultConfig() && !isSyncPaused(cur) && cur.autoSync) {
-            syncNow({ silent: true });
-        }
+        checkAndSync();
     });
     const onOffline = safe(SOURCE, () => {
         runtime.online = false;
         emitStatus();
     });
     const onVisible = safe(SOURCE, () => {
-        const cur = loadSyncState();
-        if (document.visibilityState === 'visible' && runtime.online && loadVaultConfig() && !isSyncPaused(cur) && cur.autoSync) {
-            if (pendingQueueCount() > 0 || Date.now() - (cur.lastSyncAt || 0) > 60000) {
-                syncNow({ silent: true });
-            }
+        if (document.visibilityState === 'visible') {
+            checkAndSync();
+        }
+    });
+    const onFocus = safe(SOURCE, () => {
+        if (document.visibilityState === 'visible') {
+            checkAndSync();
         }
     });
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+    window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisible);
     runtime.winHandlers.push(
         [window, 'online', onOnline],
         [window, 'offline', onOffline],
+        [window, 'focus', onFocus],
         [document, 'visibilitychange', onVisible],
     );
     schedulePoll();
-    // On start-up, only sync quietly if not paused and there are pending offline changes or last sync was > 2 minutes ago.
+    // On start-up, run a lightweight check after 1.5s so reopening Phone/Desktop picks up recent updates immediately!
     const state = loadSyncState();
-    if (loadVaultConfig() && !isSyncPaused(state) && state.autoSync && runtime.online && (pendingQueueCount() > 0 || Date.now() - (state.lastSyncAt || 0) > 120000)) {
+    if (loadVaultConfig() && !isSyncPaused(state) && state.autoSync && runtime.online) {
         runtime.debounceTimer = window.setTimeout(safe(SOURCE, () => {
             runtime.debounceTimer = 0;
-            const cur = loadSyncState();
-            if (deps?.active?.() && loadVaultConfig() && !isSyncPaused(cur) && cur.autoSync) syncNow({ silent: true });
-        }), 4000);
+            checkAndSync();
+        }), 1500);
     }
 }
 

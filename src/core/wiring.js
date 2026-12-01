@@ -2,12 +2,12 @@
 import { isDrafting } from '../features/draft/draft.js';
 import { setupMessages } from '../views/messages.js';
 import { setupAiScreens } from '../st/ai.js';
-import { setupCharacters } from '../st/characters.js';
+import { clearCharacterChatsCache, setupCharacters } from '../st/characters.js';
 import { setupPersonas } from '../st/personas.js';
 import { setupKeys } from '../shell/keys.js';
 import { setupToolPanels } from '../shell/tool-panels.js';
 import { actionRow, buildPlusButton, faIcon, itemLabel, openChatMenu, renameCurrentChat, setupMenus } from '../shell/menus.js';
-import { chatsHome, endStartWindow, ensurePhoneHome, setupChatsHome, syncChatsHome } from '../shell/chats-home.js';
+import { chatsHome, endStartWindow, ensurePhoneHome, recentChatsForHome, setupChatsHome, syncChatsHome } from '../shell/chats-home.js';
 import { applyAppearance, setAppearance, setupAppearance, syncThemeNotes } from '../themes/appearance.js';
 import { setupStThemes, stThemeColors } from '../themes/st-themes.js';
 import { currentShell, setupAppShell, syncTabsButton } from '../shell/app-shell.js';
@@ -37,14 +37,14 @@ import { setupPictureViewer, viewerOpen } from '../features/picture-viewer.js';
 import { setupFullscreenEditor } from '../features/fullscreen-editor.js';
 import { setupPictures } from '../features/pictures.js';
 import { setupTranslate } from '../features/translate.js';
-import { setupSyncEngine } from '../features/sync/engine.js';
+import { markLocalChange, setupSyncEngine } from '../features/sync/engine.js';
 import { setupFocusGuard } from '../shell/focus-guard.js';
 import { setupGuidedGenerations } from '../compat/guided-generations.js';
 import { setupInputHistory } from '../compat/input-history.js';
 import { setupLorebookScreens } from '../st/lorebooks.js';
 import { setupSettingsScreens, syncSettingsInputs } from '../st/settings.js';
 import { migrateSettings } from './settings.js';
-import { $j, active, buzz, COMPACT_BELOW, ctx, detectPhone, EASE, EXTENSION_ROOT, highlight, icon, isWide, LOG, lorebookUiOn, MOTION_LABELS, motionAllowed, normalizeText, readMode, saveSettings, settings, ui, wireOnce, writeMode } from './state.js';
+import { $j, active, buzz, COMPACT_BELOW, ctx, detectPhone, EASE, EXTENSION_ROOT, highlight, icon, isWide, LOG, lorebookUiOn, MOTION_LABELS, motionAllowed, normalizeText, readMode, saveSettings, setOnSettingsSaved, settings, ui, wireOnce, writeMode } from './state.js';
 import { applyState, connection, extras, isConnected, syncExtras } from './activation.js';
 import { characterFromChats } from './own-pages.js';
 
@@ -83,11 +83,17 @@ export function setupFeatures() {
     setupTranslate({ active: () => active, settings: () => settings, context: ctx, shell: currentShell, buzz, icon, ui, normalizeText, saveSettings, primeChatSizes, showSheet, closeSheet, MenuSheet });
     setupFocusGuard({ active: () => active, isWide });
     setupAutoReload({ settings: () => settings, context: ctx, sheetOpen: () => !!currentSheet() || viewerOpen(), generating: () => extras.generating, editorOpen });
+    setOnSettingsSaved(() => markLocalChange('settings'));
     setupSyncEngine({
         active: () => active,
         ctx,
         generating: () => extras.generating,
-        onDataChanged: () => syncChatsHome(),
+        editorOpen,
+        onDataChanged: () => {
+            clearCharacterChatsCache();
+            recentChatsForHome().catch(() => {});
+            syncChatsHome();
+        },
         onSettingsRestored: incoming => {
             if (!incoming || typeof incoming !== 'object') return;
             const merged = migrateSettings(incoming);

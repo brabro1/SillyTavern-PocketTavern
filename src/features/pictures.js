@@ -476,13 +476,41 @@ let pendingAnimated = null;
  * is animated, Pocket Tavern keeps the moving version next to the still card
  * picture SillyTavern saves; a still picture replaces any earlier animation.
  */
+function invalidateAvatarCache(avatar) {
+    if (!avatar) return;
+    const needle = `|${avatar}|`;
+    const suffix = `|${avatar}`;
+    for (const [key, url] of pictures.cache) {
+        if (key.includes(needle)) {
+            pictures.cache.delete(key);
+            if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+        }
+    }
+    for (const [key] of pictures.last) {
+        if (key.endsWith(suffix)) pictures.last.delete(key);
+    }
+}
+
 export async function onAvatarPicked(event) {
-    if (!deps.active() || !deps.settings().animatedPictures || event.target?.id !== 'add_avatar_button') return;
+    if (!deps.active() || event.target?.id !== 'add_avatar_button') return;
     const file = event.target.files?.[0];
     if (!file) return;
     const context = deps.context();
-    const creating = deps.isShown(document.getElementById('name_div')) || context.characterId === undefined;
-    const character = creating ? null : context.characters?.[context.characterId];
+    const creating = deps.isShown(document.getElementById('name_div'));
+    // Resolve the character currently shown in #form_create (works even when editing a card without opening its chat!).
+    const shownAvatar = document.getElementById('avatar_url_pole')?.value || '';
+    const character = creating
+        ? null
+        : ((shownAvatar && (context.characters ?? []).find(c => c?.avatar === shownAvatar))
+            || (context.characterId !== undefined ? context.characters?.[context.characterId] : null));
+    if (character?.avatar) {
+        const avatar = character.avatar;
+        setTimeout(safe(SOURCE, () => {
+            invalidateAvatarCache(avatar);
+            refreshPictures();
+        }), 1200);
+    }
+    if (!deps.settings().animatedPictures) return;
     let animated = false;
     try {
         animated = await isAnimatedImage(file);

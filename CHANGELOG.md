@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.2.3
+
+Live zero-reload incremental **Pocket Sync**, full character editing without opening a chat, crisp 2:3 character cards, Welcome screen first-load and scroll fixes, Connection Profile switching fix, and GitHub issue #37.
+
+### Both
+
+- **Live zero-reload incremental Pocket Sync.** Connected devices now pick up and push changes automatically without opening Settings or reloading:
+  - 8-second conditional `ETag` (`304 Not Modified`) heartbeat detects remote updates with near-zero bandwidth and triggers remote-only fast pulls.
+  - 1.5-second debounced dirty-only pushes scan and upload only what changed, and large initial uploads checkpoint their manifest and baseline after every chunk so they never start over.
+  - Applied changes refresh the live UI automatically (active chat reload, character & chat list refresh, lorebook list/editor refresh, diffed preset bundles).
+- **Edit any character without opening their chat.** Editing a character's description, name, Advanced definitions, or favourites and tapping Back immediately flushes the save to that character without touching your open chat; replacing pictures/GIFs targets the edited character and busts avatar caches immediately; tapping Tags opens a direct tag picker; Duplicate, Lorebook, Export, and Delete all act directly on the character.
+- **Extensions menus stay open (#37).** Fixed a double-enter race in `extnav` that closed extension drawers 80 ms after opening them.
+- **Connection Profile switching & re-applying.** `pickFromSelect()` now dispatches native `change` events so SillyTavern's Connection Manager applies selected profiles reliably, and re-picking the active profile triggers `#reload_connection_profile`.
+- **Full-bleed 2:3 Character cards with zero first-open shrink.** Removed `content-visibility: auto` intrinsic-height shrinkage on character cards and unified Characters grid and Favorites cards on SillyTavern's native `2 / 3` full-bleed framing.
+- **Welcome screen "Pick up where you left off" on first load.** Waits for SillyTavern's characters/groups to finish loading and refreshes on `APP_READY` and when returning home, so recent chats appear right away on first load.
+
+### Phone
+
+- **Scrollable Welcome home screen above the tab bar.** Added `#pt-no-chat` to the non-inherited `--pt-bottom` layout rules with smooth touch scrolling and tighter welcome spacing so all three recent chat cards sit cleanly above the bottom tab bar and scroll smoothly on shorter screens.
+
 ## 3.2.2
 
 A major speed, reliability, and usability upgrade for **Pocket Sync** — making uploads ~50× faster, fixing pairing transfers and re-upload loops, and adding a 1-tap **Synced copy ⇄ Normal local copy** switcher for every device.

@@ -1,6 +1,15 @@
 /** Shown in More → What's new, and once after each update. Newest first. */
 export const CHANGES = [
     {
+        version: '3.2.3',
+        items: [
+            "Live zero-reload Pocket Sync: updates between phone and desktop now sync automatically in the background without opening Settings or reloading — using an 8-second ETag heartbeat, 1.5-second local change debounce, dirty-only incremental pushes, checkpointed chunked uploads, and live UI updates for chats, characters, lorebooks, and presets.",
+            "Edit, rename, re-picture, tag, favourite, duplicate, or delete any character without opening their chat: pending edits now flush immediately when you tap Back, replacing pictures/GIFs updates the right character immediately, and tags open a direct picker.",
+            "Fixed: Extensions menus now stay open when tapped (#37), switching or re-applying a Connection Profile saves and triggers SillyTavern's native handler properly, Character cards fill a clean 2:3 frame without shrinking on first open, and the Welcome screen's Pick up where you left off chats appear on first load.",
+            "On a phone, the Welcome home screen now sits and scrolls cleanly above the bottom tab bar so the last recent chat is never cut off.",
+        ],
+    },
+    {
         version: '3.2.2',
         items: [
             "Much faster Pocket Sync: GitHub uploads now compress payloads with gzip, bundle all presets/themes/quick replies into one file, and commit everything atomically via the Git Data API — turning minutes of sequential uploads into a couple of seconds with zero rate limits.",

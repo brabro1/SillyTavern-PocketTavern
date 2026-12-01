@@ -44,6 +44,9 @@ function createMockGitHub() {
     let headCommitSha = 'commit_init_0';
     let commitCount = 0;
     let blobPostCount = 0;
+    let refProbeCount = 0;
+    let notModifiedCount = 0;
+    let lastTreeItemCount = 0;
     /** @type {Map<string, string>} blobSha -> utf8 text */
     const blobs = new Map();
     /** @type {Map<string, { path: string, sha: string }>} path -> latest { path, sha } */
@@ -58,6 +61,8 @@ function createMockGitHub() {
         const path = url.pathname;
         const headers = {
             'access-control-allow-origin': '*',
+            'access-control-allow-headers': '*',
+            'access-control-expose-headers': 'etag',
             'content-type': 'application/json',
         };
 
@@ -93,10 +98,17 @@ function createMockGitHub() {
             return route.fulfill({ status: 200, headers, body: JSON.stringify({ sha, content: Buffer.from(text, 'utf8').toString('base64'), encoding: 'base64' }) });
         }
 
-        // Git Data API: Refs
+        // Git Data API: Refs (supports conditional ETag / 304 Not Modified like real GitHub!)
         if (path === '/repos/tester/pocket-tavern-sync/git/ref/heads/main' && method === 'GET') {
             if (!repoCreated) return route.fulfill({ status: 404, headers, body: JSON.stringify({ message: 'Not Found' }) });
-            return route.fulfill({ status: 200, headers, body: JSON.stringify({ ref: 'refs/heads/main', object: { sha: headCommitSha } }) });
+            refProbeCount++;
+            const etag = `"ref_${headCommitSha}"`;
+            const inm = req.headers()['if-none-match'] || '';
+            if (inm && inm === etag) {
+                notModifiedCount++;
+                return route.fulfill({ status: 304, headers: { ...headers, etag } });
+            }
+            return route.fulfill({ status: 200, headers: { ...headers, etag }, body: JSON.stringify({ ref: 'refs/heads/main', object: { sha: headCommitSha } }) });
         }
         if (path === '/repos/tester/pocket-tavern-sync/git/refs/heads/main' && method === 'PATCH') {
             const body = JSON.parse(req.postData() || '{}');
@@ -120,6 +132,7 @@ function createMockGitHub() {
             const body = JSON.parse(req.postData() || '{}');
             const treeSha = `tree_${seq++}`;
             const createdTree = [];
+            lastTreeItemCount = (body.tree || []).length;
             for (const entry of (body.tree || [])) {
                 let sha = entry.sha;
                 if (!sha && typeof entry.content === 'string') {
@@ -163,7 +176,30 @@ function createMockGitHub() {
 
     return {
         handler,
-        stats: () => ({ repoCreated, fileCount: files.size, commitCount, blobPostCount, files, blobs }),
+        stats: () => ({
+            repoCreated,
+            fileCount: files.size,
+            commitCount,
+            blobPostCount,
+            refProbeCount,
+            notModifiedCount,
+            lastTreeItemCount,
+            headCommitSha,
+            files,
+            blobs,
+        }),
+        /** Injects an encrypted file + updated manifest directly into the vault (simulates another device pushing!). */
+        pushRemoteFiles: entries => {
+            for (const { path, text } of entries) {
+                const sha = `blob_${seq++}`;
+                blobs.set(sha, text);
+                files.set(path, { path, sha });
+            }
+            headCommitSha = `commit_remote_${seq++}`;
+            commits.set(headCommitSha, { treeSha: `tree_remote_${seq++}` });
+            commitCount++;
+            return headCommitSha;
+        },
     };
 }
 
@@ -341,7 +377,7 @@ for (const layout of ['phone', 'desktop']) {
             // Desktop layout: set Desktop's own normal local content FIRST, then pair with Phone's PTSYNC1 code
             // and prove: (1) Phone's data transfers to Desktop, (2) 1-tap switch back to Normal local copy restores
             // Desktop's original local content fast without losing the vault/uploads, and (3) Switch back to Sync restores synced data!
-            await step('desktop pairs with Phone vault, actually transfers Phone lorebook, and shows Reload prompt', async () => {
+            await step('desktop pairs with Phone vault and transfers Phone lorebook LIVE (zero reload needed)', async () => {
                 await page.evaluate(async name => {
                     const ctx = SillyTavern.getContext();
                     await fetch('/api/worldinfo/edit', {
@@ -372,8 +408,6 @@ for (const layout of ['phone', 'desktop']) {
                 if (transferred?.entries?.['0']?.content !== 'Synced from Phone to Desktop!') {
                     throw new Error(`lorebook did not transfer to desktop: ${JSON.stringify(transferred)}`);
                 }
-                const reloadShown = await page.locator('#pt-page .pt-sync-reload-box:not([hidden])').isVisible();
-                if (!reloadShown) throw new Error('expected Reload now prompt after pulling remote items');
                 await page.waitForTimeout(300);
                 await page.screenshot({ path: `${OUT}/${layout}-sync-connected.png` });
             });
@@ -424,6 +458,93 @@ for (const layout of ['phone', 'desktop']) {
                 if (mockGh.stats().commitCount !== commitsBefore) {
                     throw new Error(`expected 0 extra vault commits across desktop local<->sync toggle, got ${mockGh.stats().commitCount - commitsBefore}`);
                 }
+            });
+
+            await step('live zero-reload auto-sync: remote chat message appears automatically inside open chat with Settings closed', async () => {
+                // 1. Leave Settings completely and open a real character chat on Desktop!
+                const openInfo = await page.evaluate(async () => {
+                    const ctx = SillyTavern.getContext();
+                    const idx = ctx.characters.findIndex(c => c?.avatar && c.avatar.toLowerCase().endsWith('.png'));
+                    if (idx < 0) throw new Error('no character available');
+                    await ctx.selectCharacterById(idx);
+                    await new Promise(r => setTimeout(r, 800));
+                    const ch = ctx.characters[idx];
+                    const fileName = String(ctx.getCurrentChatId?.() || ctx.chatId || ch.chat || '').replace(/\.jsonl$/i, '');
+                    const res = await fetch('/api/chats/get', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', ...ctx.getRequestHeaders() },
+                        body: JSON.stringify({ avatar_url: ch.avatar, file_name: fileName }),
+                    });
+                    const chatArr = await res.json();
+                    return { avatar: ch.avatar, name: ch.name, fileName, chatArr };
+                });
+                const liveMarker = `Live from Phone without reload ${Date.now()}`;
+
+                // 2. Simulate Phone pushing a brand-new message for this exact chat into the encrypted vault
+                //    (WITHOUT touching Desktop's SillyTavern disk and WITHOUT Desktop opening Settings!).
+                const manifestEntry = mockGh.stats().files.get('manifest.enc');
+                const encManifestBefore = mockGh.stats().blobs.get(manifestEntry.sha);
+                const remotePush = await page.evaluate(async ({ avatar, name, fileName, chatArr, marker, encManifest }) => {
+                    const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
+                    const base = link ? new URL('.', link.href).href : `${location.origin}/scripts/extensions/third-party/ST-Mobile-UI/`;
+                    const cryptoMod = await import(`${base}src/features/sync/crypto.js`);
+                    const vault = JSON.parse(localStorage.getItem('pt_sync_vault'));
+                    const manifest = JSON.parse(await cryptoMod.decryptText(encManifest, vault.key));
+
+                    const updatedChat = [
+                        ...chatArr,
+                        { name, is_user: false, is_system: false, send_date: Date.now(), mes: marker },
+                    ];
+                    const key = `chat:${avatar}::${fileName}`;
+                    const payload = JSON.stringify({ kind: 'chat', avatar, fileName, chat: updatedChat });
+                    const hash = await cryptoMod.contentHash(payload);
+                    const path = manifest.items[key]?.path || await cryptoMod.vaultItemPath('chats', key);
+                    const encChat = await cryptoMod.encryptData(payload, vault.key);
+                    manifest.items[key] = {
+                        kind: 'chats',
+                        folder: 'chats',
+                        path,
+                        hash,
+                        updatedAt: Date.now(),
+                        deviceId: 'phone-remote',
+                        sha: '',
+                    };
+                    manifest.updatedAt = Date.now();
+                    const encManifestNext = await cryptoMod.encryptData(JSON.stringify(manifest), vault.key);
+                    return { path, encChat, encManifestNext };
+                }, { ...openInfo, marker: liveMarker, encManifest: encManifestBefore });
+
+                mockGh.pushRemoteFiles([
+                    { path: remotePush.path, text: remotePush.encChat },
+                    { path: 'manifest.enc', text: remotePush.encManifestNext },
+                ]);
+
+                // 3. Do NOT click Settings, Sync now, or Reload — wait for the automatic live heartbeat to pick it up
+                //    and render it directly inside #chat!
+                await page.waitForFunction(marker => {
+                    const chatEl = document.getElementById('chat');
+                    return !!chatEl && chatEl.textContent.includes(marker);
+                }, liveMarker, { timeout: 15000 });
+
+                // 4. Verify idle conditional probe returns 304 Not Modified cleanly.
+                const notModBefore = mockGh.stats().notModifiedCount;
+                await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+                await page.waitForTimeout(400);
+                if (mockGh.stats().notModifiedCount <= notModBefore) {
+                    throw new Error(`expected conditional 304 Not Modified on idle focus check (got ${mockGh.stats().notModifiedCount})`);
+                }
+                await page.screenshot({ path: `${OUT}/${layout}-sync-live-chat.png` });
+
+                // Restore original chat array cleanly so test instance stays tidy.
+                await page.evaluate(async ({ avatar, fileName, chatArr }) => {
+                    const ctx = SillyTavern.getContext();
+                    await fetch('/api/chats/save', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', ...ctx.getRequestHeaders() },
+                        body: JSON.stringify({ avatar_url: avatar, file_name: fileName, chat: chatArr, force: true }),
+                    });
+                    await ctx.reloadCurrentChat?.();
+                }, openInfo);
             });
         }
 

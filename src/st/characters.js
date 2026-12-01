@@ -75,7 +75,7 @@ const CARD_TOOLS = [
 // DESIGN.md → Character editor: Description, Greetings, Details. SillyTavern's Advanced definitions (personality,
 // scenario, examples, prompt overrides) stay in its own popup, opened by the labelled Advanced button.
 const CARD_TABS = [['desc', 'Description'], ['greet', 'Greetings'], ['notes', 'Details']];
-const chars = { listObserver: null, listTimer: 0, tab: 'desc', passTap: false, peek: null };
+const chars = { listObserver: null, listTimer: 0, tab: 'desc', passTap: false, peek: null, peekDirty: false, st: null };
 
 /**
  * Export on a character card: SillyTavern opens a tiny PNG / JSON list next to the button, which
@@ -191,12 +191,35 @@ export async function editCharacter(chid) {
     try {
         const st = await import('/script.js');
         if (typeof st.select_selected_character !== 'function') throw new Error('select_selected_character is missing');
+        chars.st = st;
         await st.unshallowCharacter?.(chid);
         st.select_selected_character(chid);
         const tags = await import('/scripts/tags.js').catch(() => null);
         tags?.applyTagsOnCharacterSelect?.(chid);
         chars.peek = { chid: String(chid), avatar: context.characters[chid]?.avatar };
+        chars.peekDirty = false;
         document.documentElement.classList.add('pt-card-peek');
+        const mark = event => {
+            if (!chars.peek) return;
+            chars.peekDirty = true;
+            // SillyTavern's own input listener skips saveCharacterDebounced on #character_name_pole during edit.
+            if (event.target?.id === 'character_name_pole' && !isShown(document.getElementById('name_div'))) {
+                chars.st?.saveCharacterDebounced?.();
+            }
+        };
+        const form = document.getElementById('form_create');
+        if (form) {
+            wireOnce(form, 'input', mark);
+            wireOnce(form, 'change', mark);
+        }
+        // Advanced fields (personality, scenario, creator notes, examples, etc.) live in #character_popup with form="form_create".
+        const adv = document.getElementById('character_popup');
+        if (adv) {
+            wireOnce(adv, 'input', mark);
+            wireOnce(adv, 'change', mark);
+        }
+        const fav = document.getElementById('favorite_button');
+        if (fav) wireOnce(fav, 'click', () => { if (chars.peek) chars.peekDirty = true; });
         syncCharacterPage();
         deps.shell()?.update();
     } catch (error) {
@@ -220,17 +243,33 @@ export function peekedChid() {
 }
 
 /**
- * Ends the card-only view. SillyTavern's form is put back on the character whose chat is open,
- * so nothing can act on the wrong character afterwards (with Pocket Tavern off, too).
+ * Ends the card-only view. Flushes any unsaved form edit to the peeked character BEFORE putting
+ * SillyTavern's form back on the character whose chat is open, so quick Back taps never lose edits.
  */
-export function endCardPeek() {
+export function endCardPeek({ flush = true } = {}) {
     const had = !!chars.peek;
+    const shouldFlush = flush && had && chars.peekDirty && peekedChid() !== null;
     chars.peek = null;
+    chars.peekDirty = false;
     document.documentElement.classList.remove('pt-card-peek');
     if (!had) return;
     const context = ctx();
-    if (context.groupId || context.characterId === undefined) return;
-    import('/script.js').then(st => st.select_selected_character?.(context.characterId, { switchMenu: false })).catch(() => {});
+    const restore = st => {
+        if (!context.groupId && context.characterId !== undefined) {
+            st.select_selected_character?.(context.characterId, { switchMenu: false });
+        }
+        if (currentPageId() === 'pt-character') refreshOwnPage();
+    };
+    if (shouldFlush && typeof chars.st?.createOrEditCharacter === 'function') {
+        // Starts synchronously so FormData is captured before anything resets #form_create.
+        // Pass CustomEvent('newChat') so SillyTavern never regenerates the open chat's first message.
+        Promise.resolve(chars.st.createOrEditCharacter(new CustomEvent('newChat')))
+            .catch(error => console.warn(LOG, 'Could not flush peeked character edit', error))
+            .finally(() => restore(chars.st));
+        return;
+    }
+    if (chars.st) restore(chars.st);
+    else import('/script.js').then(restore).catch(() => {});
 }
 
 /** Called as pages change: leaving the card (or another card opening) ends the card-only view. */
@@ -280,7 +319,11 @@ export function onCardPeekPress(event) {
     if ((event.type === 'pointerdown') !== isSelect) return;
     // These work on this character directly, through SillyTavern's own functions, so its chat stays shut.
     if (target.matches(PEEK_DIRECT)) {
-        actOnCharacter(target.matches('#dupe_button') ? 'duplicate' : target.matches('#delete_button') ? 'delete' : 'lorebook', chid);
+        const action = target.matches('#dupe_button') ? 'duplicate'
+            : target.matches('#delete_button') ? 'delete'
+            : target.matches('#tagInput') ? 'tags'
+            : 'lorebook';
+        actOnCharacter(action, chid);
         return;
     }
     const name = ctx().characters[chid]?.name ?? '';
@@ -298,13 +341,13 @@ export function onCardPeekPress(event) {
 }
 
 /** Card controls that act on the shown character itself, without its chat (DESIGN.md → Character editor). */
-const PEEK_DIRECT = '#delete_button, #dupe_button, #world_button';
+const PEEK_DIRECT = '#delete_button, #dupe_button, #world_button, #tagInput';
 
 /**
- * Duplicate, Delete and Lorebook for any character, without opening its chat (the card-only view and the
+ * Duplicate, Delete, Lorebook and Tags for any character, without opening its chat (the card-only view and the
  * character page's ⋯): SillyTavern's own duplicateCharacter (it asks itself), deleteCharacter (after a
- * question) and writeExtensionField.
- * @param {'duplicate'|'delete'|'lorebook'} what
+ * question), writeExtensionField and tags.js helpers.
+ * @param {'duplicate'|'delete'|'lorebook'|'tags'} what
  */
 async function actOnCharacter(what, chid) {
     const context = ctx();
@@ -314,6 +357,10 @@ async function actOnCharacter(what, chid) {
         pickPeekedLorebook(chid);
         return;
     }
+    if (what === 'tags') {
+        pickPeekedTags(chid);
+        return;
+    }
     const st = await import('/script.js');
     if (what === 'duplicate') {
         await st.duplicateCharacter({ avatar: character.avatar });
@@ -321,7 +368,7 @@ async function actOnCharacter(what, chid) {
     }
     const sure = await context.callGenericPopup(t('Delete {name}? Their chats are deleted too. This cannot be undone.', { name: character.name }), context.POPUP_TYPE.CONFIRM);
     if (!sure) return;
-    endCardPeek();
+    endCardPeek({ flush: false });
     await st.deleteCharacter(character.avatar, { deleteChats: true });
     // Back to the list: the character is gone.
     document.getElementById('rm_button_characters')?.click();
@@ -368,6 +415,44 @@ async function pickPeekedLorebook(chid) {
             ...names.map(name => listRow({ rawTitle: name, icon: name === current ? 'check' : 'book', end: 'none', onClick: () => choose(name) })),
         ] })),
     }));
+}
+
+/** Toggle any tag on a character without opening its chat (uses SillyTavern's tags.js). */
+async function pickPeekedTags(chid) {
+    const context = ctx();
+    const character = context.characters?.[chid];
+    if (!character) return;
+    const tagsMod = await import('/scripts/tags.js').catch(() => null);
+    const allTags = Array.isArray(context.tags) ? context.tags : [];
+    const sheet = new MenuSheet({
+        title: t('Tags'),
+        subtitle: character.name,
+        fill: body => {
+            const currentIds = new Set(context.tagMap?.[character.avatar] ?? []);
+            if (!allTags.length) {
+                body.append(h('p', { class: 'pt-empty', text: 'Nothing to choose from here yet.' }));
+                return;
+            }
+            body.append(listGroup({
+                rows: allTags.map(tag => {
+                    const has = currentIds.has(tag.id);
+                    return listRow({
+                        rawTitle: tag.name,
+                        icon: has ? 'check' : 'tag',
+                        end: 'none',
+                        onClick: () => {
+                            if (has) tagsMod?.removeTagFromEntity?.(tag, character.avatar);
+                            else tagsMod?.addTagsToEntity?.(tag, character.avatar);
+                            tagsMod?.applyTagsOnCharacterSelect?.(chid);
+                            context.saveSettingsDebounced?.();
+                            sheet.refresh();
+                        },
+                    });
+                }),
+            }));
+        },
+    });
+    showSheet(sheet);
 }
 
 /** Export on the card-only view: SillyTavern's export, for this character. */

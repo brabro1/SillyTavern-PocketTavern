@@ -217,8 +217,15 @@ export function loadSettings() {
     settings = extensionSettings[MODULE];
 }
 
+let onSettingsSaved = null;
+
+export function setOnSettingsSaved(fn) {
+    onSettingsSaved = typeof fn === 'function' ? fn : null;
+}
+
 export function saveSettings() {
     ctx().saveSettingsDebounced();
+    try { onSettingsSaved?.(); } catch { /* ignore */ }
 }
 
 // ------------------------------------------------------- phone detection

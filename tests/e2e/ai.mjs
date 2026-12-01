@@ -288,6 +288,61 @@ for (const layout of ['phone', 'desktop']) {
             await page.screenshot({ path: `${OUT}/${layout}-presets-novel.png` });
         });
 
+        await step('Connection profiles apply and save cleanly when switched via Pocket Tavern picker', async () => {
+            const profileName = `PT_Profile_Test_${layout}`;
+            const result = await page.evaluate(async name => {
+                const ctx = SillyTavern.getContext();
+                const cm = ctx.extensionSettings?.connectionManager;
+                const sel = document.getElementById('connection_profiles');
+                if (!cm || !sel || !ctx.executeSlashCommandsWithOptions) return { skipped: true };
+
+                // Switch to OpenAI Chat Completion, create a real profile via Connection Manager, switch away, then pick it via Pocket Tavern's pickFromSelect!
+                const mainApi = document.getElementById('main_api');
+                mainApi.value = 'openai';
+                mainApi.dispatchEvent(new Event('change', { bubbles: true }));
+                await new Promise(r => setTimeout(r, 200));
+
+                await ctx.executeSlashCommandsWithOptions(`/profile-create ${name}`);
+                await new Promise(r => setTimeout(r, 300));
+                const created = cm.profiles.find(p => p.name === name);
+                if (!created) return { error: 'profile was not created' };
+
+                // Switch away to <None> and a different API (novel), then pick our saved profile through pickFromSelect!
+                sel.value = '';
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+                mainApi.value = 'novel';
+                mainApi.dispatchEvent(new Event('change', { bubbles: true }));
+                await new Promise(r => setTimeout(r, 200));
+
+                const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
+                const base = link ? new URL('.', link.href).href : `${location.origin}/scripts/extensions/third-party/ST-Mobile-UI/`;
+                const { pickFromSelect } = await import(`${base}src/shell/choice-sheet.js`);
+
+                pickFromSelect(sel, created.id);
+                for (let i = 0; i < 30 && (cm.selectedProfile !== created.id || document.getElementById('main_api')?.value !== 'openai'); i++) {
+                    await new Promise(r => setTimeout(r, 100));
+                }
+
+                const applied = {
+                    selectedProfile: cm.selectedProfile,
+                    expectedId: created.id,
+                    mainApiAfter: document.getElementById('main_api')?.value,
+                };
+
+                // Clean up test profile.
+                cm.profiles = cm.profiles.filter(p => p.id !== created.id);
+                cm.selectedProfile = '';
+                sel.value = '';
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+                ctx.saveSettingsDebounced();
+                return applied;
+            }, profileName);
+            if (result.error) throw new Error(result.error);
+            if (!result.skipped && (result.selectedProfile !== result.expectedId || result.mainApiAfter !== 'openai')) {
+                throw new Error(`Connection profile did not apply/save: ${JSON.stringify(result)}`);
+            }
+        });
+
         await step('no errors from Pocket Tavern', async () => {
             if (errors.length) throw new Error(errors.join(' | '));
         });

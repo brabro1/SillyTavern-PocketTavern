@@ -23,9 +23,12 @@ export const DEFAULT_SYNC_STATE = Object.freeze({
     mode: 'sync',
     localSnapshotAt: 0,
     syncSnapshotAt: 0,
-    intervalSec: 120,
+    /** Fast lightweight HEAD heartbeat interval in seconds (304 Not Modified = 0 GitHub rate-limit cost). */
+    intervalSec: 8,
     categories: { ...DEFAULT_CATEGORIES },
     lastSyncAt: 0,
+    lastHeadRef: '',
+    lastHeadEtag: '',
     lastError: '',
     lastStats: null,
     /** Map of itemKey -> { hash, updatedAt, path, sha } from the last completed sync. */
@@ -83,9 +86,12 @@ export function saveVaultConfig(config) {
 /** Loads sync preferences, last sync info, and baseline hashes. */
 export function loadSyncState() {
     const saved = readJson(STATE_KEY, {});
+    // Migrate older 120s default poll interval to fast 8s lightweight HEAD heartbeat.
+    const intervalSec = !saved.intervalSec || saved.intervalSec === 120 ? DEFAULT_SYNC_STATE.intervalSec : saved.intervalSec;
     return {
         ...DEFAULT_SYNC_STATE,
         ...saved,
+        intervalSec,
         categories: { ...DEFAULT_CATEGORIES, ...(saved.categories || {}) },
         baseline: saved.baseline && typeof saved.baseline === 'object' ? saved.baseline : {},
     };
@@ -95,7 +101,7 @@ export function saveSyncState(state) {
     writeJson(STATE_KEY, state);
 }
 
-/** Loads the persistent offline change queue (`Record<string, { key, kind, queuedAt }>`). */
+/** Loads the persistent offline change queue (`Record<string, { key, kind, id, meta?, queuedAt }>`). */
 export function loadOfflineQueue() {
     const q = readJson(QUEUE_KEY, {});
     return q && typeof q === 'object' && !Array.isArray(q) ? q : {};
@@ -105,10 +111,10 @@ export function saveOfflineQueue(queue) {
     writeJson(QUEUE_KEY, queue);
 }
 
-export function enqueueOfflineChange(kind, id = 'all') {
+export function enqueueOfflineChange(kind, id = 'all', meta = null) {
     const key = `${kind}:${id}`;
     const queue = loadOfflineQueue();
-    queue[key] = { key, kind, id, queuedAt: Date.now() };
+    queue[key] = { key, kind, id, ...(meta ? { meta } : {}), queuedAt: Date.now() };
     saveOfflineQueue(queue);
     return queue;
 }

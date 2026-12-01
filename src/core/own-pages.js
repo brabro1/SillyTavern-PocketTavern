@@ -310,7 +310,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         disconnect: disconnectVault,
         switchToLocal: switchToLocalCopy,
         switchToSynced: switchToSyncedCopy,
-        syncNow: () => syncNow({ full: false, silent: false }),
+        syncNow: () => syncNow({ full: true, silent: false }),
         setPref: setSyncPref,
         exportFullBundle,
         importFullBundle,

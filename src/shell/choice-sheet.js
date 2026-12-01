@@ -21,7 +21,7 @@ export function setupChoiceSheet(supplied) {
  * A sheet that lists choices with a search box when the list is long.
  * @param {{ title: string, subtitle?: string, options: { value: string, label: string, note?: string, image?: string }[], current?: string, onPick: (value: string) => void }} config
  */
-export function openChoiceSheet({ title, subtitle = '', options, current, onPick }) {
+export function openChoiceSheet({ title, subtitle = '', options, current, onPick, allowRepick = false }) {
     deps.showSheet(new deps.MenuSheet({
         title,
         subtitle,
@@ -35,7 +35,7 @@ export function openChoiceSheet({ title, subtitle = '', options, current, onPick
                     'aria-pressed': String(on),
                     onclick: () => {
                         deps.closeSheet(true);
-                        if (option.value !== current) onPick(option.value);
+                        if (allowRepick || option.value !== current) onPick(option.value);
                     },
                 }, [
                     option.image ? h('img', { class: 'pt-choice-img', src: option.image, alt: '', loading: 'lazy' }) : null,
@@ -79,7 +79,9 @@ export function inActiveSection(element, root, allowCollapsedDrawers = false) {
 
 export function pickFromSelect(select, value) {
     select.value = value;
-    deps.$j()(select).trigger('change');
+    // Native Event('change') fires BOTH addEventListener('change') (e.g. Connection Manager #connection_profiles)
+    // AND jQuery .on('change') handlers once; jQuery .trigger('change') missed native addEventListener listeners.
+    select.dispatchEvent(new Event('change', { bubbles: true }));
     select.dispatchEvent(new Event('input', { bubbles: true }));
 }
 

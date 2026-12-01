@@ -631,6 +631,7 @@ export const extnav = {
         return !!this.drawer && currentPageId() === this.pageId;
     },
     enter(drawer) {
+        if (this.drawer === drawer) return;
         this.leave({ fold: true, render: false });
         this.drawer = drawer;
         drawer.classList.add('pt-ext-open');
@@ -675,9 +676,16 @@ export const extnav = {
         const drawer = event.target.closest?.('.inline-drawer-toggle, .inline-drawer-header')?.closest('.inline-drawer');
         if (!drawer || !this.rows.includes(drawer)) return;
         const wasOpen = this.shown(drawer);
+        let done = false;
         const check = () => {
-            if (!wasOpen && this.shown(drawer)) this.enter(drawer);
-            else if (wasOpen && drawer === this.drawer && !this.shown(drawer)) this.leave({ fold: false });
+            if (done) return;
+            if (!wasOpen && this.shown(drawer)) {
+                done = true;
+                this.enter(drawer);
+            } else if (wasOpen && drawer === this.drawer && !this.shown(drawer)) {
+                done = true;
+                this.leave({ fold: false });
+            }
         };
         setTimeout(safe(SOURCE, check), 0);
         setTimeout(safe(SOURCE, check), 80);

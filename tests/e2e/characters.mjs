@@ -78,18 +78,30 @@ for (const layout of ['phone', 'desktop']) {
         await page.waitForTimeout(800);
         await page.screenshot({ path: `${OUT}/${layout}-list.png` });
 
-        await step('the list is a grid of picture cards (3:4, name at the bottom); 3 columns on a phone, columns at least 120px on desktop', async () => {
+        await step('the list is a grid of full-bleed 2:3 picture cards (name at the bottom, zero shrink); 3 columns on a phone, columns at least 120px on desktop', async () => {
             const grid = await page.evaluate(() => {
                 const cards = [...document.querySelectorAll('#rm_print_characters_block .character_select')].filter(card => card.getBoundingClientRect().height);
                 const first = cards[0].getBoundingClientRect();
                 const row = cards.filter(card => Math.abs(card.getBoundingClientRect().top - first.top) < 4);
                 const picture = cards[0].querySelector('.avatar')?.getBoundingClientRect();
-                return { grid: document.body.classList.contains('charListGrid'), columns: row.length, width: Math.round(first.width), ratio: picture ? +(picture.height / picture.width).toFixed(2) : 0, name: !!cards[0].querySelector('.ch_name')?.getBoundingClientRect().height };
+                const img = cards[0].querySelector('.avatar img')?.getBoundingClientRect();
+                const fav = document.querySelector('#pt_char_top .pt-pick-card')?.getBoundingClientRect();
+                const favImg = document.querySelector('#pt_char_top .pt-pick-card .pt-avatar')?.getBoundingClientRect();
+                return {
+                    grid: document.body.classList.contains('charListGrid'),
+                    columns: row.length,
+                    width: Math.round(first.width),
+                    height: Math.round(first.height),
+                    ratio: picture ? +(picture.height / picture.width).toFixed(2) : 0,
+                    fillsFrame: !!img && Math.abs(img.width - first.width) <= 2 && Math.abs(img.height - first.height) <= 2,
+                    favFills: !fav || (!!favImg && Math.abs(favImg.height - fav.height) <= 2),
+                    name: !!cards[0].querySelector('.ch_name')?.getBoundingClientRect().height,
+                };
             });
-            if (!grid.grid || !grid.name) throw new Error(JSON.stringify(grid));
+            if (!grid.grid || !grid.name || !grid.fillsFrame || !grid.favFills) throw new Error(JSON.stringify(grid));
             const many = await page.evaluate(() => document.querySelectorAll('#rm_print_characters_block .character_select').length >= 3);
             if (phone ? (many && grid.columns !== 3) : grid.width < 120) throw new Error(`columns: ${JSON.stringify(grid)}`);
-            if (grid.ratio < 1.2 || grid.ratio > 1.45) throw new Error(`picture ratio ${grid.ratio}`);
+            if (grid.ratio < 1.4 || grid.ratio > 1.6) throw new Error(`picture ratio ${grid.ratio}`);
         });
 
         await step('one toolbar (search, Filter, Sort and view, +); Favorites and "All characters" head the list; SillyTavern\'s pill row and favourites stay hidden', async () => {
@@ -212,15 +224,46 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, 'sheet closed', () => !document.getElementById('pt-sheet'));
         });
 
-        await step('Edit shows their card without opening their chat; leaving puts SillyTavern back on the open chat', async () => {
+        await step('Edit shows their card without opening their chat; editing description and tapping Back immediately saves to disk without switching chats', async () => {
             await page.locator('#pt-page .pt-character-actions .pt-button', { hasText: 'Edit' }).click();
             await waitFor(page, 'their card', () => document.getElementById('character_name_pole')?.value === 'Seraphina' && document.documentElement.classList.contains('pt-card-peek') && document.documentElement.dataset.ptPage === 'rightNavHolder');
             await page.waitForTimeout(500);
             await page.screenshot({ path: `${OUT}/${layout}-editor.png` });
             if (await page.evaluate(() => SillyTavern.getContext().getCurrentChatId?.() ?? null) !== before) throw new Error("Edit opened the character's chat");
             if (!await page.evaluate(() => !!document.getElementById('pt_card_tabs')?.getBoundingClientRect().height)) throw new Error('the card has no tabs');
-            await page.evaluate(() => document.getElementById('rm_button_characters')?.click());
-            await waitFor(page, 'back on the open chat', () => !document.documentElement.classList.contains('pt-card-peek') && document.getElementById('character_name_pole')?.value !== 'Seraphina');
+
+            // Edit description and tap Back immediately (before SillyTavern's 1000ms saveCharacterDebounced!) -> must flush & save to Seraphina!
+            const origDesc = await page.evaluate(() => document.getElementById('description_textarea')?.value ?? '');
+            const marker = ` [PT_PEEK_SAVE_${layout}]`;
+            try {
+                await page.locator('#description_textarea').fill(origDesc + marker);
+                await page.locator('#pt-appbar .pt-ab-back').click();
+                await waitFor(page, 'back on Seraphina page after immediate Back', () => document.getElementById('pt-page')?.dataset.page === 'pt-character' && !document.documentElement.classList.contains('pt-card-peek'));
+                await page.waitForTimeout(600);
+                const savedDisk = await page.evaluate(async () => {
+                    const ctx = SillyTavern.getContext();
+                    const ch = ctx.characters.find(c => c.name === 'Seraphina');
+                    const res = await fetch('/api/characters/get', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', ...ctx.getRequestHeaders() },
+                        body: JSON.stringify({ avatar_url: ch.avatar }),
+                    });
+                    const disk = await res.json();
+                    return { onDisk: disk?.description ?? '', inMem: ch?.description ?? '', chatNow: ctx.getCurrentChatId?.() ?? null };
+                });
+                if (!savedDisk.onDisk.includes(marker) || !savedDisk.inMem.includes(marker)) {
+                    throw new Error(`peeked edit was not saved on immediate Back: ${JSON.stringify(savedDisk)}`);
+                }
+                if (savedDisk.chatNow !== before) throw new Error('flushing peeked edit switched the open chat');
+            } finally {
+                // Restore Seraphina's original description cleanly.
+                await page.locator('#pt-page .pt-character-actions .pt-button', { hasText: 'Edit' }).click();
+                await waitFor(page, 'restore card', () => document.getElementById('character_name_pole')?.value === 'Seraphina' && document.documentElement.classList.contains('pt-card-peek'));
+                await page.locator('#description_textarea').fill(origDesc);
+                await page.evaluate(() => document.getElementById('rm_button_characters')?.click());
+                await waitFor(page, 'back on the open chat', () => !document.documentElement.classList.contains('pt-card-peek') && document.getElementById('character_name_pole')?.value !== 'Seraphina');
+                await page.waitForTimeout(500);
+            }
         });
 
         await step("in the editor the favourites row steps aside, and ‹ goes back to the character's page", async () => {

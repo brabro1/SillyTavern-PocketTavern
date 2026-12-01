@@ -527,7 +527,7 @@ export function aiStatus() {
 }
 
 /** One quick row: a SillyTavern dropdown's current choice, and a sheet of its choices. */
-function selectRow(title, select) {
+function selectRow(title, select, { onRepick } = {}) {
     if (!select || select.options.length < 2) return null;
     return {
         title,
@@ -536,8 +536,10 @@ function selectRow(title, select) {
             title: t(title),
             options: [...select.options].filter(option => !option.disabled && option.value !== '').map(option => ({ value: option.value, label: option.textContent.trim() })),
             current: select.value,
+            allowRepick: !!onRepick,
             onPick: value => {
-                pickFromSelect(select, value);
+                if (value === select.value && onRepick) onRepick();
+                else pickFromSelect(select, value);
                 refreshAiPage();
             },
         }),
@@ -546,7 +548,9 @@ function selectRow(title, select) {
 
 export function aiQuickRows() {
     return [
-        selectRow('Connection profile', document.getElementById('connection_profiles')),
+        selectRow('Connection profile', document.getElementById('connection_profiles'), {
+            onRepick: () => document.getElementById('reload_connection_profile')?.click(),
+        }),
         selectRow('Model', currentModelSelect()),
         selectRow('Preset', document.querySelector(PRESET_SELECTS[ctx().mainApi] ?? '#none')),
     ].filter(Boolean);

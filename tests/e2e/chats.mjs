@@ -113,20 +113,34 @@ for (const layout of ['phone', 'desktop']) {
         await page.waitForTimeout(5000);
         await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
 
-        await step("start-up with no chat open: clean Welcome home screen first, and SillyTavern's Characters panel never flashes (issue #21)", async () => {
+        await step("start-up with no chat open: clean Welcome home screen with Pick up where you left off on first load, scrollable above the tab bar, and SillyTavern's Characters panel never flashes (issue #21)", async () => {
             const start = await page.evaluate(() => {
                 const el = document.getElementById('pt-no-chat');
                 const style = el ? getComputedStyle(el) : null;
+                const tabbar = document.getElementById('pt-tabbar');
+                const tabRect = tabbar ? tabbar.getBoundingClientRect() : null;
+                const cards = [...document.querySelectorAll('#pt-no-chat .pt-welcome-recent-card')];
+                if (el) el.scrollTop = el.scrollHeight;
+                const elRect = el ? el.getBoundingClientRect() : null;
+                const lastRect = cards.length ? cards[cards.length - 1].getBoundingClientRect() : null;
+                if (el) el.scrollTop = 0;
                 return {
                     page: document.documentElement.dataset.ptPage ?? '',
                     flash: window.__ptFlash,
                     noChat: SillyTavern.getContext().getCurrentChatId?.() === undefined,
-                    welcomeVisible: !!el && style.display !== 'none' && el.getBoundingClientRect().height > 100,
+                    welcomeVisible: !!el && style.display !== 'none' && elRect.height > 100,
+                    recentCount: cards.length,
+                    containerBottom: elRect ? Math.round(elRect.bottom) : 0,
+                    tabTop: tabRect && tabRect.height > 0 ? Math.round(tabRect.top) : 0,
+                    lastCardBottomAfterScroll: lastRect ? Math.round(lastRect.bottom) : 0,
                 };
             });
             if (!start.noChat) return;
             await page.screenshot({ path: `${OUT}/${layout}-home-only.png` });
-            if (start.page !== '' || !start.welcomeVisible || start.flash) throw new Error(JSON.stringify(start));
+            if (start.page !== '' || !start.welcomeVisible || start.flash || start.recentCount < 1) throw new Error(JSON.stringify(start));
+            if (phone && start.tabTop > 0 && (start.containerBottom > start.tabTop + 1 || start.lastCardBottomAfterScroll > start.tabTop + 1)) {
+                throw new Error(`welcome recent card clipped behind tabbar: ${JSON.stringify(start)}`);
+            }
             // Open Chats from the Welcome home screen for the Chats-list checks below.
             await page.locator('#pt-no-chat .pt-welcome button', { hasText: 'Show chats' }).click();
             await waitFor(page, 'Chats opened from Show chats', () => document.documentElement.dataset.ptPage === 'pt-chats');

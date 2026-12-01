@@ -37,6 +37,7 @@ html.pt-shell {
 html.pt-shell :is(
     .pt-tabbar,
     #sheld,
+    #pt-no-chat,
     .pt-page,
     #top-settings-holder .drawer-content,
     #character_popup,
@@ -57,6 +58,7 @@ html.pt-shell :is(
 html.pt-shell.pt-tabs-tucked :is(
     .pt-tabbar,
     #sheld,
+    #pt-no-chat,
     .pt-page,
     #top-settings-holder .drawer-content,
     #character_popup,
@@ -75,6 +77,7 @@ html.pt-shell.pt-tabs-tucked :is(
 html.pt-shell.pt-keyboard :is(
     .pt-tabbar,
     #sheld,
+    #pt-no-chat,
     .pt-page,
     #top-settings-holder .drawer-content,
     #character_popup,
@@ -93,6 +96,7 @@ html.pt-shell.pt-keyboard :is(
 html.pt-desktop :is(
     .pt-tabbar,
     #sheld,
+    #pt-no-chat,
     .pt-page,
     #top-settings-holder .drawer-content,
     #character_popup,
@@ -113,6 +117,7 @@ html.pt-desktop :is(
 html.pt-shell.pt-ios-kb :is(
     .pt-tabbar,
     #sheld,
+    #pt-no-chat,
     .pt-page,
     #top-settings-holder .drawer-content,
     #character_popup,

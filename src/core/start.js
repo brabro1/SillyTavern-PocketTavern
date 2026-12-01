@@ -146,6 +146,8 @@ function init() {
     const refreshShell = () => currentShell()?.update();
     eventSource?.on?.(event_types.APP_READY, safe(SOURCE, () => {
         buildSettings();
+        // Re-fetch recent chats now that SillyTavern has loaded characters & groups so "Pick up where you left off" appears on first load.
+        chatsHome.recentLoaded = false;
         applyState();
         // SillyTavern puts back the last message box text on load; sort it into the right chat.
         restoreDraft();
@@ -172,6 +174,7 @@ function init() {
     // CHAT_CHANGED can fire more than once for the same chat (AGENTS.md → Known traps): only fade on a real switch.
     let lastChatKey = null;
     if (event_types.CHAT_CHANGED) eventSource?.on?.(event_types.CHAT_CHANGED, safe(SOURCE, () => {
+        if (ctx().getCurrentChatId?.() === undefined) chatsHome.recentLoaded = false;
         setTimeout(safe(SOURCE, syncChatsHome), 0);
         chatLoading?.done();
         const context = ctx();

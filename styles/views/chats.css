@@ -153,10 +153,16 @@ html.pt-desktop.pt-no-chat .pt-no-chat-empty {
     left: var(--pt-left, 0px);
     z-index: var(--pt-z-chat);
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
+    box-sizing: border-box;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: var(--pt-space-6);
+}
+
+html.pt-desktop.pt-no-chat .pt-no-chat-empty > .pt-welcome-stack {
+    margin: auto 0;
 }
 
 /* On a phone with no chat open (issue #21), show the clean Welcome home screen between the bars. */
@@ -170,8 +176,31 @@ html.pt-phone.pt-no-chat:not(.pt-page-open) .pt-no-chat-empty {
     display: flex;
     align-items: flex-start;
     justify-content: center;
+    box-sizing: border-box;
     overflow-y: auto;
-    padding: var(--pt-space-5) var(--pt-space-4);
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    padding: var(--pt-space-3) var(--pt-space-4) var(--pt-space-5);
+}
+
+html.pt-phone .pt-welcome-stack {
+    gap: var(--pt-space-4);
+}
+
+html.pt-phone.pt-glass .pt-welcome {
+    padding: var(--pt-space-4);
+}
+
+html.pt-phone .pt-welcome-logo-wrap {
+    width: 60px;
+    height: 60px;
+    margin-bottom: var(--pt-space-1);
+}
+
+html.pt-phone .pt-welcome-logo {
+    width: 44px;
+    height: 44px;
 }
 
 /* -- One character's recent chats: the latest as a row, the rest in a dropdown under it ---------- */

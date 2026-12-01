@@ -502,6 +502,28 @@ for (const layout of ['phone', 'desktop']) {
                 return { extrasGone: isGone(url) && isGone(auto), visibleRows: rows };
             });
             if (!extCheck.extrasGone || extCheck.visibleRows < 4) throw new Error(`Extensions check failed: ${JSON.stringify(extCheck)}`);
+
+            // Issue #37: clicking an extension drawer opens it and it MUST stay open (never re-clicked shut at 80ms).
+            const extOpen = await page.evaluate(async () => {
+                const row = [...document.querySelectorAll('#rm_extensions_block .pt-ext-row')].find(el => el.getBoundingClientRect().height > 0);
+                if (!row) return { found: false };
+                const hdr = row.querySelector(':scope > .inline-drawer-header, :scope > .inline-drawer-toggle');
+                const content = row.querySelector(':scope > .inline-drawer-content');
+                hdr?.click();
+                await new Promise(r => setTimeout(r, 450));
+                return {
+                    found: true,
+                    ptView: document.getElementById('rm_extensions_block')?.dataset.ptView,
+                    openClass: row.classList.contains('pt-ext-open'),
+                    display: content ? getComputedStyle(content).display : 'none',
+                    height: Math.round(content?.getBoundingClientRect().height ?? 0),
+                };
+            });
+            if (!extOpen.found || extOpen.ptView !== 'ext' || !extOpen.openClass || extOpen.display === 'none' || extOpen.height < 20) {
+                throw new Error(`Issue #37 regression — extension menu closed: ${JSON.stringify(extOpen)}`);
+            }
+            await page.locator('#pt-appbar .pt-ab-back').click();
+            await waitFor(page, 'back to Extensions list', () => document.getElementById('rm_extensions_block')?.dataset.ptView === 'home');
             if (phone) await back(page, phone);
         });
 
