@@ -107,6 +107,12 @@ async function choosePersona(avatar) {
         const personas = await deps.loadPersonasModule();
         if (!personas?.setUserAvatar) throw new Error('Personas module unavailable');
         await personas.setUserAvatar(avatar);
+        // Keep the chosen persona saved to this chat so switching chats and picking another persona never overwrites it.
+        const context = deps.context();
+        if (context.getCurrentChatId?.() !== undefined && typeof personas.setPersonaLockState === 'function') {
+            await personas.setPersonaLockState(true, 'chat');
+            await context.saveMetadata?.();
+        }
     } catch (error) {
         console.warn(LOG, 'Could not switch persona', error);
         globalThis.toastr?.error(t('Open Personas to switch instead.'), t('Could not switch persona'));

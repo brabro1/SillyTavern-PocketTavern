@@ -15,6 +15,7 @@ Live zero-reload incremental **Pocket Sync**, full character editing without ope
 - **Connection Profile switching & re-applying.** `pickFromSelect()` now dispatches native `change` events so SillyTavern's Connection Manager applies selected profiles reliably, and re-picking the active profile triggers `#reload_connection_profile`.
 - **Full-bleed 2:3 Character cards with zero first-open shrink.** Removed `content-visibility: auto` intrinsic-height shrinkage on character cards and unified Characters grid and Favorites cards on SillyTavern's native `2 / 3` full-bleed framing.
 - **Welcome screen "Pick up where you left off" on first load.** Waits for SillyTavern's characters/groups to finish loading and refreshes on `APP_READY` and when returning home, so recent chats appear right away on first load.
+- **Per-chat Persona persistence.** Choosing a persona in a chat (from the quick Persona sheet or the Personas page) now locks and saves it to that chat's metadata (`setPersonaLockState(true, 'chat')` + `saveMetadata()`), so changing your persona in another chat never overwrites it when you return.
 
 ### Phone
 

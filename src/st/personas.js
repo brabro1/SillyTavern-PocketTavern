@@ -21,7 +21,7 @@ function MenuSheet(options) {
 }
 
 /** The observer that follows the list and the name. */
-const persona = { observer: null };
+const persona = { observer: null, onCardPick: null, listEl: null };
 
 /** The current persona's tools get a short label under their icon, like a character card's. */
 const PERSONA_TOOLS = [
@@ -55,6 +55,9 @@ export function syncPersonaTabs() {
         block?.classList.remove('pt-persona-split', 'pt-persona-edit');
         persona.observer?.disconnect();
         persona.observer = null;
+        if (persona.listEl && persona.onCardPick) persona.listEl.removeEventListener('click', persona.onCardPick);
+        persona.listEl = null;
+        persona.onCardPick = null;
         return;
     }
     if (!bar) {
@@ -80,7 +83,26 @@ export function syncPersonaTabs() {
         const name = document.getElementById('your_name');
         const list = document.getElementById('user_avatar_block');
         if (name) persona.observer.observe(name, { childList: true, characterData: true, subtree: true });
-        if (list) persona.observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+        if (list) {
+            persona.observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+            // Picking a persona card while in a chat keeps that persona locked to the chat.
+            persona.onCardPick = safe('personas', event => {
+                if (!deps.active() || event.target.closest('.pt-persona-edit-btn')) return;
+                const card = event.target.closest('.avatar-container[data-avatar-id]');
+                if (!card) return;
+                const context = deps.context();
+                if (context.getCurrentChatId?.() === undefined) return;
+                window.setTimeout(safe('personas', async () => {
+                    const mod = await import('/scripts/personas.js').catch(() => null);
+                    if (typeof mod?.setPersonaLockState === 'function' && deps.context().getCurrentChatId?.() !== undefined) {
+                        await mod.setPersonaLockState(true, 'chat');
+                        await deps.context().saveMetadata?.();
+                    }
+                }), 120);
+            });
+            persona.listEl = list;
+            list.addEventListener('click', persona.onCardPick);
+        }
     }
     updatePersonaTabs();
 }

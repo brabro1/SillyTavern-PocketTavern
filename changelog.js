@@ -5,7 +5,7 @@ export const CHANGES = [
         items: [
             "Live zero-reload Pocket Sync: updates between phone and desktop now sync automatically in the background without opening Settings or reloading — using an 8-second ETag heartbeat, 1.5-second local change debounce, dirty-only incremental pushes, checkpointed chunked uploads, and live UI updates for chats, characters, lorebooks, and presets.",
             "Edit, rename, re-picture, tag, favourite, duplicate, or delete any character without opening their chat: pending edits now flush immediately when you tap Back, replacing pictures/GIFs updates the right character immediately, and tags open a direct picker.",
-            "Fixed: Extensions menus now stay open when tapped (#37), switching or re-applying a Connection Profile saves and triggers SillyTavern's native handler properly, Character cards fill a clean 2:3 frame without shrinking on first open, and the Welcome screen's Pick up where you left off chats appear on first load.",
+            "Fixed: Extensions menus now stay open when tapped (#37), switching or re-applying a Connection Profile saves and triggers SillyTavern's native handler properly, Character cards fill a clean 2:3 frame without shrinking on first open, the Welcome screen's Pick up where you left off chats appear on first load, and choosing a persona in a chat now locks and saves it to that chat so switching chats never overwrites it.",
             "On a phone, the Welcome home screen now sits and scrolls cleanly above the bottom tab bar so the last recent chat is never cut off.",
         ],
     },
