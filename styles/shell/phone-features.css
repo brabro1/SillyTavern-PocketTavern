@@ -28,6 +28,10 @@ html.pt-on.pt-desktop {
     --pt-text-chat: 16px;
 }
 
+html[data-pt-text='xs'] {
+    --pt-text-scale: 0.84;
+}
+
 html[data-pt-text='small'] {
     --pt-text-scale: 0.93;
 }

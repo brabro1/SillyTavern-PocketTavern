@@ -21,7 +21,7 @@ function MenuSheet(options) {
 }
 
 /** The observer that follows the list and the name. */
-const persona = { observer: null, onCardPick: null, listEl: null };
+const persona = { observer: null, onCardPick: null, listEl: null, skipLock: false };
 
 /** The current persona's tools get a short label under their icon, like a character card's. */
 const PERSONA_TOOLS = [
@@ -87,6 +87,10 @@ export function syncPersonaTabs() {
             persona.observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
             // Picking a persona card while in a chat keeps that persona locked to the chat.
             persona.onCardPick = safe('personas', event => {
+                if (persona.skipLock) {
+                    persona.skipLock = false;
+                    return;
+                }
                 if (!deps.active() || event.target.closest('.pt-persona-edit-btn')) return;
                 const card = event.target.closest('.avatar-container[data-avatar-id]');
                 if (!card) return;
@@ -98,6 +102,7 @@ export function syncPersonaTabs() {
                         await mod.setPersonaLockState(true, 'chat');
                         await deps.context().saveMetadata?.();
                     }
+                    deps.updatePersonaButton?.();
                 }), 120);
             });
             persona.listEl = list;
@@ -190,7 +195,11 @@ function updatePersonaTabs() {
                     title: t('Edit persona'),
                     onclick: event => {
                         event.stopPropagation();
-                        if (!card.classList.contains('selected')) card.click();
+                        if (!card.classList.contains('selected')) {
+                            persona.skipLock = true;
+                            card.click();
+                            window.setTimeout(() => { persona.skipLock = false; }, 0);
+                        }
                         window.setTimeout(safe('personas', () => {
                             block.classList.add('pt-persona-edit');
                             updatePersonaTabs();
@@ -202,9 +211,11 @@ function updatePersonaTabs() {
             }
         }
     }
-    // The current persona's picture next to its name.
+    // The current persona's picture next to its name (fall back to thumbnail URL if filtered/paginated out).
     const controls = document.getElementById('persona_controls');
-    const src = document.querySelector('#user_avatar_block .avatar-container.selected img')?.getAttribute('src');
+    const selectedSrc = document.querySelector('#user_avatar_block .avatar-container.selected img')?.getAttribute('src');
+    const fallbackAvatar = globalThis.user_avatar;
+    const src = selectedSrc || (fallbackAvatar ? `/thumbnail?type=persona&file=${encodeURIComponent(fallbackAvatar)}` : '');
     if (controls) {
         let face = controls.querySelector('.pt-persona-face');
         if (!face) {
@@ -215,4 +226,5 @@ function updatePersonaTabs() {
         face.hidden = !src;
         if (src && img.getAttribute('src') !== src) img.setAttribute('src', src);
     }
+    deps.updatePersonaButton?.();
 }

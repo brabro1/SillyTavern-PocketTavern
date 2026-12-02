@@ -242,7 +242,7 @@ Every long settings page (Chat and layout, Pocket Tavern, About) starts with a f
   - **A Pocket Tavern theme owns the look.** Whatever SillyTavern theme was on before (or is picked later in SillyTavern's own settings), none of it shows through: its colours, checkbox colour, font scale, blur, text-shadow switch, Chat Style (a theme switching it is put back on Flat; one you pick by hand stays) and Custom CSS. Picking "Your theme" or one of SillyTavern's themes in Appearance brings them back. A new install starts on the Pocket theme
 - **Chat and layout** (everything else about how it looks):
   - Chat look (Cards, Bubbles, Flat, Editorial)
-  - Text size (Small, Normal, Large, Extra large)
+  - Text size (Extra small, Small, Normal, Large, Extra large; issue #38)
   - Reading font (System, Serif, Mono, SillyTavern's)
   - New icons (switch)
   - Avatar shape (Circle, Square, Rounded, Rectangle): SillyTavern's own setting, so every picture follows it: the chat, Chats, a character's page and the header
@@ -256,6 +256,7 @@ Every long settings page (Chat and layout, Pocket Tavern, About) starts with a f
   - Use it on this device (Automatic, Phones only, Off), with a line saying whether it is on here
   - Use SillyTavern for now
   - **Draft helper** (a row to its own page; DESIGN.md → The chat → Message box)
+  - **Voice input** (a row to its own page; DESIGN.md → The chat → Message box)
   - Behaviour: every switch Pocket Tavern has, grouped under short headers (Chat, Characters and lorebooks, Pictures, Navigation, Notifications and device, Updates), each with one line saying what it does. **Lorebook interface** (under Characters and lorebooks: Phone and desktop, Phone only, Desktop only, Off) switches between Pocket Tavern's lorebooks interface and SillyTavern's own World Info screen (for lorebook extensions). **Extensions button** (under Navigation) gives Extensions and third-party extension menus their own button in the tab bar and rail. A switch that only applies to one layout or to an installed extension shows only there
 - **About:** the version, What's new, Update Pocket Tavern, SillyTavern updates, Install as an app (until installed), Guide, GitHub, Report a problem
 - **Switches are kept.** Pocket Tavern is meant to be customizable: a 2.x switch is never removed, only made clearer, grouped or given a better default. A new feature gets a switch when someone could reasonably want it off. When the remake changes how a feature works, its switch keeps meaning "this feature on or off".
@@ -523,7 +524,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - **Jump to latest** appears when you scroll up, and new text never pulls you down while you read.
   - **What an extension adds under the text** takes the message's own row there (`extra`), never the space above it. Message Summarize's summary is a quiet note in secondary text with a 3px edge for where it stands in memory: `--pt-info` short-term, `--pt-ok` long-term, `--pt-warn` past the limit, secondary and struck through when left out; a tap edits it. Its message buttons sit in ⋯ under **Summary** with short names and a line each (Remember, Leave out, Edit summary, Summarize again). Its progress bar is a card under the header, over the chat column.
 - **Message box:**
-  - **Row:** persona button (avatar), the text field (grows to 35% of the window, then scrolls), `+`, the context ring (small, inside the box), and **Send**.
+  - **Row:** persona button (avatar), the text field (grows to 35% of the window, then scrolls), `+`, the voice microphone button (when Voice input is on; on ultra-narrow ≤355px phones with Guided Generations also in the row, it moves into `+` so every button keeps its 44px hit area), the context ring (small, inside the box), and **Send**.
   - **The context ring** fills with how much of the context the next prompt uses, turning `--pt-warn` above 90%. Tapping it opens a small sheet (desktop: popover):
     - **Used of total** tokens, and the room kept for the reply.
     - **Where they go**, when SillyTavern has a prompt breakdown for this chat (the one behind a message's prompt view): character, persona, lorebooks, chat history, and other. Before the first reply in a visit, it shows only used and total.
@@ -541,6 +542,10 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
     - Shortcuts in the message box on desktop: `Alt+E`, `Alt+W`, `Alt+C`, `Alt+Z`. Slash commands: `/enhance-draft`, `/write-for-me`, `/continue-draft`.
     - Its settings page has the groups General, Writing, Model compatibility, Instructions and Clean-up, then **Preview the note** and **Reset to defaults**. Settings saved by the Draft Enhancer extension are taken over the first time.
     - While the Draft Enhancer extension itself is installed and on, the built-in one stays off (its settings page says so), so nothing runs twice.
+  - **Voice input** (Settings → Pocket Tavern → Voice input):
+    - Speech-to-text microphone button in the message box supporting both **Browser voice** (instant live Web Speech API streaming, zero API key) and **Whisper API** (OpenAI, Groq, or local `/v1/audio/transcriptions` via `MediaRecorder` with device-only `localStorage` API key and automatic chat-context `prompt` injection).
+    - **Chat-context accuracy:** extracts active character names, group members, persona name, lorebook keywords, and recent turns to automatically restore misheard fantasy/proper names offline (single-word and split two-word names), optionally converts spoken punctuation and RP cues (`comma`, `period`, `new line`, `open quote`, `start action`), and offers one-tap or automatic **AI context polish** via SillyTavern's `generateRaw` to fix homophones, grammar, and RP formatting without altering meaning.
+    - **Voice bar** above the message box (mutually exclusive with the formatting bar via `html.pt-voice-open`): shows live audio level, tabular elapsed timer, live interim transcript, **Stop** and **Cancel** while listening; quiet busy dots while transcribing or polishing; and **Polish with context**, **Undo**, and **✕** right after insertion. Supports both **Tap to talk** and **Hold to talk**, optional silence auto-stop, and optional auto-send (off by default).
   - **Quick replies:** one row of chips above the field that scrolls sideways.
   - **Extension buttons** that fit cleanly beside Send stay (one at most, such as Guided Generations as a single button). Everything else goes into `+`.
   - **Floating** (default) floats over the chat with a fade behind it. **Docked** sits flat along the bottom edge: on a phone the field is on its own row between your persona and Send, under the tools; on desktop it is one bar across the whole chat area (beside the rail and panel), with your persona's picture, the field, the tools and Send on one row in the chat column's width. Docked, the field shows the focus, not the box.

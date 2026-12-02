@@ -2,6 +2,7 @@
 // tools in +, with the Draft helper's Enhance, Write and Continue; the chat's own actions in ⋯; the picture and help
 // sheets. The menus' layout is src/views/plus-menu.js and src/views/chat-menu.js; this file fills them.
 import { scenePulseRow } from '../compat/scenepulse.js';
+import { toggleVoice } from '../features/voice/voice.js';
 import { h } from '../core/dom.js';
 import { PICTURE_MENU_ITEMS } from '../st/selectors.js';
 import { t } from '../core/i18n.js';
@@ -142,7 +143,9 @@ function openPlusMenu(anchor) {
         .map(node => ({ rawTitle: itemLabel(node), start: faIcon(node), run: () => pressMenuItem(node) })) : [];
     const attach = wandItems.find(item => item.id === PLUS_ATTACH);
     const reply = inChat ? [...fromOptions(PLUS_REPLY), ...(attach ? [wandRow(attach)] : [])] : [];
+    const micHiddenInRow = inChat && deps.settings().voiceInput && window.innerWidth <= 355 && document.documentElement.classList.contains('pt-gg');
     const tools = [
+        ...(micHiddenInRow ? [{ title: 'Voice input', subtitle: 'Speak to type with chat context', icon: 'mic', run: () => { closeSheet(true); toggleVoice(); } }] : []),
         ...(inChat ? fromOptions(PLUS_TOOLS) : []),
         ...wandItems.filter(item => item !== attach).map(wandRow),
         ...extraOptions,
@@ -266,8 +269,12 @@ export function openChatMenu() {
     const options = document.getElementById('options');
     const press = id => () => pressMenuItem(document.getElementById(id));
     const shown = id => menuItemShown(document.getElementById(id), options);
-    showSheet(new MenuSheet({
-        title: deps.context().groupId ? t('Group chat') : (deps.context().characters?.[deps.context().characterId]?.name ?? t('Chat')),
+    const context = deps.context();
+    const rawTitle = context.groupId
+        ? (context.groups?.find(g => String(g.id) === String(context.groupId))?.name ?? t('Group chat'))
+        : (context.characters?.[context.characterId]?.name ?? t('Chat'));
+    const instance = new MenuSheet({
+        title: 'Chat',
         subtitle: '',
         anchor: document.querySelector('#pt-appbar .pt-ab-desk-chat:not([hidden]) .pt-ab-desk-menu') ?? document.querySelector('#pt-appbar .pt-ab-menu'),
         fill: body => body.append(...chatMenu({
@@ -297,7 +304,11 @@ export function openChatMenu() {
             chatFiles: press('option_select_chat'),
             deleteMessages: shown('option_delete_mes') ? press('option_delete_mes') : null,
         })),
-    }));
+    });
+    instance.title.textContent = rawTitle;
+    instance.title.dir = 'auto';
+    instance.dialog.setAttribute('aria-label', rawTitle);
+    showSheet(instance);
 }
 
 /** Renames the open chat with SillyTavern's own popup and its own renameChat (it saves and moves the file). */

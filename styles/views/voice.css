@@ -1,0 +1,426 @@
+/* Voice input microphone button, live dictation bar, and settings fields
+   (DESIGN.md → The chat → Message box → Voice input). */
+
+/* -- Microphone button in the message box -------------------------------------------------- */
+
+.pt-mic-btn {
+    display: none;
+}
+
+html.pt-chat .pt-mic-btn {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pt-radius-full);
+    background: transparent;
+    color: var(--pt-text-secondary);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease), color var(--pt-dur-fast) var(--pt-ease);
+}
+
+.pt-mic-btn .pt-svg {
+    width: 20px;
+    height: 20px;
+}
+
+.pt-mic-btn:active {
+    background: var(--pt-surface-elevated);
+    transform: scale(0.95);
+}
+
+@media (hover: hover) {
+    .pt-mic-btn:hover {
+        color: var(--pt-text-primary);
+    }
+}
+
+html.pt-chat .pt-mic-btn--live {
+    background: color-mix(in srgb, var(--pt-danger) 18%, var(--pt-surface));
+    color: var(--pt-danger);
+}
+
+html.pt-desktop.pt-chat.pt-compact .pt-mic-btn {
+    width: 36px;
+    height: 36px;
+}
+
+/* Narrow phones (356–395px) with Guided Generations also in the row: tighten tool gaps so all 7
+   buttons (including Voice mic and Send) keep their full 44×44px hit area with zero squeezing. */
+@media (max-width: 395px) {
+    html.pt-chat.pt-gg #nonQRFormItems {
+        column-gap: 0;
+    }
+
+    html.pt-chat.pt-gg #nonQRFormItems > #leftSendForm,
+    html.pt-chat.pt-gg #nonQRFormItems > #rightSendForm {
+        gap: 0;
+    }
+
+    html.pt-chat.pt-gg .pt-persona-chip {
+        margin-inline: 0;
+    }
+}
+
+/* On ultra-narrow <=355px phones with Guided Generations also occupying #rightSendForm, move Voice input
+   into + so every visible message-box button keeps its 44px touch target without squeezing. */
+@media (max-width: 355px) {
+    html.pt-chat.pt-gg .pt-mic-btn {
+        display: none;
+    }
+}
+
+/* Hide the RP formatting bar while the Voice bar is visible so bars never stack above the message box. */
+html.pt-voice-open #pt-format-bar {
+    display: none !important;
+}
+
+/* -- Voice dictation & result bar above #send_form ----------------------------------------- */
+
+.pt-voice-bar {
+    box-sizing: border-box;
+    width: 100%;
+    margin-bottom: var(--pt-space-2);
+    padding: var(--pt-space-2) var(--pt-space-3);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface-elevated);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-float);
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity var(--pt-dur-fast) var(--pt-ease), transform var(--pt-dur-fast) var(--pt-ease);
+}
+
+.pt-voice-bar--in {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.pt-voice-bar[hidden] {
+    display: none;
+}
+
+.pt-voice-listen,
+.pt-voice-busy,
+.pt-voice-result,
+.pt-voice-error {
+    display: none;
+    align-items: center;
+    gap: var(--pt-space-2);
+    min-height: 44px;
+}
+
+.pt-voice-bar[data-mode="listen"] .pt-voice-listen {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.pt-voice-bar[data-mode="busy"] .pt-voice-busy {
+    display: flex;
+    justify-content: space-between;
+}
+
+.pt-voice-bar[data-mode="result"] .pt-voice-result {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.pt-voice-bar[data-mode="result"] .pt-voice-result::-webkit-scrollbar {
+    display: none;
+}
+
+.pt-voice-bar[data-mode="error"] .pt-voice-error {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.pt-voice-status {
+    display: flex;
+    flex: 1 1 160px;
+    align-items: center;
+    gap: var(--pt-space-2);
+    min-width: 0;
+}
+
+.pt-voice-dot {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-danger);
+    animation: pt-voice-pulse 1.4s var(--pt-ease) infinite;
+}
+
+@keyframes pt-voice-pulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 0.45;
+        transform: scale(0.82);
+    }
+}
+
+.pt-voice-timer {
+    flex: 0 0 auto;
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.pt-voice-level {
+    flex: 0 0 32px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-border);
+}
+
+.pt-voice-level-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-accent);
+    transform: scaleX(0.08);
+    transform-origin: start center;
+    transition: transform var(--pt-dur-fast) var(--pt-ease);
+}
+
+.pt-voice-interim {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-sm);
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-voice-interim--placeholder {
+    color: var(--pt-text-secondary);
+}
+
+.pt-voice-controls {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--pt-space-2);
+}
+
+.pt-voice-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: var(--pt-space-1);
+    min-height: 36px;
+    padding: var(--pt-space-1) var(--pt-space-3);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    font-family: inherit;
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pt-voice-btn-icon {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+}
+
+.pt-voice-btn--primary {
+    border-color: transparent;
+    background: var(--pt-accent);
+    color: var(--pt-on-accent);
+}
+
+.pt-voice-btn--accent {
+    border-color: color-mix(in srgb, var(--pt-accent) 40%, transparent);
+    background: var(--pt-accent-soft);
+    color: var(--pt-text-primary);
+}
+
+.pt-voice-btn--accent .pt-voice-btn-icon {
+    color: var(--pt-accent);
+}
+
+.pt-voice-close {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pt-radius-full);
+    background: transparent;
+    color: var(--pt-text-secondary);
+    cursor: pointer;
+}
+
+.pt-voice-close .pt-svg {
+    width: 18px;
+    height: 18px;
+}
+
+.pt-voice-result-note {
+    flex: 0 0 auto;
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+    .pt-voice-result-note {
+        display: none;
+    }
+}
+
+.pt-voice-busy-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-sm);
+    font-weight: 500;
+}
+
+.pt-voice-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.pt-voice-dots > span {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-accent);
+    animation: pt-voice-pulse 1.2s var(--pt-ease) infinite;
+}
+
+.pt-voice-dots > span:nth-child(2) {
+    animation-delay: 150ms;
+}
+
+.pt-voice-dots > span:nth-child(3) {
+    animation-delay: 300ms;
+}
+
+.pt-voice-error-icon {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    color: var(--pt-warn);
+}
+
+.pt-voice-error-text {
+    flex: 1 1 160px;
+    min-width: 0;
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-sm);
+    line-height: 1.35;
+}
+
+/* -- Voice settings page ------------------------------------------------------------------- */
+
+.pt-voice-warn {
+    color: var(--pt-warn);
+}
+
+.pt-voice-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pt-space-2);
+    margin-bottom: var(--pt-space-2);
+}
+
+.pt-voice-preset {
+    min-height: 36px;
+    padding: var(--pt-space-1) var(--pt-space-3);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pt-voice-api {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-3);
+}
+
+.pt-voice-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-1);
+}
+
+.pt-voice-field-label {
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+    font-weight: 500;
+}
+
+.pt-voice-actions {
+    display: flex;
+    gap: var(--pt-space-2);
+}
+
+/* Touch targets on phones stay >= 44px. */
+html.pt-phone .pt-voice-btn,
+html.pt-phone .pt-voice-close,
+html.pt-phone .pt-voice-preset {
+    min-height: 44px;
+}
+
+html.pt-phone .pt-voice-close {
+    width: 44px;
+    height: 44px;
+}
+
+/* Reduced motion: no pulsing or slide. */
+html.pt-motion-off .pt-voice-bar,
+html.pt-motion-off .pt-voice-dot,
+html.pt-motion-off .pt-voice-dots > span {
+    animation: none;
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pt-voice-bar,
+    .pt-voice-dot,
+    .pt-voice-dots > span {
+        animation: none;
+        transition: none;
+    }
+}

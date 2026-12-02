@@ -51,14 +51,14 @@ html.pt-shell.pt-ios-kb body #toast-container {
     top: calc(var(--pt-ios-top, 0px) + var(--topBarBlockSize) + 8px) !important;
 }
 
-html.pt-chat.pt-ios-kb.pt-editing:not(.pt-desktop) #chat .mes:has(#curEditTextarea),
+html.pt-chat.pt-ios-kb.pt-editing:not(.pt-desktop) #chat .mes[data-pt-editing],
 html.pt-lorecards.pt-ios-kb:not(.pt-desktop) #world_popup_entries_list .world_entry.pt-entry-open {
     inset: calc(var(--pt-ios-top, 0px) + var(--topBarBlockSize, 0px)) 0 auto 0 !important;
     height: var(--pt-page-h, calc(var(--pt-ios-h, 100dvh) - var(--topBarBlockSize, 0px)));
 }
 
 /* On iPad landscape keep the desktop rail/column horizontal offsets while shifting top/height for Safari's keyboard. */
-html.pt-desktop.pt-chat.pt-ios-kb.pt-editing #chat .mes:has(#curEditTextarea),
+html.pt-desktop.pt-chat.pt-ios-kb.pt-editing #chat .mes[data-pt-editing],
 html.pt-desktop.pt-lorecards.pt-ios-kb #world_popup_entries_list .world_entry.pt-entry-open {
     top: calc(var(--pt-ios-top, 0px) + var(--topBarBlockSize, 0px)) !important;
     bottom: auto !important;

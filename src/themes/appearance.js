@@ -224,6 +224,9 @@ export function setAppearance(key, value, origin) {
     const change = () => {
         deps.settings()[key] = value;
         if (key === 'readingFont') deps.settings().modernFont = value !== 'st';
+        if (key === 'modernFont') deps.settings().readingFont = value ? 'system' : 'st';
+        // Picking a manual accent swatch turns off Match character colour so the chosen colour applies immediately.
+        if (key === 'accentColor' && value && deps.settings().adaptiveAccent) deps.settings().adaptiveAccent = false;
         deps.saveSettings();
         applyAppearance();
         deps.syncExtras();
@@ -235,7 +238,7 @@ export function setAppearance(key, value, origin) {
         if (key === 'layout') deps.applyState();
         // Switches and segments on a settings page already show their new state (and keep the filter).
         const page = currentPageId();
-        if (!SETTINGS_OWN_PAGES.includes(page) || ['theme', 'accentColor', 'layout', 'chatLook'].includes(key)) refreshOwnPage();
+        if (!SETTINGS_OWN_PAGES.includes(page) || ['theme', 'accentColor', 'layout', 'chatLook', 'charPage'].includes(key)) refreshOwnPage();
     };
     if (key === 'theme') revealChange(origin, change);
     else change();
@@ -251,7 +254,10 @@ export function pickChatLook(look) {
     const switched = useFlatChatStyle();
     if (switched) globalThis.toastr?.info(t("SillyTavern's Chat Style is now Flat, so Pocket Tavern's chat look shows."), '', { timeOut: 4000 });
     if ((deps.settings().chatLook || 'cards') !== look) setAppearance('chatLook', look);
-    else if (switched && currentSheet() && !currentSheet().picker) currentSheet().refresh();
+    else if (switched) {
+        if (currentSheet() && !currentSheet().picker) currentSheet().refresh();
+        refreshOwnPage();
+    }
 }
 
 /**

@@ -1,0 +1,16 @@
+/* WorldInfo Info (SillyTavern-WorldInfoInfo, issue #17): keyed strictly on its own .stwii--* classes so
+   nothing matches when the extension is absent. !important beats STWII's position: absolute and older
+   z-index: 3010 (which slipped under Pocket Tavern's 4010 app bar on phones and could not be retrieved). */
+
+html.pt-on .stwii--trigger {
+    /* Pin to viewport (beats STWII's position: absolute) and stay above the app bar and tab bar (4010)
+       while staying below Pocket Tavern's sheets/dialogs (5000) and SillyTavern's popups. */
+    position: fixed !important;
+    z-index: calc(var(--pt-z-bars) + 20) !important;
+    /* Let finger dragging start cleanly on mobile browsers without triggering page scroll. */
+    touch-action: none !important;
+}
+
+html.pt-on .stwii--panel {
+    z-index: calc(var(--pt-z-bars) + 25) !important;
+}

@@ -243,10 +243,32 @@ export function openMessageMenu(message) {
                         // SillyTavern deletes from edit mode and asks to confirm first. The editor
                         // can take a moment to appear on a slow phone, so wait for its Delete.
                         edit.click();
+                        const exitIfCancelled = () => {
+                            let seenPopup = false;
+                            const check = (tries = 0) => {
+                                const popupOpen = !!document.querySelector('dialog.popup[open], #shadow_popup[style*="block"]');
+                                if (popupOpen) seenPopup = true;
+                                else if (seenPopup) {
+                                    // Confirmation closed: if the message is still connected & editing, user cancelled.
+                                    if (message.isConnected && message.querySelector(MESSAGE_EDITOR)) {
+                                        message.querySelector('.mes_edit_cancel')?.click();
+                                    }
+                                    return;
+                                }
+                                if (tries < 200 && message.isConnected && message.querySelector(MESSAGE_EDITOR)) {
+                                    setTimeout(safe(SOURCE, () => check(tries + 1)), 120);
+                                }
+                            };
+                            setTimeout(safe(SOURCE, () => check(0)), 80);
+                        };
                         const pressDelete = (tries = 0) => {
                             const button = message.querySelector('.mes_edit_delete');
-                            if (button) button.click();
-                            else if (tries < 30 && message.isConnected) setTimeout(safe(SOURCE, () => pressDelete(tries + 1)), 50);
+                            if (button) {
+                                button.click();
+                                exitIfCancelled();
+                            } else if (tries < 30 && message.isConnected) {
+                                setTimeout(safe(SOURCE, () => pressDelete(tries + 1)), 50);
+                            }
                         };
                         setTimeout(pressDelete, 60);
                     },
@@ -264,24 +286,41 @@ export function openMessageMenu(message) {
     }));
 }
 
-const press = { timer: 0, x: 0, y: 0, fired: 0 };
+const press = { timer: 0, x: 0, y: 0, fired: 0, listening: false };
+
+const guardedPressMove = safe(SOURCE, onMessagePressMove);
+const guardedPressEnd = safe(SOURCE, onMessagePressEnd);
+
+function setPressListeners(on) {
+    if (press.listening === on) return;
+    press.listening = on;
+    const method = on ? 'addEventListener' : 'removeEventListener';
+    document[method]('pointermove', guardedPressMove, true);
+    document[method]('pointerup', guardedPressEnd, true);
+    document[method]('pointercancel', guardedPressEnd, true);
+    document[method]('scroll', guardedPressEnd, true);
+}
 
 /** Pocket Tavern turned off: a long press in progress never opens a menu. */
 export function cancelPress() {
     window.clearTimeout(press.timer);
     press.timer = 0;
+    setPressListeners(false);
 }
 
 export function onMessagePressStart(event) {
     if (!deps.active() || !deps.settings().messageMenu || !deps.settings().longPress || event.pointerType === 'mouse') return;
+    if (document.documentElement.classList.contains('pt-del-mode')) return;
     const message = event.target.closest?.(`${CHAT} .mes`);
     if (!message || event.target.closest('textarea, input, a, button, .mes_button, .menu_button, .avatar, .swipe_left, .swipe_right, .mes_reasoning_summary, #curEditTextarea')) return;
     if (message.querySelector(MESSAGE_EDITOR)) return;
     window.clearTimeout(press.timer);
     press.x = event.clientX;
     press.y = event.clientY;
+    setPressListeners(true);
     press.timer = window.setTimeout(safe(SOURCE, () => {
         press.timer = 0;
+        setPressListeners(false);
         if (!deps.active() || !message.isConnected) return;
         press.fired = Date.now();
         window.getSelection?.()?.removeAllRanges();
@@ -294,12 +333,15 @@ export function onMessagePressMove(event) {
     if (press.timer && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) {
         window.clearTimeout(press.timer);
         press.timer = 0;
+        setPressListeners(false);
     }
 }
 
 export function onMessagePressEnd() {
+    if (!press.timer) return;
     window.clearTimeout(press.timer);
     press.timer = 0;
+    setPressListeners(false);
 }
 
 /** After a long-press opened the menu, swallow the stray tap/contextmenu on the chat (never inside the opened sheet). */

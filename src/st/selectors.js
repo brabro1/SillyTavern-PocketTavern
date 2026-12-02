@@ -96,6 +96,9 @@ export const CHARACTER_SEARCH = '#character_search_bar';
 /** Bulk edit (select several), and the class SillyTavern puts on the list while it is on. */
 export const BULK_EDIT_BUTTON = '#bulkEditButton';
 export const BULK_MODE_CLASS = 'group_overlay_mode_select';
+/** SillyTavern's button that returns the Characters drawer to the active character/group card, and the group card block. */
+export const SELECTED_CHAR_BUTTON = '#rm_button_selected_ch';
+export const GROUP_CHATS_BLOCK = '#rm_group_chats_block';
 
 // ---- Personas ---------------------------------------------------------------------------------
 
@@ -122,6 +125,8 @@ export const BACKGROUND_THUMB = '#bg_menu_content .bg_example';
 
 // ---- Start screen and menus --------------------------------------------------------------------
 
+/** The World Info / Lorebooks drawer content. */
+export const WORLD_INFO_DRAWER = '#WorldInfo';
 /** The lorebook picker in World Info (its options name every lorebook). */
 export const LOREBOOK_PICKER = '#world_editor_select';
 /** SillyTavern's buttons that open Character, Chat and Persona lorebook dialogs. */

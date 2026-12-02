@@ -7,7 +7,7 @@ import { showBackPill } from '../shell/native.js';
 import { restartAll } from './lifecycle.js';
 import { foldLongMessages, markSingleVersions, onStreamToken, syncTypingIndicator, updateJump } from '../views/messages.js';
 import { syncCharAccent } from '../features/char-accent.js';
-import { syncPinnedMarks } from '../features/message-pins.js';
+import { reconcilePinsOnDelete, syncPinnedMarks } from '../features/message-pins.js';
 import { refreshAiPage, syncPresetTabs } from '../st/ai.js';
 import { clearCharacterChatsCache, onCardPeekPress, onCharacterTap, onExportClick } from '../st/characters.js';
 import { chatsHome, endStartWindow, fadeInChat, refreshChatsHome, syncChatsHome } from '../shell/chats-home.js';
@@ -24,6 +24,7 @@ import { clearDraft, restoreDraft } from '../features/drafts.js';
 import { applyPendingAnimated } from '../features/pictures.js';
 import { onEditorMaximizeClick } from '../features/fullscreen-editor.js';
 import { dropTranslation, onWandTranslateClick, queueAutoTranslate } from '../features/translate.js';
+import { onVoiceChatReset } from '../features/voice/voice.js';
 import { guardKeyboard } from '../shell/focus-guard.js';
 import { onComposerInput, onInputHistoryClick } from '../compat/input-history.js';
 import { syncWandShortcut } from '../st/lorebooks.js';
@@ -205,6 +206,7 @@ function init() {
         syncTypingIndicator();
         guardKeyboard();
         restoreDraft();
+        onVoiceChatReset();
         // A new chat starts at the bottom; hide the jump button until you scroll up.
         setTimeout(safe(SOURCE, updateJump), 300);
         // After the messages (and folding, 200 ms) are in.
@@ -212,8 +214,11 @@ function init() {
         holdAtNewest();
     }));
     if (event_types.MORE_MESSAGES_LOADED) eventSource?.on?.(event_types.MORE_MESSAGES_LOADED, safe(SOURCE, () => primeChatSizes(400)));
-    if (event_types.MESSAGE_SENT) eventSource?.on?.(event_types.MESSAGE_SENT, safe(SOURCE, clearDraft));
-    // Folded messages follow whatever changes in the chat.
+    if (event_types.MESSAGE_SENT) eventSource?.on?.(event_types.MESSAGE_SENT, safe(SOURCE, () => {
+        clearDraft();
+        onVoiceChatReset();
+    }));
+    // Folded messages follow whatever changes in the chat (skip GENERATION_STARTED: nothing in #chat changed yet).
     let chatTimer = 0;
     const chatChanged = () => {
         if (!active) return;
@@ -223,9 +228,14 @@ function init() {
             foldLongMessages();
             markMissingAvatars();
             syncPinnedMarks();
-        }), 200);
+        }), 220);
     };
-    for (const name of ['MESSAGE_RECEIVED', 'MESSAGE_DELETED', 'MESSAGE_SWIPED', 'MESSAGE_EDITED', 'CHARACTER_MESSAGE_RENDERED', 'USER_MESSAGE_RENDERED', 'MORE_MESSAGES_LOADED', 'GENERATION_STARTED', 'GENERATION_ENDED', 'GENERATION_STOPPED', 'CHAT_CHANGED']) {
+    if (event_types.MESSAGE_DELETED) {
+        eventSource?.on?.(event_types.MESSAGE_DELETED, safe(SOURCE, () => {
+            if (active) reconcilePinsOnDelete();
+        }));
+    }
+    for (const name of ['MESSAGE_RECEIVED', 'MESSAGE_DELETED', 'MESSAGE_SWIPED', 'MESSAGE_EDITED', 'CHARACTER_MESSAGE_RENDERED', 'USER_MESSAGE_RENDERED', 'MORE_MESSAGES_LOADED', 'GENERATION_ENDED', 'GENERATION_STOPPED', 'CHAT_CHANGED']) {
         if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, chatChanged));
     }
     for (const name of ['CHAT_COMPLETION_PROMPT_READY', 'GENERATE_AFTER_COMBINE_PROMPTS']) {

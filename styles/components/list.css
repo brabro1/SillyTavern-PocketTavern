@@ -81,11 +81,11 @@
     pointer-events: none;
 }
 
-.pt-list-group:has(.pt-list-row-icon) {
+.pt-list-group--icon {
     --pt-row-text-start: 48px;
 }
 
-.pt-list-group:has(.pt-avatar) {
+.pt-list-group--avatar {
     --pt-row-text-start: 60px;
 }
 

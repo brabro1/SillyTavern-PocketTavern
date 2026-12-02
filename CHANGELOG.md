@@ -1,5 +1,37 @@
 # Changelog
 
+## 3.3.0
+
+Context-aware **Voice speech-to-text mic**, major performance & lightweight optimizations for scrolling, long chats and navigation, a full UX & UX-logic overhaul across every screen, and fixes for GitHub issues **#38**, **#20**, and **#17**.
+
+### Both
+
+- **Context-aware Voice speech-to-text mic.** Talk directly into the message box with a lazy-loaded dictation engine (zero startup cost until first pressed) configured under **Settings → Pocket Tavern → Voice input**:
+  - **Dual engines:** instant free **Browser voice** (`SpeechRecognition`) with continuous/interim streaming and mobile auto-restart, or **Whisper API** (`MediaRecorder` + live audio level meter + OpenAI, Groq, and local server presets, keeping API keys strictly local on the device).
+  - **Chat-context accuracy:** reads the active character(s), group members, persona, linked lorebook keys, recent turns, and `*asterisk*` style to fix misheard proper nouns offline, feed a focused context prompt to Whisper, handle spoken punctuation and roleplay cues, and offer optional **Polish with context** via SillyTavern's `generateRaw` — with safe cursor-aware insertion and Undo.
+  - **Tap-to-talk & Hold-to-talk:** full 44×44px touch target (moving gracefully into `+` on 320px phones when Guided Generations is also active), pointer capture on touch, keyboard Enter/Space support, and mutual exclusion with the Format bar and Draft bar.
+- **Performance & lightweight optimizations:**
+  - Cut long-chat scroll script work by ~34% (`0ms` blocked frames, `35ms` worst frame at 4× CPU slowdown) by caching animated-picture lookups in an O(1) index, unwatching processed avatars, skipping `IntersectionObserver` on small non-animated chat avatars, and attaching long-press `scroll`/`pointermove` listeners only while a long-press is active.
+  - Cached `Intl.DateTimeFormat` instances, avoided redundant `.timestamp` and `#curEditTextarea` queries per message, stamped processed timestamps/folds, and cached `updateJump` state without calling `getContext()` on every scroll frame.
+  - Replaced hot CSS `:has()` invalidations (`:has(> .neo-range-slider)`, `:has(> .pt-setrow)`, `:has(> .pt-ext-note)`, `:has(#curEditTextarea)`, `.pt-list-group:has(...)`) with explicit classes cleanly removed on teardown, skipped redundant `selectCharacterById` when switching chats of the same character or editing the active character, fast-pathed `isShown()` to avoid forced `getComputedStyle` flushes, and added `content-visibility: auto` to character cards.
+- **Extra small (`XS`) chat text size (#38).** Added `XS` (`0.84` scale) to **Settings → Chat and layout** with compact `XS / S / M / L / XL` segments and a live localized description underneath so all 5 options fit cleanly even at 320px.
+- **World Info Drawer (#20) & WorldInfo Info (#17) compatibility.** Added `src/compat/world-info-drawer.js` + `styles/compat/world-info-drawer.css` so vanilla World Info expands cleanly beside the desktop rail with proper splitter sizing and horizontal layout, and `styles/compat/world-info-info.css` so `.stwii--trigger` and `.stwii--panel` sit fixed above Pocket Tavern's bars with `touch-action: none` for smooth dragging.
+- **UX & UX-logic overhaul across all screens:**
+  - **Navigation & Back:** tapping the chat header opens the active character's page (`pt-character`, or group card) with accurate Back origin tracking (`characters` / `chats` / `chat`); leaving a Lorebook entry editor via a tab switch cleanly closes `.pt-entry-open` so Back/Escape and Activation settings never break; Back counts true nested page depth and respects SillyTavern modal popups first; vertical resizes across the 560px Phone⇄Desktop breakpoint rebuild tabs cleanly; sheet focus restoration works on immediate selection and chained sheets.
+  - **Chat, Composer, Draft & Pins:** Format bar shifts Jump to latest and Typing indicator upward instead of overlapping; editing a folded long message no longer clips to `50vh` or shows "Show more" inside the editor; cancelling Delete from the message menu exits edit mode cleanly; long-press and drag-swipe don't conflict or fire in Delete mode; Jump to latest ignores Draft/Impersonate/quiet generations; Draft Helper cancels safely on `CHAT_CHANGED`, respects Stop without retrying, and preserves manual edits across `‹`/`›` history; pinned messages reconcile indices when earlier messages are deleted.
+  - **Chats Home & Search everything:** Welcome cards refresh previews and timestamps immediately; `afterOpening()` awaits chat open without racing; fast `Ctrl+K` → type → `Enter` flushes before opening the first hit; background refreshes preserve active search queries; setting hits pass `returnPage` for clean Back.
+  - **Characters, Personas, Lorebooks, AI & Settings:** `Filter lorebooks` filters only lorebook names (typing `"lore"`/`"book"` works); missing character lorebooks warn instead of opening an unrelated book; clicking `✎` Edit on an unselected persona no longer locks it to the chat; persona chip syncs immediately and `"In use"` displays cleanly in Grid view; AI Connection profile picker allows `<None>`; opening Prompts no longer flashes Parameters; `"SillyTavern's look"` Back returns to **Chat and layout**; picking a manual accent turns off Match character colour; `#pt_font`, `#pt_mode`, `"Use SillyTavern for now"` paused status/Back pill, `charPage` → `charPreview`, Settings Search hidden-control filtering, and pre-expanded extension drawers all stay in sync.
+
+### Phone
+
+- **320px message-box fit with Guided Generations + Voice:** tightened gaps at `<= 395px` so all 7 buttons stay 44×44px at 360px/412px, and moved Voice input into `+` at `<= 355px` with Guided Generations active so every button stays `>= 44px`.
+- **Android Back & touch polish:** Android Back exits Focus mode cleanly, long-press on character cards no longer double-opens with native `contextmenu`, and tapping an already-open chat in `pt-chats` closes `pt-chats`.
+
+### Desktop
+
+- **Focus mode & side-panel alignment:** opening any panel exits Focus mode cleanly (no 88px misalignment) and exiting Focus mode restores the rail indicator pill; Format bar, Jump to latest, and Typing indicator remain visible beside open side panels; Chat Finder respects right-side tool panels.
+- **Prompt Editor & Chat `⋯` popover:** Desktop Prompt Editor shows the top-bar Back (`‹`) button and prompt subtitle; Chat `⋯` opens as a popover beside `⋯` even when the Chats sidebar is open; `Ctrl+K` won't fire behind overlays or discard unsaved prompt edits.
+
 ## 3.2.3
 
 Live zero-reload incremental **Pocket Sync**, full character editing without opening a chat, crisp 2:3 character cards, Welcome screen first-load and scroll fixes, Connection Profile switching fix, and GitHub issue #37.

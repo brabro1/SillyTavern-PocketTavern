@@ -1,7 +1,8 @@
 // Pages (DESIGN.md → Information architecture): SillyTavern's top-bar drawers and Pocket Tavern's own pages, one open at
 // a time; which place (tab) each belongs to; Back from a page to its place; Characters' list, page and card.
-import { characterTarget, endCardPeek, openCharacterPage, targetCharacter } from '../st/characters.js';
+import { characterTarget, endCardPeek, openCharacterPage } from '../st/characters.js';
 import { closePromptEditor } from '../st/ai.js';
+import { closeLoreEntry } from '../st/lorebooks.js';
 import { CHARACTER_LIST, OPEN_PAGE, TOP_DRAWERS } from '../st/selectors.js';
 import { closeOwnPage, currentOwnPage, isOwnPage, openOwnPage } from './page.js';
 import { isShown } from './history.js';
@@ -143,8 +144,10 @@ export function closePages() {
 }
 
 export function closeDrawers() {
-    // The prompt editor lives outside the Presets drawer and would stay on screen.
+    // The prompt editor lives outside the Presets drawer and would stay on screen; an open lorebook
+    // entry would stay marked inside the hidden World Info drawer and hijack Back/Escape elsewhere.
     closePromptEditor();
+    closeLoreEntry();
     for (const content of document.querySelectorAll(OPEN_PAGE)) {
         content.parentElement.querySelector(':scope > .drawer-toggle')?.click();
     }
@@ -153,25 +156,38 @@ export function closeDrawers() {
 /** Back from a page: from one of SillyTavern's pages to the place it belongs to (AI, Settings), else to the chat. */
 export function backFromPage() {
     const id = currentPageId();
-    // The Draft helper and Sync pages are opened from Settings → Pocket Tavern.
-    if (id === 'pt-draft' || id === 'pt-sync') {
+    // The Draft helper, Voice input and Sync pages are opened from Settings → Pocket Tavern.
+    if (id === 'pt-draft' || id === 'pt-sync' || id === 'pt-voice') {
         openPage('pt-pocket');
         return;
     }
-    // A character's page opened from Chats goes back to Chats.
-    if (id === 'pt-character' && deps.characterFromChats().chid !== null && deps.characterFromChats().chid === characterTarget.chid) {
-        deps.characterFromChats().chid = null;
-        openPage('pt-chats');
-        return;
+    // A character's page opened from Chats goes back to Chats; opened from a chat header goes back to the chat.
+    if (id === 'pt-character') {
+        const origin = characterTarget.from;
+        characterTarget.from = 'characters';
+        if (origin === 'chats') {
+            openPage('pt-chats');
+            return;
+        }
+        if (origin === 'chat') {
+            closePages();
+            return;
+        }
     }
-    // A character's card (editing, a new character, a group): back to their page when it was opened from
-    // there, else to the list. SillyTavern's own list button closes the card (and the card-only view).
+    // A character's card (editing, a new character, a group): back to their page only when opened from
+    // there, back to the chat when opened from the chat header, else to the list.
     if (id === 'rightNavHolder' && characterCardShown()) {
-        const target = targetCharacter();
-        const fromPage = !!target && document.getElementById('avatar_url_pole')?.value === target.avatar;
+        const fromPage = characterTarget.editFromPage;
+        const origin = characterTarget.from;
+        characterTarget.editFromPage = false;
         endCardPeek();
         document.getElementById('rm_button_characters')?.click();
-        if (fromPage) openCharacterPage(characterTarget.chid);
+        if (fromPage && characterTarget.chid !== null) {
+            openCharacterPage(characterTarget.chid, { from: origin });
+        } else if (origin === 'chat') {
+            characterTarget.from = 'characters';
+            closePages();
+        }
         return;
     }
     // When Pocket Tavern's Lorebook UI is off, SillyTavern's World Info is the place's root (issue #16).

@@ -113,6 +113,7 @@ async function choosePersona(avatar) {
             await personas.setPersonaLockState(true, 'chat');
             await context.saveMetadata?.();
         }
+        deps.updatePersonaButton?.();
     } catch (error) {
         console.warn(LOG, 'Could not switch persona', error);
         globalThis.toastr?.error(t('Open Personas to switch instead.'), t('Could not switch persona'));

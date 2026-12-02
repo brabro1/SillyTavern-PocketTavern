@@ -64,7 +64,7 @@ export function toggleMessagePin(mes) {
         const message = deps.context().chat?.[mesId];
         const rawText = (message?.extra?.display_text ?? message?.mes ?? mes.querySelector('.mes_text')?.textContent ?? '').replace(/\s+/g, ' ').trim();
         const name = (message?.name ?? mes.querySelector('.name_text')?.textContent ?? '').trim();
-        list.push({ mesId, name, preview: rawText.slice(0, 140), at: Date.now() });
+        list.push({ mesId, name, preview: rawText.slice(0, 140), sendDate: message?.send_date ?? '', at: Date.now() });
         list.sort((a, b) => a.mesId - b.mesId);
         if (list.length > MAX_PINS_PER_CHAT) list.splice(0, list.length - MAX_PINS_PER_CHAT);
         pinned = true;
@@ -74,6 +74,49 @@ export function toggleMessagePin(mes) {
     deps.saveSettings();
     syncPinnedMarks();
     return pinned;
+}
+
+/** Reconciles stored pin indices after messages are deleted (indices shift down when earlier messages go). */
+export function reconcilePinsOnDelete() {
+    const key = currentChatKey();
+    if (!key) return;
+    const map = storeMap();
+    const list = map[key];
+    if (!Array.isArray(list) || !list.length) return;
+    const chat = deps.context().chat ?? [];
+    const snippet = msg => ((msg?.extra?.display_text ?? msg?.mes ?? '') || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    const matches = (pin, msg) => {
+        if (!msg) return false;
+        if (pin.sendDate && msg.send_date && pin.sendDate === msg.send_date) return true;
+        return !!pin.preview && snippet(msg) === pin.preview;
+    };
+    let changed = false;
+    const next = [];
+    for (const pin of list) {
+        if (matches(pin, chat[pin.mesId])) {
+            next.push(pin);
+            continue;
+        }
+        // Search downward from pin.mesId (deleting earlier messages can only shift indices down).
+        let found = -1;
+        for (let i = Math.min(pin.mesId - 1, chat.length - 1); i >= 0; i--) {
+            if (matches(pin, chat[i])) {
+                found = i;
+                break;
+            }
+        }
+        if (found >= 0) {
+            next.push({ ...pin, mesId: found });
+            changed = true;
+        } else {
+            changed = true;
+        }
+    }
+    if (!changed) return;
+    if (next.length) map[key] = next;
+    else delete map[key];
+    deps.saveSettings();
+    syncPinnedMarks();
 }
 
 export function removePin(mesId) {
@@ -104,6 +147,12 @@ export function syncPinnedMarks() {
 
 function jumpToMessage(mesId) {
     deps.closeSheet(true);
+    const chatLen = deps.context().chat?.length ?? 0;
+    if (mesId < 0 || mesId >= chatLen) {
+        removePin(mesId);
+        globalThis.toastr?.info(t('That message is no longer in this chat.'));
+        return;
+    }
     const mes = document.querySelector(`${CHAT} > .mes[mesid="${mesId}"]`);
     if (!mes) {
         globalThis.toastr?.info(t('That message is further up in the chat. Scroll up to load earlier messages.'));

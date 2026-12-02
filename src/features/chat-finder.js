@@ -98,9 +98,13 @@ async function showFinderHit(index) {
         await new Promise(resolve => setTimeout(resolve, 150));
     }
     if (finder.seq !== token || !finder.bar || !deps.active()) return;
-    const mes = document.querySelector(`${CHAT} .mes[mesid="${id}"]`);
-    if (!mes) return;
     clearFinderMarks();
+    const mes = document.querySelector(`${CHAT} .mes[mesid="${id}"]`);
+    if (!mes) {
+        // The matched message may have been deleted while search was open; refresh hits once.
+        if (id >= (deps.context().chat?.length ?? 0)) runChatSearch();
+        return;
+    }
     const words = deps.normalizeText(finder.bar.querySelector('input').value).split(/\s+/).filter(Boolean);
     if (!words.length) return;
     markInMessage(mes, words);

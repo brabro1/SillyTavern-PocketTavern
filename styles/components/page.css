@@ -13,6 +13,7 @@
     /* Always immediately opaque so the chat behind never bleeds through during open transitions. */
     background: var(--pt-bg);
     color: var(--pt-text-primary);
+    contain: layout style;
 }
 
 .pt-page-body {

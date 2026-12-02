@@ -36,7 +36,17 @@ export function onWideShortcut(event) {
         event.preventDefault();
         return;
     }
-    if (isTypingField(document.activeElement) || currentSheet() || document.querySelector('dialog[open]')) return;
+    if (
+        isTypingField(document.activeElement)
+        || currentSheet()
+        || document.querySelector('dialog[open]')
+        || document.documentElement.classList.contains('pt-st-popup')
+        || viewerOpen()
+        || fullscreenEditorOpen()
+        || promptEditorOpen()
+        || openOverlays().length
+        || openGuidedPopups().length
+    ) return;
     event.preventDefault();
     focusChatsSearch();
 }
@@ -45,14 +55,16 @@ export function onWideShortcut(event) {
 export function onWideKeyDown(event) {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     if (!document.documentElement.classList.contains('pt-desktop')) return;
+    // SillyTavern's own popups (dialogs and legacy shadow_popup) own Escape while open.
+    if (document.documentElement.classList.contains('pt-st-popup') || document.querySelector('dialog[open]')) return;
     // Pocket Tavern's universal full-screen editor closes on Escape even while focused inside its textarea.
     if (fullscreenEditorOpen()) {
         event.preventDefault();
         closeFullscreenEditor();
         return;
     }
-    // Open sheets and SillyTavern's popups close themselves on Escape.
-    if (currentSheet() || viewerOpen() || document.querySelector('dialog[open]') || editorOpen()) return;
+    // Open sheets, viewer, and inline message editor close themselves on Escape.
+    if (currentSheet() || viewerOpen() || editorOpen()) return;
     // The prompt editor: full screen first, then the editor (asking if there are unsaved changes).
     if (promptEditorOpen()) {
         event.preventDefault();

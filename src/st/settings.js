@@ -22,7 +22,7 @@ const SOURCE = 'settings';
 const SIZES = { auto: 'Automatic', comfortable: 'Comfortable', compact: 'Compact' };
 const LAYOUT_NAMES = { auto: 'Automatic', phone: 'Phone', desktop: 'Desktop' };
 const COMPOSER_STYLES = { floating: 'Floating', docked: 'Docked' };
-const TEXT_SIZES = { small: 'Small', normal: 'Normal', large: 'Large', xl: 'Extra large' };
+const TEXT_SIZES = { xs: 'Extra small', small: 'Small', normal: 'Normal', large: 'Large', xl: 'Extra large' };
 
 /**
  * What start-up hands over (src/core/wiring.js) (set once by setupSettingsScreens()).
@@ -209,13 +209,16 @@ function settingSection(row, root, headings) {
     return parts.join(' › ').slice(0, 80);
 }
 
+/** Controls Pocket Tavern hides via CSS because it owns or replaces them: keep them out of Find a setting. */
+const HIDDEN_SETTINGS_SEL = '#movingUIModeCheckBlock, #blur_strength, #shadow_width, #fast_ui_mode, #noShadowsmode, #compact_input_area, #expandMessageActions, #themes, #extensions_autoconnect, #extensions_url, #settingsSearch';
+
 export function settingItems(root) {
     const items = [];
     const seen = new Set();
     const labels = new Set();
     const headings = Array.from(root.querySelectorAll('h2, h3, h4, h5, .standoutHeader'));
     for (const control of root.querySelectorAll('input:not([type="hidden"]):not([type="file"]), select, textarea, .menu_button, .checkbox_label')) {
-        if (control.closest('.template_element, #pt-sheet')) continue;
+        if (control.closest('.template_element, #pt-sheet') || control.closest(HIDDEN_SETTINGS_SEL)) continue;
         // Include controls inside collapsed .inline-drawer-content (revealSetting opens them on tap).
         if (!inActiveSection(control, root, true)) continue;
         let row = control;
@@ -247,6 +250,7 @@ export function revealSetting(row, targetPageId = null, returnPage = null) {
         if (targetPageId && currentPageId() !== targetPageId) openPage(targetPageId);
         const nav = pageSections(targetPageId ?? currentPageId());
         if (section && nav?.home && nav.view !== section) nav.open(section);
+        else if (!section && nav?.home && nav.view !== 'home') nav.open('home');
     }
     // Open any folded sections around it first.
     for (let node = row.parentElement; node; node = node.parentElement) {
@@ -651,6 +655,8 @@ export const extnav = {
         const drawer = this.drawer;
         if (!drawer) return false;
         this.drawer = null;
+        this.lastLeft = drawer;
+        this.lastLeftAt = Date.now();
         drawer.classList.remove('pt-ext-open');
         document.querySelectorAll('.pt-ext-path').forEach(node => node.classList.remove('pt-ext-path'));
         const block = this.block();
@@ -734,9 +740,16 @@ export const extnav = {
             this.teardown();
             return;
         }
-        // Only a click opens a page: a fold-out still sliding shut after Back looks open here.
+        // Only a click opens a page: fold any pre-expanded extension drawers (e.g. from native SillyTavern)
+        // when entering the list view, skipping one that just started sliding shut via leave().
         if (this.drawer && !this.rows.includes(this.drawer)) this.leave({ fold: false, render: false });
-        if (!this.drawer) block.dataset.ptView = 'home';
+        if (!this.drawer) {
+            block.dataset.ptView = 'home';
+            for (const drawer of this.rows) {
+                if (drawer === this.lastLeft && Date.now() - (this.lastLeftAt ?? 0) < 400) continue;
+                if (this.shown(drawer)) this.headerOf(drawer)?.click();
+            }
+        }
         document.documentElement.classList.add(this.rootClass);
     },
 };
@@ -777,13 +790,16 @@ export function describeSettings(root) {
     };
     const help = text => h('small', { class: 'pt-help pt-skip', 'data-pt': '1', text: plain(text) });
     const skip = '.template_element, #pt-sheet, .world_entry, .inline-drawer-header';
-    for (const label of root.querySelectorAll('label.checkbox_label')) {
-        if (label.dataset.ptRow || label.closest(skip)) continue;
+    for (const label of root.querySelectorAll('label.checkbox_label:not([data-pt-row])')) {
+        if (label.closest(skip)) continue;
         if (!label.querySelector(':scope > input[type="checkbox"]') || label.querySelectorAll('input, select, textarea').length !== 1) continue;
         // Icon-only toggles (Formatting's "Bind to context" and the like) keep their look.
         if (!plain(label.textContent)) continue;
         label.dataset.ptRow = '1';
         label.classList.add('pt-setrow');
+        const parent = label.parentElement;
+        if (parent?.classList.contains('checkbox-container')) parent.classList.add('pt-setrow-box');
+        if (parent?.classList.contains('flex-container')) parent.classList.add('pt-setrow-flex');
         if (label.classList.contains('pt-check')) continue;
         const icon = label.querySelector('.fa-circle-info[title]');
         const tip = label.getAttribute('title') || icon?.getAttribute('title') || '';
@@ -801,8 +817,8 @@ export function describeSettings(root) {
         if (useful(tip, row.querySelector(':scope > span, :scope > label')?.textContent)) row.append(help(tip));
     }
     // Sliders and other settings keep their explanation in an ⓘ icon.
-    for (const icon of root.querySelectorAll('.fa-circle-info[title]')) {
-        if (icon.classList.contains('pt-tip-shown') || icon.closest(`${skip}, label.checkbox_label, .pt-set-home`)) continue;
+    for (const icon of root.querySelectorAll('.fa-circle-info[title]:not(.pt-tip-shown)')) {
+        if (icon.closest(`${skip}, label.checkbox_label, .pt-set-home`)) continue;
         const holder = icon.parentElement;
         if (!holder || holder === root) continue;
         const tip = icon.getAttribute('title');
@@ -817,6 +833,9 @@ export function removeSettingDescriptions() {
     document.querySelectorAll('[data-pt-row]').forEach(node => {
         delete node.dataset.ptRow;
         node.classList.remove('pt-setrow', 'pt-selrow');
+    });
+    document.querySelectorAll('.pt-setrow-box, .pt-setrow-flex, .pt-has-ext-note').forEach(node => {
+        node.classList.remove('pt-setrow-box', 'pt-setrow-flex', 'pt-has-ext-note');
     });
     document.querySelectorAll('.pt-tip-shown').forEach(node => node.classList.remove('pt-tip-shown'));
 }
@@ -846,6 +865,7 @@ export function describeExtensions() {
     for (const [id, note] of Object.entries({ ...EXTENSION_NOTES, ...(isWide() ? EXTENSION_NOTES_WIDE : {}) })) {
         const header = document.querySelector(`#${id} .inline-drawer-header`);
         if (!header || header.querySelector('.pt-ext-note')) continue;
+        header.classList.add('pt-has-ext-note');
         header.append(h('small', { class: 'pt-ext-note pt-skip', 'data-pt': '1', text: note }));
     }
 }
@@ -1122,11 +1142,14 @@ export function statusText() {
     if (!deps.settings().enabled) return t('Pocket Tavern is off.');
     if (mode === 'never') return t('Off on this device (set to "Off on this device").');
     if (mode === 'phone' && !detectPhone()) return t('Off on this device (phones only — your screen is {width}px wide).', { width: window.innerWidth });
+    if (deps.paused?.()) return t('Paused on this device (using SillyTavern for now).');
     return document.documentElement.classList.contains('pt-desktop') ? t('Active on this device (desktop layout).') : t('Active on this device (phone layout).');
 }
 
 export function updateStatusLine() {
     const line = document.getElementById('pt_status');
+    const modeSelect = document.getElementById('pt_mode');
+    if (modeSelect) modeSelect.value = readMode();
     if (!line) return;
     line.textContent = statusText();
     line.classList.toggle('pt-status-active', deps.active());
@@ -1229,6 +1252,11 @@ export function buildSettings() {
                 return;
             }
             deps.settings()[key] = input.checked;
+            // Explicitly enabling or disabling from Extensions clears any temporary "Use SillyTavern for now" pause.
+            if (key === 'enabled') {
+                deps.setPaused?.(false);
+                deps.hideBackPill?.();
+            }
             saveSettings();
             applyState();
         }));
@@ -1262,6 +1290,10 @@ export function buildSettings() {
     modeSelect.value = readMode();
     modeSelect.addEventListener('change', safe(SOURCE, () => {
         writeMode(modeSelect.value);
+        if (modeSelect.value === 'never') {
+            deps.setPaused?.(false);
+            deps.hideBackPill?.();
+        }
         applyState();
     }));
     updateStatusLine();
@@ -1286,6 +1318,8 @@ export function syncSettingsInputs() {
         if (input) input.checked = !!deps.settings()[key];
     }
     syncSettingsThemeOption(document.getElementById('pt_theme'));
+    const modeSelect = document.getElementById('pt_mode');
+    if (modeSelect) modeSelect.value = readMode();
     for (const [id, key] of [['pt_motion', 'motion'], ['pt_textsize', 'textSize'], ['pt_size', 'uiSize'], ['pt_composer', 'composerStyle'], ['pt_layout', 'layout'], ['pt_lorebook_ui', 'lorebookUi']]) {
         const select = document.getElementById(id);
         if (select) select.value = deps.settings()[key];

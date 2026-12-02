@@ -42,6 +42,7 @@ function showBar() {
     window.clearTimeout(hideTimer);
     hideTimer = 0;
     bar.hidden = false;
+    document.documentElement.classList.add('pt-fmt-open');
     requestAnimationFrame(safe(SOURCE, () => {
         if (bar && !bar.hidden) bar.classList.add('pt-fmt-bar--in');
     }));
@@ -55,6 +56,7 @@ function hideBar(immediate = false) {
         if (!bar) return;
         bar.classList.remove('pt-fmt-bar--in');
         bar.hidden = true;
+        document.documentElement.classList.remove('pt-fmt-open');
     };
     if (immediate) finish();
     else hideTimer = window.setTimeout(safe(SOURCE, () => {
@@ -87,6 +89,7 @@ export function syncFormatBar() {
         hideTimer = 0;
         bar?.remove();
         bar = null;
+        document.documentElement.classList.remove('pt-fmt-open');
         return;
     }
     ensureWired();

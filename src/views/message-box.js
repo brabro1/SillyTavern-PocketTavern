@@ -24,7 +24,7 @@ export function setupMessageBox(supplied) {
  * persona (picture and name, tap to switch) and a ring that fills as the
  * context fills (tap it for what is in there).
  */
-export const composer = { persona: null, ring: null, plus: null, tabs: null, personas: null, formObserver: null, dockBar: null, formStyle: null };
+export const composer = { persona: null, ring: null, plus: null, mic: null, tabs: null, personas: null, formObserver: null, dockBar: null, formStyle: null };
 
 /** Elements that read --pt-form-h (non-inheriting @property so typing never restyles #chat's messages). */
 const FORM_HEIGHT_TARGETS = `${CHAT}, .pt-jump, .pt-typing-pill, #pt-format-bar`;
@@ -152,6 +152,11 @@ export function syncComposer() {
         composer.persona?.remove();
         composer.persona = null;
     }
+    if (!want || !deps.settings().voiceInput) {
+        composer.mic?.remove();
+        composer.mic = null;
+        deps.teardownVoice?.();
+    }
     if (!want) {
         composer.plus?.remove();
         composer.plus = null;
@@ -193,9 +198,16 @@ export function syncComposer() {
         composer.ring = buildContextRing();
         right.prepend(composer.ring);
     }
-    // + sits before the ring: persona, the field, +, the ring, Send (DESIGN.md → Message box).
+    // + and mic sit before the ring: persona, the field, +, mic, the ring, Send (DESIGN.md → Message box).
+    if (deps.settings().voiceInput && deps.buildMicButton) {
+        if (!composer.mic || !composer.mic.isConnected) composer.mic = deps.buildMicButton();
+        const micBefore = composer.ring?.parentElement === right ? composer.ring : right.firstElementChild;
+        if (composer.mic.nextElementSibling !== micBefore || composer.mic.parentElement !== right) right.insertBefore(composer.mic, micBefore);
+    }
     if (!composer.plus || !composer.plus.isConnected) composer.plus = deps.buildPlusButton();
-    const plusBefore = composer.ring?.parentElement === right ? composer.ring : right.firstElementChild;
+    const plusBefore = composer.mic?.parentElement === right
+        ? composer.mic
+        : (composer.ring?.parentElement === right ? composer.ring : right.firstElementChild);
     if (composer.plus.nextElementSibling !== plusBefore || composer.plus.parentElement !== right) right.insertBefore(composer.plus, plusBefore);
     updatePersonaButton();
     renderMeter();

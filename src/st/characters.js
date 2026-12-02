@@ -9,7 +9,7 @@ import { h } from '../core/dom.js';
 import { shieldFromDrawerAutoClose } from './drawers.js';
 import { t } from '../core/i18n.js';
 import { refreshOwnPage } from '../shell/page.js';
-import { chatTitleNode, messageCount, previewBubble } from '../ui/chat-row.js';
+import { chatTitleNode, messageCount, parseChatTime, previewBubble } from '../ui/chat-row.js';
 import { START_NEW_CHAT } from './selectors.js';
 import { openFilterSheet, removeListTop, setupCharacterList, startBulkSelect, syncFilterBar, syncListTop, unwatchCardMenu, watchCardMenu } from './character-list.js';
 import { listGroup, listRow } from '../ui/list.js';
@@ -29,10 +29,13 @@ export function setupCharacters(supplied) {
     deps = supplied;
     setupCharacterList({
         context: () => deps.context(),
+        settings: () => deps.settings(),
+        isWide: () => deps.isWide(),
         showSheet: instance => deps.showSheet(instance),
         closeSheet: immediate => deps.closeSheet(immediate),
         menuSheet: options => new MenuSheet(options),
         openCharacterPage: chid => openCharacterPage(chid),
+        openCharacterChat: chid => openCharacterChatFor(chid),
         cardMenu: (chid, anchor) => openCardMenu(chid, anchor),
         closePages: () => deps.closePages(),
     });
@@ -144,7 +147,7 @@ export async function fetchCharacterChats(avatar) {
     if (!data || typeof data !== 'object' || data.error) return [];
     const list = Object.values(data)
         .filter(chat => chat?.file_name)
-        .sort((a, b) => (Number(b.last_mes) || 0) - (Number(a.last_mes) || 0));
+        .sort((a, b) => parseChatTime(b.last_mes) - parseChatTime(a.last_mes));
     charChatsCache.set(avatar, { at: Date.now(), list });
     if (charChatsCache.size > 20) charChatsCache.delete(charChatsCache.keys().next().value);
     return list;
@@ -179,12 +182,26 @@ function afterChatChange(then) {
  * Personas, tags, Ext. Media, More…) open their chat first, then do their job: only those, and
  * Chat, open it.
  */
-export async function editCharacter(chid) {
+export async function editCharacter(chid, { fromPage = false } = {}) {
     closeSheet(true);
     if (deps.shell()) deps.shell().jumpAt = 0;
     const context = ctx();
     endCardPeek();
+    characterTarget.editFromPage = !!fromPage;
     if (!context.groupId && context.characterId !== undefined && String(context.characterId) === String(chid)) {
+        // Show the already-open character's editor card without reloading the open chat.
+        try {
+            const st = await import('/script.js');
+            if (typeof st.select_selected_character === 'function') {
+                await st.unshallowCharacter?.(chid);
+                st.select_selected_character(chid);
+                const tags = await import('/scripts/tags.js').catch(() => null);
+                tags?.applyTagsOnCharacterSelect?.(chid);
+                syncCharacterPage();
+                deps.shell()?.update();
+                return;
+            }
+        } catch { /* fall through */ }
         await context.selectCharacterById(String(chid));
         return;
     }
@@ -539,7 +556,8 @@ function openCardChats() {
             const list = h('div', { class: 'pt-cs-chats' });
             for (const chat of state.chats.slice(0, 20)) {
                 const fileId = String(chat.file_id ?? chat.file_name).replace(/\.jsonl$/i, '');
-                const when = Number(chat.last_mes) ? new Date(Number(chat.last_mes)).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+                const ts = parseChatTime(chat.last_mes);
+                const when = ts ? new Date(ts).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
                 const line = h('span', { class: 'pt-rc-line' }, [chatTitleNode('b', 'pt-rc-title', fileId), h('small', { class: 'pt-rc-when', raw: when })]);
                 if (String(ctx().characterId) === String(chid) && ctx().getCurrentChatId?.() === fileId) line.append(h('span', { class: 'pt-rc-now', text: 'Open now' }));
                 const meta = h('small', { class: 'pt-rc-meta' });
@@ -579,11 +597,13 @@ export function aboutCharacter(character) {
     return text.length > 280 ? `${text.slice(0, 280).trimEnd()}…` : text;
 }
 
-/** The character the character page shows (src/views/character.js). */
-export const characterTarget = { chid: null };
+/** The character the character page shows (src/views/character.js), plus where Back returns. */
+export const characterTarget = { chid: null, from: 'characters', editFromPage: false };
 
-export function openCharacterPage(chid) {
+export function openCharacterPage(chid, { from = 'characters' } = {}) {
     characterTarget.chid = String(chid);
+    characterTarget.from = from;
+    characterTarget.editFromPage = false;
     if (currentPageId() === 'pt-character') refreshOwnPage();
     else openPage('pt-character');
 }
@@ -672,7 +692,8 @@ export function openCardMenu(chid, anchor = null) {
                 row('chat-plus', 'New chat', () => openCharacterChatFor(chid, { then: () => document.querySelector(START_NEW_CHAT)?.click() })),
                 row('pencil', 'Edit', () => {
                     characterTarget.chid = String(chid);
-                    editCharacter(chid);
+                    characterTarget.from = 'characters';
+                    editCharacter(chid, { fromPage: false });
                 }),
             ] }));
             body.append(listGroup({ rows: [

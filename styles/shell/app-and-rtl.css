@@ -21,6 +21,6 @@ html.pt-rtl .pt-ab-back .pt-svg {
     transform: scaleX(-1);
 }
 
-html.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) .mes_edit_buttons .menu_button.disabled {
+html.pt-chat.pt-editing #chat .mes[data-pt-editing] .mes_edit_buttons .menu_button.disabled {
     opacity: 0.35;
 }

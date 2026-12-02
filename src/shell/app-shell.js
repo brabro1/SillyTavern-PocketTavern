@@ -10,7 +10,7 @@ import { closeOwnPage, currentOwnPage, isOwnPage, pageSpec, refreshOwnPage, scro
 import { activeTabs, backFromPage, characterCardShown, closeDrawers, closePages, currentPageId, drawerById, extensionDrawers, goHome, openPage, pageInfo, placeOf, showCharacterList } from '../shell/pages.js';
 import { closeSheet, currentSheet } from '../shell/sheet.js';
 import { leavePromptEditor, promptEditorMode, promptEditorOpen, promptFull, setPromptFull, syncPresetTabs } from '../st/ai.js';
-import { checkCardPeek, syncCharacterPage } from '../st/characters.js';
+import { checkCardPeek, characterTarget, editCharacter, openCharacterPage, syncCharacterPage } from '../st/characters.js';
 import { shieldFromDrawerAutoClose } from '../st/drawers.js';
 import { closeLoreEntry, editedLorebook, openLoreEntry, syncLorebookMode, wiPage } from '../st/lorebooks.js';
 import { addSliderSteppers, closePageSection, describeExtensions, describeSettings, openSettingSearch, PAGE_SECTIONS, pageSections, SEARCH_PAGES } from '../st/settings.js';
@@ -18,7 +18,7 @@ import { fillRanges } from '../st/slider-fill.js';
 import { LOREBOOK_PAGE } from '../views/lorebooks.js';
 import { composer } from '../views/message-box.js';
 import { atBottom } from '../views/messages.js';
-import { BULK_MODE_CLASS, CHARACTER_LIST, PAGE_DRAWERS } from '../st/selectors.js';
+import { BULK_MODE_CLASS, CHARACTER_LIST, GROUP_CHATS_BLOCK, PAGE_DRAWERS, SELECTED_CHAR_BUTTON } from '../st/selectors.js';
 import { safe } from '../core/lifecycle.js';
 
 const SOURCE = 'app shell';
@@ -50,6 +50,7 @@ export function setFocusMode(on) {
     if (want && deps?.isWide()) closePages();
     root.classList.toggle('pt-focus-mode', want);
     shell?.syncFocusControls();
+    if (!want && deps?.isWide()) shell?.placeRailPill();
 }
 
 export function toggleFocusMode() {
@@ -366,6 +367,8 @@ class Shell {
 
     destroy() {
         this.destroyed = true;
+        cancelAnimationFrame(this.railFrame);
+        this.railFrame = 0;
         window.clearTimeout(this.settleTimer);
         for (const id of this.timers) window.clearTimeout(id);
         this.timers.clear();
@@ -404,13 +407,35 @@ class Shell {
         }
     }
 
-    onDeskWhoClick() {
+    openActiveChatSubject() {
         const context = deps.context();
-        if (context.groupId || context.characterId !== undefined) openPage('rightNavHolder');
-        else {
-            showCharacterList();
-            openPage('rightNavHolder');
+        if (!context.groupId && context.characterId !== undefined && context.characters?.[context.characterId]) {
+            if (deps.settings().charPage && deps.settings().charPreview) {
+                openCharacterPage(context.characterId, { from: 'chat' });
+            } else {
+                characterTarget.chid = String(context.characterId);
+                characterTarget.from = 'chat';
+                characterTarget.editFromPage = false;
+                editCharacter(context.characterId);
+                openPage('rightNavHolder');
+            }
+            return;
         }
+        if (context.groupId) {
+            characterTarget.from = 'chat';
+            characterTarget.editFromPage = false;
+            if (!isShown(document.querySelector(GROUP_CHATS_BLOCK))) {
+                document.querySelector(SELECTED_CHAR_BUTTON)?.click();
+            }
+            openPage('rightNavHolder');
+            return;
+        }
+        showCharacterList();
+        openPage('rightNavHolder');
+    }
+
+    onDeskWhoClick() {
+        this.openActiveChatSubject();
     }
 
     /** Reads the currently open chat's display name and portrait for the chat header. */
@@ -650,6 +675,8 @@ class Shell {
                 && last !== id
                 && (isOwnPage(last) || drawerById(last))
                 && placeOf(last) === id
+                // Never reopen SillyTavern's duplicate User Settings section home list when returning to Settings.
+                && !(last === 'user-settings-button' && !pageSections('user-settings-button')?.current())
                 && !(last === LOREBOOK_PAGE && (!deps.lorebookUiOn() || (wiPage.mode === 'book' && !editedLorebook())));
             openPage(validLast ? last : id);
             return;
@@ -670,12 +697,21 @@ class Shell {
     /**
      * On the rail the pill is placed on the active tab's icon: the rail's tabs are
      * not all the same height, and on a short window the rail scrolls.
+     * Coalesced into rAF so tab switches never force synchronous layout mid-render.
      */
     placeRailPill() {
-        const button = this.tabs.get(this.railTab);
-        const iconBox = button?.querySelector('.pt-tab-icon');
-        if (!iconBox || !button.offsetParent) return;
-        this.tabbar.style.setProperty('--pt-tab-y', `${button.offsetTop + iconBox.offsetTop}px`);
+        if (this.railFrame) return;
+        this.railFrame = requestAnimationFrame(safe(SOURCE, () => {
+            this.railFrame = 0;
+            if (this.destroyed) return;
+            const button = this.tabs.get(this.railTab);
+            const iconBox = button?.querySelector('.pt-tab-icon');
+            if (!iconBox || !button.offsetParent) return;
+            const next = `${button.offsetTop + iconBox.offsetTop}px`;
+            if (this.tabbar.style.getPropertyValue('--pt-tab-y') !== next) {
+                this.tabbar.style.setProperty('--pt-tab-y', next);
+            }
+        }));
     }
 
     setSearchLabel(label) {
@@ -693,13 +729,9 @@ class Shell {
     }
 
     onWhoClick() {
-        if (currentPageId()) return;
-        const context = deps.context();
-        if (context.groupId || context.characterId !== undefined) openPage('rightNavHolder');
-        else {
-            showCharacterList();
-            openPage('rightNavHolder');
-        }
+        const open = currentPageId();
+        if (open && !(deps.isWide() && open === 'pt-chats')) return;
+        this.openActiveChatSubject();
     }
 
     update() {
@@ -742,16 +774,19 @@ class Shell {
         else delete root.dataset.ptPage;
 
         const wide = deps.isWide();
+        // Opening any side panel on desktop exits Focus Mode so the rail and panel stay aligned.
+        if (wide && pageId && isFocusMode()) root.classList.remove('pt-focus-mode');
         const tabId = placeOf(pageId);
         if (pageId) this.lastInPlace[tabId] = pageId;
         // A place's root has its title only; a page pushed in a place gets ‹ (DESIGN.md → Headers).
-        // A character's card inside Characters, an open lorebook entry (issue #28), or an open section
-        // inside Formatting / Extensions / SillyTavern settings are a level down too.
+        // A character's card inside Characters, an open lorebook entry (issue #28), an open prompt editor,
+        // or an open section inside Formatting / Extensions / SillyTavern settings are a level down too.
         const loreUi = deps.lorebookUiOn();
         const openEntry = pageId === LOREBOOK_PAGE && loreUi ? openLoreEntry() : null;
+        const editorMode = promptEditorOpen() ? promptEditorMode() : null;
         const card = pageId === 'rightNavHolder' && characterCardShown();
         const sectionOpen = !!pageSections(pageId)?.current();
-        const isRoot = !openEntry && !sectionOpen && (tabId === pageId
+        const isRoot = !openEntry && !editorMode && !sectionOpen && (tabId === pageId
             || pageId === 'pt-chats'
             || (pageId === LOREBOOK_PAGE && !loreUi)
             || (pageId === 'extensions-settings-button' && (wide || deps.settings().extensionsTab) && !extensionDrawers().length));
@@ -820,7 +855,6 @@ class Shell {
                 this.subEl.textContent = t(info.long ?? '');
             }
             // Switch back to "Presets" as soon as the editor starts sliding away.
-            const editorMode = promptEditorOpen() ? promptEditorMode() : null;
             root.classList.toggle('pt-prompt-editor', !!editorMode);
             if (editorMode === 'edit') {
                 const name = document.getElementById('completion_prompt_manager_popup_entry_form_name')?.value?.trim();

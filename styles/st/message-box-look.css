@@ -77,6 +77,10 @@ html.pt-chat #send_form:focus-within {
 
 /* Floating Delete messages action bar (replaces #send_form while selecting messages to delete).
    !important rules beat SillyTavern's .show() display: block, #dialogue_del_mes .menu_button margins and crimson bg. */
+html.pt-chat.pt-del-mode :is(#pt-draft-bar, #pt-voice-bar) {
+    display: none !important;
+}
+
 html.pt-chat.pt-del-mode #dialogue_del_mes {
     display: flex !important;
     align-items: center;

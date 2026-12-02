@@ -647,7 +647,7 @@ await step('+ (Reply and Tools, in place of ☰ and the wand) and ⋯ open sheet
         return { menu: shown('options_button'), wand: shown('extensionsMenuButton'), sendShown: shown('send_but'), right };
     });
     if (row.menu || row.wand) throw new Error(`SillyTavern's ☰ or wand still shows: ${JSON.stringify(row)}`);
-    if (row.right[0] !== 'pt-plus-btn' || row.right[1] !== 'pt-ctx-ring' || (row.sendShown && row.right.at(-1) !== 'send_but')) throw new Error(`the row is not +, ring, …, Send: ${row.right.join(', ')}`);
+    if (row.right[0] !== 'pt-plus-btn' || row.right[1] !== 'pt-mic-btn' || row.right[2] !== 'pt-ctx-ring' || (row.sendShown && row.right.at(-1) !== 'send_but')) throw new Error(`the row is not +, mic, ring, …, Send: ${row.right.join(', ')}`);
     await page.locator('.pt-plus-btn').tap();
     await until(() => !!document.querySelector('#pt-sheet .pt-list-header'));
     const plus = await page.evaluate(() => ({
@@ -1320,9 +1320,9 @@ await step('a long lorebook shows every entry, and the Details tab keeps the tab
     });
     await page.waitForTimeout(800);
     await page.locator('.pt-ab-who').click();
+    await until(() => document.documentElement.dataset.ptPage === 'pt-character');
+    await page.locator('#pt-page button', { hasText: 'Edit' }).click();
     await until(() => document.documentElement.dataset.ptPage === 'rightNavHolder');
-    // The page keeps its last view (the list); open the card.
-    await page.evaluate(() => document.getElementById('rm_button_selected_ch')?.click());
     await until(() => !!document.getElementById('pt_card_tabs')?.offsetParent, null, 10000);
     await page.locator('#pt_card_tabs .pt-seg[data-tab="notes"]').click();
     await page.waitForTimeout(400);
@@ -1563,8 +1563,9 @@ await step('Export opens a sheet; the card tools fill their row and message card
     if (/^rgba\(0, 0, 0, 0\)$/.test(chatLook.card)) throw new Error('message cards lose their colour under Moonlit Echoes');
     if (chatLook.arrow === 'relative') throw new Error('under Bubbles, ‹ is pulled into the message row');
     await page.locator('.pt-ab-who').click();
+    await until(() => document.documentElement.dataset.ptPage === 'pt-character');
+    await page.locator('#pt-page button', { hasText: 'Edit' }).click();
     await until(() => document.documentElement.dataset.ptPage === 'rightNavHolder');
-    await page.evaluate(() => document.getElementById('rm_button_selected_ch')?.click());
     await until(() => !!document.getElementById('export_button')?.offsetParent, null, 10000);
     const tools = await page.evaluate(() => {
         const style = document.createElement('style');

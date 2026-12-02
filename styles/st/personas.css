@@ -659,7 +659,7 @@ html.pt-on :is(.pt-tab, .pt-ab-btn, .pt-ab-who, .pt-menu-row, .pt-seg, .pt-step,
    and the legacy restyle of this screen. */
 
 /* Usage stats, Backup, Restore and the grid switch are in ⋯ (#pt_persona_more), which presses them hidden. */
-html.pt-on.pt-personapage #persona-management-button .flex-container:has(> .user_stats_button),
+html.pt-on.pt-touch #persona-management-button .flex-container:has(> .user_stats_button),
 html.pt-on.pt-touch #persona_grid_toggle {
     display: none !important;
 }
@@ -695,6 +695,17 @@ html.pt-personapage #user_avatar_block .pt-in-use {
     font-size: var(--pt-text-xs);
     font-weight: 600;
     white-space: nowrap;
+}
+
+/* In grid view the portrait is positioned inset: 0, so pin the "In use" pill above it with a readable scrim. */
+html.pt-personapage #user_avatar_block.gridView .pt-in-use {
+    position: absolute;
+    top: 6px;
+    inset-inline-start: 6px;
+    z-index: 2;
+    margin: 0;
+    background: color-mix(in srgb, var(--pt-bg) 84%, transparent);
+    border: 1px solid color-mix(in srgb, var(--pt-accent) 55%, var(--pt-border));
 }
 
 /* Each persona is a card. */

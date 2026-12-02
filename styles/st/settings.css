@@ -306,31 +306,31 @@ html.pt-touch :is(.range-block-counter, .drawer-content) input[type='number']::-
 /* − and + beside sliders (Settings → Pocket Tavern, off by default; issue #12): one pill, [− | value | +].
    The buttons are siblings of SillyTavern's number box, never a wrapper around it. The !important rules
    beat SillyTavern's and the legacy restyle's widths and corners on its number box. */
-html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-step-host:has(> .neo-range-slider),
+html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-step-host.pt-range-col,
 html.pt-setnav #user-settings-block-content .flexBasis48p.pt-step-host:has(> input[type='range']) {
     grid-template-columns: minmax(0, 1fr) auto auto auto;
     column-gap: 0;
 }
 
-html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-step-host:has(> .neo-range-slider) > :first-child,
+html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-step-host.pt-range-col > :first-child,
 html.pt-setnav #user-settings-block-content .flexBasis48p.pt-step-host:has(> input[type='range']) > small:first-child {
     margin-inline-end: var(--pt-space-3);
 }
 
 /* As specific as the legacy rule that spans every child across the row. */
-html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-step-host:has(> .neo-range-slider) > .pt-step-down,
+html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-step-host.pt-range-col > .pt-step-down,
 html.pt-setnav #user-settings-block-content .flexBasis48p.pt-step-host:has(> input[type='range']) > .pt-step-down {
     grid-column: 2;
     grid-row: 1;
 }
 
-html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-step-host:has(> .neo-range-slider) > .pt-step-input,
+html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-step-host.pt-range-col > .pt-step-input,
 html.pt-setnav #user-settings-block-content .flexBasis48p.pt-step-host:has(> input[type='range']) > .pt-step-input {
     grid-column: 3;
     grid-row: 1;
 }
 
-html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-step-host:has(> .neo-range-slider) > .pt-step-up,
+html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-step-host.pt-range-col > .pt-step-up,
 html.pt-setnav #user-settings-block-content .flexBasis48p.pt-step-host:has(> input[type='range']) > .pt-step-up {
     grid-column: 4;
     grid-row: 1;
@@ -741,7 +741,7 @@ html.pt-touch .pt-settings .pt-check.pt-setrow .pt-check-hint {
 }
 
 /* Two toggles that SillyTavern puts side by side get a row each. */
-html.pt-touch .drawer-content .checkbox-container:has(> .pt-setrow) {
+html.pt-touch .drawer-content .checkbox-container.pt-setrow-box {
     flex-wrap: wrap;
 }
 
@@ -801,16 +801,16 @@ html.pt-setnav #user-settings-block-content .flexBasis48p:has(> input[type='rang
     display: none !important;
 }
 
-html.pt-touch .drawer-content .inline-drawer-header:has(> .pt-ext-note) {
+html.pt-touch .drawer-content .inline-drawer-header.pt-has-ext-note {
     flex-wrap: wrap;
     row-gap: 4px;
 }
 
-html.pt-touch .inline-drawer-header:has(> .pt-ext-note) > * {
+html.pt-touch .inline-drawer-header.pt-has-ext-note > * {
     order: 1;
 }
 
-html.pt-touch .inline-drawer-header:has(> .pt-ext-note) > .inline-drawer-icon {
+html.pt-touch .inline-drawer-header.pt-has-ext-note > .inline-drawer-icon {
     order: 2;
 }
 

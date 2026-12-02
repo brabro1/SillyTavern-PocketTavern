@@ -332,6 +332,8 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
     const restore = opts.restoreOnError ?? box()?.value ?? original;
 
     const label = busyLabel(kind, r);
+    const startChat = chatKey();
+    deps.onVoiceCancel?.();
     state.busy = true;
     state.cancelled = false;
     deps.onBusyChange?.(true);
@@ -341,7 +343,7 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
         let result = '';
         const extra = { subject, selection, instruction: opts.instruction };
         const note = buildNote(kind, text, s, extra);
-        const display = partial => (partial ? assemble(runInfo, partial) : '');
+        const display = partial => (partial && chatKey() === startChat ? assemble(runInfo, partial) : '');
         const hasRaw = typeof c.generateRaw === 'function';
         const mode = s.promptMode === 'clean' && hasRaw ? 'clean' : s.promptMode === 'preset' ? 'preset' : 'smart';
         await withProfile(s.profile, async () => {
@@ -349,6 +351,7 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
             let useClean = mode === 'clean';
             let lastError = null;
             for (let i = 0; i < attempts && !result; i++) {
+                if (state.cancelled || chatKey() !== startChat) throw new Cancelled();
                 if (i > 0) bar?.working(true, useClean && mode === 'smart' ? t('Trying clean mode…') : t('Retrying…'));
                 let raw = '';
                 try {
@@ -357,7 +360,7 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
                         : await generatePreset(note, r, s, display, label);
                     lastError = null;
                 } catch (err) {
-                    if (state.cancelled) throw new Cancelled();
+                    if (state.cancelled || chatKey() !== startChat) throw new Cancelled();
                     // In Smart mode, if the preset threw (strict alternation, prefill conflict, etc.), fall back to Clean mode.
                     if (mode === 'smart' && hasRaw && !useClean) {
                         useClean = true;
@@ -373,7 +376,7 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
                         throw err;
                     }
                 } finally {
-                    if (state.cancelled) throw new Cancelled(); // eslint-disable-line no-unsafe-finally
+                    if (state.cancelled || chatKey() !== startChat) throw new Cancelled(); // eslint-disable-line no-unsafe-finally
                 }
                 if (s.debug) console.log('[Pocket Tavern]', `Draft helper: ${kind}, mode=${useClean ? 'clean' : 'preset'}, as ${subject}, attempt ${i + 1}\n--- note ---\n${state.lastPrompt}\n--- raw reply ---\n${String(raw ?? '')}`);
                 const cleaned = clean(raw, s, r);
@@ -383,7 +386,7 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
                     if (i === attempts - 1) {
                         bar?.working(true, t('Trying clean mode…'));
                         const fallbackRaw = await generateClean(kind, text, s, extra);
-                        if (state.cancelled) throw new Cancelled();
+                        if (state.cancelled || chatKey() !== startChat) throw new Cancelled();
                         result = clean(fallbackRaw, s, r);
                     }
                 } else {
@@ -393,6 +396,7 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
             }
             if (!result && lastError) throw lastError;
         });
+        if (state.cancelled || chatKey() !== startChat) throw new Cancelled();
         if (!result) throw new Error(t('The model returned nothing usable. Check the connection, or raise the response length if your model uses reasoning.'));
 
         const full = assemble(runInfo, result);
@@ -412,11 +416,15 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
         }
         return full;
     } catch (error) {
-        setBox(restore, false); // never lose what was in the box
-        if (opts.fromBar && state.history.length) showBar(); // a failed Regenerate or Refine keeps the earlier result
-        else bar?.hide();
+        if (chatKey() === startChat) {
+            setBox(restore, false); // never lose what was in the box
+            if (opts.fromBar && state.history.length) showBar(); // a failed Regenerate or Refine keeps the earlier result
+            else bar?.hide();
+        } else {
+            bar?.hide();
+        }
         if (error instanceof Cancelled) {
-            toast('info', 'Cancelled', 1500);
+            if (chatKey() === startChat) toast('info', 'Cancelled', 1500);
         } else {
             console.error('[Pocket Tavern]', 'Draft helper:', error);
             globalThis.toastr?.error?.(String(error?.message || error), t(TITLE));
@@ -440,6 +448,9 @@ export function undoDraft() {
 
 export const canUndo = () => state.undo.length > 0;
 export const isDrafting = () => state.busy;
+export function dismissDraftBar() {
+    bar?.hide();
+}
 
 /* ------------------------------------------------------------------ */
 /* Result bar: ‹ 1/2 › Keep / Regenerate / Refine / Discard            */
@@ -462,6 +473,11 @@ function barAction(action) {
     if (action === 'prev' || action === 'next') {
         const i = state.hIdx + (action === 'next' ? 1 : -1);
         if (i < 0 || i >= state.history.length) return undefined;
+        // Preserve any manual edits the user made to the current draft before stepping away.
+        const edited = box()?.value;
+        if (edited !== undefined && state.hIdx >= 0 && state.hIdx < state.history.length) {
+            state.history[state.hIdx] = edited;
+        }
         state.hIdx = i;
         setBox(state.history[i]);
         return showBar();
@@ -606,6 +622,7 @@ export function startDraft() {
     }), true);
     const c = ctx();
     const clearSession = safe('the Draft helper', () => {
+        if (state.busy) cancelDraft();
         bar?.hide();
         state.history = [];
         state.hIdx = 0;
@@ -616,6 +633,13 @@ export function startDraft() {
     if (c.eventTypes.MESSAGE_SENT) {
         c.eventSource.on(c.eventTypes.MESSAGE_SENT, clearSession);
         listeners.push(() => c.eventSource.removeListener(c.eventTypes.MESSAGE_SENT, clearSession));
+    }
+    if (c.eventTypes.GENERATION_STOPPED) {
+        const onStopped = safe('the Draft helper', () => {
+            if (state.busy) state.cancelled = true;
+        });
+        c.eventSource.on(c.eventTypes.GENERATION_STOPPED, onStopped);
+        listeners.push(() => c.eventSource.removeListener(c.eventTypes.GENERATION_STOPPED, onStopped));
     }
     registerCommands();
 }

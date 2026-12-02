@@ -30,7 +30,7 @@ import { markMissingAvatars } from '../features/missing-avatars.js';
 import { syncChatHistory } from '../st/chat-history.js';
 import { syncComposer } from '../views/message-box.js';
 import { onChatWidthChange, primeChatSizes, stopChatScroll } from '../features/chat-scroll.js';
-import { cancelPress, onEditCopyClick, onMessageMenuClick, onMessagePressEnd, onMessagePressMove, onMessagePressStart, onPressAfterEffects, patchClipboard, unpatchClipboard } from '../features/message-menu.js';
+import { cancelPress, onEditCopyClick, onMessageMenuClick, onMessagePressStart, onPressAfterEffects, patchClipboard, unpatchClipboard } from '../features/message-menu.js';
 import { meter, renderMeter } from '../features/context-ring.js';
 import { closeChatFinder } from '../features/chat-finder.js';
 import { onVisibility, setAwake } from '../features/keep-awake.js';
@@ -51,6 +51,7 @@ import { CHAT, KEYBOARD_FOLLOWERS, SEND_BUTTON } from '../st/selectors.js';
 import { h } from './dom.js';
 import { CHARACTER_LIBRARY_PANEL } from '../compat/character-library.js';
 import { SUMMARY_PROGRESS } from '../compat/message-summarize.js';
+import { syncWorldInfoDrawer } from '../compat/world-info-drawer.js';
 
 const SOURCE = 'activation';
 /** The chat's resize listener, one wrapped copy so it can be removed again. */
@@ -114,6 +115,7 @@ export function syncExtras() {
     foldLongMessages();
     markMissingAvatars();
     syncLoreEntries();
+    syncWorldInfoDrawer();
     syncTriggerChips();
     syncPresetTabs();
     renderMeter();
@@ -198,9 +200,13 @@ export function syncExtras() {
     watchLayout(() => {
         setFeatureClasses();
         applyLayoutPrefs();
+        // Rebuild tab bar / rail and banner placement when crossing the phone <-> desktop breakpoint.
+        syncShell();
+        syncConnectionBanner();
         // Lorebook UI can be scoped to Phone only or Desktop only (issue #16): re-sync on layout change.
         scan();
         syncLoreEntries();
+        syncWorldInfoDrawer();
         if (active && currentPageId() === 'pt-lorebooks' && !lorebookUiOn()) openPage(LOREBOOK_PAGE);
         else syncLorebookMode(currentPageId());
         currentShell()?.update();
@@ -228,8 +234,6 @@ export function syncExtras() {
     document.addEventListener('focusin', safe(SOURCE, onFocusGuardFocus), true);
     document.addEventListener('visibilitychange', safe(SOURCE, onVisibility));
     document.addEventListener('pointerdown', safe(SOURCE, onMessagePressStart), true);
-    document.addEventListener('pointermove', safe(SOURCE, onMessagePressMove), true);
-    for (const type of ['pointerup', 'pointercancel', 'scroll']) document.addEventListener(type, safe(SOURCE, onMessagePressEnd), true);
     document.addEventListener('click', safe(SOURCE, onPressAfterEffects), true);
     document.addEventListener('contextmenu', safe(SOURCE, onPressAfterEffects), true);
     document.addEventListener('visibilitychange', safe(SOURCE, () => {

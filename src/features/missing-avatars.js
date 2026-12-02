@@ -30,16 +30,18 @@ function initialsOf(name) {
 }
 
 export function markMissingAvatars(root = document.querySelector(CHAT)) {
+    if (!root) return;
     const want = deps.active() && deps.settings().chatStyle;
-    for (const icon of root?.querySelectorAll('.mes .avatar > .missing-avatar') ?? []) {
-        if (!want) {
+    if (!want) {
+        for (const icon of root.querySelectorAll('.mes .avatar > .missing-avatar[data-pt-initials]')) {
             delete icon.dataset.ptInitials;
             icon.style.removeProperty('--pt-hue');
-            continue;
         }
+        return;
+    }
+    for (const icon of root.querySelectorAll('.mes .avatar > .missing-avatar:not([data-pt-initials])')) {
         const name = icon.closest('.mes')?.getAttribute('ch_name') ?? '';
         const initials = initialsOf(name);
-        if (icon.dataset.ptInitials === initials) continue;
         icon.dataset.ptInitials = initials;
         icon.style.setProperty('--pt-hue', String(nameHue(name)));
     }

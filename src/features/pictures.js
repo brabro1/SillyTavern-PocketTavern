@@ -126,11 +126,29 @@ function thumbInfo(src) {
     }
 }
 
+const animatedIndex = { ref: null, len: -1, map: new Map() };
+
 function animatedPictureFor(file) {
-    const character = (deps.context().characters ?? []).find(item => item.avatar === file);
-    const url = character?.data?.extensions?.[GIF_KEY];
-    // Only allow local server paths (never external URLs or protocol-relative // links from imported cards).
-    return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') && !pictures.broken.has(url) ? url : null;
+    const characters = deps.context().characters ?? [];
+    if (animatedIndex.ref !== characters || animatedIndex.len !== characters.length) {
+        animatedIndex.ref = characters;
+        animatedIndex.len = characters.length;
+        animatedIndex.map.clear();
+        for (const item of characters) {
+            const url = item?.data?.extensions?.[GIF_KEY];
+            if (item?.avatar && typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')) {
+                animatedIndex.map.set(item.avatar, url);
+            }
+        }
+    }
+    const url = animatedIndex.map.get(file);
+    return url && !pictures.broken.has(url) ? url : null;
+}
+
+function unwatchPicture(img) {
+    pictures.seen?.unobserve(img);
+    pictures.near.delete(img);
+    delete img.dataset.ptWatched;
 }
 
 function fullPictureUrl({ type, file }) {
@@ -215,28 +233,43 @@ function upgradePicture(img) {
     const current = img.getAttribute('src') ?? '';
     // SillyTavern sometimes sets the thumbnail again; remember what it asked for.
     const info = thumbInfo(current) ?? (img.dataset.ptThumb ? thumbInfo(img.dataset.ptThumb) : null);
-    if (!info) return;
+    if (!info) {
+        unwatchPicture(img);
+        return;
+    }
     if (thumbInfo(current)) img.dataset.ptThumb = current;
     const animated = info.type === 'avatar' && deps.settings().animatedPictures ? animatedPictureFor(info.file) : null;
     if (animated) {
         if (current !== animated) img.setAttribute('src', animated);
         rememberPicture(img, animated);
+        unwatchPicture(img);
         return;
     }
     if (!deps.settings().sharpPictures) {
         if (img.dataset.ptThumb && current !== img.dataset.ptThumb) img.setAttribute('src', img.dataset.ptThumb);
+        unwatchPicture(img);
         return;
     }
     const dpr = window.devicePixelRatio || 1;
-    // Chat avatars are ~36-40px; on <= 2.2x screens SillyTavern's 96px thumbnail is already sharp,
-    // so skip getBoundingClientRect() completely to avoid forced layouts during chat scrolling.
-    if (dpr <= 2.2 && img.closest(CHAT)) return;
+    // Chat avatars are ~36-40px; on <= 2.65x screens SillyTavern's 96px thumbnail is already sharp,
+    // so unwatch and skip getBoundingClientRect() completely to avoid IntersectionObserver + layout work during scrolling.
+    if (dpr <= 2.65 && img.closest(CHAT)) {
+        unwatchPicture(img);
+        return;
+    }
     const shown = img.getBoundingClientRect().width || img.clientWidth;
+    if (!shown) return;
     const needed = shown * dpr;
     // The thumbnail is 96 pixels wide; only bigger pictures need the original.
-    if (needed <= 100 || pictures.noSharp.has(info.file)) return;
+    if (needed <= 104 || pictures.noSharp.has(info.file)) {
+        unwatchPicture(img);
+        return;
+    }
     const width = needed <= 200 ? 200 : needed <= 400 ? 400 : 640;
-    sharpPicture(info, width).then(url => swapPicture(img, url)).catch(() => {});
+    sharpPicture(info, width).then(url => {
+        swapPicture(img, url);
+        unwatchPicture(img);
+    }).catch(() => {});
 }
 
 /**
@@ -264,37 +297,44 @@ function watchPicture(img) {
         img.dataset.ptWatched = '1';
         pictures.seen?.observe(img);
     }
-    scheduleVisibleCheck();
 }
 
 /**
- * Backup for the on-screen watcher: after scrolling stops, upgrade the pictures
- * it reported as near the screen that still show a thumbnail. Only those are
- * looked at, so a long chat or character list costs nothing here.
+ * Backup for the on-screen watcher: throttled so scrolling never churns timers,
+ * and skipped completely when no un-upgraded pictures are near the viewport.
  */
 function scheduleVisibleCheck(event) {
+    if (!pictures.near.size || pictures.timer) return;
     // Text boxes scroll while you type; they never hold pictures.
     if (event?.target instanceof HTMLTextAreaElement || event?.target instanceof HTMLInputElement) return;
-    window.clearTimeout(pictures.timer);
     pictures.timer = window.setTimeout(safe(SOURCE, () => {
+        pictures.timer = 0;
         if (!deps.active() || !(deps.settings().sharpPictures || deps.settings().animatedPictures)) return;
-        for (const img of pictures.near) {
+        for (const img of [...pictures.near]) {
             if (!img.isConnected) {
                 pictures.near.delete(img);
                 continue;
             }
             if (thumbInfo(img.getAttribute('src') ?? '') || (img.dataset.ptThumb && img.getAttribute('src') === img.dataset.ptThumb)) upgradePicture(img);
         }
-    }), 150);
+    }), 180);
 }
 
 function scanPictures(root = document) {
     if (!deps.active()) return;
+    const dpr = window.devicePixelRatio || 1;
     const images = root.matches?.('img') ? [root] : root.querySelectorAll?.('img') ?? [];
     for (const img of images) {
         const src = img.getAttribute('src') ?? '';
-        if (thumbInfo(src)) restoreKnownPicture(img);
-        if (thumbInfo(src) || img.dataset.ptThumb) watchPicture(img);
+        const info = thumbInfo(src);
+        if (info) {
+            if (restoreKnownPicture(img)) continue;
+            // Fast path: 40px chat avatars without an animated replacement need no IntersectionObserver at <= 2.65x DPR.
+            if (dpr <= 2.65 && img.closest(CHAT) && !(info.type === 'avatar' && deps.settings().animatedPictures && animatedPictureFor(info.file))) continue;
+            watchPicture(img);
+        } else if (img.dataset.ptThumb) {
+            watchPicture(img);
+        }
     }
 }
 
@@ -404,6 +444,7 @@ export function syncPictures() {
 
 /** Re-check every picture of one character (after its animated picture changed). */
 function refreshPicturesFor(file) {
+    animatedIndex.len = -1;
     for (const img of document.querySelectorAll('img')) {
         const info = thumbInfo(img.getAttribute('src') ?? '') ?? (img.dataset.ptThumb ? thumbInfo(img.dataset.ptThumb) : null);
         if (info?.file !== file) continue;

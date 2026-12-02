@@ -18,7 +18,7 @@ const SOURCE = 'history';
 
 const LOG = '[Pocket Tavern]';
 
-/** @type {{ active: () => boolean, settings: () => object, $j: Function, backFromPage: () => void, currentPageId: () => string | null } | null} */
+/** @type {{ active: () => boolean, settings: () => object, $j: Function, backFromPage: () => void, currentPageId: () => string | null, placeOf?: (id: string | null) => string | null, characterCardShown?: () => boolean, isFocusMode?: () => boolean, exitFocusMode?: () => void } | null} */
 let deps = null;
 
 export function setupHistory(supplied) {
@@ -48,7 +48,10 @@ export const OVERLAYS = [
 ];
 
 export function isShown(element) {
-    if (!element || !element.isConnected || element.hidden || element.style.display === 'none') return false;
+    if (!element || !element.isConnected || element.hidden) return false;
+    const inline = element.style.display;
+    if (inline === 'none') return false;
+    if (inline === 'block' || inline === 'flex' || inline === 'grid') return true;
     return getComputedStyle(element).display !== 'none';
 }
 
@@ -87,9 +90,17 @@ export function openOverlays() {
     return OVERLAYS.filter(overlay => (overlay.open ? overlay.open() : isShown(document.querySelector(overlay.selector))));
 }
 
+function pageDepth(id) {
+    if (!id || id === 'pt-chats') return 0;
+    if (id === 'pt-draft' || id === 'pt-sync' || id === 'pt-voice') return 3;
+    if (id === 'rightNavHolder' && deps.characterCardShown?.()) return 2;
+    const place = deps.placeOf?.(id);
+    if (place && place !== id) return 2;
+    return 1;
+}
+
 function openLayerCount() {
-    let count = 0;
-    if (deps.currentPageId() && deps.currentPageId() !== 'pt-chats') count += 1;
+    let count = pageDepth(deps.currentPageId());
     count += openOverlays().length;
     count += openGuidedPopups().length;
     count += document.querySelectorAll('dialog.popup[open]').length;
@@ -100,6 +111,7 @@ function openLayerCount() {
     if (chatFinderOpen()) count += 1;
     if (openLoreEntry()) count += 1;
     if (pageSectionOpen()) count += 1;
+    if (deps.isFocusMode?.()) count += 1;
     return count;
 }
 
@@ -110,14 +122,32 @@ export function watchOverlays(on) {
     // Guided Generations adds its popups to <body> and shows or hides them with their style (src/compat/guided-generations.js).
     const watchGuidedPopup = popup => nav.observer.observe(popup, { attributes: true, attributeFilter: ['style'] });
     nav.observer = new MutationObserver(safe(SOURCE, records => {
+        let relevant = false;
         for (const record of records) {
+            if (record.type === 'attributes') {
+                relevant = true;
+                continue;
+            }
             for (const node of record.addedNodes ?? []) {
-                if (isGuidedPopup(node)) watchGuidedPopup(node);
-                // Layers another extension adds later (Character Library makes its panel on first use).
-                if (node.nodeType === 1 && OVERLAYS.some(overlay => node.matches(overlay.selector))) nav.observer.observe(node, { attributes: true, attributeFilter: ['style', 'class'] });
+                if (node.nodeType !== 1) continue;
+                if (isGuidedPopup(node)) {
+                    watchGuidedPopup(node);
+                    relevant = true;
+                } else if (node.tagName === 'DIALOG' || OVERLAYS.some(overlay => node.matches(overlay.selector))) {
+                    if (node.tagName !== 'DIALOG') nav.observer.observe(node, { attributes: true, attributeFilter: ['style', 'class'] });
+                    relevant = true;
+                }
+            }
+            if (!relevant) {
+                for (const node of record.removedNodes ?? []) {
+                    if (node.nodeType === 1 && (node.tagName === 'DIALOG' || isGuidedPopup(node) || OVERLAYS.some(overlay => node.matches(overlay.selector)))) {
+                        relevant = true;
+                        break;
+                    }
+                }
             }
         }
-        scheduleHistorySync();
+        if (relevant) scheduleHistorySync();
     }));
     for (const overlay of OVERLAYS) {
         const element = document.querySelector(overlay.selector);
@@ -161,18 +191,7 @@ function syncHistory() {
 }
 
 function closeTopLayer() {
-    if (fullscreenEditorOpen()) {
-        closeFullscreenEditor();
-        return true;
-    }
-    if (viewerOpen()) {
-        closeViewer();
-        return true;
-    }
-    if (currentSheet()) {
-        closeSheet();
-        return true;
-    }
+    // SillyTavern's modal popups sit above every Pocket Tavern layer (DESIGN.md → Z-index bands).
     const popups = document.querySelectorAll('dialog.popup[open]');
     if (popups.length) {
         const top = popups[popups.length - 1];
@@ -183,6 +202,18 @@ function closeTopLayer() {
     const guidedPopup = openGuidedPopups().pop();
     if (guidedPopup) {
         closeGuidedPopup(guidedPopup);
+        return true;
+    }
+    if (fullscreenEditorOpen()) {
+        closeFullscreenEditor();
+        return true;
+    }
+    if (viewerOpen()) {
+        closeViewer();
+        return true;
+    }
+    if (currentSheet()) {
+        closeSheet();
         return true;
     }
     if (editorOpen()) {
@@ -208,6 +239,10 @@ function closeTopLayer() {
     if (closePageSection()) return true;
     if (deps.currentPageId()) {
         deps.backFromPage();
+        return true;
+    }
+    if (deps.isFocusMode?.()) {
+        deps.exitFocusMode?.();
         return true;
     }
     return false;

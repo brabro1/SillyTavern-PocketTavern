@@ -77,7 +77,7 @@ html.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) .mes_text {
     -webkit-backdrop-filter: none !important;
 }
 
-html.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) :is(.mesAvatarWrapper, .swipe_left, .swipeRightBlock, .for_checkbox, .del_checkbox) {
+html.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) :is(.mesAvatarWrapper, .swipe_left, .swipeRightBlock, .for_checkbox, .del_checkbox, .pt-more-btn) {
     display: none !important;
 }
 

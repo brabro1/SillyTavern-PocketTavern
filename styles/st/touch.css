@@ -148,7 +148,7 @@ html.pt-shell #AdvancedFormatting h3:has(> span[data-i18n='Advanced Formatting']
 
 /* -- Sliders with a number: label and value on one line, slider below ----- */
 
-html.pt-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-slider) {
+html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
@@ -159,30 +159,30 @@ html.pt-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-sl
     border-bottom: 1px solid var(--pt-border);
 }
 
-html.pt-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-slider) > * {
+html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col > * {
     grid-column: 1 / -1;
 }
 
-html.pt-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-slider) > :first-child {
+html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col > :first-child {
     grid-column: 1;
     grid-row: 1;
     font-size: 0.95em;
     text-align: left;
 }
 
-html.pt-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-slider) > .neo-range-slider {
+html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col > .neo-range-slider {
     grid-row: 2;
     width: 100%;
 }
 
-html.pt-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-slider) > .neo-range-input,
-html.pt-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-slider) > div:has(> .neo-range-input) {
+html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col > .neo-range-input,
+html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col > .pt-range-input-wrap {
     grid-column: 2;
     grid-row: 1;
     width: 88px;
 }
 
-html.pt-touch .drawer-content .flexFlowColumn:has(> .neo-range-slider) .neo-range-input {
+html.pt-touch .drawer-content .flexFlowColumn.pt-range-col .neo-range-input {
     width: 88px;
     text-align: center;
 }

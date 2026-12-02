@@ -176,6 +176,11 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, 'system font restored', () => SillyTavern.getContext().extensionSettings.mobileUI.readingFont === 'system' && !document.documentElement.dataset.ptFont);
             const next = saved.textSize === 'large' ? 'normal' : 'large';
             const group = page.locator('#pt-page .pt-choice-setting', { hasText: 'Text size' });
+            // Issue #38: Extra small text size option applies data-pt-text="xs" and scales message text down.
+            await group.locator('.pt-segment[data-value="xs"]').click();
+            await waitFor(page, 'extra small text size saved', () => SillyTavern.getContext().extensionSettings.mobileUI.textSize === 'xs' && document.documentElement.dataset.ptText === 'xs');
+            const xsScale = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--pt-text-scale').trim());
+            if (xsScale !== '0.84') throw new Error(`expected --pt-text-scale 0.84 for xs, got ${xsScale}`);
             await group.locator(`.pt-segment[data-value="${next}"]`).click();
             await waitFor(page, 'text size saved', want => SillyTavern.getContext().extensionSettings.mobileUI.textSize === want, next);
             if (await group.locator(`.pt-segment[data-value="${next}"]`).getAttribute('aria-checked') !== 'true') throw new Error('segment not shown as picked');

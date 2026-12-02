@@ -100,6 +100,12 @@ export function chatsPage(actions) {
             input.addEventListener('keydown', event => {
                 if (event.key !== 'Enter' || event.isComposing) return;
                 event.preventDefault();
+                const next = input.value.trim();
+                if (!next) return;
+                if (next !== query) {
+                    query = next;
+                    draw();
+                }
                 results.querySelector('.pt-list-row, .pt-chat-row-main')?.click();
             });
             const newBtn = actions.newChat ? h('button', {

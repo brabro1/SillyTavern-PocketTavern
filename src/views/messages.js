@@ -36,7 +36,7 @@ export function setupMessages(supplied) {
  * Shortens verbose message timestamps ("November 28, 2026 11:28 AM" → "11:28 AM" or "Nov 28") while keeping
  * the full date in the title attribute. Restores SillyTavern's exact text when Pocket Tavern turns off.
  */
-function syncTimestamps(on) {
+function syncTimestamps(on, chatEl) {
     if (!on) {
         for (const el of document.querySelectorAll(`${CHAT} .timestamp[data-pt-ts]`)) {
             if (el.dataset.ptFullTime) {
@@ -48,7 +48,11 @@ function syncTimestamps(on) {
         }
         return;
     }
-    for (const el of document.querySelectorAll(`${CHAT} > .mes .ch_name .timestamp:not([data-pt-ts])`)) {
+    if (!chatEl) return;
+    for (const mes of chatEl.querySelectorAll(':scope > .mes:not([data-pt-ts-done])')) {
+        mes.dataset.ptTsDone = '1';
+        const el = mes.querySelector('.ch_name .timestamp');
+        if (!el || el.dataset.ptTs) continue;
         el.dataset.ptTs = '1';
         const full = el.textContent?.trim();
         if (!full) continue;
@@ -63,13 +67,15 @@ function syncTimestamps(on) {
 /**
  * Adds a quiet Copy button to fenced code blocks in messages; removes them cleanly on teardown.
  */
-function syncCodeCopy(on) {
+function syncCodeCopy(on, chatEl) {
     if (!on) {
         document.querySelectorAll(`${CHAT} .pt-code-copy`).forEach(btn => btn.remove());
         document.querySelectorAll(`${CHAT} pre[data-pt-copy]`).forEach(pre => delete pre.dataset.ptCopy);
+        document.querySelectorAll(`${CHAT} > .mes[data-pt-ts-done]`).forEach(mes => delete mes.dataset.ptTsDone);
         return;
     }
-    for (const pre of document.querySelectorAll(`${CHAT} > .mes .mes_text pre:not([data-pt-copy])`)) {
+    if (!chatEl) return;
+    for (const pre of chatEl.querySelectorAll(':scope > .mes .mes_text pre:not([data-pt-copy])')) {
         pre.dataset.ptCopy = '1';
         if (pre.querySelector(':scope > .pt-code-copy')) continue;
         const btn = h('button', {
@@ -113,16 +119,22 @@ function parseMessageDate(raw) {
     return Number.isNaN(d.getTime()) ? null : d;
 }
 
-function dayDividerLabel(date, now) {
-    const startOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-    const diffDays = Math.round((startOf(now) - startOf(date)) / 86400000);
+let dayFmtSameYear = null;
+let dayFmtOtherYear = null;
+
+function dayDividerLabel(date, nowYear, todayStart) {
+    const dateStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    const diffDays = Math.round((todayStart - dateStart) / 86400000);
     if (diffDays === 0) return t('Today');
     if (diffDays === 1) return t('Yesterday');
-    const sameYear = date.getFullYear() === now.getFullYear();
+    const sameYear = date.getFullYear() === nowYear;
     try {
-        return new Intl.DateTimeFormat(undefined, sameYear
-            ? { month: 'short', day: 'numeric' }
-            : { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
+        if (sameYear) {
+            dayFmtSameYear ??= new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+            return dayFmtSameYear.format(date);
+        }
+        dayFmtOtherYear ??= new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        return dayFmtOtherYear.format(date);
     } catch {
         return date.toDateString();
     }
@@ -134,35 +146,46 @@ let lastDividerSig = '';
  * Sets a quiet data-pt-day attribute on messages that start a new calendar day (rendered via CSS ::before,
  * zero extra DOM children inside #chat). Cleans up completely on teardown.
  */
-function syncDayDividers(on) {
+function syncDayDividers(on, chatEl) {
     if (!on) {
         lastDividerSig = '';
         for (const mes of document.querySelectorAll(`${CHAT} > .mes[data-pt-day]`)) delete mes.dataset.ptDay;
         return;
     }
+    if (!chatEl) return;
     const chat = deps.context().chat ?? [];
     const chatId = deps.context().getCurrentChatId?.() ?? '';
-    const nodes = document.querySelectorAll(`${CHAT} > .mes`);
-    const sig = `${chatId}|${nodes.length}|${nodes[0]?.getAttribute('mesid') ?? ''}|${nodes[nodes.length - 1]?.getAttribute('mesid') ?? ''}`;
+    const nodes = chatEl.children;
+    const len = nodes.length;
+    const firstId = len ? nodes[0].getAttribute?.('mesid') ?? '' : '';
+    const lastId = len ? nodes[len - 1].getAttribute?.('mesid') ?? '' : '';
+    const sig = `${chatId}|${len}|${firstId}|${lastId}`;
     if (sig === lastDividerSig) return;
     lastDividerSig = sig;
     const now = new Date();
+    const nowYear = now.getFullYear();
+    const todayStart = new Date(nowYear, now.getMonth(), now.getDate()).getTime();
     let prevKey = '';
-    for (const mes of nodes) {
+    for (let i = 0; i < len; i++) {
+        const mes = nodes[i];
+        if (!mes.classList?.contains('mes')) continue;
         const idx = Number(mes.getAttribute('mesid'));
         const message = chat[idx];
-        const tsEl = mes.querySelector('.ch_name .timestamp');
-        const date = parseMessageDate(message?.send_date) ?? parseMessageDate(tsEl?.dataset.ptFullTime ?? tsEl?.textContent);
+        let date = parseMessageDate(message?.send_date);
         if (!date) {
-            delete mes.dataset.ptDay;
+            const tsEl = mes.querySelector('.ch_name .timestamp');
+            date = parseMessageDate(tsEl?.dataset.ptFullTime ?? tsEl?.textContent);
+        }
+        if (!date) {
+            if (mes.dataset.ptDay !== undefined) delete mes.dataset.ptDay;
             continue;
         }
         const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
         if (key !== prevKey) {
             prevKey = key;
-            const label = dayDividerLabel(date, now);
+            const label = dayDividerLabel(date, nowYear, todayStart);
             if (mes.dataset.ptDay !== label) mes.dataset.ptDay = label;
-        } else {
+        } else if (mes.dataset.ptDay !== undefined) {
             delete mes.dataset.ptDay;
         }
     }
@@ -189,17 +212,20 @@ export function markSingleVersions() {
     if (versionsFrame) return;
     versionsFrame = requestAnimationFrame(safe('messages: versions', () => {
         versionsFrame = 0;
+        const chatEl = document.querySelector(CHAT);
+        if (!chatEl) return;
         const chat = deps.context().chat ?? [];
         const flags = deps.enabled();
         const on = flags.chat;
         const all = document.body.classList.contains('swipeAllMessages');
-        for (const mes of document.querySelectorAll(all ? `${CHAT} > .mes` : `${CHAT} > .mes.last_mes, ${CHAT} > .mes.pt-one-swipe`)) {
+        for (const mes of chatEl.querySelectorAll(all ? ':scope > .mes' : ':scope > .mes.last_mes, :scope > .mes.pt-one-swipe')) {
             const message = chat[Number(mes.getAttribute('mesid'))];
-            mes.classList.toggle('pt-one-swipe', on && !((message?.swipes?.length ?? 0) > 1));
+            const one = on && !((message?.swipes?.length ?? 0) > 1);
+            if (mes.classList.contains('pt-one-swipe') !== one) mes.classList.toggle('pt-one-swipe', one);
         }
-        syncTimestamps(on);
-        syncCodeCopy(on);
-        syncDayDividers(on && flags.dayDividers);
+        syncTimestamps(on, chatEl);
+        syncCodeCopy(on, chatEl);
+        syncDayDividers(on && flags.dayDividers, chatEl);
     }));
 }
 
@@ -210,6 +236,7 @@ const drag = { mes: null, x: 0, y: 0, dx: 0, active: false, hint: null, started:
 export function onSwipeStart(event) {
     const on = deps?.enabled();
     if (!on?.chat || !on.drag || event.touches.length !== 1) return;
+    if (document.documentElement.classList.contains('pt-del-mode')) return;
     const mes = event.target.closest?.(`${CHAT} .mes.last_mes`);
     if (!mes || mes.getAttribute('is_user') === 'true' || mes.querySelector(MESSAGE_EDITOR)) return;
     if (event.target.closest('textarea, input, button, a, .mes_buttons, .swipe_left, .swipe_right, pre, .mes_reasoning_details')) return;
@@ -226,7 +253,7 @@ const paintSwipe = safe('messages: drag', () => {
     if (!drag.mes || !drag.active) return;
     drag.mes.style.transition = 'none';
     drag.mes.style.transform = `translate3d(${drag.dx}px, 0, 0) rotate(${drag.dx / 60}deg)`;
-    const kind = drag.dx < 0 ? 'next' : (drag.canPrevious ? 'previous' : 'none');
+    const kind = drag.dx < 0 ? (drag.canNext ? 'next' : 'none') : (drag.canPrevious ? 'previous' : 'none');
     if (!drag.hint || drag.hint.dataset.kind !== kind) {
         drag.hint?.remove();
         drag.hint = kind === 'none' ? null : h('div', { class: `pt-drag-hint pt-drag-${kind}`, 'data-kind': kind }, [
@@ -243,6 +270,10 @@ const paintSwipe = safe('messages: drag', () => {
 
 export function onSwipeMove(event) {
     if (!drag.mes) return;
+    if (document.querySelector('dialog#pt-sheet[open]')) {
+        cancelSwipe();
+        return;
+    }
     const x = event.touches[0].clientX - drag.x;
     const y = event.touches[0].clientY - drag.y;
     if (!drag.active) {
@@ -253,11 +284,15 @@ export function onSwipeMove(event) {
         if (Math.abs(x) < 16) return;
         drag.active = true;
         const left = drag.mes.querySelector('.swipe_left');
+        const right = drag.mes.querySelector('.swipe_right');
         drag.canPrevious = !!(left && getComputedStyle(left).display !== 'none');
+        drag.canNext = !deps.generating() && !!(right && getComputedStyle(right).display !== 'none');
         const rect = drag.mes.getBoundingClientRect();
         drag.top = Math.max(rect.top, 70) + Math.min(rect.height, 300) / 2;
     }
-    drag.dx = x > 0 && !drag.canPrevious ? Math.min(24, x * 0.15) : Math.max(-150, Math.min(150, x));
+    if (x > 0 && !drag.canPrevious) drag.dx = Math.min(24, x * 0.15);
+    else if (x < 0 && !drag.canNext) drag.dx = Math.max(-24, x * 0.15);
+    else drag.dx = Math.max(-150, Math.min(150, x));
     if (!drag.frame) drag.frame = requestAnimationFrame(paintSwipe);
 }
 
@@ -267,7 +302,7 @@ export function onSwipeEnd() {
     const mes = drag.mes;
     drag.mes = null;
     if (!mes || !drag.active) return;
-    const canGo = drag.dx < 0 || drag.canPrevious;
+    const canGo = (drag.dx < 0 && drag.canNext) || (drag.dx > 0 && drag.canPrevious);
     const fast = Math.abs(drag.dx) > 40 && Date.now() - drag.started < 250;
     const go = canGo && (Math.abs(drag.dx) > 80 || fast);
     mes.style.transition = 'transform 0.25s var(--pt-ease)';
@@ -307,15 +342,27 @@ export function foldLongMessages() {
     const on = deps.enabled();
     if (!on.chat || !on.fold) {
         document.querySelectorAll(`${CHAT} .mes.pt-long, ${CHAT} .mes.pt-long-open`).forEach(mes => mes.classList.remove('pt-long', 'pt-long-open'));
+        document.querySelectorAll(`${CHAT} > .mes[data-pt-fold-sig]`).forEach(mes => delete mes.dataset.ptFoldSig);
         document.querySelectorAll('.pt-more-btn').forEach(node => node.remove());
         return;
     }
+    const chatEl = document.querySelector(CHAT);
+    if (!chatEl) return;
     const chat = deps.context().chat ?? [];
+    const anyEditing = document.documentElement.classList.contains('pt-editing');
     let changed = false;
-    for (const mes of document.querySelectorAll(`${CHAT} > .mes`)) {
+    const children = chatEl.children;
+    for (let i = 0; i < children.length; i++) {
+        const mes = children[i];
+        if (!mes.classList?.contains('mes')) continue;
         const message = chat[Number(mes.getAttribute('mesid'))];
         const text = message?.extra?.display_text ?? message?.mes ?? '';
-        const long = text.length > LONG_MESSAGE && !mes.classList.contains('last_mes') && !mes.querySelector(MESSAGE_EDITOR);
+        const isLast = mes.classList.contains('last_mes');
+        const editing = anyEditing && (mes.hasAttribute('data-pt-editing') || !!mes.querySelector(MESSAGE_EDITOR));
+        const long = text.length > LONG_MESSAGE && !isLast && !editing;
+        const sig = long ? '1' : '0';
+        if (mes.dataset.ptFoldSig === sig) continue;
+        mes.dataset.ptFoldSig = sig;
         if (mes.classList.contains('pt-long') !== long) changed = true;
         mes.classList.toggle('pt-long', long);
         let button = mes.querySelector('.pt-more-btn');
@@ -350,7 +397,7 @@ export function unfold(mes) {
 
 // ---- Jump to latest ------------------------------------------------------------------------------
 
-const jump = { button: null, frame: 0, atBottom: true, chat: null };
+const jump = { button: null, frame: 0, atBottom: true, chat: null, shown: false, isNew: false };
 
 /** Whether the chat is scrolled to its end (new text then keeps it there). */
 export function atBottom() {
@@ -364,14 +411,23 @@ export function updateJump() {
         jump.frame = 0;
         const chat = jump.chat;
         if (!chat || !jump.button) return;
-        const distance = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
+        const clientH = chat.clientHeight;
+        const distance = chat.scrollHeight - chat.scrollTop - clientH;
         jump.atBottom = distance < 40;
-        // Not without a chat: there is no "latest message" then.
-        const noChat = deps.context().getCurrentChatId?.() === undefined;
-        const generating = deps.generating();
-        jump.button.classList.toggle('pt-jump-on', !noChat && (distance > Math.max(320, chat.clientHeight * 0.7) || (generating && distance > 150)));
-        // While a reply streams in below, the button says so.
-        jump.button.classList.toggle('pt-jump-new', generating && distance > 150);
+        // Avoid calling getContext() on every scroll frame: pt-no-chat tracks whether a chat is open.
+        const noChat = document.documentElement.classList.contains('pt-no-chat');
+        const genType = deps.generatingType?.() || '';
+        const replyGenerating = deps.generating() && !deps.drafting?.() && genType !== 'impersonate' && genType !== 'quiet';
+        const show = !noChat && (distance > Math.max(320, clientH * 0.7) || (replyGenerating && distance > 150));
+        const showNew = replyGenerating && distance > 150;
+        if (show !== jump.shown) {
+            jump.shown = show;
+            jump.button.classList.toggle('pt-jump-on', show);
+        }
+        if (showNew !== jump.isNew) {
+            jump.isNew = showNew;
+            jump.button.classList.toggle('pt-jump-new', showNew);
+        }
     }));
 }
 
@@ -382,6 +438,8 @@ export function syncJumpButton() {
     if (!want) {
         jump.button?.remove();
         jump.button = null;
+        jump.shown = false;
+        jump.isNew = false;
         jump.chat?.removeEventListener('scroll', updateJump);
         jump.chat = null;
         cancelAnimationFrame(jump.frame);

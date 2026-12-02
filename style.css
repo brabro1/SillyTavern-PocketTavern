@@ -63,6 +63,7 @@
 @import url("styles/views/settings.css");
 @import url("styles/views/sync.css");
 @import url("styles/views/draft.css");
+@import url("styles/views/voice.css");
 @import url("styles/views/format-bar.css");
 @import url("styles/views/chat-insights.css");
 @import url("styles/views/picture-viewer.css");
@@ -86,3 +87,5 @@
 @import url("styles/compat/character-library.css");
 @import url("styles/compat/chat-top-bar.css");
 @import url("styles/compat/message-summarize.css");
+@import url("styles/compat/world-info-drawer.css");
+@import url("styles/compat/world-info-info.css");

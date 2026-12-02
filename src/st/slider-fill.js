@@ -19,8 +19,30 @@ function updateRangeFill(input) {
     input.style.setProperty('--pt-fill', `${percent.toFixed(1)}%`);
 }
 
+/** Marks slider containers with plain classes instead of CSS :has(> .neo-range-slider), which caused
+ *  full-drawer style invalidations on every DOM mutation inside SillyTavern's drawers. */
+function markSliderHost(input) {
+    if (!input.classList.contains('neo-range-slider')) return;
+    const col = input.parentElement;
+    if (col?.classList.contains('flexFlowColumn')) {
+        col.classList.add('pt-range-col');
+        const row = col.parentElement;
+        if (row?.classList.contains('flex-container') && row.classList.contains('flexFlowRow')) {
+            row.classList.add('pt-range-row');
+        }
+        for (const child of col.children) {
+            if (child.tagName === 'DIV' && child.querySelector(':scope > .neo-range-input')) {
+                child.classList.add('pt-range-input-wrap');
+            }
+        }
+    }
+}
+
 export function fillRanges(root = document) {
-    for (const input of root.querySelectorAll('input[type="range"]')) updateRangeFill(input);
+    for (const input of root.querySelectorAll('input[type="range"]')) {
+        updateRangeFill(input);
+        markSliderHost(input);
+    }
 }
 
 export function watchRanges(on) {
@@ -34,5 +56,8 @@ export function watchRanges(on) {
         fillRanges();
     } else {
         for (const input of document.querySelectorAll('input[type="range"]')) input.style.removeProperty('--pt-fill');
+        for (const el of document.querySelectorAll('.pt-range-col, .pt-range-row, .pt-range-input-wrap')) {
+            el.classList.remove('pt-range-col', 'pt-range-row', 'pt-range-input-wrap');
+        }
     }
 }

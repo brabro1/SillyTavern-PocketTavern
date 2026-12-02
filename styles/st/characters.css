@@ -971,6 +971,8 @@ html.pt-charpage body.charListGrid #rm_print_characters_block > :is(.character_s
     border-radius: var(--pt-radius);
     background: var(--pt-surface);
     overflow: hidden;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 180px;
     box-shadow: var(--pt-shadow-card), inset 0 0 0 1px rgb(255 255 255 / 0.08);
     transition: transform var(--pt-dur-fast) var(--pt-ease);
 }

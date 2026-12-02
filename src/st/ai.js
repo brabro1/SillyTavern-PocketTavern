@@ -449,7 +449,7 @@ export function syncPresetTabs() {
             type: 'button', id: `pt_ptab_${id}`, class: 'pt-seg', role: 'tab', onclick: () => setPresetTab(id),
         }, [ui(iconName), h('span', { text: label })])));
     presetsBlock.after(presetTabs.bar);
-    setPresetTab('params');
+    setPresetTab(specs.some(([id]) => id === presetTabs.tab) ? presetTabs.tab : 'params');
     document.documentElement.classList.add('pt-ptabs');
 }
 
@@ -527,14 +527,14 @@ export function aiStatus() {
 }
 
 /** One quick row: a SillyTavern dropdown's current choice, and a sheet of its choices. */
-function selectRow(title, select, { onRepick } = {}) {
+function selectRow(title, select, { onRepick, allowEmpty = false } = {}) {
     if (!select || select.options.length < 2) return null;
     return {
         title,
         value: selectedText(select),
         pick: () => openChoiceSheet({
             title: t(title),
-            options: [...select.options].filter(option => !option.disabled && option.value !== '').map(option => ({ value: option.value, label: option.textContent.trim() })),
+            options: [...select.options].filter(option => !option.disabled && (allowEmpty || option.value !== '')).map(option => ({ value: option.value, label: option.textContent.trim() })),
             current: select.value,
             allowRepick: !!onRepick,
             onPick: value => {
@@ -549,6 +549,7 @@ function selectRow(title, select, { onRepick } = {}) {
 export function aiQuickRows() {
     return [
         selectRow('Connection profile', document.getElementById('connection_profiles'), {
+            allowEmpty: true,
             onRepick: () => document.getElementById('reload_connection_profile')?.click(),
         }),
         selectRow('Model', currentModelSelect()),
@@ -600,11 +601,13 @@ export function aiQuickSliders() {
 
 /** SillyTavern's Presets page on its Parameters or Prompts tab (Pocket Tavern's, or Chat Completion Tabs'). */
 export function openPresetsOn(tab) {
+    presetTabs.tab = tab;
+    if (presetTabs.bar?.isConnected) setPresetTab(tab);
     openPage('ai-config-button');
     setTimeout(safe(SOURCE, () => {
         const ours = document.getElementById(`pt_ptab_${tab}`);
         if (ours) {
-            ours.click();
+            if (presetTabs.tab !== tab) ours.click();
             return;
         }
         const theirs = chatCompletionTab(tab);

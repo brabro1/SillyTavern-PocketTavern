@@ -42,7 +42,7 @@ A direct 10-icon rail, sidebar-integrated sheets, pages beside the chat and keyb
 </table>
 
 > [!NOTE]
-> **Pocket Tavern 3.2** brings a direct 10-icon desktop rail, sidebar-integrated sheets, a redesigned **Presets Studio** across all APIs, modern carded **SillyTavern Settings** with 1-tap quick section pills, **Most chatted** + **Recent | By character** Chats views, **Draft Helper 2.0**, a **Universal Full-Screen Editor (`⛶`)**, **Phone ↔ Desktop Sync**, and fixes for issues #21–#33. Coming from 2.x? The [guide](docs/guide.md#where-did-it-go-coming-from-2x) shows where everything went, and the [changelog](CHANGELOG.md#320) lists everything new.
+> **Pocket Tavern 3.3** adds a **context-aware Voice speech-to-text mic** (Browser voice + Whisper API with chat-context name correction and optional AI polish), major **performance & lightweight optimizations** for scrolling, long chats and navigation, a **full UX & navigation overhaul** across every screen, **Extra small (`XS`)** chat text size (#38), and full compatibility with **World Info Drawer** (#20) and **WorldInfo Info** (#17). Coming from 2.x? The [guide](docs/guide.md#where-did-it-go-coming-from-2x) shows where everything went, and the [changelog](CHANGELOG.md#330) lists everything new.
 
 > [!WARNING]
 > **Pocket Tavern is in alpha.** Things can change between updates and you may find bugs, so keep your own backups. If something breaks, [tell me](#feedback). If Pocket Tavern itself runs into a problem, it steps aside and SillyTavern's own screens show, with a button to come back.

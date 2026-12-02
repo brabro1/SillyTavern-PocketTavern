@@ -47,18 +47,25 @@ export async function openChatFile(chat) {
     const context = deps.context();
     const file = String(chat.file_name ?? '').replace(/\.jsonl$/, '');
     if (isOpenChat(chat)) {
-        if (!keepChatsPanel()) closePages();
-        return;
+        if (!deps.isWide() || !keepChatsPanel()) closePages();
+        return true;
     }
     if (!keepChatsPanel()) closePages();
     if (chat.group) {
         await context.openGroupChat?.(chat.group, file);
-        return;
+        return true;
     }
     const id = context.characters.findIndex(character => character.avatar === chat.avatar);
-    if (id === -1) return;
+    if (id === -1) return false;
+    // Skip selectCharacterById when this character is already open (avoids double-loading their default chat).
+    const sameChar = !context.groupId && String(context.characterId) === String(id);
+    if (sameChar) {
+        await context.openCharacterChat?.(file);
+        return true;
+    }
     await context.selectCharacterById(id);
-    if (context.getCurrentChatId?.() !== file) await deps.context().openCharacterChat?.(file);
+    if (deps.context().getCurrentChatId?.() !== file) await deps.context().openCharacterChat?.(file);
+    return true;
 }
 
 export const chatsHome = { observer: null, timer: 0, empty: null, pinned: null, recent: [], recentLoaded: false, recentLoading: false, noChat: null, homeTimer: 0, startUntil: Date.now() + 20000, welcome: null, version: '' };
@@ -101,24 +108,14 @@ export function assistantEntry() {
 }
 
 /** Opens this chat (unless it is open), then runs `run` once SillyTavern has switched to it. */
-export function afterOpening(chat, run) {
+export async function afterOpening(chat, run) {
     if (isOpenChat(chat)) {
         run();
         return;
     }
-    const context = deps.context();
-    const changed = context.eventTypes?.CHAT_CHANGED;
-    let done = false;
-    const once = safe(SOURCE, () => {
-        if (done) return;
-        done = true;
-        if (changed) context.eventSource?.removeListener?.(changed, once);
-        setTimeout(safe(SOURCE, run), 150);
-    });
-    if (changed) context.eventSource?.on?.(changed, once);
-    openChatFile(chat);
-    // In case the event never comes.
-    setTimeout(once, 2500);
+    const opened = await openChatFile(chat);
+    if (!opened) return;
+    window.setTimeout(safe(SOURCE, run), 150);
 }
 
 /** SillyTavern's pinned chats (its start screen keeps them in account storage): read only. */
@@ -244,6 +241,13 @@ export async function searchIndexForHome() {
     const context = deps.context();
     const tabs = activeTabs();
     const seen = new Set(tabs.map(tab => tab.label));
+    const placeKeywords = {
+        'sys-settings-button': () => `API Connection ${t('API')} ${t('Connection settings')}`,
+        'ai-config-button': () => `Presets Samplers Parameters ${t('Presets')} ${t('Presets & samplers')}`,
+        'advanced-formatting-button': () => `Formatting ${t('Formatting')} ${t('Prompt formatting')}`,
+        'backgrounds-button': () => `Backgrounds ${t('Backgrounds')} ${t('Chat backgrounds')}`,
+        'extensions-settings-button': () => `Extensions ${t('Extensions')}`,
+    };
     const extras = [
         ...(!deps.settings().extensionsTab ? [{ kind: 'place', title: 'Extensions', icon: 'puzzle', text: `Extensions ${t('Extensions')}`, run: () => openPage('extensions-settings-button') }] : []),
         { kind: 'place', title: 'API', icon: 'plug', text: `API Connection ${t('API')} ${t('Connection settings')}`, run: () => openPage('sys-settings-button') },
@@ -253,9 +257,22 @@ export async function searchIndexForHome() {
         { kind: 'place', title: 'Formatting', icon: 'type', text: `Formatting ${t('Formatting')} ${t('Prompt formatting')}`, run: () => openPage('advanced-formatting-button') },
         { kind: 'place', title: 'Backgrounds', icon: 'image', text: `Backgrounds ${t('Backgrounds')} ${t('Chat backgrounds')}`, run: () => openPage('backgrounds-button') },
         { kind: 'place', title: 'Pocket Tavern', icon: 'sliders', text: 'Pocket Tavern', run: () => openPage('pt-pocket') },
+        { kind: 'place', title: 'Voice input', icon: 'mic', text: `Voice input Mic Dictation Speech ${t('Voice input')}`, run: () => openPage('pt-voice') },
     ].filter(item => !seen.has(item.title));
     const places = [
-        ...tabs.map(tab => ({ kind: 'place', title: tab.label, icon: tab.icon, text: `${tab.label} ${t(tab.label)}`, run: () => currentShell()?.onTab(tab.id) })),
+        ...tabs.map(tab => ({
+            kind: 'place',
+            title: tab.label,
+            icon: tab.icon,
+            text: `${tab.label} ${t(tab.label)} ${placeKeywords[tab.id]?.() ?? ''}`.trim(),
+            run: () => {
+                if (tab.id === 'chat' && currentPageId() === 'pt-chats') {
+                    document.querySelector('#pt-page .pt-search-box-clear')?.click();
+                    return;
+                }
+                currentShell()?.onTab(tab.id);
+            },
+        })),
         ...extras,
         ...extensionDrawers().map(drawer => ({ kind: 'place', rawTitle: drawer.title, subtitle: 'Extensions', icon: 'puzzle', text: `${drawer.title} Extensions ${t('Extensions')}`, run: () => openPage(drawer.id) })),
     ];
@@ -267,6 +284,7 @@ export async function searchIndexForHome() {
         run: async () => {
             if (!keepChatsPanel()) closePages();
             await deps.context().selectCharacterById(id);
+            if (!deps.isWide() && currentPageId() === 'pt-chats') closePages();
         },
     }));
     const groups = (context.groups ?? []).map(group => ({
@@ -278,6 +296,7 @@ export async function searchIndexForHome() {
         run: async () => {
             if (!keepChatsPanel()) closePages();
             await deps.context().openGroupChat?.(group.id);
+            if (!deps.isWide() && currentPageId() === 'pt-chats') closePages();
         },
     }));
     const lorebooks = (await lorebookNames()).map(name => ({ kind: 'lorebook', rawTitle: name, icon: 'book', text: name, run: () => openLorebook(name) }));
@@ -287,10 +306,7 @@ export async function searchIndexForHome() {
         subtitle: [item.page, item.section].filter(Boolean).join(' › '),
         icon: 'settings',
         text: `${item.label} ${item.section} ${item.page}`,
-        run: () => {
-            openPage(item.pageId);
-            setTimeout(safe(SOURCE, () => revealSetting(item.row)), 350);
-        },
+        run: () => revealSetting(item.row, item.pageId, item.pageId === 'user-settings-button' ? 'pt-settings' : null),
     }));
     return [...places, ...characters, ...groups, ...lorebooks, ...found];
 }
@@ -300,7 +316,11 @@ export function refreshChatsHome() {
     window.clearTimeout(chatsHome.timer);
     chatsHome.timer = window.setTimeout(safe(SOURCE, () => {
         chatsHome.timer = 0;
-        if (deps.active() && currentPageId() === 'pt-chats') refreshOwnPage();
+        if (!deps.active() || currentPageId() !== 'pt-chats') return;
+        // Never wipe active search results while the user is typing a query in Search everything.
+        const activeInput = document.activeElement;
+        if (activeInput?.matches?.('.pt-chats-search input') && activeInput.value.trim()) return;
+        refreshOwnPage();
     }), 150);
 }
 
@@ -337,7 +357,7 @@ export function syncChatsWelcome() {
         });
         if (picks.length >= 3) break;
     }
-    const key = `${!!assistant}|${listOpen}|${chatsHome.version}|${picks.map(p => p.id).join(',')}`;
+    const key = `${!!assistant}|${listOpen}|${chatsHome.version}|${picks.map(p => `${p.id}:${p.time}:${p.preview.slice(0, 40)}`).join(',')}`;
     if (chatsHome.empty?.isConnected && chatsHome.empty.dataset.key === key) return;
     const next = h('div', { id: 'pt-no-chat', class: 'pt-no-chat-empty', 'data-key': key }, [chatsWelcome({
         version: chatsHome.version,

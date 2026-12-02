@@ -26,6 +26,10 @@ const DEFAULTS = Object.freeze({
     stCustomCss: false,
     /** The Draft helper (built in from the Draft Enhancer extension): Enhance, Write and Continue in +. */
     draftHelper: true,
+    /** Voice speech-to-text microphone button in the message box with chat-context accuracy. */
+    voiceInput: true,
+    /** Voice input preferences (engine, language, press mode, context accuracy, Whisper endpoint/model). */
+    voice: {},
     /** − and + beside sliders' numbers (issue #12: off; typing the number is quicker). */
     sliderSteppers: false,
     backGesture: true,
@@ -46,7 +50,7 @@ const DEFAULTS = Object.freeze({
     customIcons: true,
     /** 'full' | 'light' | 'off' */
     motion: 'full',
-    /** 'small' | 'normal' | 'large' | 'xl' */
+    /** 'xs' | 'small' | 'normal' | 'large' | 'xl' */
     textSize: 'normal',
     sendEffect: true,
     haptics: true,

@@ -65,8 +65,17 @@ export function listRow({ title, rawTitle, subtitle, icon, start, end = 'nav', v
  * @param {Node[]} options.rows
  */
 export function listGroup({ header, rows }) {
+    let hasIcon = false;
+    let hasAvatar = false;
+    for (const row of rows) {
+        if (!row || row.nodeType !== 1) continue;
+        if (!hasAvatar && row.querySelector('.pt-avatar')) hasAvatar = true;
+        if (!hasIcon && row.querySelector('.pt-list-row-icon')) hasIcon = true;
+        if (hasAvatar) break;
+    }
+    const cls = `pt-list-group${hasAvatar ? ' pt-list-group--avatar' : hasIcon ? ' pt-list-group--icon' : ''}`;
     return h('section', { class: 'pt-list-section' }, [
         header ? h('div', { class: 'pt-list-header', text: header }) : null,
-        h('div', { class: 'pt-list-group' }, rows),
+        h('div', { class: cls }, rows),
     ]);
 }

@@ -10,7 +10,20 @@ import { listGroup, listRow } from '../ui/list.js';
 import { choiceSetting } from '../ui/segments.js';
 
 const LOOKS = [{ value: 'cards', label: 'Cards' }, { value: 'bubbles', label: 'Bubbles' }, { value: 'flat', label: 'Flat' }, { value: 'editorial', label: 'Editorial' }];
-const TEXT_SIZES = [{ value: 'small', label: 'Small' }, { value: 'normal', label: 'Normal' }, { value: 'large', label: 'Large' }, { value: 'xl', label: 'Extra large' }];
+const TEXT_SIZES = [
+    { value: 'xs', rawLabel: 'XS', ariaLabel: 'Extra small', title: 'Extra small' },
+    { value: 'small', rawLabel: 'S', ariaLabel: 'Small', title: 'Small' },
+    { value: 'normal', rawLabel: 'M', ariaLabel: 'Normal', title: 'Normal' },
+    { value: 'large', rawLabel: 'L', ariaLabel: 'Large', title: 'Large' },
+    { value: 'xl', rawLabel: 'XL', ariaLabel: 'Extra large', title: 'Extra large' },
+];
+const TEXT_SIZE_NOTES = {
+    xs: 'Extra small',
+    small: 'Small',
+    normal: 'Normal',
+    large: 'Large',
+    xl: 'Extra large',
+};
 const FONTS = [
     { value: 'system', label: 'System' },
     { value: 'serif', label: 'Serif' },
@@ -218,7 +231,7 @@ export function displayPage(actions) {
                 lookSetting.append(h('p', { class: 'pt-choice-note', text: "SillyTavern's own chat style is on, so it draws the messages. Pick a look here to use Pocket Tavern's instead." }));
             }
             body.append(lookSetting);
-            body.append(choiceSetting({ title: 'Text size', options: TEXT_SIZES, value: actions.get('textSize'), onChange: value => actions.set('textSize', value) }));
+            body.append(choiceSetting({ title: 'Text size', options: TEXT_SIZES, value: actions.get('textSize'), note: value => TEXT_SIZE_NOTES[value] ?? TEXT_SIZE_NOTES.normal, onChange: value => actions.set('textSize', value) }));
             const currentFont = actions.get('readingFont') || (actions.get('modernFont') === false ? 'st' : 'system');
             body.append(choiceSetting({ title: 'Reading font', options: FONTS, value: currentFont, note: value => FONT_NOTES[value] ?? FONT_NOTES.system, onChange: value => actions.set('readingFont', value) }));
             const shape = actions.avatarShape();

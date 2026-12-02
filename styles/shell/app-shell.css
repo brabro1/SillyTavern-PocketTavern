@@ -153,6 +153,7 @@ html.pt-shell .pt-appbar {
     display: flex;
     align-items: stretch;
     height: var(--topBarBlockSize);
+    contain: layout style;
     background-color: var(--pt-bg);
     background-image: radial-gradient(ellipse 60% 100% at 24% 0%, color-mix(in srgb, var(--pt-char-tint, transparent) 12%, transparent), transparent 72%);
     padding: var(--pt-safe-top) calc(8px + var(--pt-safe-right)) 0 calc(8px + var(--pt-safe-left));
@@ -372,6 +373,7 @@ html.pt-shell .pt-tabbar {
     display: flex;
     align-items: stretch;
     height: var(--pt-bottom);
+    contain: layout style;
     padding: 0 var(--pt-safe-right) var(--pt-safe-bottom) var(--pt-safe-left);
     box-sizing: border-box;
     border-top: 1px solid color-mix(in srgb, var(--pt-border) 70%, transparent);
@@ -449,6 +451,7 @@ html.pt-shell.pt-keyboard.pt-tabs-tucked .pt-tabbar {
     width: calc((100% - var(--pt-safe-left) - var(--pt-safe-right)) / var(--pt-tab-count, 5));
     height: 32px;
     pointer-events: none;
+    will-change: transform;
     transform: translateX(calc(var(--pt-tab-index, 0) * 100%));
 }
 
@@ -474,16 +477,13 @@ html.pt-shell.pt-keyboard.pt-tabs-tucked .pt-tabbar {
     }
 }
 
-.pt-tab-icon .pt-svg,
-.pt-tab-label {
-    /* Only the motion animates: the colour of the tab you pick changes at once (a colour transition repainted
-       every icon and label on the main thread for the length of the slide). */
+.pt-tab-icon .pt-svg {
+    /* Only the icon's motion animates; colours and labels switch immediately with zero main-thread recalc. */
     transition: transform var(--pt-dur) var(--pt-ease);
 }
 
 html.pt-motion-full .pt-tab-on .pt-tab-label {
     color: var(--pt-text-primary);
-    transform: translateY(-1px);
 }
 
 @media (hover: hover) {

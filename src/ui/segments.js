@@ -16,7 +16,9 @@ export function segments({ label, options, value, onChange }) {
         role: 'radio',
         class: 'pt-segment pt-focus',
         'data-value': option.value,
-        text: option.label,
+        ...(option.ariaLabel ? { 'aria-label': option.ariaLabel } : {}),
+        ...(option.title ? { title: option.title } : {}),
+        ...(option.rawLabel !== undefined ? { raw: option.rawLabel } : { text: option.label }),
     }));
     const group = h('div', { class: 'pt-segments', role: 'radiogroup', 'aria-label': label }, buttons);
     const select = (next, notify) => {

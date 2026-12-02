@@ -245,9 +245,10 @@ html.pt-desktop #sheld {
     padding-right: 0;
 }
 
-/* Search this chat sits over the chat column. */
+/* Search this chat sits over the chat column, never covering right-side tool panels. */
 html.pt-desktop .pt-chat-finder {
     left: var(--pt-left);
+    right: var(--pt-right, 0px);
 }
 
 /* -- Pages: a panel beside the rail ---------------------------------------- */
@@ -500,7 +501,7 @@ html.pt-desktop #select_chat_popup .pt-bubble {
 
 /* -- The message editor fills the chat column ----------------------------- */
 
-html.pt-desktop.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) {
+html.pt-desktop.pt-chat.pt-editing #chat .mes[data-pt-editing] {
     inset: var(--topBarBlockSize) auto 0 calc(var(--pt-left) + (var(--pt-avail) - var(--pt-col)) / 2);
     width: var(--pt-col);
     padding: 16px 16px 0;

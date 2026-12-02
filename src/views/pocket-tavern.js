@@ -23,6 +23,7 @@ export const SWITCH_GROUPS = [
         { key: 'personaButton', id: 'pt_personabtn', label: 'Persona button in message box', hint: 'Shows your active persona in the message box for one-tap switching.' },
         { key: 'saveDrafts', id: 'pt_drafts', label: 'Keep unsent messages', hint: 'What you type is kept for each chat, even if the browser reloads.' },
         { key: 'draftHelper', id: 'pt_draft', label: 'Draft helper', hint: 'Enhance my draft, Write for me and Continue my draft in +.' },
+        { key: 'voiceInput', id: 'pt_voice', label: 'Voice input', hint: 'A microphone button in the message box for context-aware speech-to-text.' },
         { key: 'formatBar', id: 'pt_fmtbar', label: 'Formatting bar', hint: 'One-tap italic, quote, bold and OOC pills above the message box while typing.' },
         { key: 'dayDividers', id: 'pt_daydiv', label: 'Day dividers', hint: 'Quiet date labels between messages from different days.' },
         { key: 'sendEffect', id: 'pt_sendfx', label: 'Send animation', hint: 'The send button gives a short press when you send.' },
@@ -112,6 +113,7 @@ export function pocketTavernPage(actions) {
             const syncStateText = actions.syncStatus?.() || '';
             body.append(listGroup({ rows: [
                 listRow({ title: 'Draft helper', subtitle: 'Enhance, write or continue your message', icon: 'wand', onClick: actions.openDraft }),
+                listRow({ title: 'Voice input', subtitle: 'Speak to type with chat context', icon: 'mic', onClick: actions.openVoice }),
                 listRow({
                     title: 'Sync across devices',
                     subtitle: 'Automatic encrypted sync & full backups',

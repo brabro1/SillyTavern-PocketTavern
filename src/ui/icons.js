@@ -128,6 +128,8 @@ export const ICONS = {
     'sort': '<path d="m3 16 4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"/>',
     'crown': '<path d="M11.56 3.27a.5.5 0 0 1 .88 0l2.95 5.6a1 1 0 0 0 1.52.29l4.27-3.66a.5.5 0 0 1 .82.5l-2.83 10.25a1 1 0 0 1-.97.73H5.81a1 1 0 0 1-.97-.73L2.02 6.02a.5.5 0 0 1 .82-.5l4.27 3.66a1 1 0 0 0 1.52-.29zM5 21h14"/>',
     'sparkles': '<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0zM20 3v4M22 5h-4M4 17v2M5 18H3"/>',
+    'mic': '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+    'mic-off': '<line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/>',
 };
 
 /** Font Awesome class → icon above. Anything not listed keeps its Font Awesome glyph. */
@@ -138,6 +140,7 @@ export const FA_MAP = {
     'fa-check': 'check', 'fa-circle-check': 'circle-check', 'fa-check-circle': 'circle-check',
     'fa-house': 'home', 'fa-home': 'home', 'fa-magnifying-glass-plus': 'zoom-in', 'fa-magnifying-glass-minus': 'zoom-out',
     'fa-plus': 'plus',
+    'fa-microphone': 'mic', 'fa-microphone-slash': 'mic-off',
     'fa-chevron-down': 'chevron-down', 'fa-angle-down': 'chevron-down', 'fa-caret-down': 'chevron-down',
     'fa-chevron-up': 'chevron-up', 'fa-angle-up': 'chevron-up', 'fa-caret-up': 'chevron-up',
     'fa-chevron-left': 'chevron-left', 'fa-angle-left': 'chevron-left', 'fa-angles-left': 'chevrons-left',

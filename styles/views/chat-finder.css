@@ -22,6 +22,11 @@
     animation: pt-fade var(--pt-dur-fast) var(--pt-ease);
 }
 
+html.pt-page-open:not(.pt-desktop) .pt-chat-finder,
+html.pt-desktop.pt-page-open.pt-panel-full .pt-chat-finder {
+    display: none;
+}
+
 .pt-chat-finder input {
     flex: 1 1 auto;
     min-width: 0;

@@ -716,6 +716,7 @@ export function syncWandShortcut() {
             const picker = select && pickers.get(select);
             // SillyTavern closes the wand menu itself when a menu item is clicked.
             if (picker) openSheet(picker);
+            else openPage(LOREBOOK_PAGE);
         },
         onkeydown: event => {
             if (event.key === 'Enter' || event.key === ' ') {
@@ -739,6 +740,12 @@ const wandDisplay = { saved: false, value: '' };
 export function openLorebook(name) {
     const select = document.getElementById('world_editor_select');
     const option = Array.from(select?.options ?? []).find(item => item.textContent.trim() === name);
+    if (name && select && !option) {
+        globalThis.toastr?.warning?.(t('That lorebook was not found.'), t('Lorebooks'));
+        return;
+    }
+    closeLoreEntry();
+    lore.filter = 'all';
     if (select && option && select.value !== option.value) {
         select.value = option.value;
         $j()(select).trigger('change');
@@ -829,16 +836,22 @@ export function openLorebookScope(scope) {
 export function syncLorebookMode(pageId) {
     const root = document.documentElement;
     if (pageId !== LOREBOOK_PAGE || !deps.lorebookUiOn()) {
+        if (rawOpenLoreEntry()) closeLoreEntry();
         wiPage.mode = 'book';
         delete root.dataset.ptWi;
-        root.classList.remove('pt-wi-book');
+        root.classList.remove('pt-wi-book', 'pt-entry-editing');
         return;
+    }
+    if (wiPage.mode === 'settings') {
+        if (rawOpenLoreEntry()) closeLoreEntry();
+        root.classList.remove('pt-entry-editing');
     }
     root.dataset.ptWi = wiPage.mode;
     root.classList.toggle('pt-wi-book', !!editedLorebook());
 }
 
 export function openLorebookSettings() {
+    closeLoreEntry();
     wiPage.mode = 'settings';
     openPage(LOREBOOK_PAGE);
     deps.shell()?.render(currentPageId());
@@ -1094,6 +1107,9 @@ async function decorateEntries(forceRefresh = false) {
     // SillyTavern replaces an entry's form when it is edited, and removes the form when the entry closes.
     // So after an entry was open, read the book again once its form is gone, or previews and chips show stale data.
     const closedSinceEdit = lore.edited && !list.querySelector('.world_entry [name="key"]');
+    if (currentBook && loreData.name && loreData.name !== currentBook) {
+        lore.filter = 'all';
+    }
     if (forceRefresh || closedSinceEdit || (currentBook && loreData.name !== currentBook)) {
         lore.edited = false;
         await refreshLoreData();
@@ -1206,14 +1222,25 @@ function finishEntrySlide(entry) {
     if (content) $j?.()?.(content)?.stop?.(true, true);
 }
 
-export function openLoreEntry() {
+function rawOpenLoreEntry() {
     return document.querySelector('#world_popup_entries_list .world_entry.pt-entry-open');
 }
 
+export function openLoreEntry() {
+    if (!deps?.lorebookUiOn?.() || currentPageId() !== LOREBOOK_PAGE || wiPage.mode !== 'book') return null;
+    return rawOpenLoreEntry();
+}
+
 export function closeLoreEntry() {
-    const entry = openLoreEntry();
-    entry?.querySelector('.world_entry_thin_controls > .inline-drawer-toggle')?.click();
+    const entry = rawOpenLoreEntry();
+    if (!entry) {
+        document.documentElement.classList.remove('pt-entry-editing');
+        return;
+    }
+    entry.querySelector('.world_entry_thin_controls > .inline-drawer-toggle')?.click();
     finishEntrySlide(entry);
+    entry.classList.remove('pt-entry-open');
+    document.documentElement.classList.remove('pt-entry-editing');
     decorateEntries(false);
     setTimeout(safe(SOURCE, () => {
         finishEntrySlide(entry);

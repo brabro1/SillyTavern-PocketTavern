@@ -1,5 +1,5 @@
 // Hands each part of Pocket Tavern what it needs from the others (the setupX(deps) calls), once at start-up.
-import { isDrafting } from '../features/draft/draft.js';
+import { dismissDraftBar, isDrafting } from '../features/draft/draft.js';
 import { setupMessages } from '../views/messages.js';
 import { setupAiScreens } from '../st/ai.js';
 import { clearCharacterChatsCache, setupCharacters } from '../st/characters.js';
@@ -10,8 +10,8 @@ import { actionRow, buildPlusButton, faIcon, itemLabel, openChatMenu, renameCurr
 import { chatsHome, endStartWindow, ensurePhoneHome, recentChatsForHome, setupChatsHome, syncChatsHome } from '../shell/chats-home.js';
 import { applyAppearance, setAppearance, setupAppearance, syncThemeNotes } from '../themes/appearance.js';
 import { setupStThemes, stThemeColors } from '../themes/st-themes.js';
-import { currentShell, setupAppShell, syncTabsButton } from '../shell/app-shell.js';
-import { backFromPage, closePages, currentPageId, drawerById, openPage, pageInfo, setupPages } from '../shell/pages.js';
+import { currentShell, isFocusMode, setFocusMode, setupAppShell, syncTabsButton } from '../shell/app-shell.js';
+import { backFromPage, characterCardShown, closePages, currentPageId, drawerById, openPage, pageInfo, placeOf, setupPages } from '../shell/pages.js';
 import { editorOpen, isShown, scheduleHistorySync, setupHistory, syncEditorState } from '../shell/history.js';
 import { MenuSheet, closeSheet, currentSheet, setupSheet, showSheet } from '../shell/sheet.js';
 import { currentPersona, inActiveSection, openChoiceSheet, openPersonaChooser, pickFromSelect, setupChoiceSheet } from '../shell/choice-sheet.js';
@@ -37,14 +37,17 @@ import { setupPictureViewer, viewerOpen } from '../features/picture-viewer.js';
 import { setupFullscreenEditor } from '../features/fullscreen-editor.js';
 import { setupPictures } from '../features/pictures.js';
 import { setupTranslate } from '../features/translate.js';
+import { buildMicButton, setupVoice, teardownVoice } from '../features/voice/voice.js';
 import { markLocalChange, setupSyncEngine } from '../features/sync/engine.js';
 import { setupFocusGuard } from '../shell/focus-guard.js';
 import { setupGuidedGenerations } from '../compat/guided-generations.js';
 import { setupInputHistory } from '../compat/input-history.js';
+import { setupWorldInfoDrawer } from '../compat/world-info-drawer.js';
 import { setupLorebookScreens } from '../st/lorebooks.js';
 import { setupSettingsScreens, syncSettingsInputs } from '../st/settings.js';
 import { migrateSettings } from './settings.js';
-import { $j, active, buzz, COMPACT_BELOW, ctx, detectPhone, EASE, EXTENSION_ROOT, highlight, icon, isWide, LOG, lorebookUiOn, MOTION_LABELS, motionAllowed, normalizeText, readMode, saveSettings, setOnSettingsSaved, settings, ui, wireOnce, writeMode } from './state.js';
+import { $j, active, buzz, COMPACT_BELOW, ctx, detectPhone, EASE, EXTENSION_ROOT, highlight, icon, isWide, LOG, lorebookUiOn, MOTION_LABELS, motionAllowed, normalizeText, paused, readMode, saveSettings, setOnSettingsSaved, setPaused, settings, ui, wireOnce, writeMode } from './state.js';
+import { hideBackPill } from '../shell/native.js';
 import { applyState, connection, extras, isConnected, syncExtras } from './activation.js';
 import { characterFromChats } from './own-pages.js';
 
@@ -57,7 +60,17 @@ export function setupFeatures() {
     setupStThemes({ active: () => active, settings: () => settings, context: ctx, applyAppearance, saveSettings });
     setupAppShell({ active: () => active, settings: () => settings, context: ctx, chatsHome: () => chatsHome, connection: () => connection, EASE: () => EASE, buzz, endStartWindow, ensurePhoneHome, icon, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncChatsHome, syncThemeNotes, ui });
     setupPages({ settings: () => settings, icon, isWide, lorebookUiOn, characterFromChats: () => characterFromChats });
-    setupHistory({ active: () => active, settings: () => settings, $j, backFromPage, currentPageId });
+    setupHistory({
+        active: () => active,
+        settings: () => settings,
+        $j,
+        backFromPage,
+        currentPageId,
+        placeOf,
+        characterCardShown,
+        isFocusMode,
+        exitFocusMode: () => setFocusMode(false),
+    });
     setupSheet({ isWide, scheduleHistorySync, compactBelow: COMPACT_BELOW });
     setupChoiceSheet({ settings: () => settings, context: ctx, sheet: currentSheet, $j, buzz, closeSheet, icon, normalizeText, openPage, showSheet, ui, loadPersonasModule, personaName, personaPicture, updatePersonaButton, MenuSheet });
     setupSliderFill({ $j });
@@ -65,7 +78,17 @@ export function setupFeatures() {
     setupToastSwipe({ active: () => active, settings: () => settings, $j });
     setupMissingAvatars({ active: () => active, settings: () => settings, icon });
     setupChatHistory({ active: () => active, settings: () => settings, closeSheet, highlight, icon, showSheet, ui, wireOnce, MenuSheet });
-    setupMessageBox({ active: () => active, settings: () => settings, context: ctx, shell: currentShell, buildPlusButton, buzz, currentPersona, openPersonaChooser, syncTabsButton, ui });
+    setupMessageBox({ active: () => active, settings: () => settings, context: ctx, shell: currentShell, buildPlusButton, buildMicButton, teardownVoice, buzz, currentPersona, openPersonaChooser, syncTabsButton, ui });
+    setupVoice({
+        active: () => active,
+        settings: () => settings,
+        context: ctx,
+        buzz,
+        ui,
+        openVoiceSettings: () => openPage('pt-voice'),
+        isDrafting,
+        dismissDraftBar,
+    });
     setupChatScroll({ active: () => active, settings: () => settings, context: ctx });
     setupMessageMenu({ active: () => active, settings: () => settings, context: ctx, sheet: currentSheet, actionRow, buzz, closeSheet, icon, showSheet, ui, MenuSheet });
     setupContextRing({ active: () => active, settings: () => settings, context: ctx, composer: () => composer, sheet: currentSheet, closeSheet, icon, openPage, showSheet, MenuSheet });
@@ -111,7 +134,7 @@ export function setupFeatures() {
 
 /** src/st/personas.js: the Personas page, with the switches and helpers from here. */
 export function setupPersonaScreens() {
-    setupPersonas({ active: () => active, settings: () => settings, context: ctx, ui, showSheet, closeSheet, MenuSheet });
+    setupPersonas({ active: () => active, settings: () => settings, context: ctx, ui, showSheet, closeSheet, MenuSheet, updatePersonaButton });
 }
 
 /** src/compat/: other extensions' patches, with the helpers from here. */
@@ -131,6 +154,7 @@ export function setupCompat() {
         openPage,
     });
     setupInputHistory({ active: () => active, settings: () => settings });
+    setupWorldInfoDrawer({ active: () => active, lorebookUiOn });
 }
 
 /** src/st/characters.js: the Characters screens, with the switches and helpers from here. */
@@ -248,11 +272,14 @@ export function setupSettingsHelpers() {
         normalizeText,
         openPage,
         pageInfo,
+        paused: () => paused,
         readMode,
         reloadWhenIdle,
         saveSettings,
         scheduleHistorySync,
         setAppearance,
+        setPaused,
+        hideBackPill,
         settings: () => settings,
         sheet: currentSheet,
         shell: currentShell,

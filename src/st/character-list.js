@@ -214,9 +214,12 @@ function syncQuickTags(toolbar) {
 
 /** The list showing only this tag (a tag tapped on a character's page). */
 export function filterByTag(id) {
+    if (activeFilters().length) builtIn('clearAllFilters')?.click();
     setFilter(String(id), 'SELECTED');
-    syncFilterBar();
-    syncListTop();
+    window.setTimeout(safe('character filter', () => {
+        syncFilterBar();
+        syncListTop();
+    }), 80);
 }
 
 // -- the top of the list: Favorites and "All characters"
@@ -225,6 +228,7 @@ const isFavorite = item => item?.fav === true || item?.fav === 'true';
 
 function favoritePicks() {
     const context = deps.context();
+    const preview = deps.settings?.().charPreview !== false;
     const thumb = file => context.getThumbnailUrl?.('avatar', file) ?? `/thumbnail?type=avatar&file=${encodeURIComponent(file)}`;
     const picks = [];
     (context.characters ?? []).forEach((character, chid) => {
@@ -232,8 +236,8 @@ function favoritePicks() {
         picks.push({ name: character.name, sort: character.name, node: pickCard({
             name: character.name,
             picture: thumb(character.avatar),
-            label: t('Open the page of {name}', { name: character.name }),
-            onClick: () => deps.openCharacterPage(String(chid)),
+            label: t(preview ? 'Open the page of {name}' : 'Open the latest chat with {name}', { name: character.name }),
+            onClick: () => (preview ? deps.openCharacterPage(String(chid)) : deps.openCharacterChat?.(String(chid))),
         }) });
     });
     for (const group of context.groups ?? []) {
@@ -245,7 +249,7 @@ function favoritePicks() {
             onClick: async () => {
                 const { openGroupById } = await import('/scripts/group-chats.js');
                 await openGroupById(group.id);
-                deps.closePages();
+                if (!deps.isWide?.()) deps.closePages();
             },
         }) });
     }
@@ -269,7 +273,10 @@ export function syncListTop() {
     const context = deps.context();
     const total = (context.characters?.length ?? 0) + (context.groups?.length ?? 0);
     const picks = narrowed(list) ? [] : favoritePicks();
-    const key = `${picks.length}|${total}|${narrowed(list)}|${(context.characters ?? []).filter(isFavorite).map(c => c.avatar).join(',')}`;
+    const favChars = (context.characters ?? []).filter(isFavorite).map(c => `${c.avatar}:${c.name}`).join(',');
+    const favGroups = (context.groups ?? []).filter(isFavorite).map(g => `${g.id}:${g.name}`).join(',');
+    const preview = deps.settings?.().charPreview !== false;
+    const key = `${picks.length}|${total}|${narrowed(list)}|${preview}|${favChars}|${favGroups}`;
     if (top.dataset.key !== key) {
         top.dataset.key = key;
         const parts = [];
@@ -304,6 +311,11 @@ const onContextMenu = safe('character card menu', event => {
     const card = cardOf(event.target);
     if (!card || bulkOn()) return;
     event.preventDefault();
+    if (press) {
+        window.clearTimeout(press.timer);
+        if (press.fired) return;
+        press.fired = true;
+    }
     deps.cardMenu(card.dataset.chid, card);
 });
 

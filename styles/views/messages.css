@@ -313,7 +313,12 @@ html.pt-on .pt-jump:active {
     background: var(--pt-surface-elevated);
 }
 
-html.pt-page-open .pt-jump {
+html.pt-on.pt-fmt-open .pt-jump {
+    bottom: calc(var(--pt-form-h, 64px) + 52px);
+}
+
+html.pt-page-open:not(.pt-desktop) .pt-jump,
+html.pt-desktop.pt-page-open.pt-panel-full .pt-jump {
     visibility: hidden;
 }
 .pt-jump .pt-svg {
@@ -366,7 +371,7 @@ html.pt-page-open .pt-jump {
    Chat: folded long messages, "new text" pill
    ========================================================================== */
 
-html.pt-chat #chat .mes.pt-long:not(.pt-long-open) .mes_text {
+html.pt-chat:not(.pt-editing) #chat .mes.pt-long:not(.pt-long-open):not([data-pt-editing]) .mes_text {
     max-height: 50vh;
     overflow: hidden;
     -webkit-mask-image: linear-gradient(#000 70%, transparent);
@@ -377,7 +382,7 @@ html.pt-chat #chat .mes.pt-long:not(.pt-long-open) .mes_text {
     display: none;
 }
 
-html.pt-chat #chat .mes.pt-long .pt-more-btn {
+html.pt-chat:not(.pt-editing) #chat .mes.pt-long:not([data-pt-editing]) .pt-more-btn {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -532,7 +537,12 @@ html.pt-chat .pt-typing-pill {
     animation: pt-fade var(--pt-dur) var(--pt-ease);
 }
 
-html.pt-page-open .pt-typing-pill {
+html.pt-chat.pt-fmt-open .pt-typing-pill {
+    bottom: calc(var(--pt-form-h, 64px) + 52px);
+}
+
+html.pt-page-open:not(.pt-desktop) .pt-typing-pill,
+html.pt-desktop.pt-page-open.pt-panel-full .pt-typing-pill {
     visibility: hidden;
 }
 

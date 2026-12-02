@@ -1,0 +1,82 @@
+/* World Info Drawer (SillyTavern-WorldInfoDrawer, issue #20): keyed strictly on body.stwid-- and
+   #WorldInfo > .stwid--body so nothing matches when the extension is absent. !important beats
+   Pocket Tavern's narrow desktop panel width and World Info Drawer's own 100vw / 100dvh rules. */
+
+/* Desktop with vanilla Lorebooks UI: expand #WorldInfo across the full workspace beside the left rail
+   so World Info Drawer's split-pane Book Browser + Entry Editor stays aligned inside the viewport. */
+html.pt-shell.pt-desktop:not(.pt-lore-ui) body.stwid-- #WorldInfo.openDrawer {
+    position: fixed !important;
+    top: var(--topBarBlockSize) !important;
+    right: 0 !important;
+    bottom: auto !important;
+    left: var(--pt-rail-w) !important;
+    width: calc(100vw - var(--pt-rail-w)) !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: var(--pt-page-h) !important;
+    max-height: var(--pt-page-h) !important;
+    padding: 0 !important;
+    border-right: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    animation: none !important;
+    transform: none !important;
+    z-index: calc(var(--pt-z-page) + 50) !important;
+}
+
+/* Let the desktop header span cleanly above the full-width World Info Drawer and hide the panel resize handle. */
+html.pt-desktop.pt-stwid-open .pt-appbar.pt-ab-page .pt-ab-main {
+    flex: 1 1 auto;
+    width: auto;
+    border-inline-end: 0;
+}
+
+html.pt-desktop.pt-stwid-open .pt-appbar .pt-ab-desk-chat,
+html.pt-desktop.pt-stwid-open #pt-panel-edge {
+    display: none !important;
+}
+
+/* Restore horizontal flex layout inside World Info Drawer (desktop.css stacks .flex-container.spaceEvenly
+   for narrow 400px side panels, which broke STWID's entry-editor rows). */
+html.pt-desktop:not(.pt-lore-ui) body.stwid-- #WorldInfo.openDrawer .flex-container.spaceEvenly {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+}
+
+html.pt-desktop:not(.pt-lore-ui) body.stwid-- #WorldInfo.openDrawer .flex-container.spaceEvenly > * {
+    width: auto !important;
+    flex: initial !important;
+}
+
+/* Keep STWID's split body strictly bounded inside #WorldInfo without pushing the editor off screen. */
+html.pt-shell:not(.pt-lore-ui) body.stwid-- #WorldInfo.openDrawer > .stwid--body {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+/* Phone with vanilla Lorebooks UI: keep World Info Drawer cleanly between the top bar and tab bar
+   (beats STWID's @media (width <= 1000px) rule that pulled top: 0; height: 100dvh; over the bars). */
+html.pt-shell.pt-phone:not(.pt-lore-ui) body.stwid-- #WorldInfo.openDrawer {
+    top: var(--topBarBlockSize) !important;
+    left: 0 !important;
+    width: 100dvw !important;
+    min-width: 0 !important;
+    max-width: 100dvw !important;
+    height: var(--pt-page-h) !important;
+    max-height: var(--pt-page-h) !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+html.pt-shell.pt-ios-kb:not(.pt-lore-ui) body.stwid-- #WorldInfo.openDrawer {
+    top: calc(var(--pt-ios-top, 0px) + var(--topBarBlockSize)) !important;
+    height: var(--pt-page-h) !important;
+    max-height: var(--pt-page-h) !important;
+}

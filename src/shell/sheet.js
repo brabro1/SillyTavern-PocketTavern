@@ -45,6 +45,9 @@ export class MenuSheet {
 
 /** The sheet open now, or null. */
 let sheet = null;
+/** Focus target preserved across a single frame when one sheet closes immediately to open a follow-up sheet. */
+let chainedReturnFocus = null;
+let chainedFocusTimer = 0;
 /** Last clicked element (capture phase), so sidebar sheets dock reliably even on Safari or unanchored clicks. */
 let originTarget = null;
 let originTimer = 0;
@@ -60,7 +63,10 @@ export function currentSheet() {
 }
 
 export function showSheet(instance) {
-    const previousFocus = sheet ? sheet.returnFocus : (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    window.clearTimeout(chainedFocusTimer);
+    const activeEl = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    const previousFocus = sheet ? sheet.returnFocus : (activeEl ?? (chainedReturnFocus?.isConnected ? chainedReturnFocus : null));
+    chainedReturnFocus = null;
     if (sheet) closeSheet(true);
     // Clean up any fading-out sheet so there is never a duplicate #pt-sheet ID.
     for (const stale of document.querySelectorAll('dialog#pt-sheet')) {
@@ -82,7 +88,7 @@ export function showSheet(instance) {
     const inSidebar = deps.isWide()
         && document.documentElement.classList.contains('pt-page-open')
         && !document.documentElement.classList.contains('pt-panel-full')
-        && !!triggerEl?.closest?.('#pt-page, #top-settings-holder .drawer-content.openDrawer, #pt-appbar .pt-ab-main');
+        && !!triggerEl?.closest?.('#pt-page, #top-settings-holder .drawer-content.openDrawer, #pt-appbar.pt-ab-page .pt-ab-main');
     sheet.dialog.classList.toggle('pt-sheet-sidebar', inSidebar);
     if (!inSidebar && sheet.anchor?.isConnected && deps.isWide()) placePopover(sheet.dialog, sheet.anchor);
     document.body.append(sheet.dialog);
@@ -105,8 +111,22 @@ export function closeSheet(immediate = false) {
         // Before removing it: the toast container may be inside and must go back to the page.
         syncToasts();
         current.dialog.remove();
-        if (!immediate && !sheet && current.returnFocus?.isConnected && document.activeElement === document.body) {
-            current.returnFocus.focus({ preventScroll: true });
+        if (!sheet && current.returnFocus?.isConnected && document.activeElement === document.body) {
+            if (immediate) {
+                // Keep the original trigger focus available if a follow-up sheet opens on the next frame;
+                // otherwise restore focus to the trigger once this turn settles.
+                chainedReturnFocus = current.returnFocus;
+                window.clearTimeout(chainedFocusTimer);
+                chainedFocusTimer = window.setTimeout(safe(SOURCE, () => {
+                    const target = chainedReturnFocus;
+                    chainedReturnFocus = null;
+                    if (!sheet && target?.isConnected && document.activeElement === document.body) {
+                        target.focus({ preventScroll: true });
+                    }
+                }), 50);
+            } else {
+                current.returnFocus.focus({ preventScroll: true });
+            }
         }
     };
     if (immediate) {

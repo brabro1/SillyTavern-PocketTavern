@@ -1,6 +1,16 @@
 /** Shown in More → What's new, and once after each update. Newest first. */
 export const CHANGES = [
     {
+        version: '3.3.0',
+        items: [
+            "New context-aware Voice speech-to-text mic right in the message box: speak naturally with Browser voice or Whisper API (OpenAI, Groq, or a local server), with automatic character/persona/lorebook name correction, spoken punctuation and roleplay cues, optional AI polish using your active chat context, Tap-to-talk or Hold-to-talk, and one-tap Undo (Settings → Pocket Tavern → Voice input).",
+            "Noticeably lighter and smoother on both phones and computers: cut scrolling script work by ~34% with zero blocked frames on long chats, removed hot CSS :has() invalidations across settings and sliders, skipped redundant chat reloads when switching chats or editing the active character, and added lazy rendering for character cards.",
+            "Comprehensive UX and navigation polish across every corner: tapping the chat header now opens the character's page (and Back returns straight to the chat), switching tabs cleanly closes open lorebook entries without hijacking Back, editing folded long messages no longer clips the editor, cancelling Delete exits edit mode cleanly, Draft Helper cancels safely on chat switch, pinned messages stay aligned after deletions, and Settings/Appearance/Personas/Search everything edge cases are fixed.",
+            "On a computer, Focus mode automatically exits when opening a panel and restores the rail highlight, Prompt Editor shows Back and the prompt name, Chat ⋯ pops beside its button even with Chats open, and Format bar / Jump to latest / Typing indicator stay visible beside side panels.",
+            "New Extra small (XS) chat text size under Settings → Chat and layout (#38), plus full compatibility with World Info Drawer (#20) and WorldInfo Info (#17).",
+        ],
+    },
+    {
         version: '3.2.3',
         items: [
             "Live zero-reload Pocket Sync: updates between phone and desktop now sync automatically in the background without opening Settings or reloading — using an 8-second ETag heartbeat, 1.5-second local change debounce, dirty-only incremental pushes, checkpointed chunked uploads, and live UI updates for chats, characters, lorebooks, and presets.",

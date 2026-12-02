@@ -12,6 +12,7 @@ import { aboutPage } from '../views/about.js';
 import { LOREBOOK_PAGE, lorebooksPage } from '../views/lorebooks.js';
 import { syncTypingIndicator } from '../views/messages.js';
 import { draftSettingsPage } from '../views/draft-settings.js';
+import { voiceSettingsPage } from '../views/voice-settings.js';
 import { syncPage } from '../views/sync.js';
 import {
     connectGitHubVault,
@@ -32,6 +33,7 @@ import { migrateSettings } from './settings.js';
 import { copyText } from '../features/message-menu.js';
 import { SECTIONS as DRAFT_SECTIONS } from '../features/draft/engine.js';
 import { builtInInstruction, draftSettings, profileNames, resetDraftSettings, saveDraftSettings, setupDraft, standaloneInstalled } from '../features/draft/draft.js';
+import { onVoiceChatReset } from '../features/voice/voice.js';
 import { chatMenu } from '../views/chat-menu.js';
 import { chatsPage } from '../views/chats.js';
 import { characterPage } from '../views/character.js';
@@ -67,7 +69,7 @@ function showCharacterFromChats(chat) {
     const chid = (ctx().characters ?? []).findIndex(character => character.avatar === chat.avatar);
     if (chid < 0) return;
     characterFromChats.chid = String(chid);
-    openCharacterPage(chid);
+    openCharacterPage(chid, { from: 'chats' });
 }
 
 /** Defines every page. `useSillyTavernForNow` comes from start.js (Settings → Pocket Tavern offers it). */
@@ -173,7 +175,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
             const chid = characterTarget.chid;
             openPage('rightNavHolder');
             await new Promise(resolve => requestAnimationFrame(safe(SOURCE, () => setTimeout(resolve, 60))));
-            await editCharacter(chid);
+            await editCharacter(chid, { fromPage: true });
         },
         favorite: () => favoriteCharacter(characterTarget.chid),
         menu: anchor => openCharacterMenu(anchor),
@@ -245,7 +247,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         avatarShape: () => document.getElementById('avatar_style')?.value ?? '',
         setAvatarShape: value => { const select = document.getElementById('avatar_style'); if (select && select.value !== value) $j()(select).val(value).trigger('change'); },
         openBackgrounds: () => openPage('backgrounds-button'),
-        openSillyTavernLook: () => openSillyTavernSection('look', 'pt-appearance'),
+        openSillyTavernLook: () => openSillyTavernSection('look', 'pt-display'),
     };
     definePage('pt-appearance', appearancePage(appearanceActions));
     definePage('pt-display', displayPage(appearanceActions));
@@ -266,6 +268,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
                 writeMode(value);
                 applyState();
                 updateStatusLine();
+                syncSettingsInputs();
                 refreshOwnPage();
             },
         }),
@@ -285,6 +288,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         status: statusText,
         useSillyTavernForNow,
         openDraft: () => openPage('pt-draft'),
+        openVoice: () => openPage('pt-voice'),
         openSync: () => openPage('pt-sync'),
         syncStatus: () => {
             const snap = getSyncSnapshot();
@@ -343,7 +347,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         },
         openLink: url => window.open(url, '_blank', 'noopener'),
     }));
-    setupDraft({ context: ctx, settings: () => settings, save: saveSettings, openRefine: openDraftRefine, onBusyChange: () => syncTypingIndicator() });
+    setupDraft({ context: ctx, settings: () => settings, save: saveSettings, openRefine: openDraftRefine, onBusyChange: () => syncTypingIndicator(), onVoiceCancel: onVoiceChatReset });
     definePage('pt-draft', draftSettingsPage({
         sections: DRAFT_SECTIONS,
         settings: draftSettings,
@@ -363,6 +367,32 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         standalone: standaloneInstalled,
         enabled: () => !!settings.draftHelper,
         setEnabled: on => setAppearance('draftHelper', on),
+    }));
+    definePage('pt-voice', voiceSettingsPage({
+        enabled: () => !!settings.voiceInput,
+        setEnabled: on => {
+            settings.voiceInput = on;
+            saveSettings();
+            applyState();
+            syncSettingsInputs();
+        },
+        get: () => settings.voice || {},
+        set: (key, value) => {
+            settings.voice = { ...(settings.voice || {}), [key]: value };
+            saveSettings();
+            if (key === 'engine' || key === 'language') onVoiceChatReset();
+        },
+        setMany: patch => {
+            settings.voice = { ...(settings.voice || {}), ...patch };
+            saveSettings();
+        },
+        reset: () => {
+            settings.voice = {};
+            saveSettings();
+            globalThis.toastr?.success?.(t('Settings reset'), t('Voice input'), { timeOut: 1500 });
+        },
+        pick: openChoiceSheet,
+        refresh: refreshOwnPage,
     }));
     definePage('pt-about', aboutPage({
         version: VERSION,
