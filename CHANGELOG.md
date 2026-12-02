@@ -2,7 +2,7 @@
 
 ## 3.3.0
 
-Context-aware **Voice speech-to-text mic**, major performance & lightweight optimizations for scrolling, long chats and navigation, a full UX & UX-logic overhaul across every screen, and fixes for GitHub issues **#38**, **#20**, and **#17**.
+Context-aware **Voice speech-to-text mic**, major performance & lightweight optimizations for scrolling, long chats and navigation, a full UX & UX-logic overhaul across every screen, and fixes for GitHub issues **#40**, **#39**, **#38**, **#20**, and **#17**.
 
 ### Both
 
@@ -15,6 +15,8 @@ Context-aware **Voice speech-to-text mic**, major performance & lightweight opti
   - Cached `Intl.DateTimeFormat` instances, avoided redundant `.timestamp` and `#curEditTextarea` queries per message, stamped processed timestamps/folds, and cached `updateJump` state without calling `getContext()` on every scroll frame.
   - Replaced hot CSS `:has()` invalidations (`:has(> .neo-range-slider)`, `:has(> .pt-setrow)`, `:has(> .pt-ext-note)`, `:has(#curEditTextarea)`, `.pt-list-group:has(...)`) with explicit classes cleanly removed on teardown, skipped redundant `selectCharacterById` when switching chats of the same character or editing the active character, fast-pathed `isShown()` to avoid forced `getComputedStyle` flushes, and added `content-visibility: auto` to character cards.
 - **Extra small (`XS`) chat text size (#38).** Added `XS` (`0.84` scale) to **Settings → Chat and layout** with compact `XS / S / M / L / XL` segments and a live localized description underneath so all 5 options fit cleanly even at 320px.
+- **Optional full message timestamps (#39).** Added a **Short timestamps** switch under **Settings → Pocket Tavern → Chat** (`compactTimestamps`, on by default); turning it off immediately restores SillyTavern's full timestamps (`yyyy-mm-dd HH:MM:SS` / your SillyTavern format) on every message.
+- **Slash commands & All But This Swipe typing-indicator fix (#40).** Switched the live typing pill trigger from `GENERATION_STARTED` (which SillyTavern emits even when a slash command like `/cleanallswipes` aborts generation before it starts and never emits `GENERATION_ENDED`) to `GENERATION_AFTER_COMMANDS`, and cleared stale generation state on chat switch.
 - **World Info Drawer (#20) & WorldInfo Info (#17) compatibility.** Added `src/compat/world-info-drawer.js` + `styles/compat/world-info-drawer.css` so vanilla World Info expands cleanly beside the desktop rail with proper splitter sizing and horizontal layout, and `styles/compat/world-info-info.css` so `.stwii--trigger` and `.stwii--panel` sit fixed above Pocket Tavern's bars with `touch-action: none` for smooth dragging.
 - **UX & UX-logic overhaul across all screens:**
   - **Navigation & Back:** tapping the chat header opens the active character's page (`pt-character`, or group card) with accurate Back origin tracking (`characters` / `chats` / `chat`); leaving a Lorebook entry editor via a tab switch cleanly closes `.pt-entry-open` so Back/Escape and Activation settings never break; Back counts true nested page depth and respects SillyTavern modal popups first; vertical resizes across the 560px Phone⇄Desktop breakpoint rebuild tabs cleanly; sheet focus restoration works on immediate selection and chained sheets.

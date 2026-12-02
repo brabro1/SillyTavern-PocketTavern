@@ -1332,4 +1332,6 @@ export default {
     "That message is no longer in this chat.": "Essa mensagem não está mais nesta conversa.",
     "That lorebook was not found.": "Esse lorebook não foi encontrado.",
     "Paused on this device (using SillyTavern for now).": "Em pausa neste dispositivo (usando o SillyTavern por enquanto).",
+    "Short timestamps": "Datas curtas",
+    "Shorten message dates (off shows SillyTavern's full timestamps).": "Encurta as datas das mensagens (desativado mostra as datas completas do SillyTavern).",
 };

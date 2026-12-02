@@ -1332,4 +1332,6 @@ export default {
     "That message is no longer in this chat.": "そのメッセージはもうこのチャットにありません。",
     "That lorebook was not found.": "そのロアブックが見つかりませんでした。",
     "Paused on this device (using SillyTavern for now).": "このデバイスでは一時停止中（現在は SillyTavern を使用中）。",
+    "Short timestamps": "短いタイムスタンプ",
+    "Shorten message dates (off shows SillyTavern's full timestamps).": "メッセージの日時を短縮表示します（オフにすると SillyTavern の完全な日時を表示）。",
 };

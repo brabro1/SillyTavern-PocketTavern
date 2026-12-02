@@ -216,6 +216,7 @@ export function setupMessageView() {
             jump: active && settings.jumpButton,
             drag: active && settings.chatStyle && settings.dragSwipe,
             dayDividers: active && settings.chatStyle && settings.dayDividers,
+            compactTimestamps: active && settings.chatStyle && settings.compactTimestamps !== false,
         }),
         generating: () => !!extras.generating,
         generatingType: () => extras.generatingType || '',

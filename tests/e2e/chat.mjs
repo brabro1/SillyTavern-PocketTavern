@@ -453,6 +453,55 @@ for (const layout of ['phone', 'desktop']) {
             }
         });
 
+        await step('Short timestamps toggle restores full timestamps (#39) and slash-command aborts never stick typing pill (#40)', async () => {
+            // Issue #39: toggling Short timestamps (#pt_shortts) off immediately restores SillyTavern's full timestamp.
+            const before = await page.evaluate(() => {
+                const ts = document.querySelector('#chat .mes .ch_name .timestamp');
+                return { text: ts?.textContent?.trim() ?? '', full: ts?.dataset?.ptFullTime ?? '' };
+            });
+            if (!before.text) throw new Error('no timestamp element found in chat');
+            try {
+                await page.evaluate(() => {
+                    const cb = document.getElementById('pt_shortts');
+                    if (!cb) throw new Error('missing #pt_shortts checkbox');
+                    cb.checked = false;
+                    cb.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+                await page.waitForTimeout(200);
+                const fullState = await page.evaluate(() => {
+                    const ts = document.querySelector('#chat .mes .ch_name .timestamp');
+                    return { text: ts?.textContent?.trim() ?? '', shortened: !!ts?.dataset?.ptTs };
+                });
+                if (fullState.shortened) throw new Error(`timestamp stayed shortened with compactTimestamps off: ${JSON.stringify(fullState)}`);
+                if (before.full && fullState.text !== before.full) throw new Error(`expected full timestamp "${before.full}", got "${fullState.text}"`);
+            } finally {
+                await page.evaluate(() => {
+                    const cb = document.getElementById('pt_shortts');
+                    if (cb && !cb.checked) {
+                        cb.checked = true;
+                        cb.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                });
+                await page.waitForTimeout(200);
+            }
+
+            // Issue #40: GENERATION_STARTED alone (e.g. /cleanallswipes aborting before generation) must NOT show #pt-typing-pill;
+            // GENERATION_AFTER_COMMANDS shows it and GENERATION_ENDED clears it.
+            const typingCheck = await page.evaluate(async () => {
+                const { eventSource, eventTypes } = SillyTavern.getContext();
+                await eventSource.emit(eventTypes.GENERATION_STARTED, 'normal', {}, false);
+                const afterStartedOnly = !!document.getElementById('pt-typing-pill');
+                await eventSource.emit(eventTypes.GENERATION_AFTER_COMMANDS, 'normal', {}, false);
+                const afterCommands = !!document.getElementById('pt-typing-pill');
+                await eventSource.emit(eventTypes.GENERATION_ENDED, 1);
+                const afterEnded = !!document.getElementById('pt-typing-pill');
+                return { afterStartedOnly, afterCommands, afterEnded };
+            });
+            if (typingCheck.afterStartedOnly || !typingCheck.afterCommands || typingCheck.afterEnded) {
+                throw new Error(`typing pill lifecycle wrong: ${JSON.stringify(typingCheck)}`);
+            }
+        });
+
         await step('no errors from Pocket Tavern', async () => {
             if (errors.length) throw new Error(errors.join(' | '));
         });

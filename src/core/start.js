@@ -203,7 +203,8 @@ function init() {
         currentSheet()?.refresh();
         currentShell()?.onChatChanged();
         syncCharAccent();
-        syncTypingIndicator();
+        if (document.body.dataset.generating !== 'true') onGenerating(false);
+        else syncTypingIndicator();
         guardKeyboard();
         restoreDraft();
         onVoiceChatReset();
@@ -290,7 +291,11 @@ function init() {
             }));
         }
     }
-    if (event_types.GENERATION_STARTED) eventSource?.on?.(event_types.GENERATION_STARTED, safe(SOURCE, (type, options, dryRun) => {
+    // GENERATION_STARTED fires even when a slash command (e.g. /cleanallswipes, issue #40) aborts
+    // generation before it begins and never emits GENERATION_ENDED. GENERATION_AFTER_COMMANDS fires
+    // only for real generations that proceed past slash commands.
+    const genStartEvent = event_types.GENERATION_AFTER_COMMANDS || event_types.GENERATION_STARTED;
+    if (genStartEvent) eventSource?.on?.(genStartEvent, safe(SOURCE, (type, options, dryRun) => {
         // Dry runs (prompt token counts) start but never end; they aren't replies.
         if (!dryRun) onGenerating(true, type);
     }));

@@ -1332,4 +1332,6 @@ export default {
     "That message is no longer in this chat.": "لم تعد هذه الرسالة موجودة في هذه المحادثة.",
     "That lorebook was not found.": "لم يتم العثور على كتاب المعرفة هذا.",
     "Paused on this device (using SillyTavern for now).": "متوقف مؤقتًا على هذا الجهاز (يُستخدم SillyTavern حاليًا).",
+    "Short timestamps": "طوابع زمنية مختصرة",
+    "Shorten message dates (off shows SillyTavern's full timestamps).": "اختصار تواريخ الرسائل (إيقافه يعرض الطوابع الزمنية الكاملة لـ SillyTavern).",
 };

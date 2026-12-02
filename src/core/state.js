@@ -104,6 +104,8 @@ const DEFAULTS = Object.freeze({
     formatBar: true,
     /** Quiet calendar day dividers between messages from different days. */
     dayDividers: true,
+    /** Shorten verbose message timestamps (off shows SillyTavern's full timestamps; issue #39). */
+    compactTimestamps: true,
     /** Avatar quick picks row at the top of Chats (also respects SillyTavern's Characters Hotswap; issue #27). */
     quickPicks: true,
     /** Lightweight story pins keyed by chat id (stored in extension settings, never touches ST chat files). */

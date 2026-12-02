@@ -26,6 +26,7 @@ export const SWITCH_GROUPS = [
         { key: 'voiceInput', id: 'pt_voice', label: 'Voice input', hint: 'A microphone button in the message box for context-aware speech-to-text.' },
         { key: 'formatBar', id: 'pt_fmtbar', label: 'Formatting bar', hint: 'One-tap italic, quote, bold and OOC pills above the message box while typing.' },
         { key: 'dayDividers', id: 'pt_daydiv', label: 'Day dividers', hint: 'Quiet date labels between messages from different days.' },
+        { key: 'compactTimestamps', id: 'pt_shortts', label: 'Short timestamps', hint: "Shorten message dates (off shows SillyTavern's full timestamps)." },
         { key: 'sendEffect', id: 'pt_sendfx', label: 'Send animation', hint: 'The send button gives a short press when you send.' },
         { key: 'ggButton', id: 'pt_ggbutton', label: 'Guided Generations button', hint: 'Its row of buttons becomes one button next to Send, with every action named and explained. Off shows its own row again.', only: 'gg' },
     ] },

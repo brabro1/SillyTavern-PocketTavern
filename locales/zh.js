@@ -1332,4 +1332,6 @@ export default {
     "That message is no longer in this chat.": "该消息已不在此对话中。",
     "That lorebook was not found.": "未找到该世界书。",
     "Paused on this device (using SillyTavern for now).": "已在此设备上暂停（暂时使用原生 SillyTavern）。",
+    "Short timestamps": "精简时间戳",
+    "Shorten message dates (off shows SillyTavern's full timestamps).": "缩短消息日期显示（关闭后显示 SillyTavern 完整时间戳）。",
 };

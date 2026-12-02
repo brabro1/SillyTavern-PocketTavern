@@ -46,6 +46,9 @@ function syncTimestamps(on, chatEl) {
             }
             delete el.dataset.ptTs;
         }
+        for (const mes of document.querySelectorAll(`${CHAT} > .mes[data-pt-ts-done]`)) {
+            delete mes.dataset.ptTsDone;
+        }
         return;
     }
     if (!chatEl) return;
@@ -223,7 +226,7 @@ export function markSingleVersions() {
             const one = on && !((message?.swipes?.length ?? 0) > 1);
             if (mes.classList.contains('pt-one-swipe') !== one) mes.classList.toggle('pt-one-swipe', one);
         }
-        syncTimestamps(on, chatEl);
+        syncTimestamps(on && flags.compactTimestamps, chatEl);
         syncCodeCopy(on, chatEl);
         syncDayDividers(on && flags.dayDividers, chatEl);
     }));
