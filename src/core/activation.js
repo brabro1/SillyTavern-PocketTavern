@@ -25,6 +25,7 @@ import { resetHistoryTracking, scheduleHistorySync, syncEditorState, watchOverla
 import { closeSheet, currentSheet } from '../shell/sheet.js';
 import { watchRanges } from '../st/slider-fill.js';
 import { syncPanelEdge } from '../shell/panel-edge.js';
+import { syncFloatingWindows } from '../shell/windows.js';
 import { onToastTouchEnd, onToastTouchMove, onToastTouchStart } from '../shell/toast-swipe.js';
 import { markMissingAvatars } from '../features/missing-avatars.js';
 import { syncChatHistory } from '../st/chat-history.js';
@@ -174,6 +175,7 @@ export function syncExtras() {
     syncPromptNameBox();
     syncPromptEditorSession();
     syncPanelEdge();
+    syncFloatingWindows();
     syncToolPanels();
     syncThemeNotes();
     if (!active || !settings.keepAwake) setAwake(false);
@@ -202,6 +204,7 @@ export function syncExtras() {
         applyLayoutPrefs();
         // Rebuild tab bar / rail and banner placement when crossing the phone <-> desktop breakpoint.
         syncShell();
+        syncFloatingWindows();
         syncConnectionBanner();
         // Lorebook UI can be scoped to Phone only or Desktop only (issue #16): re-sync on layout change.
         scan();

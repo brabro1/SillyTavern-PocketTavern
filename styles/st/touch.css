@@ -166,8 +166,10 @@ html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col > * {
 html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col > :first-child {
     grid-column: 1;
     grid-row: 1;
-    font-size: 0.95em;
-    text-align: left;
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-body);
+    font-weight: 500;
+    text-align: start;
 }
 
 html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col > .neo-range-slider {
@@ -179,11 +181,11 @@ html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col > .neo
 html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col > .pt-range-input-wrap {
     grid-column: 2;
     grid-row: 1;
-    width: 88px;
+    width: auto;
 }
 
 html.pt-touch .drawer-content .flexFlowColumn.pt-range-col .neo-range-input {
-    width: 88px;
+    width: 76px;
     text-align: center;
 }
 
@@ -213,7 +215,7 @@ html.pt-touch .drawer-content .range-block-range-and-counter {
 
 html.pt-touch .drawer-content .range-block-counter {
     flex: 0 0 auto;
-    width: 88px;
+    width: auto;
 }
 
 /* -- Form controls -------------------------------------------------------- */
@@ -298,30 +300,7 @@ html.pt-touch input[type='checkbox']::before {
     height: 0.7em;
 }
 
-/* Sliders: keep the visible track but give fingers a 36px-tall hit area. */
-html.pt-touch input[type='range']:not(.pt-slider) {
-    box-sizing: content-box;
-    margin-top: 0 !important;
-    padding: 16px 0 !important;
-    background-clip: content-box !important;
-    background-origin: content-box !important;
-    touch-action: pan-y;
-}
-
-html.pt-touch input[type='range']:not(.pt-slider)::-webkit-slider-thumb {
-    width: 24px;
-    height: 24px;
-}
-
-html.pt-touch input[type='range']:not(.pt-slider)::-moz-range-thumb {
-    width: 24px;
-    height: 24px;
-}
-
-html.pt-touch .neo-range-input {
-    min-height: 40px;
-    font-size: 16px;
-}
+/* Sliders are unified in styles/shell/appearance.css (6px track, 22px knob, 44px hit height). */
 
 /* -- Message actions without the chat style ------------------------------- */
 

@@ -1,12 +1,39 @@
 /* Shared foundations: slim scroll bars on the desktop layout, and no blur anywhere (DESIGN.md).
    Its place in style.css matters: the files from the 2.x stylesheet keep its order. */
 
-/* On the desktop layout every list scrolls with a slim bar for the mouse: 8px of room, a 4px
-   rounded thumb that is faint until you point at the list, no track and no arrows. */
+/* On the desktop layout every scrollable surface has an unobtrusive whisper-thin bar (2px hairline
+   at 10% ink) inside a comfortable 10px hit lane that smoothly animates wider on container hover
+   and expands to a full 8px grab-ready pill when you hover or drag the thumb directly.
+   Registered with inherits: false so hovering a scroll container never restyles its children. */
+
+@property --pt-sb-pad {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 4px;
+}
+
+@property --pt-sb-alpha {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 10%;
+}
+
+html.pt-on.pt-desktop :is(#chat, #pt-page, .pt-win-body, #top-settings-holder .drawer-content, .draggable, .pt-panel, .pt-list, .pt-menu-body) {
+    --pt-sb-pad: 4px;
+    --pt-sb-alpha: 10%;
+    transition: --pt-sb-pad var(--pt-dur) var(--pt-ease), --pt-sb-alpha var(--pt-dur) var(--pt-ease);
+}
+
+@media (hover: hover) {
+    html.pt-on.pt-desktop :is(#chat, #pt-page, .pt-win-body, #top-settings-holder .drawer-content, .draggable, .pt-panel, .pt-list, .pt-menu-body):hover {
+        --pt-sb-pad: 3px;
+        --pt-sb-alpha: 28%;
+    }
+}
 
 html.pt-on.pt-desktop ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
 }
 
 html.pt-on.pt-desktop ::-webkit-scrollbar-track,
@@ -21,30 +48,58 @@ html.pt-on.pt-desktop ::-webkit-scrollbar-button {
 
 html.pt-on.pt-desktop ::-webkit-scrollbar-thumb:vertical,
 html.pt-on.pt-desktop ::-webkit-scrollbar-thumb:horizontal {
-    min-width: 32px;
-    min-height: 32px;
-    border: 2px solid transparent;
+    min-width: 36px;
+    min-height: 36px;
+    border: var(--pt-sb-pad, 4px) solid transparent;
     border-radius: 999px;
-    background-color: color-mix(in srgb, var(--pt-text-primary) 18%, transparent);
+    background-color: color-mix(in srgb, var(--pt-text-primary) var(--pt-sb-alpha, 10%), transparent);
     background-clip: padding-box;
     box-shadow: none;
+    transition: border-width var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease);
 }
 
 html.pt-on.pt-desktop :hover::-webkit-scrollbar-thumb:vertical,
 html.pt-on.pt-desktop :hover::-webkit-scrollbar-thumb:horizontal {
-    background-color: color-mix(in srgb, var(--pt-text-primary) 32%, transparent);
+    border-width: var(--pt-sb-pad, 3px);
+    background-color: color-mix(in srgb, var(--pt-text-primary) var(--pt-sb-alpha, 28%), transparent);
+}
+
+html.pt-on.pt-desktop ::-webkit-scrollbar-thumb:vertical:hover,
+html.pt-on.pt-desktop ::-webkit-scrollbar-thumb:horizontal:hover {
+    border-width: 1px;
+    background-color: color-mix(in srgb, var(--pt-text-primary) 50%, transparent);
 }
 
 html.pt-on.pt-desktop ::-webkit-scrollbar-thumb:active {
-    background-color: color-mix(in srgb, var(--pt-text-primary) 48%, transparent);
+    border-width: 1px;
+    background-color: color-mix(in srgb, var(--pt-accent) 78%, var(--pt-text-primary));
 }
 
-/* Firefox draws its own thin bar from two colours. */
+/* Firefox: hidden until the scroll container is hovered, then reveals a clean thin thumb. */
 @supports (-moz-appearance: none) {
     :where(html.pt-on.pt-desktop) * {
         scrollbar-width: thin;
-        scrollbar-color: color-mix(in srgb, var(--pt-text-primary) 24%, transparent) transparent;
+        scrollbar-color: transparent transparent;
     }
+
+    :where(html.pt-on.pt-desktop) *:hover {
+        scrollbar-color: color-mix(in srgb, var(--pt-text-primary) 34%, transparent) transparent;
+    }
+}
+
+/* On phones, hide scrollbars completely (issue #41): SillyTavern's global ::-webkit-scrollbar
+   rules otherwise force Chromium/Edge on Android (especially foldables) into layout-taking classic
+   scrollbars that flicker and reflow during AI generation. Desktop keeps its animated slim bar above. */
+html.pt-on.pt-phone,
+html.pt-on.pt-phone * {
+    scrollbar-width: none;
+}
+
+html.pt-on.pt-phone::-webkit-scrollbar,
+html.pt-on.pt-phone ::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
 }
 
 /* No blur anywhere (DESIGN.md): it lags phone GPUs, and a backdrop-filter makes an

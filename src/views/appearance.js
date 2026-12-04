@@ -10,6 +10,12 @@ import { listGroup, listRow } from '../ui/list.js';
 import { choiceSetting } from '../ui/segments.js';
 
 const LOOKS = [{ value: 'cards', label: 'Cards' }, { value: 'bubbles', label: 'Bubbles' }, { value: 'flat', label: 'Flat' }, { value: 'editorial', label: 'Editorial' }];
+const LOOK_NOTES = {
+    cards: 'Messages sit in separate rounded cards.',
+    bubbles: 'Chat bubbles aligned left and right like a messaging app.',
+    flat: 'Full-width messages separated by subtle dividers.',
+    editorial: 'Book-style reading column with a quiet side accent.',
+};
 const TEXT_SIZES = [
     { value: 'xs', rawLabel: 'XS', ariaLabel: 'Extra small', title: 'Extra small' },
     { value: 'small', rawLabel: 'S', ariaLabel: 'Small', title: 'Small' },
@@ -18,11 +24,11 @@ const TEXT_SIZES = [
     { value: 'xl', rawLabel: 'XL', ariaLabel: 'Extra large', title: 'Extra large' },
 ];
 const TEXT_SIZE_NOTES = {
-    xs: 'Extra small',
-    small: 'Small',
-    normal: 'Normal',
-    large: 'Large',
-    xl: 'Extra large',
+    xs: 'Extra small message text.',
+    small: 'Small message text.',
+    normal: 'Default message text size.',
+    large: 'Larger message text for easier reading.',
+    xl: 'Largest message text size.',
 };
 const FONTS = [
     { value: 'system', label: 'System' },
@@ -174,6 +180,7 @@ export function appearancePage(actions) {
             body.append(h('section', { class: 'pt-list-section' }, [
                 h('div', { class: 'pt-list-header', text: 'Accent colour' }),
                 swatches,
+                h('p', { class: 'pt-choice-note', text: 'Pick a highlight colour for buttons, links and active controls.' }),
                 listGroup({ rows: [
                     listRow({ title: 'Match character colour', subtitle: "Tint the chat accent from the active character's portrait.", end: 'toggle', checked: !!actions.get('adaptiveAccent'), onToggle: on => actions.set('adaptiveAccent', on) }),
                 ] }),
@@ -226,10 +233,13 @@ export function displayPage(actions) {
 
             // The chat.
             const look = actions.chatLook();
-            const lookSetting = choiceSetting({ title: 'Chat look', options: LOOKS, value: look.look, onChange: actions.pickChatLook });
-            if (look.stStyle) {
-                lookSetting.append(h('p', { class: 'pt-choice-note', text: "SillyTavern's own chat style is on, so it draws the messages. Pick a look here to use Pocket Tavern's instead." }));
-            }
+            const lookSetting = choiceSetting({
+                title: 'Chat look',
+                options: LOOKS,
+                value: look.look,
+                note: value => LOOK_NOTES[value] ?? "SillyTavern's own chat style is on, so it draws the messages. Pick a look here to use Pocket Tavern's instead.",
+                onChange: actions.pickChatLook,
+            });
             body.append(lookSetting);
             body.append(choiceSetting({ title: 'Text size', options: TEXT_SIZES, value: actions.get('textSize'), note: value => TEXT_SIZE_NOTES[value] ?? TEXT_SIZE_NOTES.normal, onChange: value => actions.set('textSize', value) }));
             const currentFont = actions.get('readingFont') || (actions.get('modernFont') === false ? 'st' : 'system');

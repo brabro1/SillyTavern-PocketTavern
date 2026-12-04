@@ -37,7 +37,7 @@ html.pt-touch .pt-setrow > .pt-help {
 
 /* -- "Avatars: [Circle]" rows on the Settings page ------------------------ */
 
-html.pt-touch .pt-selrow > :is(span, label) {
+html.pt-touch .pt-selrow > :is(span, label, small:not(.pt-help)) {
     flex: 1 1 auto;
     min-width: 0;
     color: var(--pt-text-primary);

@@ -296,7 +296,6 @@ input[type='search'].pt-search-input::-webkit-search-cancel-button {
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
 }
 
 .pt-row-btn {

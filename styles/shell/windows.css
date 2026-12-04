@@ -1,0 +1,464 @@
+/* Desktop multitasking floating windows (DESIGN.md → Desktop navigation → Floating windows).
+   Windows sit in the 4050–4200 z-index sub-band (above chat & docked sidebar, strictly below
+   sheets, dialogs, popovers and toasts). Never moves SillyTavern DOM nodes. */
+
+/* While any floating window is open, drop #top-settings-holder's stacking context so floated
+   SillyTavern drawers (.pt-win-drawer) can interleave freely in z-order with Pocket Tavern windows. */
+html.pt-desktop.pt-shell.pt-has-wins #top-settings-holder {
+    z-index: auto !important;
+}
+
+/* Keep the docked sidebar drawer strictly in --pt-z-page while #top-settings-holder is z-index: auto. */
+html.pt-desktop.pt-shell.pt-has-wins #top-settings-holder .drawer-content.openDrawer {
+    z-index: var(--pt-z-page) !important;
+}
+
+/* Pop out button in the desktop sidebar header (hidden on phones). */
+.pt-ab-popout {
+    display: none;
+}
+
+html.pt-desktop.pt-shell .pt-appbar.pt-ab-page .pt-ab-popout:not([hidden]),
+html.pt-desktop.pt-shell .pt-appbar.pt-ab-chats-panel .pt-ab-panel-popout {
+    display: inline-flex;
+}
+
+html.pt-desktop.pt-shell .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
+    justify-content: space-between;
+    gap: var(--pt-space-2);
+}
+
+/* Subtle accent corner dot on desktop rail tabs currently open as floating windows. */
+html.pt-desktop .pt-tab.pt-tab--floated .pt-tab-icon {
+    position: relative;
+}
+
+html.pt-desktop .pt-tab.pt-tab--floated .pt-tab-icon::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    inset-inline-end: 12px;
+    width: 6px;
+    height: 6px;
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-accent);
+    box-shadow: 0 0 0 2px var(--pt-bg);
+}
+
+/* -- The floating window frame -------------------------------------------- */
+
+.pt-win {
+    position: fixed;
+    top: var(--pt-wy, 60px);
+    left: var(--pt-wx, 120px);
+    z-index: var(--pt-wz, 4050);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: var(--pt-ww, 420px);
+    height: var(--pt-wh, 560px);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: var(--pt-bg);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-float);
+    overflow: hidden;
+}
+
+/* SillyTavern drawer window frame: sits at the exact same z-index after #top-settings-holder,
+   so its header and resize handles sit cleanly on top while body clicks pass through to the live drawer. */
+.pt-win--st {
+    background: transparent;
+    pointer-events: none;
+}
+
+.pt-win--st .pt-win-bar,
+.pt-win--st .pt-win-resize {
+    pointer-events: auto;
+}
+
+.pt-win--active {
+    border-color: color-mix(in srgb, var(--pt-accent) 48%, var(--pt-border));
+}
+
+.pt-win--enter {
+    animation: pt-win-in var(--pt-dur-fast) var(--pt-ease);
+}
+
+@keyframes pt-win-in {
+    from {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+}
+
+.pt-win--pulse {
+    animation: pt-win-pulse var(--pt-dur) var(--pt-ease);
+}
+
+@keyframes pt-win-pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.015);
+    }
+}
+
+/* -- Titlebar ------------------------------------------------------------- */
+
+.pt-win-bar {
+    display: flex;
+    flex: 0 0 44px;
+    align-items: center;
+    gap: var(--pt-space-2);
+    box-sizing: border-box;
+    height: 44px;
+    padding: 0 var(--pt-space-2) 0 var(--pt-space-3);
+    border-bottom: 1px solid var(--pt-border);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.pt-win-bar:active {
+    cursor: grabbing;
+}
+
+.pt-win--collapsed .pt-win-bar {
+    border-bottom: 0;
+}
+
+.pt-win-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    color: var(--pt-text-secondary);
+}
+
+.pt-win--active .pt-win-icon {
+    color: var(--pt-accent);
+}
+
+.pt-win-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.pt-win-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-body);
+    font-weight: 600;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-win-controls {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--pt-space-1);
+}
+
+.pt-win-btn[hidden],
+.pt-win-ghost[hidden],
+.pt-win-snap-guide[hidden] {
+    display: none;
+}
+
+.pt-win-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pt-radius-full);
+    background: transparent;
+    color: var(--pt-text-secondary);
+    cursor: pointer;
+    transition: background-color var(--pt-dur-fast) var(--pt-ease), color var(--pt-dur-fast) var(--pt-ease);
+}
+
+.pt-win-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+@media (hover: hover) {
+    .pt-win-btn:hover {
+        background: var(--pt-surface-elevated);
+        color: var(--pt-text-primary);
+    }
+
+    .pt-win-close:hover {
+        color: var(--pt-danger);
+    }
+}
+
+.pt-win-back {
+    margin-inline-start: -4px;
+}
+
+/* -- Body: Pocket Tavern own pages ---------------------------------------- */
+
+.pt-win-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: var(--pt-space-3) var(--pt-space-4) var(--pt-space-6);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.pt-win--collapsed .pt-win-body {
+    display: none;
+}
+
+/* -- Body: SillyTavern drawers in place (ZERO DOM moves!) ----------------- */
+
+/* !important rules beat SillyTavern's .closedDrawer display:none/opacity:0 and .drawer-content geometry. */
+html.pt-desktop.pt-shell #top-settings-holder .drawer-content.pt-win-drawer {
+    position: fixed !important;
+    top: var(--pt-wy, 104px) !important;
+    left: var(--pt-wx, 121px) !important;
+    right: auto !important;
+    bottom: auto !important;
+    z-index: var(--pt-wz, 4050) !important;
+    display: block !important;
+    box-sizing: border-box !important;
+    width: var(--pt-ww, 418px) !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: var(--pt-wh, 515px) !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 12px 16px 24px !important;
+    border: 0 !important;
+    border-radius: 0 0 var(--pt-radius) var(--pt-radius) !important;
+    background-color: var(--pt-bg) !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    animation: none !important;
+    transition: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+html.pt-desktop.pt-shell #top-settings-holder .drawer-content.pt-win-drawer.pt-win-collapsed {
+    display: none !important;
+    pointer-events: none !important;
+}
+
+/* Single-column layout inside floating SillyTavern drawers (same as desktop sidebar). */
+html.pt-desktop .drawer-content.pt-win-drawer .flex-container.spaceEvenly {
+    flex-direction: column;
+    flex-wrap: nowrap;
+}
+
+html.pt-desktop .drawer-content.pt-win-drawer .flex-container.spaceEvenly > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    flex: 0 0 auto !important;
+}
+
+/* Lorebook entry editor opened inside a floating Lorebooks window stays bounded inside THAT window! */
+html.pt-desktop.pt-lorecards #WorldInfo.pt-win-drawer #world_popup_entries_list .world_entry.pt-entry-open {
+    position: fixed !important;
+    top: var(--pt-wy, 104px) !important;
+    left: var(--pt-wx, 121px) !important;
+    right: auto !important;
+    bottom: auto !important;
+    z-index: var(--pt-wz, 4050) !important;
+    box-sizing: border-box !important;
+    width: var(--pt-ww, 418px) !important;
+    height: var(--pt-wh, 515px) !important;
+    margin: 0 !important;
+    padding: 0 16px 24px !important;
+    border-radius: 0 0 var(--pt-radius) var(--pt-radius) !important;
+}
+
+/* Prompt editor opened from inside a floating Presets window stays bounded inside THAT window! */
+html.pt-desktop.pt-shell #completion_prompt_manager_popup.pt-win-prompt {
+    position: fixed !important;
+    top: var(--pt-wy, 104px) !important;
+    left: var(--pt-wx, 121px) !important;
+    right: auto !important;
+    bottom: auto !important;
+    z-index: var(--pt-wz, 4050) !important;
+    box-sizing: border-box !important;
+    width: var(--pt-ww, 418px) !important;
+    height: var(--pt-wh, 515px) !important;
+    border-radius: 0 0 var(--pt-radius) var(--pt-radius) !important;
+}
+
+html.pt-desktop.pt-shell #completion_prompt_manager_popup.pt-win-prompt.pt-win-collapsed {
+    display: none !important;
+    pointer-events: none !important;
+}
+
+/* -- Resize handles (absolute on the window frame, always above the drawer body) --- */
+
+.pt-win-resize {
+    position: absolute;
+    z-index: 2;
+}
+
+.pt-win--collapsed .pt-win-resize {
+    display: none;
+}
+
+.pt-win-resize--e {
+    top: 44px;
+    right: 0;
+    bottom: 12px;
+    width: 8px;
+    cursor: ew-resize;
+}
+
+.pt-win-resize--w {
+    top: 44px;
+    left: 0;
+    bottom: 12px;
+    width: 8px;
+    cursor: ew-resize;
+}
+
+.pt-win-resize--s {
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 8px;
+    cursor: ns-resize;
+}
+
+.pt-win-resize--se {
+    right: 0;
+    bottom: 0;
+    width: 16px;
+    height: 16px;
+    cursor: nwse-resize;
+}
+
+.pt-win-resize--se::after {
+    content: '';
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid color-mix(in srgb, var(--pt-text-secondary) 40%, transparent);
+    border-bottom: 2px solid color-mix(in srgb, var(--pt-text-secondary) 40%, transparent);
+    opacity: 0.45;
+    transition: opacity var(--pt-dur-fast) var(--pt-ease);
+}
+
+@media (hover: hover) {
+    .pt-win-resize--se:hover::after {
+        opacity: 1;
+        border-color: var(--pt-accent);
+    }
+}
+
+.pt-win-resize--sw {
+    left: 0;
+    bottom: 0;
+    width: 16px;
+    height: 16px;
+    cursor: nesw-resize;
+}
+
+/* -- Dragging state, ghost pill and snap guide ---------------------------- */
+
+html.pt-win-dragging,
+html.pt-win-dragging * {
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+.pt-win-ghost {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 4250;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    padding: var(--pt-space-2) var(--pt-space-3);
+    border: 1px solid color-mix(in srgb, var(--pt-accent) 55%, var(--pt-border));
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-float);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+    pointer-events: none;
+    will-change: transform;
+}
+
+.pt-win-ghost-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    color: var(--pt-accent);
+}
+
+.pt-win-ghost-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.pt-win-ghost-hint {
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-xs);
+    font-weight: 500;
+}
+
+.pt-win-snap-guide {
+    position: fixed;
+    z-index: 4040;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 2px dashed var(--pt-accent);
+    border-radius: var(--pt-radius);
+    background: var(--pt-accent-soft);
+    color: var(--pt-accent);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+    pointer-events: none;
+    transition: opacity var(--pt-dur-fast) var(--pt-ease);
+}
+
+/* Sidebar header gets grab cursor on desktop to hint that it can be dragged into a floating window. */
+html.pt-desktop.pt-shell .pt-appbar.pt-ab-page .pt-ab-who,
+html.pt-desktop.pt-shell .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
+    cursor: grab;
+}
+
+/* While a SillyTavern popup is open, floating windows step aside cleanly. */
+html.pt-st-popup .pt-win,
+html.pt-st-popup #top-settings-holder .drawer-content.pt-win-drawer {
+    pointer-events: none !important;
+}

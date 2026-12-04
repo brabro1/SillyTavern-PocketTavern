@@ -53,6 +53,7 @@
 @import url("styles/st/backgrounds.css");
 @import url("styles/shell/desktop.css");
 @import url("styles/shell/desktop-density.css");
+@import url("styles/shell/windows.css");
 @import url("styles/st/avatar-shape.css");
 @import url("styles/st/backgrounds-grid.css");
 @import url("styles/views/message-box.css");

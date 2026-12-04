@@ -1,8 +1,8 @@
 // Hands each part of Pocket Tavern what it needs from the others (the setupX(deps) calls), once at start-up.
 import { dismissDraftBar, isDrafting } from '../features/draft/draft.js';
 import { setupMessages } from '../views/messages.js';
-import { setupAiScreens } from '../st/ai.js';
-import { clearCharacterChatsCache, setupCharacters } from '../st/characters.js';
+import { leavePromptEditor, promptEditorMode, promptEditorOpen, setupAiScreens, syncPresetTabs } from '../st/ai.js';
+import { clearCharacterChatsCache, editingCharacterName, endCardPeek, setupCharacters, syncCharacterPage } from '../st/characters.js';
 import { setupPersonas } from '../st/personas.js';
 import { setupKeys } from '../shell/keys.js';
 import { setupToolPanels } from '../shell/tool-panels.js';
@@ -11,11 +11,14 @@ import { chatsHome, endStartWindow, ensurePhoneHome, recentChatsForHome, setupCh
 import { applyAppearance, setAppearance, setupAppearance, syncThemeNotes } from '../themes/appearance.js';
 import { setupStThemes, stThemeColors } from '../themes/st-themes.js';
 import { currentShell, isFocusMode, setFocusMode, setupAppShell, syncTabsButton } from '../shell/app-shell.js';
-import { backFromPage, characterCardShown, closePages, currentPageId, drawerById, openPage, pageInfo, placeOf, setupPages } from '../shell/pages.js';
+import { backFromPage, characterCardShown, closePages, currentPageId, drawerById, extensionDrawers, openPage, pageInfo, placeOf, setupPages, showCharacterList } from '../shell/pages.js';
+import { closeOwnPage, onOwnPageRefresh } from '../shell/page.js';
+import { refreshFloatingOwnWindows, setupFloatingWindows } from '../shell/windows.js';
 import { editorOpen, isShown, scheduleHistorySync, setupHistory, syncEditorState } from '../shell/history.js';
 import { MenuSheet, closeSheet, currentSheet, setupSheet, showSheet } from '../shell/sheet.js';
 import { currentPersona, inActiveSection, openChoiceSheet, openPersonaChooser, pickFromSelect, setupChoiceSheet } from '../shell/choice-sheet.js';
-import { setupSliderFill } from '../st/slider-fill.js';
+import { fillRanges, setupSliderFill } from '../st/slider-fill.js';
+import { CHARACTER_LIST } from '../st/selectors.js';
 import { setupPanelEdge } from '../shell/panel-edge.js';
 import { setupToastSwipe } from '../shell/toast-swipe.js';
 import { setupMissingAvatars } from '../features/missing-avatars.js';
@@ -43,8 +46,8 @@ import { setupFocusGuard } from '../shell/focus-guard.js';
 import { setupGuidedGenerations } from '../compat/guided-generations.js';
 import { setupInputHistory } from '../compat/input-history.js';
 import { setupWorldInfoDrawer } from '../compat/world-info-drawer.js';
-import { setupLorebookScreens } from '../st/lorebooks.js';
-import { setupSettingsScreens, syncSettingsInputs } from '../st/settings.js';
+import { closeLoreEntry, editedLorebook, openLoreEntry, setupLorebookScreens, syncLorebookMode, wiPage } from '../st/lorebooks.js';
+import { addSliderSteppers, describeExtensions, describeSettings, pageSections, SEARCH_PAGES, setupSettingsScreens, syncSettingsInputs } from '../st/settings.js';
 import { migrateSettings } from './settings.js';
 import { $j, active, buzz, COMPACT_BELOW, ctx, detectPhone, EASE, EXTENSION_ROOT, highlight, icon, isWide, LOG, lorebookUiOn, MOTION_LABELS, motionAllowed, normalizeText, paused, readMode, saveSettings, setOnSettingsSaved, setPaused, settings, ui, wireOnce, writeMode } from './state.js';
 import { hideBackPill } from '../shell/native.js';
@@ -75,6 +78,60 @@ export function setupFeatures() {
     setupChoiceSheet({ settings: () => settings, context: ctx, sheet: currentSheet, $j, buzz, closeSheet, icon, normalizeText, openPage, showSheet, ui, loadPersonasModule, personaName, personaPicture, updatePersonaButton, MenuSheet });
     setupSliderFill({ $j });
     setupPanelEdge({ active: () => active, settings: () => settings });
+    setupFloatingWindows({
+        active: () => active,
+        isWide,
+        settings: () => settings,
+        ui,
+        $j,
+        lorebookUiOn,
+        openPage,
+        closePages,
+        closeOwnPage,
+        currentPageId,
+        drawerById,
+        extensionDrawers,
+        pageInfo,
+        placeOf,
+        pageSections,
+        openLoreEntry,
+        closeLoreEntry,
+        editedLorebook,
+        wiMode: () => wiPage.mode,
+        promptEditorOpen,
+        promptEditorMode,
+        leavePromptEditor,
+        characterCardShown,
+        editingCharacterName,
+        exitCharacterEditor: () => {
+            endCardPeek();
+            showCharacterList();
+        },
+        refreshShell: () => currentShell()?.render(currentPageId()),
+        syncRailBadges: () => currentShell()?.syncFloatedTabBadges(),
+        decorateDrawer: (pageId, drawer) => {
+            if (settings.touchSizing) {
+                pageSections(pageId)?.sync();
+                requestAnimationFrame(() => {
+                    fillRanges(drawer);
+                    addSliderSteppers(drawer);
+                    if (SEARCH_PAGES.includes(pageId) || pageId === 'persona-management-button') {
+                        describeSettings(drawer);
+                    }
+                    if (pageId === 'extensions-settings-button') describeExtensions();
+                });
+                if (pageId === 'ai-config-button') syncPresetTabs();
+            }
+            if (pageId === 'backgrounds-button' || pageId === 'user-settings-button') syncThemeNotes();
+            syncLorebookMode(pageId);
+            if (pageId === 'rightNavHolder') {
+                if (!characterCardShown()) showCharacterList();
+                syncCharacterPage();
+                $j()(CHARACTER_LIST).trigger('scroll');
+            }
+        },
+    });
+    onOwnPageRefresh(refreshFloatingOwnWindows);
     setupToastSwipe({ active: () => active, settings: () => settings, $j });
     setupMissingAvatars({ active: () => active, settings: () => settings, icon });
     setupChatHistory({ active: () => active, settings: () => settings, closeSheet, highlight, icon, showSheet, ui, wireOnce, MenuSheet });

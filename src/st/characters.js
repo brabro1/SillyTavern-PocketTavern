@@ -9,6 +9,7 @@ import { h } from '../core/dom.js';
 import { shieldFromDrawerAutoClose } from './drawers.js';
 import { t } from '../core/i18n.js';
 import { refreshOwnPage } from '../shell/page.js';
+import { isFloatingWindowOpen } from '../shell/windows.js';
 import { chatTitleNode, messageCount, parseChatTime, previewBubble } from '../ui/chat-row.js';
 import { START_NEW_CHAT } from './selectors.js';
 import { openFilterSheet, removeListTop, setupCharacterList, startBulkSelect, syncFilterBar, syncListTop, unwatchCardMenu, watchCardMenu } from './character-list.js';
@@ -275,7 +276,7 @@ export function endCardPeek({ flush = true } = {}) {
         if (!context.groupId && context.characterId !== undefined) {
             st.select_selected_character?.(context.characterId, { switchMenu: false });
         }
-        if (currentPageId() === 'pt-character') refreshOwnPage();
+        if (currentPageId() === 'pt-character' || isFloatingWindowOpen('pt-character')) refreshOwnPage();
     };
     if (shouldFlush && typeof chars.st?.createOrEditCharacter === 'function') {
         // Starts synchronously so FormData is captured before anything resets #form_create.
@@ -292,7 +293,7 @@ export function endCardPeek({ flush = true } = {}) {
 /** Called as pages change: leaving the card (or another card opening) ends the card-only view. */
 export function checkCardPeek() {
     if (!chars.peek) return;
-    const editorShown = currentPageId() === 'rightNavHolder' && isShown(document.getElementById('rm_ch_create_block'));
+    const editorShown = (currentPageId() === 'rightNavHolder' || isFloatingWindowOpen('rightNavHolder')) && isShown(document.getElementById('rm_ch_create_block'));
     if (!editorShown || !peekedChid()) endCardPeek();
 }
 
@@ -422,7 +423,7 @@ async function pickPeekedLorebook(chid) {
         await context.writeExtensionField(Number(chid), 'world', name);
         document.getElementById('world_button')?.classList.toggle('world_set', !!name);
         globalThis.toastr?.success(name ? t('{name} now uses this lorebook.', { name: character.name }) : t('{name} has no lorebook now.', { name: character.name }), '', { timeOut: 2500 });
-        if (currentPageId() === 'pt-character') refreshOwnPage();
+        if (currentPageId() === 'pt-character' || isFloatingWindowOpen('pt-character')) refreshOwnPage();
     };
     showSheet(new MenuSheet({
         title: t('Lorebook'),
@@ -606,6 +607,7 @@ export function openCharacterPage(chid, { from = 'characters' } = {}) {
     characterTarget.editFromPage = false;
     if (currentPageId() === 'pt-character') refreshOwnPage();
     else openPage('pt-character');
+    if (isFloatingWindowOpen('pt-character')) refreshOwnPage();
 }
 
 export function targetCharacter() {
@@ -616,6 +618,11 @@ export function targetCharacter() {
 export function isCurrentCharacter(chid) {
     const context = ctx();
     return !context.groupId && context.characterId !== undefined && String(context.characterId) === String(chid);
+}
+
+/** Name of the character currently being edited in SillyTavern's character card editor. */
+export function editingCharacterName() {
+    return document.getElementById('character_name_pole')?.value?.trim() || '';
 }
 
 /**

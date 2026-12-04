@@ -10,6 +10,7 @@ import { h } from '../core/dom.js';
 import { THEMES } from '../themes/themes.js';
 import { IS_IOS, resolveLayout } from '../shell/layout.js';
 import { refreshOwnPage } from '../shell/page.js';
+import { isFloatingWindowOpen, syncFloatingWindowHeaders } from '../shell/windows.js';
 import { LOREBOOK_UI_MODES, SWITCHES } from '../views/pocket-tavern.js';
 import { presetTabOf, presetTabs, setPresetTab } from '../st/ai.js';
 import { addFormattingRows, refreshFormattingRows, removeFormattingRows } from './formatting.js';
@@ -97,18 +98,19 @@ export function pickTheme(id, raw, origin) {
 
 /** Opens one section of SillyTavern's settings (Look, Chat, …) once its list of sections is built. */
 export function openSillyTavernSection(section, returnPage = 'pt-settings') {
+    const ready = () => currentPageId() === 'user-settings-button' || isFloatingWindowOpen('user-settings-button');
     openPage('user-settings-button');
     let tries = 0;
     const attempt = () => {
         if (!deps.active()) return;
         setnav.sync();
-        if (currentPageId() === 'user-settings-button' && setnav.home && setnav.has(section)) {
+        if (ready() && setnav.home && setnav.has(section)) {
             setnav.open(section, returnPage);
         } else if (++tries < 25) {
             window.setTimeout(safe(SOURCE, attempt), 60);
         }
     };
-    if (currentPageId() === 'user-settings-button') {
+    if (ready()) {
         setnav.sync();
         if (setnav.home && setnav.has(section)) {
             setnav.open(section, returnPage);
@@ -419,11 +421,12 @@ class PageSections {
         this.onOpen?.(id, this.block());
         this.scrollTop();
         deps.shell()?.render(currentPageId());
+        syncFloatingWindowHeaders();
         scheduleHistorySync();
     }
 
     isOpen() {
-        return !!this.home && this.view !== 'home' && currentPageId() === this.pageId;
+        return !!this.home && this.view !== 'home' && (currentPageId() === this.pageId || isFloatingWindowOpen(this.pageId));
     }
 
     /** Back from a section to its hub (when opened straight from Settings) or its own list of sections. */
@@ -434,11 +437,12 @@ class PageSections {
         this.view = 'home';
         this.apply();
         this.scrollTop();
-        if (target) {
+        if (target && !isFloatingWindowOpen(this.pageId)) {
             openPage(target);
             return true;
         }
         deps.shell()?.render(currentPageId());
+        syncFloatingWindowHeaders();
         scheduleHistorySync();
         return true;
     }
@@ -632,7 +636,7 @@ export const extnav = {
         return { title: this.titleOf(this.drawer) || t('Extensions'), icon: 'puzzle', raw: true };
     },
     isOpen() {
-        return !!this.drawer && currentPageId() === this.pageId;
+        return !!this.drawer && (currentPageId() === this.pageId || isFloatingWindowOpen(this.pageId));
     },
     enter(drawer) {
         if (this.drawer === drawer) return;
@@ -649,6 +653,7 @@ export const extnav = {
             block.scrollTop = 0;
         }
         deps.shell()?.render(currentPageId());
+        syncFloatingWindowHeaders();
         scheduleHistorySync();
     },
     leave({ fold = true, render = true } = {}) {
@@ -664,6 +669,7 @@ export const extnav = {
         if (fold && this.shown(drawer)) this.headerOf(drawer)?.click();
         if (render) {
             deps.shell()?.render(currentPageId());
+            syncFloatingWindowHeaders();
             scheduleHistorySync();
         }
         return true;
@@ -775,6 +781,35 @@ export function syncPageSections() {
 
 // -- settings: descriptions
 
+/** Clear one-line descriptions for SillyTavern settings that do not ship with a built-in tooltip. */
+const ST_SETTING_NOTES = {
+    ui_language_select: 'Language used for SillyTavern and Pocket Tavern menus.',
+    chat_display: 'Visual layout of chat messages when using a SillyTavern theme.',
+    toastr_position: 'Corner of the screen where notification toasts appear.',
+    image_overswipe: 'What happens when you swipe past the last generated image.',
+    send_on_enter: 'Choose whether pressing Enter sends your message or starts a new line.',
+    smooth_streaming: 'Reveals streamed replies smoothly word by word instead of in chunks.',
+    smooth_streaming_speed: 'How quickly words appear while Smooth Streaming is active.',
+    continue_on_send: 'Pressing Send with an empty message box continues the last reply.',
+    'auto-load-chat-checkbox': 'Opens your most recent chat automatically when SillyTavern starts.',
+    auto_scroll_chat_to_bottom: 'Follows new messages automatically while a reply is being generated.',
+    confirm_message_delete: 'Asks for confirmation before deleting a chat message.',
+    auto_fix_generated_markdown: 'Automatically closes unclosed italics, quotes and code blocks in replies.',
+    allow_name2_display: 'Keeps the character name prefix visible when a model outputs it.',
+    allow_name1_display: 'Keeps your persona name prefix visible when it appears in responses.',
+    console_log_prompts: 'Prints the full prompt sent to the AI in the browser developer console.',
+    auto_continue_enabled: 'Automatically continues replies that stop before reaching the target length.',
+    auto_continue_allow_chat_completions: 'Also lets Auto-Continue run when using Chat Completion APIs.',
+    auto_continue_target_length: 'Minimum token length Auto-Continue aims to reach.',
+    stscript_autocomplete_state: 'Controls when the slash-command autocomplete menu appears.',
+    stscript_autocomplete_autoHide: 'Hides extra command details automatically in the slash-command menu.',
+    stscript_matching: 'Choose whether autocomplete matches the start of commands or anywhere inside.',
+    stscript_autocomplete_style: 'Colour theme used for the slash-command autocomplete menu.',
+    stscript_autocomplete_select: 'Which keys confirm a suggestion in the slash-command menu.',
+    stscript_autocomplete_font_scale: 'Text size used inside the slash-command autocomplete menu.',
+    stscript_autocomplete_width_left: 'How wide the slash-command autocomplete menu is on the screen.',
+};
+
 /**
  * SillyTavern explains most settings in tooltips, which a phone never shows.
  * Show each one as a line under its setting, and lay toggles out as rows:
@@ -792,7 +827,8 @@ export function describeSettings(root) {
     const skip = '.template_element, #pt-sheet, .world_entry, .inline-drawer-header';
     for (const label of root.querySelectorAll('label.checkbox_label:not([data-pt-row])')) {
         if (label.closest(skip)) continue;
-        if (!label.querySelector(':scope > input[type="checkbox"]') || label.querySelectorAll('input, select, textarea').length !== 1) continue;
+        const checkbox = label.querySelector(':scope > input[type="checkbox"]');
+        if (!checkbox || label.querySelectorAll('input, select, textarea').length !== 1) continue;
         // Icon-only toggles (Formatting's "Bind to context" and the like) keep their look.
         if (!plain(label.textContent)) continue;
         label.dataset.ptRow = '1';
@@ -802,19 +838,20 @@ export function describeSettings(root) {
         if (parent?.classList.contains('flex-container')) parent.classList.add('pt-setrow-flex');
         if (label.classList.contains('pt-check')) continue;
         const icon = label.querySelector('.fa-circle-info[title]');
-        const tip = label.getAttribute('title') || icon?.getAttribute('title') || '';
+        const tip = label.getAttribute('title') || icon?.getAttribute('title') || checkbox.getAttribute('title') || ST_SETTING_NOTES[checkbox.id] || '';
         if (!useful(tip, label.textContent)) continue;
         label.append(help(tip));
         icon?.classList.add('pt-tip-shown');
     }
-    // "Avatars: [Circle]" and similar rows on the Settings page.
+    // "Avatars: [Circle]", "Enter to Send:" and similar rows on the Settings page.
     for (const select of root.querySelectorAll('#user-settings-block-content .flex-container > select, #UI-language-block > select')) {
         const row = select.parentElement;
-        if (row.dataset.ptRow || !row.querySelector(':scope > span, :scope > label')) continue;
+        const labelEl = row.querySelector(':scope > span, :scope > label, :scope > small:not(.pt-help)');
+        if (row.dataset.ptRow || !labelEl) continue;
         row.dataset.ptRow = '1';
         row.classList.add('pt-selrow');
-        const tip = row.getAttribute('title') || '';
-        if (useful(tip, row.querySelector(':scope > span, :scope > label')?.textContent)) row.append(help(tip));
+        const tip = row.getAttribute('title') || select.getAttribute('title') || labelEl.getAttribute('title') || ST_SETTING_NOTES[select.id] || '';
+        if (useful(tip, labelEl.textContent)) row.append(help(tip));
     }
     // Sliders and other settings keep their explanation in an ⓘ icon.
     for (const icon of root.querySelectorAll('.fa-circle-info[title]:not(.pt-tip-shown)')) {
@@ -825,6 +862,25 @@ export function describeSettings(root) {
         if (!useful(tip, holder.textContent)) continue;
         holder.after(help(tip));
         icon.classList.add('pt-tip-shown');
+    }
+    // Sliders and standalone controls whose description lives on the container or in ST_SETTING_NOTES.
+    for (const range of root.querySelectorAll('input[type="range"]')) {
+        if (range.closest(`${skip}, .pt-set-home`)) continue;
+        const box = range.closest('.flexBasis48p, .range-block') || range.parentElement;
+        if (!box || box.querySelector(':scope > .pt-help')) continue;
+        const titleEl = box.querySelector(':scope > small:first-child, :scope > label:first-child, :scope > .range-block-title');
+        const tip = box.getAttribute('title') || titleEl?.getAttribute('title') || range.getAttribute('title') || ST_SETTING_NOTES[range.id] || '';
+        if (!useful(tip, titleEl?.textContent ?? '')) continue;
+        if (titleEl) titleEl.after(help(tip));
+        else range.before(help(tip));
+    }
+    // Standalone number inputs with fallback notes (e.g. Auto-Continue target length).
+    for (const [id, note] of Object.entries(ST_SETTING_NOTES)) {
+        const el = root.querySelector?.(`#${CSS.escape(id)}`);
+        if (!el || el.type !== 'number') continue;
+        const label = el.closest('label');
+        if (!label || label.querySelector('.pt-help')) continue;
+        label.append(help(note));
     }
 }
 
@@ -1207,10 +1263,12 @@ export function buildSettings() {
                         h('option', { value: 'st', text: 'Your SillyTavern theme' }),
                         ...THEMES.map(theme => h('option', { value: theme.id, text: `${theme.name}: ${theme.note}` })),
                     ]),
+                    h('small', { class: 'pt-check-hint', text: 'Colour theme for bars, cards and chat messages.' }),
                 ]),
                 h('label', { class: 'pt-field', for: 'pt_motion' }, [
                     h('span', { class: 'pt-field-label', text: 'Animations' }),
                     h('select', { id: 'pt_motion', class: 'text_pole' }, Object.entries(deps.MOTION_LABELS()).map(([value, text]) => h('option', { value, text }))),
+                    h('small', { class: 'pt-check-hint', text: 'Control page transitions and motion speed.' }),
                 ]),
                 check('pt_backdrop', 'Theme background', "Use the theme's backdrop instead of your chat background."),
                 check('pt_font', 'Modern font', resolveLayout(deps.settings().layout) === 'desktop' ? "Your computer's own system font." : "Your phone's own system font."),
@@ -1218,22 +1276,27 @@ export function buildSettings() {
                 h('label', { class: 'pt-field', for: 'pt_size' }, [
                     h('span', { class: 'pt-field-label', text: 'Size' }),
                     h('select', { id: 'pt_size', class: 'text_pole' }, Object.entries(SIZES).map(([value, text]) => h('option', { value, text }))),
+                    h('small', { class: 'pt-check-hint', text: 'Spacing of bars, rows and message cards.' }),
                 ]),
                 h('label', { class: 'pt-field', for: 'pt_layout' }, [
                     h('span', { class: 'pt-field-label', text: 'Layout' }),
                     h('select', { id: 'pt_layout', class: 'text_pole' }, Object.entries(LAYOUT_NAMES).map(([value, text]) => h('option', { value, text }))),
+                    h('small', { class: 'pt-check-hint', text: 'Choose phone layout, desktop layout or automatic.' }),
                 ]),
                 h('label', { class: 'pt-field', for: 'pt_composer' }, [
                     h('span', { class: 'pt-field-label', text: 'Message box' }),
                     h('select', { id: 'pt_composer', class: 'text_pole' }, Object.entries(COMPOSER_STYLES).map(([value, text]) => h('option', { value, text }))),
+                    h('small', { class: 'pt-check-hint', text: 'Floating pill over the chat or flat docked bar.' }),
                 ]),
                 h('label', { class: 'pt-field', for: 'pt_textsize' }, [
                     h('span', { class: 'pt-field-label', text: 'Chat text size' }),
                     h('select', { id: 'pt_textsize', class: 'text_pole' }, Object.entries(TEXT_SIZES).map(([value, text]) => h('option', { value, text }))),
+                    h('small', { class: 'pt-check-hint', text: 'Size of message text inside chats.' }),
                 ]),
                 h('label', { class: 'pt-field', for: 'pt_lorebook_ui' }, [
                     h('span', { class: 'pt-field-label', text: 'Lorebook interface' }),
                     h('select', { id: 'pt_lorebook_ui', class: 'text_pole' }, Object.entries(LOREBOOK_UI_MODES).map(([value, text]) => h('option', { value, text }))),
+                    h('small', { class: 'pt-check-hint', text: "Pocket Tavern's lorebooks page and entry cards. Off uses SillyTavern's own." }),
                 ]),
                 h('hr'),
                 ...SWITCHES.map(item => check(item.id, item.label, item.hint)),

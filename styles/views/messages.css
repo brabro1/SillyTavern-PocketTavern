@@ -534,6 +534,7 @@ html.pt-chat .pt-typing-pill {
     font-size: 14px;
     font-weight: 600;
     pointer-events: none;
+    contain: layout style;
     animation: pt-fade var(--pt-dur) var(--pt-ease);
 }
 

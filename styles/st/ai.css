@@ -546,11 +546,17 @@ html.pt-touch #ai_response_configuration {
 /* Unified Preset Picker Card for all 4 API preset headers (#kobold_api-presets, #novel_api-presets,
    #openai_api-presets, #textgenerationwebui_api-presets). */
 html.pt-touch #respective-presets-block > div {
-    padding: 12px;
+    padding: 12px 16px 16px;
     border: 1px solid var(--pt-border);
     border-radius: var(--pt-radius);
     background: var(--pt-surface);
     box-shadow: var(--pt-highlight), var(--pt-shadow-card);
+}
+
+/* Hide SillyTavern's two scattered unlabeled icon rows once Pocket Tavern's clean Save / Save as / Rename + ⋯ bar mounts. */
+html.pt-touch #respective-presets-block > div.pt-preset-managed .title_restorable.standoutHeader > .flex-container,
+html.pt-touch #respective-presets-block > div.pt-preset-managed .flex-container.flexNoGap > .flex-container.marginLeft5 {
+    display: none !important;
 }
 
 html.pt-touch #respective-presets-block .title_restorable.standoutHeader {
@@ -564,23 +570,70 @@ html.pt-touch #respective-presets-block .title_restorable.standoutHeader {
     padding: 0 !important;
     border: 0 !important;
     background: transparent !important;
-    color: var(--pt-text-primary);
+    color: var(--pt-text-secondary);
     font-size: 14px;
-    font-weight: 650;
+    font-weight: 600;
 }
 
 html.pt-touch #respective-presets-block .title_restorable.standoutHeader strong {
+    flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 650;
+    font-weight: 600;
 }
 
-html.pt-touch #respective-presets-block .title_restorable.standoutHeader .menu_button_icon {
-    min-width: 36px;
-    min-height: 36px;
-    padding: 0 8px !important;
+.pt-preset-link-badge {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-accent-soft);
+    color: var(--pt-accent);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pt-preset-link-badge[hidden] {
+    display: none;
+}
+
+.pt-preset-link-badge svg {
+    width: 12px;
+    height: 12px;
+}
+
+.pt-preset-more {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin: 0 -4px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pt-radius-full);
+    background: transparent;
+    color: var(--pt-text-secondary);
+    cursor: pointer;
+    transition: background-color var(--pt-dur-fast) var(--pt-ease), color var(--pt-dur-fast) var(--pt-ease);
+}
+
+.pt-preset-more svg {
+    width: 20px;
+    height: 20px;
+}
+
+@media (hover: hover) {
+    .pt-preset-more:hover {
+        background: var(--pt-surface-elevated);
+        color: var(--pt-text-primary);
+    }
 }
 
 html.pt-touch #respective-presets-block .flex-container.flexNoGap {
@@ -592,49 +645,70 @@ html.pt-touch #respective-presets-block select[data-preset-manager-for] {
     flex: 1 1 100%;
     min-height: 44px;
     margin: 0 !important;
-    border-radius: var(--pt-radius-sm) !important;
-    background: var(--pt-surface-elevated) !important;
-    font-size: 15px;
-    font-weight: 500;
-}
-
-html.pt-touch #respective-presets-block .flex-container.marginLeft5 {
-    flex: 1 1 100%;
-    justify-content: flex-start;
-    gap: 8px;
-    margin: 0 !important;
-}
-
-html.pt-touch #respective-presets-block .menu_button_icon {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    min-width: 40px;
-    min-height: 40px;
-    margin: 0 !important;
-    padding: 0 12px !important;
-    border: 1px solid var(--pt-border) !important;
+    padding-inline: 12px !important;
+    border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 24%, var(--pt-border)) !important;
     border-radius: var(--pt-radius-sm) !important;
     background: var(--pt-surface-elevated) !important;
     color: var(--pt-text-primary) !important;
+    font-size: 15px;
+    font-weight: 600;
 }
 
-/* Primary Save/Update preset action gets a soft accent fill; Delete gets clear danger contrast. */
-html.pt-touch #respective-presets-block :is(#update_oai_preset, [data-preset-manager-update]) {
-    border-color: color-mix(in srgb, var(--pt-accent) 44%, var(--pt-border)) !important;
-    background: var(--pt-accent-soft) !important;
-    color: var(--pt-accent) !important;
+/* Clean, evenly balanced row of labelled pill actions below the preset selector. */
+.pt-preset-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-top: 12px;
 }
 
-html.pt-touch #respective-presets-block :is(#delete_oai_preset, [data-preset-manager-delete]) {
-    border-color: color-mix(in srgb, var(--pt-danger) 36%, var(--pt-border)) !important;
-    color: var(--pt-danger) !important;
+.pt-preset-act {
+    display: inline-flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface-elevated);
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--pt-dur-fast) var(--pt-ease), border-color var(--pt-dur-fast) var(--pt-ease);
 }
 
-html.pt-touch #respective-presets-block label[for='bind_preset_to_connection']:has(> input:checked) {
-    border-color: color-mix(in srgb, var(--pt-accent) 50%, var(--pt-border)) !important;
-    background: var(--pt-accent-soft) !important;
-    color: var(--pt-accent) !important;
+.pt-preset-act svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    color: var(--pt-text-secondary);
+}
+
+.pt-preset-act--primary {
+    border-color: color-mix(in srgb, var(--pt-accent) 44%, var(--pt-border));
+    background: var(--pt-accent-soft);
+    color: var(--pt-accent);
+}
+
+.pt-preset-act--primary svg {
+    color: var(--pt-accent);
+}
+
+@media (hover: hover) {
+    .pt-preset-act:not(.pt-preset-act--primary):hover {
+        border-color: color-mix(in srgb, var(--pt-text-secondary) 36%, var(--pt-border));
+    }
+
+    .pt-preset-act--primary:hover {
+        border-color: color-mix(in srgb, var(--pt-accent) 68%, var(--pt-border));
+    }
 }
 
 /* Common Generation Settings (Response / Context tokens for Text Completion, NovelAI, Kobold, Horde). */

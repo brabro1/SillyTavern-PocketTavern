@@ -277,6 +277,11 @@ Every long settings page (Chat and layout, Pocket Tavern, About) starts with a f
 - The **chat column** always shows the open chat. With none open, it shows a calm empty state, and Chats is open in the panel.
 - The **tool column** (Author's Note, CFG, token probabilities) docks at the end. When room runs out the panel narrows first. The chat column never drops below 480px.
 - **Overlays:** sheets opened from inside an open sidebar panel (lorebook pickers, character filters/sort, settings search/pickers, persona tools) dock cleanly **inside the sidebar column** without dimming or blocking the chat. Menus opened from the chat or composer (message ⋯, chat ⋯, `+`, context ring, persona switcher) open as popovers or dialogs over the chat.
+- **Floating windows (multitasking):** any desktop rail icon or open sidebar can be detached into a resizable floating window so multiple tools stay open at once alongside the chat and sidebar (never moving SillyTavern DOM nodes):
+  - **Open:** drag any rail tab outward onto the canvas (> 16px), drag an open sidebar's header outward, or click the quiet **Pop out** button in the sidebar header. A live drag pill and subtle drop preview guide placement.
+  - **Chrome:** opaque `--pt-bg`, `--pt-radius`, `--pt-shadow-float`, accent-tinted focus border, and a `44px` draggable titlebar with icon, title, Back (for nested Pocket Tavern pages), **Collapse** (rolls up to a `44px` titlebar pill; double-clicking the titlebar toggles it), **Dock to sidebar**, and `✕`.
+  - **Snap & resize:** resizable from the left, right, and bottom edges and bottom corners (`min 320×260`). Dragging toward the left rail (< 116px) previews and docks back into the sidebar; dragging to the right edge (< 36px) snaps into a clean right-edge multitasking pane. Positions and sizes persist per tab (`pt_win_layout`) and clamp to the viewport.
+  - **Rail badge & stacking:** floated tabs show a quiet accent dot on the rail; clicking a floated tab focuses and un-collapses its window. Windows sit in the `4050`–`4200` z-index sub-band (strictly below sheets, dialogs, popovers, native `<dialog>` popups, and toasts), and `Esc` closes the topmost window when not typing.
 - **Universal full-screen editor:** clicking any `Expand the editor` (`.editor_maximize`) button across SillyTavern opens a distraction-free Pocket Tavern editor (`#pt-fs-editor`) with field title, live word/character counter, and Done button, syncing every keystroke straight back to SillyTavern's own field.
 - **Keyboard:**
   - `Ctrl/⌘ K` opens Search everything, which also lists every place.
@@ -337,7 +342,7 @@ Every long settings page (Chat and layout, Pocket Tavern, About) starts with a f
 
 **Scrollbars:**
 - **Phone:** none. Everything scrolls by touch.
-- **Desktop:** every scrolling list has a slim bar: 8px of room, a 4px round thumb at 18% of the text colour (32% on hover, 48% while dragging), no track and no arrows. Firefox uses `scrollbar-width: thin`.
+- **Desktop:** every scrolling list has an unobtrusive hover-expanding bar: a `10px` hit lane with a whisper-thin `2px` thumb at 10% text colour when idle, waking up to `4px` at 26% when hovering the scroll area, and expanding to an easy-to-grab `8px` pill at 48% when hovering the thumb directly (accent-tinted while dragging), no track and no arrows. Firefox uses `scrollbar-width: thin` hidden until hover.
 - The rail and segmented controls show none.
 - Never hide scrollbars on every element.
 
@@ -403,15 +408,16 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **Search field:** a text field with a leading search icon and a clear (✕) button once there is text. Filters as you type (debounced) and always shows an empty state when nothing matches.
 
 ### Number and slider (issue #12)
-- **One row:** label at the start. At the end, the **value pill**: min 64px wide, 36px tall (44px hit area), `--pt-surface-elevated`, tabular numbers, unit in secondary text. The **slider** spans the full width under them.
-- **Slider:** 44px hit height, a 4px track filled with accent up to a 20px thumb.
+- **One row:** label at the start (`body`, weight 500), compact **value pill** at the end (`min-width: 64px`, `36px` tall inside a `44px` hit area, `--pt-surface-elevated` with a subtle hairline border, centred `tabular-nums` weight 600, unit in secondary text). An optional one-line **description** (`small`, secondary) sits directly under the label/value row, and the **slider** spans full width beneath them.
+- **Slider:** `44px` hit height, a `6px` rounded track drawn on the native track pseudo-elements (never clipped by input padding) with a clearly visible unfilled track (`color-mix` of secondary ink over `--pt-surface-elevated`) and `--pt-accent` fill up to the value (mirrored in RTL), topped by a `22px` round `--pt-accent` thumb with a `2px` `--pt-surface` ring and subtle `--pt-shadow-raise` that scales smoothly on hover and press.
 - **Value pill:**
-  - Tapping it selects the number and opens the numeric keyboard (`inputmode="decimal"`).
+  - Tapping or clicking it selects the number and opens the numeric keyboard (`inputmode="decimal"`).
   - `Enter` or leaving the pill commits. `Esc` reverts.
   - Out-of-range values snap to the limit and show it.
   - On desktop, `↑`/`↓` change by one step, `Shift` ×10.
-- **No −/+ buttons, ever.** The browser's spin arrows are hidden.
-- SillyTavern's own range and number inputs stay underneath and receive every change with their own events.
+  - Focused pills show a `--pt-accent` border and soft `--pt-accent-soft` halo.
+- **No −/+ buttons by default.** Browser spin arrows are always hidden. When "− and + beside sliders" is enabled, they render as one unified `36px` pill `[− | value | +]` matching the value pill.
+- Both Pocket Tavern's `.pt-number-row` and SillyTavern's restyled sliders (User Settings, Presets, Formatting, Personas, Lorebooks, Extensions) share this exact track, thumb, and value-pill language. SillyTavern's own range and number inputs stay underneath and receive every change with their own events.
 - A number without a range is just the value pill on the row.
 
 ### Switch, segmented control, chips, tabs
@@ -599,7 +605,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - When something is wrong, the card says what, in one sentence, with **Connect** or **Reconnect**.
 - **Quick rows:** Connection profile, Model, Preset (pickers), followed by **Quick samplers** (live Temperature, Response length and Context size sliders wired to SillyTavern's own controls).
 - **Rows to pages** (SillyTavern's own screens, restyled): Connection settings, **Presets & samplers**, Prompts (Chat Completion only; the Presets page on its Prompts tab) and Formatting (every API: it also holds the tokenizer and other settings Chat Completion uses), each one page. On desktop, leaving a place for another tab resets it to its hub so clicking **AI** always opens the AI hub rather than a stale sub-page.
-- **Presets (all APIs):** unified elevated preset selector card at the top across **Chat Completion**, **Text Completion**, **NovelAI**, **KoboldAI** and **Kobold Horde** (softly accented Save action, clear danger Delete action, noisy slider-tip clutter hidden), followed by a sticky segmented tab bar tailored to the active API (**Parameters | Prompts | Advanced** for Chat Completion unless Chat Completion Tabs is active; **Core | Advanced** for Text Completion, KoboldAI and Horde; **Core | Order & Bias** for NovelAI), with sliders, drawers and sampler-order lists presented as calm surface cards without moving any SillyTavern DOM nodes.
+- **Presets (all APIs):** unified elevated preset selector card at the top across **Chat Completion**, **Text Completion**, **NovelAI**, **KoboldAI** and **Kobold Horde** (clean header with title, optional active *Linked* badge and single `⋯` options menu for Link, Import, Export, Restore and danger Delete; full-width preset picker; one balanced row of labelled **Save**, **Save as** and **Rename** pill buttons; noisy slider-tip clutter hidden), followed by a sticky segmented tab bar tailored to the active API (**Parameters | Prompts | Advanced** for Chat Completion unless Chat Completion Tabs is active; **Core | Advanced** for Text Completion, KoboldAI and Horde; **Core | Order & Bias** for NovelAI), with sliders, drawers and sampler-order lists presented as calm surface cards without moving any SillyTavern DOM nodes.
 - **Formatting** opens on its sections as rows, with a sticky horizontal quick-section pill strip inside any open section (`Context`, `Instruct`, `System`, `Reasoning`, `Stopping`, `Tokenizer`, `Misc`) for one-tap switching between sibling sections. Opening a section automatically unfolds its `<details>` subsections (such as Reasoning Formatting) so controls are immediately visible. In **Context template**, **Instruct template** and **System prompt**:
   - Instruct mode and the System prompt have a switch row at the top (it presses SillyTavern's own hidden checkbox), in place of the small ⏻ button.
   - With Chat Completion, a note under it says the greyed-out settings are ignored, with **Open Prompts**.

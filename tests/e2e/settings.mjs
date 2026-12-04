@@ -532,6 +532,261 @@ for (const layout of ['phone', 'desktop']) {
             if (phone) await back(page, phone);
         });
 
+        await step('redesigned sliders, value pills and full descriptions across SillyTavern settings', async () => {
+            if (await page.evaluate(() => document.getElementById('pt-page')?.dataset.page !== 'pt-settings')) {
+                await page.locator('.pt-tab[data-tab="pt-settings"]').click();
+            }
+            await waitFor(page, 'Settings root', () => document.getElementById('pt-page')?.dataset.page === 'pt-settings');
+            await page.evaluate(tapRow, 'Look');
+            await waitFor(page, 'Look section', () => document.getElementById('user-settings-block')?.dataset.ptView === 'look');
+            await page.waitForTimeout(250);
+            const lookCheck = await page.evaluate(() => {
+                const slider = document.getElementById('chat_width_slider');
+                const counter = document.getElementById('chat_width_slider_counter');
+                const box = slider?.closest('.flexBasis48p');
+                const help = box?.querySelector(':scope > .pt-help');
+                const ss = slider ? getComputedStyle(slider) : null;
+                const cs = counter ? getComputedStyle(counter) : null;
+                return {
+                    hasSlider: !!slider,
+                    sliderPadTop: ss?.paddingTop,
+                    sliderHeight: ss?.height,
+                    counterRadius: cs?.borderRadius,
+                    counterHeight: cs?.height,
+                    counterAlign: cs?.textAlign,
+                    helpText: help?.textContent?.trim() ?? '',
+                };
+            });
+            if (!lookCheck.hasSlider || lookCheck.sliderPadTop !== '0px' || lookCheck.sliderHeight !== '44px') {
+                throw new Error(`Look slider not redesigned cleanly: ${JSON.stringify(lookCheck)}`);
+            }
+            if (lookCheck.counterRadius !== '999px' || lookCheck.counterHeight !== '36px' || lookCheck.counterAlign !== 'center') {
+                throw new Error(`Look number pill not styled cleanly: ${JSON.stringify(lookCheck)}`);
+            }
+            if (!lookCheck.helpText) throw new Error(`Look Chat Width missing description: ${JSON.stringify(lookCheck)}`);
+            await page.evaluate(() => document.getElementById('chat_width_slider')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
+            await page.waitForTimeout(100);
+            await page.screenshot({ path: `${OUT}/${layout}-st-look-sliders.png` });
+
+            // Switch to Chat section via quick pill and verify settings without native ST tooltips now show descriptions.
+            await page.locator('.pt-sec-pill[data-sec="chat"]').click();
+            await waitFor(page, 'Chat section', () => document.getElementById('user-settings-block')?.dataset.ptView === 'chat');
+            await page.waitForTimeout(250);
+            const chatCheck = await page.evaluate(() => {
+                const checkHelp = id => {
+                    const el = document.getElementById(id);
+                    const row = el?.closest('label.checkbox_label, .pt-selrow');
+                    return row?.querySelector('.pt-help')?.textContent?.trim() ?? '';
+                };
+                return {
+                    autoScroll: checkHelp('auto_scroll_chat_to_bottom'),
+                    confirmDelete: checkHelp('confirm_message_delete'),
+                    sendOnEnter: checkHelp('send_on_enter'),
+                    continueOnSend: checkHelp('continue_on_send'),
+                };
+            });
+            for (const [key, val] of Object.entries(chatCheck)) {
+                if (!val) throw new Error(`Missing fallback description for ${key}: ${JSON.stringify(chatCheck)}`);
+            }
+            await back(page, phone);
+        });
+
+        if (!phone) {
+            await step('desktop multitasking floating windows: drag rail tabs, multi-window, resize, collapse, dock and Esc', async () => {
+                try {
+                    const dragFromTo = async (selector, toX, toY) => {
+                        const box = await page.locator(selector).first().boundingBox();
+                        if (!box) throw new Error(`missing drag target: ${selector}`);
+                        const sx = box.x + box.width / 2;
+                        const sy = box.y + box.height / 2;
+                        await page.mouse.move(sx, sy);
+                        await page.mouse.down();
+                        await page.mouse.move(toX, toY, { steps: 10 });
+                        await page.mouse.up();
+                        await page.waitForTimeout(250);
+                    };
+
+                    // 1. Drag Presets (SillyTavern drawer) from rail onto the right side of the canvas.
+                    await dragFromTo('.pt-tab[data-tab="ai-config-button"]', 1060, 120);
+                    const presetsState = await page.evaluate(() => {
+                        const win = document.querySelector('.pt-win[data-pt-win="ai-config-button"]');
+                        const drawer = document.getElementById('ai-config-button')?.querySelector(':scope > .drawer-content');
+                        const tab = document.querySelector('.pt-tab[data-tab="ai-config-button"]');
+                        return {
+                            hasWin: !!win,
+                            inTopHolder: !!drawer?.closest('#top-settings-holder'),
+                            hasWinDrawer: !!drawer?.classList.contains('pt-win-drawer'),
+                            drawerHeight: Math.round(drawer?.getBoundingClientRect().height ?? 0),
+                            tabFloated: !!tab?.classList.contains('pt-tab--floated'),
+                            hasWinsClass: document.documentElement.classList.contains('pt-has-wins'),
+                        };
+                    });
+                    if (!presetsState.hasWin || !presetsState.inTopHolder || !presetsState.hasWinDrawer || presetsState.drawerHeight < 200 || !presetsState.tabFloated || !presetsState.hasWinsClass) {
+                        throw new Error(`Presets floating window failed: ${JSON.stringify(presetsState)}`);
+                    }
+
+                    // 2. Simultaneously drag Settings (Pocket Tavern own page) from rail into a second window.
+                    await dragFromTo('.pt-tab[data-tab="pt-settings"]', 580, 180);
+                    // Also open Chats in the docked sidebar so sidebar + 2 floating windows are all live together!
+                    await page.locator('.pt-tab[data-tab="chat"]').click();
+                    await waitFor(page, 'Chats docked sidebar', () => document.getElementById('pt-page')?.dataset.page === 'pt-chats');
+                    await page.waitForTimeout(250);
+                    const multiCount = await page.evaluate(() => document.querySelectorAll('.pt-win').length);
+                    if (multiCount !== 2) throw new Error(`expected 2 floating windows, got ${multiCount}`);
+
+                    await page.screenshot({ path: `${OUT}/desktop-floating-windows.png` });
+
+                    // 3. Nested navigation inside floating own-page window (Settings -> Appearance -> Back).
+                    await page.locator('.pt-win[data-pt-win="pt-settings"] .pt-list-row', { hasText: 'Appearance' }).first().click();
+                    await page.waitForTimeout(150);
+                    const navPage = await page.locator('.pt-win[data-pt-win="pt-settings"]').getAttribute('data-pt-win-page');
+                    if (navPage !== 'pt-appearance') throw new Error(`expected nested floating Appearance, got ${navPage}`);
+                    await page.locator('.pt-win[data-pt-win="pt-settings"] .pt-win-back').click();
+                    await page.waitForTimeout(150);
+                    const backPage = await page.locator('.pt-win[data-pt-win="pt-settings"]').getAttribute('data-pt-win-page');
+                    if (backPage !== 'pt-settings') throw new Error(`floating Back failed, got ${backPage}`);
+
+                    // 4. Resize Settings window via SE handle.
+                    const beforeBox = await page.locator('.pt-win[data-pt-win="pt-settings"]').boundingBox();
+                    const handleBox = await page.locator('.pt-win[data-pt-win="pt-settings"] .pt-win-resize--se').boundingBox();
+                    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+                    await page.mouse.down();
+                    await page.mouse.move(handleBox.x + 80, handleBox.y + 40, { steps: 6 });
+                    await page.mouse.up();
+                    await page.waitForTimeout(120);
+                    const afterBox = await page.locator('.pt-win[data-pt-win="pt-settings"]').boundingBox();
+                    if (afterBox.width < beforeBox.width + 50) throw new Error(`resize failed: ${beforeBox.width} -> ${afterBox.width}`);
+
+                    // 5. Collapse Presets window, then click its rail tab to un-collapse & focus.
+                    await page.locator('.pt-win[data-pt-win="ai-config-button"] .pt-win-collapse').click();
+                    await page.waitForTimeout(120);
+                    const collapsedH = Math.round((await page.locator('.pt-win[data-pt-win="ai-config-button"]').boundingBox()).height);
+                    if (collapsedH > 50) throw new Error(`expected collapsed height <= 50, got ${collapsedH}`);
+                    await page.locator('.pt-tab[data-tab="ai-config-button"]').click();
+                    await page.waitForTimeout(150);
+                    const expandedH = Math.round((await page.locator('.pt-win[data-pt-win="ai-config-button"]').boundingBox()).height);
+                    if (expandedH < 200) throw new Error(`rail click did not un-collapse window: ${expandedH}`);
+
+                    // 6. Focus Settings window by clicking its titlebar, test own->ST section navigation (Settings -> Look -> Back), then dock back.
+                    await page.locator('.pt-win[data-pt-win="pt-settings"] .pt-win-title').click();
+                    await page.waitForTimeout(100);
+                    await page.locator('.pt-win[data-pt-win="pt-settings"] .pt-list-row', { has: page.locator('.pt-list-row-title', { hasText: /^Look$/ }) }).first().click();
+                    await page.waitForTimeout(300);
+                    const lookInWin = await page.evaluate(() => {
+                        const win = document.querySelector('.pt-win[data-pt-win="pt-settings"]');
+                        const block = document.getElementById('user-settings-block');
+                        return {
+                            winPage: win?.getAttribute('data-pt-win-page'),
+                            winTitle: win?.querySelector('.pt-win-title')?.textContent?.trim(),
+                            hasWinDrawer: !!block?.classList.contains('pt-win-drawer'),
+                            view: block?.dataset.ptView,
+                        };
+                    });
+                    if (lookInWin.winPage !== 'user-settings-button' || !lookInWin.hasWinDrawer || lookInWin.view !== 'look') {
+                        throw new Error(`Settings -> Look did not open inside floating window: ${JSON.stringify(lookInWin)}`);
+                    }
+                    await page.locator('.pt-win[data-pt-win="pt-settings"] .pt-win-back').click();
+                    await page.waitForTimeout(200);
+                    if (await page.locator('.pt-win[data-pt-win="pt-settings"]').getAttribute('data-pt-win-page') !== 'pt-settings') {
+                        throw new Error('Back from floating Look did not return to Settings');
+                    }
+
+                    await page.locator('.pt-win[data-pt-win="pt-settings"] .pt-win-dock').click();
+                    await waitFor(page, 'Settings docked back', () => document.getElementById('pt-page')?.dataset.page === 'pt-settings');
+                    if (await page.evaluate(() => document.querySelectorAll('.pt-win').length) !== 1) {
+                        throw new Error('dock did not close Settings floating window');
+                    }
+
+                    // 7. Escape closes the remaining floating window cleanly.
+                    await page.keyboard.press('Escape');
+                    await page.waitForTimeout(150);
+
+                    // 8. Pop out an open Chats sidebar via its header button: sidebar top bar MUST disappear immediately!
+                    await page.locator('.pt-tab[data-tab="chat"]').click();
+                    await waitFor(page, 'Chats docked sidebar for pop-out', () => document.getElementById('pt-page')?.dataset.page === 'pt-chats');
+                    await page.locator('.pt-ab-panel-popout').click();
+                    await page.waitForTimeout(200);
+                    const popoutCheck = await page.evaluate(() => ({
+                        pageOpen: document.documentElement.classList.contains('pt-page-open'),
+                        chatsBar: document.getElementById('pt-appbar')?.classList.contains('pt-ab-chats-panel'),
+                        panelSlotH: Math.round(document.querySelector('.pt-ab-panel-slot')?.getBoundingClientRect().height ?? 0),
+                        hasChatsWin: !!document.querySelector('.pt-win[data-pt-win="pt-chats"]'),
+                    }));
+                    if (popoutCheck.pageOpen || popoutCheck.chatsBar || popoutCheck.panelSlotH > 0 || !popoutCheck.hasChatsWin) {
+                        throw new Error(`Pop-out left top bar behind: ${JSON.stringify(popoutCheck)}`);
+                    }
+                    await page.keyboard.press('Escape');
+                    await page.waitForTimeout(150);
+
+                    // 9. Lorebooks floating window: opening a lorebook AND editing an entry stay 100% INSIDE the floating window!
+                    await dragFromTo('.pt-tab[data-tab="pt-lorebooks"]', 760, 140);
+                    await page.waitForTimeout(200);
+                    const loreRow = page.locator('.pt-win[data-pt-win="pt-lorebooks"] .pt-list-row', { hasText: 'Big Test Lorebook' }).first();
+                    if (await loreRow.count()) {
+                        await loreRow.click();
+                        await page.waitForTimeout(350);
+                        const loreInWin = await page.evaluate(() => {
+                            const win = document.querySelector('.pt-win[data-pt-win="pt-lorebooks"]');
+                            const wi = document.getElementById('WorldInfo');
+                            return {
+                                sidebarOpen: document.documentElement.classList.contains('pt-page-open'),
+                                winPage: win?.getAttribute('data-pt-win-page'),
+                                winTitle: win?.querySelector('.pt-win-title')?.textContent?.trim(),
+                                wiFloated: !!wi?.classList.contains('pt-win-drawer'),
+                            };
+                        });
+                        if (loreInWin.sidebarOpen || loreInWin.winPage !== 'WI-SP-button' || !loreInWin.wiFloated) {
+                            throw new Error(`Lorebook did not open inside floating window: ${JSON.stringify(loreInWin)}`);
+                        }
+                        // Open an entry inside the floating Lorebook window.
+                        await page.locator('#WorldInfo.pt-win-drawer #world_popup_entries_list .world_entry').first().click();
+                        await page.waitForTimeout(350);
+                        const entryInWin = await page.evaluate(() => {
+                            const win = document.querySelector('.pt-win[data-pt-win="pt-lorebooks"]');
+                            const entry = document.querySelector('#WorldInfo.pt-win-drawer #world_popup_entries_list .world_entry.pt-entry-open');
+                            if (!win || !entry) return { found: false };
+                            const wr = win.getBoundingClientRect();
+                            const er = entry.getBoundingClientRect();
+                            return {
+                                found: true,
+                                sidebarOpen: document.documentElement.classList.contains('pt-page-open'),
+                                withinWin: er.left >= wr.left - 2 && er.right <= wr.right + 2 && er.top >= wr.top + 40 && er.bottom <= wr.bottom + 2,
+                                winTitle: win.querySelector('.pt-win-title')?.textContent?.trim(),
+                            };
+                        });
+                        if (!entryInWin.found || entryInWin.sidebarOpen || !entryInWin.withinWin) {
+                            throw new Error(`Lorebook entry editor escaped floating window: ${JSON.stringify(entryInWin)}`);
+                        }
+                        await page.screenshot({ path: `${OUT}/desktop-floating-lorebook-entry.png` });
+                        // Back from entry -> lorebook list -> all lorebooks.
+                        await page.locator('.pt-win[data-pt-win="pt-lorebooks"] .pt-win-back').click();
+                        await page.waitForTimeout(200);
+                        if (await page.locator('#world_popup_entries_list .world_entry.pt-entry-open').count() !== 0) {
+                            throw new Error('Back inside floating lorebook did not close entry editor');
+                        }
+                        await page.locator('.pt-win[data-pt-win="pt-lorebooks"] .pt-win-back').click();
+                        await page.waitForTimeout(200);
+                        if (await page.locator('.pt-win[data-pt-win="pt-lorebooks"]').getAttribute('data-pt-win-page') !== 'pt-lorebooks') {
+                            throw new Error('Second Back did not return to Lorebooks list inside floating window');
+                        }
+                    }
+                    await page.keyboard.press('Escape');
+                    await page.waitForTimeout(150);
+
+                    const finalState = await page.evaluate(() => ({
+                        wins: document.querySelectorAll('.pt-win').length,
+                        drawers: document.querySelectorAll('.pt-win-drawer').length,
+                        hasClass: document.documentElement.classList.contains('pt-has-wins'),
+                    }));
+                    if (finalState.wins !== 0 || finalState.drawers !== 0 || finalState.hasClass) {
+                        throw new Error(`floating windows did not clean up: ${JSON.stringify(finalState)}`);
+                    }
+                } finally {
+                    await page.evaluate(() => localStorage.removeItem('pt_win_layout')).catch(() => {});
+                }
+            });
+        }
+
         await step('no errors from Pocket Tavern', async () => {
             if (errors.length) throw new Error(errors.join(' | '));
         });

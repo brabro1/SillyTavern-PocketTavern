@@ -178,32 +178,143 @@ html.pt-touch input[type='checkbox']:not(.pt-switch)::before {
     box-shadow: inset 1em 1em var(--pt-on-accent);
 }
 
+/* SillyTavern range sliders: unified with Pocket Tavern's .pt-slider (6px rounded track drawn on the native
+   track pseudo-elements so padding never clips it into a needle, crisp unfilled contrast, 22px accent knob). */
 html.pt-touch input[type='range']:not(.pt-slider) {
-    background-color: var(--pt-surface-elevated) !important;
-    background-image: linear-gradient(var(--pt-accent), var(--pt-accent)) !important;
-    background-repeat: no-repeat !important;
-    border-radius: 999px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transition: none !important;
+    cursor: pointer;
+    touch-action: pan-y;
+    -webkit-appearance: none;
+    appearance: none;
+    --pt-track-bg: color-mix(in srgb, var(--pt-text-secondary) 26%, var(--pt-surface-elevated));
+    --pt-track: linear-gradient(to right, var(--pt-accent) var(--pt-fill, 0%), var(--pt-track-bg) var(--pt-fill, 0%));
+}
+
+html.pt-touch.pt-rtl input[type='range']:not(.pt-slider) {
+    --pt-track: linear-gradient(to left, var(--pt-accent) var(--pt-fill, 0%), var(--pt-track-bg) var(--pt-fill, 0%));
+}
+
+html.pt-touch input[type='range']:not(.pt-slider)::-webkit-slider-runnable-track {
+    height: 6px !important;
+    border: 0 !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-track) !important;
     box-shadow: none !important;
 }
 
-/* The filled part follows the value (set by index.js as --pt-fill). */
-html.pt-touch input[type='range']:not(.pt-slider)[style*='--pt-fill'] {
-    background-size: var(--pt-fill) 100% !important;
+html.pt-touch input[type='range']:not(.pt-slider)::-moz-range-track {
+    height: 6px !important;
+    border: 0 !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-track-bg) !important;
+    box-shadow: none !important;
 }
 
+html.pt-touch input[type='range']:not(.pt-slider)::-moz-range-progress {
+    height: 6px !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-accent) !important;
+}
+
+/* 22px knob centred on the 6px track: (6 − 22) / 2 = −8px. */
 html.pt-touch input[type='range']:not(.pt-slider)::-webkit-slider-thumb {
-    border: 3px solid var(--pt-accent) !important;
-    background: #fff !important;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18) !important;
+    box-sizing: border-box;
+    width: 22px !important;
+    height: 22px !important;
+    margin-top: -8px !important;
+    border: 2px solid var(--pt-surface) !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-accent) !important;
+    box-shadow: var(--pt-shadow-raise) !important;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: transform var(--pt-dur-fast) var(--pt-ease);
 }
 
 html.pt-touch input[type='range']:not(.pt-slider)::-moz-range-thumb {
-    border: 3px solid var(--pt-accent);
-    background: #fff;
+    box-sizing: border-box;
+    width: 22px !important;
+    height: 22px !important;
+    border: 2px solid var(--pt-surface) !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-accent) !important;
+    box-shadow: var(--pt-shadow-raise) !important;
+    transition: transform var(--pt-dur-fast) var(--pt-ease);
+}
+
+@media (hover: hover) {
+    html.pt-touch input[type='range']:not(.pt-slider):hover::-webkit-slider-thumb {
+        transform: scale(1.08);
+    }
+
+    html.pt-touch input[type='range']:not(.pt-slider):hover::-moz-range-thumb {
+        transform: scale(1.08);
+    }
+}
+
+html.pt-touch input[type='range']:not(.pt-slider):active::-webkit-slider-thumb {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 4px var(--pt-accent-soft), var(--pt-shadow-raise) !important;
+}
+
+html.pt-touch input[type='range']:not(.pt-slider):active::-moz-range-thumb {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 4px var(--pt-accent-soft), var(--pt-shadow-raise) !important;
 }
 
 html.pt-touch input[type='range']:not(.pt-slider):hover {
-    filter: none;
+    filter: none !important;
+}
+
+html.pt-touch input[type='range']:not(.pt-slider):focus-visible {
+    outline: 2px solid var(--pt-accent);
+    outline-offset: -8px;
+}
+
+/* SillyTavern slider number inputs: match Pocket Tavern's compact elevated value pill. */
+html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.neo-range-input, .range-block-counter input[type='number']) {
+    box-sizing: border-box;
+    width: 76px !important;
+    min-width: 68px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    margin: var(--pt-space-1) 0 !important;
+    padding: 0 var(--pt-space-3) !important;
+    border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 24%, var(--pt-border)) !important;
+    border-radius: var(--pt-radius-full) !important;
+    background-color: var(--pt-surface-elevated) !important;
+    color: var(--pt-text-primary) !important;
+    box-shadow: var(--pt-highlight) !important;
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-body) !important;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center !important;
+    transition: border-color var(--pt-dur-fast) var(--pt-ease), box-shadow var(--pt-dur-fast) var(--pt-ease);
+}
+
+html.pt-phone.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.neo-range-input, .range-block-counter input[type='number']) {
+    font-size: var(--pt-text-md) !important;
+}
+
+@media (hover: hover) {
+    html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.neo-range-input, .range-block-counter input[type='number']):hover {
+        border-color: color-mix(in srgb, var(--pt-accent) 45%, var(--pt-border)) !important;
+    }
+}
+
+html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.neo-range-input, .range-block-counter input[type='number']):focus {
+    border-color: var(--pt-accent) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px var(--pt-accent-soft) !important;
 }
 
 html.pt-touch .drawer-content .standoutHeader {

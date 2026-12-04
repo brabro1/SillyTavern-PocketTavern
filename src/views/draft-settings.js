@@ -80,7 +80,7 @@ function fieldNode(field, value, onChange, actions) {
         return listRow({ title: field.label, subtitle: field.hint, end: 'toggle', checked: !!value, onToggle: onChange });
     }
     if (field.type === 'number') {
-        const row = numberRow({ label: field.label, value: Number(value), min: field.min, max: field.max, step: field.step, onChange });
+        const row = numberRow({ label: field.label, hint: field.hint, value: Number(value), min: field.min, max: field.max, step: field.step, onChange });
         row.classList.add('pt-list-row');
         return row;
     }

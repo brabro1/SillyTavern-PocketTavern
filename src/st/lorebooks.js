@@ -8,6 +8,7 @@ import { t } from '../core/i18n.js';
 import { h } from '../core/dom.js';
 import { overlayHead, wireOverlay } from '../shell/overlay.js';
 import { refreshOwnPage } from '../shell/page.js';
+import { isFloatingWindowOpen, syncFloatingWindowHeaders } from '../shell/windows.js';
 import { LOREBOOK_PAGE } from '../views/lorebooks.js';
 import { CHARACTER_LORE_BUTTON, CHAT_LORE_BUTTON, PERSONA_LORE_BUTTON } from './selectors.js';
 import { safe } from '../core/lifecycle.js';
@@ -753,6 +754,7 @@ export function openLorebook(name) {
     wiPage.mode = 'book';
     openPage(LOREBOOK_PAGE);
     deps.shell()?.render(currentPageId());
+    syncFloatingWindowHeaders();
 }
 
 // -- the Lorebooks place (src/views/lorebooks.js)
@@ -835,7 +837,8 @@ export function openLorebookScope(scope) {
 /** html[data-pt-wi] says which part of World Info shows (styles/st/lorebooks.css); off on every other page or when Pocket Tavern's Lorebook UI is off. */
 export function syncLorebookMode(pageId) {
     const root = document.documentElement;
-    if (pageId !== LOREBOOK_PAGE || !deps.lorebookUiOn()) {
+    const wiVisible = pageId === LOREBOOK_PAGE || isFloatingWindowOpen(LOREBOOK_PAGE);
+    if (!wiVisible || !deps.lorebookUiOn()) {
         if (rawOpenLoreEntry()) closeLoreEntry();
         wiPage.mode = 'book';
         delete root.dataset.ptWi;
@@ -855,6 +858,7 @@ export function openLorebookSettings() {
     wiPage.mode = 'settings';
     openPage(LOREBOOK_PAGE);
     deps.shell()?.render(currentPageId());
+    syncFloatingWindowHeaders();
     // The settings are folded away in SillyTavern ("Click to expand"): unfold them.
     const fold = document.querySelector('#wiTopBlock .inline-drawer');
     const content = fold?.querySelector('.inline-drawer-content');
@@ -877,10 +881,14 @@ function onLorebooksChanged() {
     wiPage.timer = window.setTimeout(safe(SOURCE, () => {
         if (!deps.active()) return;
         const page = currentPageId();
-        if (page === 'pt-lorebooks') refreshOwnPage();
-        else if (page === LOREBOOK_PAGE && deps.lorebookUiOn()) {
-            if (wiPage.mode === 'book' && !editedLorebook()) openPage('pt-lorebooks');
-            else deps.shell()?.render(page);
+        if (page === 'pt-lorebooks' || isFloatingWindowOpen('pt-lorebooks')) refreshOwnPage();
+        if ((page === LOREBOOK_PAGE || isFloatingWindowOpen(LOREBOOK_PAGE)) && deps.lorebookUiOn()) {
+            if (wiPage.mode === 'book' && !editedLorebook()) {
+                if (page === LOREBOOK_PAGE) openPage('pt-lorebooks');
+            } else {
+                deps.shell()?.render(page);
+                syncFloatingWindowHeaders();
+            }
         }
     }), 120);
 }
@@ -1212,8 +1220,11 @@ async function decorateEntries(forceRefresh = false) {
     if (anyOpen) lore.edited = true;
     const wasEditing = document.documentElement.classList.contains('pt-entry-editing');
     document.documentElement.classList.toggle('pt-entry-editing', anyOpen);
-    // Keep the top app bar in step when entering or leaving an entry editor (issue #28).
-    if (wasEditing !== anyOpen) deps.shell()?.update();
+    // Keep the top app bar and any floating Lorebooks window in step when entering or leaving an entry editor (issue #28).
+    if (wasEditing !== anyOpen) {
+        deps.shell()?.update();
+        syncFloatingWindowHeaders();
+    }
 }
 
 /** Ends SillyTavern's jQuery slideToggle() animation immediately so entry cards never flash or animate with motion off (issue #29). */
@@ -1227,7 +1238,7 @@ function rawOpenLoreEntry() {
 }
 
 export function openLoreEntry() {
-    if (!deps?.lorebookUiOn?.() || currentPageId() !== LOREBOOK_PAGE || wiPage.mode !== 'book') return null;
+    if (!deps?.lorebookUiOn?.() || (currentPageId() !== LOREBOOK_PAGE && !isFloatingWindowOpen(LOREBOOK_PAGE)) || wiPage.mode !== 'book') return null;
     return rawOpenLoreEntry();
 }
 

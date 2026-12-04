@@ -1,6 +1,16 @@
 /** Shown in More → What's new, and once after each update. Newest first. */
 export const CHANGES = [
     {
+        version: '3.4.0',
+        items: [
+            "On a computer, drag any rail tab or open sidebar header out over the chat — or click Pop out in the top bar — to open multiple movable, resizable, collapsible floating multitasking windows at once. Browse and edit Lorebooks (including the 4-tab entry editor), Characters, Presets, Prompts, Settings, Extensions, and Chats right inside any floating window, snap to the right edge, or dock back into the sidebar anytime.",
+            "Redesigned the Presets selector card across all APIs with a clean header (title, active Linked badge, and one ⋯ menu for Link, Import, Export, Restore, and Delete), a full-width preset picker, and one balanced row of labelled Save, Save as, and Rename buttons.",
+            "Overhauled every slider and number input across Pocket Tavern and SillyTavern with a crisp filled track, elevated thumb, and compact rounded value pill that selects on focus, plus added clear plain-language descriptions to every Pocket Tavern and SillyTavern setting.",
+            "On a computer, scrollbars now stay whisper-thin until you hover and smoothly animate wider into an easy-to-grab pill, and editing a message stays cleanly inside the chat column so the rail and sidebar never cover it (#42).",
+            "On a phone, scrollbars are now completely hidden with zero generation-time scrollbar flicker on Android and foldable devices (#41).",
+        ],
+    },
+    {
         version: '3.3.0',
         items: [
             "New context-aware Voice speech-to-text mic right in the message box: speak naturally with Browser voice or Whisper API (OpenAI, Groq, or a local server), with automatic character/persona/lorebook name correction, spoken punctuation and roleplay cues, optional AI polish using your active chat context, Tap-to-talk or Hold-to-talk, and one-tap Undo (Settings → Pocket Tavern → Voice input).",

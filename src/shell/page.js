@@ -14,6 +14,12 @@ const pages = new Map();
 /** @type {{ id: string, el: HTMLElement, body: HTMLElement } | null} */
 let open = null;
 let listener = () => {};
+let refreshHook = null;
+
+/** Registers an optional hook run alongside refreshOwnPage() (e.g. desktop floating own-page windows). */
+export function onOwnPageRefresh(fn) {
+    refreshHook = fn;
+}
 
 /** Registers a page. Its `render` fills the page's body; it runs every time the page opens. */
 export function definePage(id, spec) {
@@ -82,6 +88,7 @@ export function closeOwnPage(quiet = false) {
 
 /** Draws the open page again in place (after something it shows changed). */
 export function refreshOwnPage() {
+    refreshHook?.();
     if (!open) return;
     const top = open.body.scrollTop;
     open.body.replaceChildren();

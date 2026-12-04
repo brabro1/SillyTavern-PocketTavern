@@ -12,6 +12,7 @@ const decimals = step => (String(step).split('.')[1] ?? '').length;
 /**
  * @param {object} options
  * @param {string} options.label (translated)
+ * @param {string} [options.hint] optional one-line description under the label (translated)
  * @param {number} options.value
  * @param {number} [options.min] without min and max it is just the value pill
  * @param {number} [options.max]
@@ -20,7 +21,7 @@ const decimals = step => (String(step).split('.')[1] ?? '').length;
  * @param {(value: number) => void} [options.onChange] after a commit or while the slider moves
  * @returns {HTMLElement & { setValue(value: number): void }}
  */
-export function numberRow({ label, value, min, max, step = 1, unit, onChange }) {
+export function numberRow({ label, hint, value, min, max, step = 1, unit, onChange }) {
     const id = `pt-number-${++next}`;
     const ranged = Number.isFinite(min) && Number.isFinite(max);
     const places = decimals(step);
@@ -73,6 +74,7 @@ export function numberRow({ label, value, min, max, step = 1, unit, onChange }) 
     const row = h('div', { class: `pt-number-row${ranged ? '' : ' pt-number-row--plain'}` }, [
         h('label', { class: 'pt-number-label', id: `${id}-label`, for: id, text: label }),
         pill,
+        hint ? h('p', { class: 'pt-number-hint', text: hint }) : null,
         slider,
     ]);
     paint();

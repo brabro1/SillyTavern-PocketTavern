@@ -27,12 +27,12 @@ export function aboutPage(actions) {
                 h('div', { class: 'pt-about-name', role: 'heading', 'aria-level': '2', text: 'Pocket Tavern' }),
                 h('div', { class: 'pt-about-version', raw: `v${actions.version}` }),
             ]));
-            const update = listRow({ title: 'Update Pocket Tavern', icon: 'download', end: 'picker', value: `v${actions.version}`, onClick: () => actions.updatePocketTavern(update) });
+            const update = listRow({ title: 'Update Pocket Tavern', subtitle: 'Check for and install the latest version', icon: 'download', end: 'picker', value: `v${actions.version}`, onClick: () => actions.updatePocketTavern(update) });
             const install = actions.installApp();
             body.append(listGroup({ header: 'Updates', rows: [
-                listRow({ title: "What's new", icon: 'star', onClick: actions.openWhatsNew }),
+                listRow({ title: "What's new", subtitle: 'Recent changes and new features', icon: 'star', onClick: actions.openWhatsNew }),
                 update,
-                listRow({ title: 'SillyTavern updates', icon: 'refresh', onClick: actions.openSillyTavernUpdates }),
+                listRow({ title: 'SillyTavern updates', subtitle: 'Check your SillyTavern version and how to update', icon: 'refresh', onClick: actions.openSillyTavernUpdates }),
                 install ? listRow({ title: 'Install as an app', subtitle: 'Opens full screen from your home screen.', icon: 'download', onClick: install }) : null,
             ].filter(Boolean) }));
             body.append(listGroup({ header: 'Help', rows: [

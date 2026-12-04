@@ -278,6 +278,114 @@ function markPresetHost(node) {
     presetTabs.marked.push(node);
 }
 
+export function teardownPresetToolbars() {
+    for (const node of document.querySelectorAll('.pt-preset-more, .pt-preset-actions, .pt-preset-link-badge')) node.remove();
+    for (const block of document.querySelectorAll('.pt-preset-managed')) block.classList.remove('pt-preset-managed');
+}
+
+/**
+ * Replaces the two scattered rows of unlabeled icon boxes in SillyTavern's preset header
+ * (Chat Completion, Text Completion, NovelAI, KoboldAI) with one calm header + labelled
+ * Save / Save as / Rename pills + a single ⋯ menu for Link, Import, Export, Restore & Delete.
+ * Zero SillyTavern DOM nodes are moved: every button clicks SillyTavern's hidden control.
+ */
+function syncPresetToolbars() {
+    const host = document.getElementById('respective-presets-block');
+    if (!deps.active() || !deps.settings().touchSizing || !host) {
+        teardownPresetToolbars();
+        return;
+    }
+    for (const block of host.querySelectorAll(':scope > div')) {
+        const header = block.querySelector('.title_restorable.standoutHeader');
+        const pickerRow = block.querySelector('.flex-container.flexNoGap');
+        const select = pickerRow?.querySelector('select[data-preset-manager-for]');
+        if (!header || !pickerRow || !select) continue;
+        block.classList.add('pt-preset-managed');
+        if (block.querySelector('.pt-preset-actions')) continue;
+
+        const saveBtn = block.querySelector('#update_oai_preset, [data-preset-manager-update]');
+        const newBtn = block.querySelector('#new_oai_preset, [data-preset-manager-new]');
+        const renameBtn = block.querySelector('[data-preset-manager-rename]');
+        const restoreBtn = block.querySelector('[data-preset-manager-restore]');
+        const importBtn = block.querySelector('#import_oai_preset, [data-preset-manager-import]');
+        const exportBtn = block.querySelector('#export_oai_preset, [data-preset-manager-export]');
+        const deleteBtn = block.querySelector('#delete_oai_preset, [data-preset-manager-delete]');
+        const linkLabel = block.querySelector('label[for="bind_preset_to_connection"]');
+        const linkInput = linkLabel?.querySelector('input[type="checkbox"]') ?? null;
+
+        let linkBadge = null;
+        if (linkLabel && linkInput) {
+            linkBadge = h('span', { class: 'pt-preset-link-badge', 'data-pt': '1', hidden: !linkInput.checked }, [
+                ui('link'),
+                h('span', { text: 'Linked' }),
+            ]);
+            const syncBadge = () => { if (linkBadge) linkBadge.hidden = !linkInput.checked; };
+            linkInput.addEventListener('change', safe(SOURCE, syncBadge));
+            header.append(linkBadge);
+        }
+
+        const hasMenu = !!(linkLabel || importBtn || exportBtn || restoreBtn || deleteBtn);
+        if (hasMenu) {
+            const moreBtn = h('button', {
+                type: 'button',
+                class: 'pt-preset-more pt-focus pt-press',
+                'data-pt': '1',
+                'aria-label': t('Preset options'),
+                title: t('Preset options'),
+                onclick: () => {
+                    buzz(6);
+                    showSheet(new MenuSheet({
+                        title: t('Preset options'),
+                        anchor: moreBtn,
+                        fill: body => {
+                            const primary = [];
+                            if (linkLabel && linkInput) {
+                                primary.push(actionRow(
+                                    'link',
+                                    'Link to connection',
+                                    linkInput.checked ? 'Linked to current connection' : 'Use this preset automatically with this connection',
+                                    () => {
+                                        closeSheet(true);
+                                        linkLabel.click();
+                                        if (linkBadge) linkBadge.hidden = !linkInput.checked;
+                                    },
+                                ));
+                            }
+                            if (importBtn) primary.push(actionRow('file-import', 'Import preset', '', () => { closeSheet(true); importBtn.click(); }));
+                            if (exportBtn) primary.push(actionRow('file-export', 'Export preset', '', () => { closeSheet(true); exportBtn.click(); }));
+                            if (restoreBtn) primary.push(actionRow('reset', 'Restore default', '', () => { closeSheet(true); restoreBtn.click(); }));
+                            if (primary.length) body.append(h('div', { class: 'pt-menu-list' }, primary));
+                            if (deleteBtn) {
+                                body.append(h('div', { class: 'pt-menu-list' }, [
+                                    actionRow('trash', 'Delete preset', '', () => { closeSheet(true); deleteBtn.click(); }, true),
+                                ]));
+                            }
+                        },
+                    }));
+                },
+            }, [ui('ellipsis')]);
+            header.append(moreBtn);
+        }
+
+        const pill = (iconName, label, target, primary = false) => h('button', {
+            type: 'button',
+            class: `pt-preset-act pt-focus pt-press${primary ? ' pt-preset-act--primary' : ''}`,
+            onclick: () => {
+                buzz(6);
+                target.click();
+            },
+        }, [ui(iconName), h('span', { text: label })]);
+
+        const actions = [];
+        if (saveBtn) actions.push(pill('save', 'Save', saveBtn, true));
+        if (newBtn) actions.push(pill('file-plus', 'Save as', newBtn));
+        if (renameBtn) actions.push(pill('pencil', 'Rename', renameBtn));
+        if (actions.length) {
+            pickerRow.after(h('div', { class: 'pt-preset-actions', 'data-pt': '1' }, actions));
+        }
+    }
+}
+
 export function teardownPresetTabs() {
     presetTabs.bar?.remove();
     presetTabs.bar = null;
@@ -290,6 +398,7 @@ export function teardownPresetTabs() {
     const panel = document.getElementById('left-nav-panel');
     if (panel) delete panel.dataset.ptPtab;
     document.documentElement.classList.remove('pt-ptabs');
+    if (!deps?.active?.() || !deps?.settings?.().touchSizing) teardownPresetToolbars();
 }
 
 export function setPresetTab(tab) {
@@ -419,6 +528,7 @@ function markNovelTabs(scope) {
 }
 
 export function syncPresetTabs() {
+    syncPresetToolbars();
     const scope = document.getElementById('ai_response_configuration');
     const presetsBlock = scope?.querySelector(':scope > #respective-presets-block');
     const api = document.getElementById('main_api')?.value || '';
@@ -576,9 +686,9 @@ function samplerInput(ids) {
 export function aiQuickSliders() {
     const openai = ctx().mainApi === 'openai';
     const specs = [
-        { label: 'Temperature', ids: openai ? ['temp_openai'] : ['temp_kobold', 'temp_novel', 'temp_textgenerationwebui', 'temp'], fallbackStep: 0.05 },
-        { label: 'Response length', ids: openai ? ['openai_max_tokens'] : ['amount_gen'], fallbackStep: 16 },
-        { label: 'Context size', ids: openai ? ['openai_max_context'] : ['max_context'], fallbackStep: 256 },
+        { label: 'Temperature', hint: 'Controls how creative or predictable replies are.', ids: openai ? ['temp_openai'] : ['temp_kobold', 'temp_novel', 'temp_textgenerationwebui', 'temp'], fallbackStep: 0.05 },
+        { label: 'Response length', hint: 'Maximum tokens the AI can write in a single reply.', ids: openai ? ['openai_max_tokens'] : ['amount_gen'], fallbackStep: 16 },
+        { label: 'Context size', hint: 'Maximum tokens of chat history and prompts sent to the AI.', ids: openai ? ['openai_max_context'] : ['max_context'], fallbackStep: 256 },
     ];
     const out = [];
     for (const spec of specs) {
@@ -587,6 +697,7 @@ export function aiQuickSliders() {
         const step = Number(input.step) > 0 ? Number(input.step) : spec.fallbackStep;
         out.push({
             label: spec.label,
+            hint: spec.hint,
             value: Number(input.value),
             min: Number(input.min),
             max: Number(input.max),

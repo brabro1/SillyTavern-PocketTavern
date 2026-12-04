@@ -1,56 +1,68 @@
-/* Settings → Appearance: Chat width is SillyTavern's own slider, shown as Pocket Tavern's (src/views/appearance.js).
+/* Settings → Appearance: Chat width & Background dim sliders, unified with Pocket Tavern's .pt-slider.
    The !important rules beat SillyTavern's global input[type="range"] styles. */
 
 .pt-width-row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--pt-space-3);
     min-height: 44px;
-    margin: 0 4px;
+    margin: 0 var(--pt-space-1);
 }
 
-/* A slim 6px track in a 46px tall hit area; the fill ends under the 22px knob. */
 html.pt-on .pt-width-row input.pt-width-range[type='range'] {
-    --pt-knob: 22px;
     flex: 1 1 auto;
     min-width: 0;
-    height: 6px !important;
+    height: 44px !important;
     margin: 0 !important;
-    padding: 20px 0 !important;
-    box-sizing: content-box;
+    padding: 0 !important;
     border: 0 !important;
-    border-radius: 999px !important;
-    background-color: var(--pt-surface-elevated) !important;
-    background-image: linear-gradient(var(--pt-accent), var(--pt-accent)) !important;
-    background-repeat: no-repeat !important;
-    background-clip: content-box !important;
-    background-origin: content-box !important;
-    background-size: calc(var(--pt-knob) / 2 + (100% - var(--pt-knob)) * var(--pt-share, 0)) 100% !important;
+    border-radius: 0 !important;
+    background: transparent !important;
     box-shadow: none !important;
+    filter: none !important;
+    transition: none !important;
     -webkit-appearance: none;
     appearance: none;
     cursor: pointer;
     touch-action: pan-y;
+    --pt-track-bg: color-mix(in srgb, var(--pt-text-secondary) 26%, var(--pt-surface-elevated));
+    --pt-fill-pct: calc(var(--pt-share, 0) * 100%);
+    --pt-track: linear-gradient(to right, var(--pt-accent) var(--pt-fill-pct), var(--pt-track-bg) var(--pt-fill-pct));
+}
+
+html.pt-on.pt-rtl .pt-width-row input.pt-width-range[type='range'] {
+    --pt-track: linear-gradient(to left, var(--pt-accent) var(--pt-fill-pct), var(--pt-track-bg) var(--pt-fill-pct));
 }
 
 html.pt-on .pt-width-row input.pt-width-range[type='range']::-webkit-slider-runnable-track {
-    height: 6px;
-    background: transparent;
+    height: 6px !important;
+    border: 0 !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-track) !important;
 }
 
 html.pt-on .pt-width-row input.pt-width-range[type='range']::-moz-range-track {
-    height: 6px;
-    background: transparent;
+    height: 6px !important;
+    border: 0 !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-track-bg) !important;
+}
+
+html.pt-on .pt-width-row input.pt-width-range[type='range']::-moz-range-progress {
+    height: 6px !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-accent) !important;
 }
 
 html.pt-on .pt-width-row input.pt-width-range[type='range']::-webkit-slider-thumb {
-    width: var(--pt-knob) !important;
-    height: var(--pt-knob) !important;
-    margin-top: calc((8px - var(--pt-knob)) / 2);
-    border: 3px solid var(--pt-accent) !important;
-    border-radius: 50%;
-    background: var(--pt-on-accent) !important;
-    box-shadow: none !important;
+    box-sizing: border-box;
+    width: 22px !important;
+    height: 22px !important;
+    margin-top: -8px !important;
+    border: 2px solid var(--pt-surface) !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-accent) !important;
+    box-shadow: var(--pt-shadow-raise) !important;
     -webkit-appearance: none;
     appearance: none;
     transition: transform var(--pt-dur-fast) var(--pt-ease);
@@ -58,29 +70,57 @@ html.pt-on .pt-width-row input.pt-width-range[type='range']::-webkit-slider-thum
 
 html.pt-on .pt-width-row input.pt-width-range[type='range']::-moz-range-thumb {
     box-sizing: border-box;
-    width: var(--pt-knob);
-    height: var(--pt-knob);
-    border: 3px solid var(--pt-accent);
-    border-radius: 50%;
-    background: var(--pt-on-accent);
+    width: 22px !important;
+    height: 22px !important;
+    border: 2px solid var(--pt-surface) !important;
+    border-radius: var(--pt-radius-full) !important;
+    background: var(--pt-accent) !important;
+    box-shadow: var(--pt-shadow-raise) !important;
+    transition: transform var(--pt-dur-fast) var(--pt-ease);
+}
+
+@media (hover: hover) {
+    html.pt-on .pt-width-row input.pt-width-range[type='range']:hover::-webkit-slider-thumb {
+        transform: scale(1.08);
+    }
+
+    html.pt-on .pt-width-row input.pt-width-range[type='range']:hover::-moz-range-thumb {
+        transform: scale(1.08);
+    }
 }
 
 html.pt-on .pt-width-row input.pt-width-range[type='range']:active::-webkit-slider-thumb {
-    transform: scale(1.12);
+    transform: scale(1.16);
+    box-shadow: 0 0 0 4px var(--pt-accent-soft), var(--pt-shadow-raise) !important;
+}
+
+html.pt-on .pt-width-row input.pt-width-range[type='range']:active::-moz-range-thumb {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 4px var(--pt-accent-soft), var(--pt-shadow-raise) !important;
 }
 
 html.pt-on .pt-width-row input.pt-width-range[type='range']:focus-visible {
     outline: 2px solid var(--pt-accent);
-    outline-offset: 2px;
+    outline-offset: -8px;
 }
 
 .pt-width-value {
+    display: inline-flex;
     flex: 0 0 auto;
-    min-width: 48px;
-    color: var(--pt-text-secondary);
-    font-size: 14px;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    min-height: 36px;
+    padding: 0 var(--pt-space-3);
+    border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 24%, var(--pt-border));
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface-elevated);
+    box-shadow: var(--pt-highlight);
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    text-align: end;
+    text-align: center;
 }
 
 /* Moved from the legacy styles (M5): SillyTavern's settings pages in sections, Search settings, setting help lines, slider steppers, the Extensions panel's Pocket Tavern section, What's new and updates. */
@@ -356,13 +396,15 @@ html.pt-touch .range-block-counter.pt-stepper {
 html.pt-touch :is(.range-block-counter.pt-stepper input, .pt-step-input) {
     flex: 0 0 auto;
     width: 4.6em !important;
-    min-width: 4.6em;
-    height: 40px !important;
+    min-width: 4.6em !important;
+    height: 36px !important;
+    min-height: 36px !important;
     margin: 0 !important;
     padding-inline: var(--pt-space-1) !important;
     border-radius: 0 !important;
     border-inline-width: 0 !important;
-    text-align: center;
+    box-shadow: none !important;
+    text-align: center !important;
 }
 
 .pt-step {
@@ -370,11 +412,11 @@ html.pt-touch :is(.range-block-counter.pt-stepper input, .pt-step-input) {
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 40px;
+    width: 40px;
+    height: 36px;
     padding: 0;
-    border: 1px solid var(--pt-border);
-    background: var(--pt-surface);
+    border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 24%, var(--pt-border));
+    background: var(--pt-surface-elevated);
     color: var(--pt-text-primary);
     font: inherit;
     font-size: 20px;
@@ -773,9 +815,10 @@ html.pt-setnav #user-settings-block-content .flexBasis48p:has(> input[type='rang
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    column-gap: 12px;
+    column-gap: var(--pt-space-3);
+    row-gap: var(--pt-space-1);
     flex-basis: 100% !important;
-    padding: 12px 0 4px;
+    padding: var(--pt-space-3) 0 var(--pt-space-2);
     border-bottom: 1px solid var(--pt-border);
 }
 
@@ -787,7 +830,9 @@ html.pt-setnav #user-settings-block-content .flexBasis48p:has(> input[type='rang
     grid-row: 1;
     grid-column: 1;
     color: var(--pt-text-primary);
-    font-size: 16px;
+    opacity: 1;
+    font-size: var(--pt-text-body);
+    font-weight: 500;
     text-align: start;
 }
 

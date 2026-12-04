@@ -9,6 +9,7 @@ import { IS_IOS, isTypingField, keyboardUp } from '../shell/layout.js';
 import { closeOwnPage, currentOwnPage, isOwnPage, pageSpec, refreshOwnPage, scrollOwnPageToTop } from '../shell/page.js';
 import { activeTabs, backFromPage, characterCardShown, closeDrawers, closePages, currentPageId, drawerById, extensionDrawers, goHome, openPage, pageInfo, placeOf, showCharacterList } from '../shell/pages.js';
 import { closeSheet, currentSheet } from '../shell/sheet.js';
+import { attachRailTabDrag, attachSidebarHeaderDrag, closeFloatingWindow, floatingTabIds, focusFloatingWindow, isFloatingWindowOpen, openFloatingWindow, syncFloatingWindowHeaders, teardownFloatingWindows, wasRecentWindowDrag } from '../shell/windows.js';
 import { leavePromptEditor, promptEditorMode, promptEditorOpen, promptFull, setPromptFull, syncPresetTabs } from '../st/ai.js';
 import { checkCardPeek, characterTarget, editCharacter, openCharacterPage, syncCharacterPage } from '../st/characters.js';
 import { shieldFromDrawerAutoClose } from '../st/drawers.js';
@@ -183,13 +184,37 @@ class Shell {
             title: 'Chat menu',
             onclick: () => deps.openChatMenu(),
         }, [deps.ui('ellipsis')]);
+        // Desktop sidebar pop-out buttons: one click turns the open sidebar into a floating window.
+        this.popoutBtn = h('button', {
+            type: 'button',
+            class: 'pt-ab-btn pt-ab-popout',
+            'aria-label': t('Open as floating window'),
+            title: t('Open as floating window (or drag any tab)'),
+            hidden: true,
+            onclick: () => {
+                const open = currentPageId();
+                if (open) openFloatingWindow(open);
+            },
+        }, [deps.ui('pip')]);
+        this.panelPopout = h('button', {
+            type: 'button',
+            class: 'pt-ab-btn pt-ab-popout pt-ab-panel-popout',
+            'aria-label': t('Open as floating window'),
+            title: t('Open as floating window (or drag any tab)'),
+            onclick: () => openFloatingWindow('pt-chats'),
+        }, [deps.ui('pip')]);
         // Desktop split-view column headers (DESIGN.md → Desktop navigation):
         // - panelSlot labels the Chats sidebar when it sits open beside a chat or welcome;
         // - mainSlot holds the primary bar controls (panel header for other pages, chat header otherwise);
         // - deskChat keeps the open chat's own header visible over the chat while another panel is open.
         this.panelSlotTitle = h('span', { class: 'pt-ab-panel-title', text: 'Chats' });
-        this.panelSlot = h('div', { class: 'pt-ab-panel-slot' }, [this.panelSlotTitle]);
-        this.mainSlot = h('div', { class: 'pt-ab-main' }, [this.back, this.home, this.who, this.search, this.focusBtn, this.menu]);
+        this.panelSlot = h('div', { class: 'pt-ab-panel-slot' }, [this.panelSlotTitle, this.panelPopout]);
+        this.mainSlot = h('div', { class: 'pt-ab-main' }, [this.back, this.home, this.who, this.search, this.popoutBtn, this.focusBtn, this.menu]);
+        attachSidebarHeaderDrag(this.panelSlot, () => (currentPageId() === 'pt-chats' ? 'pt-chats' : null));
+        attachSidebarHeaderDrag(this.mainSlot, () => {
+            const id = currentPageId();
+            return id && id !== 'pt-chats' ? id : null;
+        });
 
         this.deskHome = h('button', {
             type: 'button',
@@ -285,6 +310,13 @@ class Shell {
             if (reopened && currentOwnPage() === 'pt-chats') {
                 closeDrawers();
                 return;
+            }
+            // If SillyTavern itself opens a drawer that is currently floated, close its floating frame cleanly.
+            for (const record of records) {
+                if (record.target.classList.contains('openDrawer') && record.target.classList.contains('pt-win-drawer')) {
+                    const drawerId = record.target.closest('.drawer')?.id;
+                    if (drawerId) closeFloatingWindow(drawerId);
+                }
             }
             if (opened && currentOwnPage()) closeOwnPage(true);
             this.update();
@@ -383,6 +415,7 @@ class Shell {
         chat?.removeEventListener('wheel', this.onChatWheel);
         this.tuckPending = false;
         this.endGlide();
+        teardownFloatingWindows();
         closeOwnPage(true);
         this.appbar.remove();
         this.tabbar.remove();
@@ -493,12 +526,22 @@ class Shell {
                 h('span', { class: 'pt-tab-icon' }, [deps.ui(tab.icon)]),
                 h('span', { class: 'pt-tab-label', text: tab.label }),
             ]);
+            attachRailTabDrag(button, tab.id, tab.label, tab.icon);
             this.tabs.set(tab.id, button);
             return button;
         });
         this.tabbar.replaceChildren(this.indicator, ...buttons);
         this.tabbar.style.setProperty('--pt-tab-count', String(list.length));
         document.documentElement.classList.toggle('pt-tabs-6', !deps.isWide() && list.length > 5);
+        this.syncFloatedTabBadges();
+    }
+
+    /** Marks desktop rail icons whose tab is currently open in a floating window. */
+    syncFloatedTabBadges() {
+        const floated = floatingTabIds();
+        for (const [id, button] of this.tabs) {
+            button.classList.toggle('pt-tab--floated', floated.has(id));
+        }
     }
 
     /**
@@ -578,7 +621,13 @@ class Shell {
     }
 
     onTab(id) {
+        if (wasRecentWindowDrag()) return;
         deps.buzz(6);
+        // On desktop, clicking a rail tab that is already open in a floating window brings it to the front.
+        if (deps.isWide() && isFloatingWindowOpen(id)) {
+            focusFloatingWindow(id, { uncollapse: true, pulse: true });
+            return;
+        }
         // The prompt editor sits over the Presets page and would stay over the next one.
         if (promptEditorOpen()) {
             if (currentSheet()) closeSheet(true);
@@ -766,9 +815,10 @@ class Shell {
     }
 
     renderContent(pageId) {
+        syncFloatingWindowHeaders();
         const root = document.documentElement;
-        // Settings and Formatting open on their list of sections again next time.
-        for (const nav of PAGE_SECTIONS) if (nav.pageId !== pageId) nav.reset();
+        // Settings and Formatting open on their list of sections again next time (unless open in a floating window).
+        for (const nav of PAGE_SECTIONS) if (nav.pageId !== pageId && !isFloatingWindowOpen(nav.pageId)) nav.reset();
         root.classList.toggle('pt-page-open', !!pageId);
         if (pageId) root.dataset.ptPage = pageId;
         else delete root.dataset.ptPage;
@@ -881,6 +931,7 @@ class Shell {
             }
             this.search.hidden = !SEARCH_PAGES.includes(pageId) || !!editorMode;
             this.setSearchLabel(t('Find a setting'));
+            this.popoutBtn.hidden = !wide || !!editorMode || !!openEntry;
             this.menu.hidden = true;
             this.focusBtn.hidden = true;
             this.appbar.classList.remove('pt-ab-chat');
@@ -926,6 +977,7 @@ class Shell {
         // In a chat: ⋯ (and Focus mode on desktop). Search everything is the field on the Chats page.
         this.menu.hidden = !chat.hasChat;
         this.focusBtn.hidden = !chat.hasChat;
+        this.popoutBtn.hidden = true;
         this.search.hidden = true;
         this.appbar.classList.toggle('pt-ab-chat', chat.hasChat);
         this.inChat = chat.hasChat;

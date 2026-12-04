@@ -53,6 +53,15 @@ export function watchRanges(on) {
         $(document).on('input.ptRange change.ptRange', 'input[type="range"]', function () {
             updateRangeFill(this);
         });
+        // Keep the slider fill in sync when a user types into a paired number pill.
+        $(document).on('input.ptRange change.ptRange', 'input.neo-range-input[data-for]', function () {
+            const master = this.dataset.for ? document.getElementById(this.dataset.for) : null;
+            if (master && master.type === 'range') updateRangeFill(master);
+        });
+        // Tapping or clicking a slider's value pill selects the number for quick replacement.
+        $(document).on('focus.ptRange', 'input.neo-range-input, .range-block-counter input[type="number"]', function () {
+            this.select();
+        });
         fillRanges();
     } else {
         for (const input of document.querySelectorAll('input[type="range"]')) input.style.removeProperty('--pt-fill');

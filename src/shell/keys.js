@@ -12,6 +12,7 @@ import { isTypingField } from './layout.js';
 import { backFromPage, currentPageId } from './pages.js';
 import { currentSheet } from './sheet.js';
 import { closeToolPanel } from './tool-panels.js';
+import { closeTopFloatingWindow } from './windows.js';
 import { leavePromptEditor, promptEditorOpen, promptFull, setPromptFull } from '../st/ai.js';
 import { closeLoreEntry, openLoreEntry } from '../st/lorebooks.js';
 import { closePageSection } from '../st/settings.js';
@@ -99,6 +100,11 @@ export function onWideKeyDown(event) {
     }
     // Typing in a tool panel (Author's Note) or side-panel field keeps Escape for the text box.
     if (typing) return;
+    if (closeTopFloatingWindow()) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
     if (closeToolPanel()) {
         event.preventDefault();
         return;

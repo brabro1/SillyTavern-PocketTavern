@@ -24,6 +24,11 @@ const PRESS_MODES = [
     { value: 'hold', label: 'Hold to talk' },
 ];
 
+const PRESS_NOTES = {
+    tap: 'Tap once to start listening, then tap again when done.',
+    hold: 'Press and hold while speaking, then release to finish.',
+};
+
 const POLISH_MODES = [
     { value: 'manual', label: 'Manual button' },
     { value: 'auto', label: 'Auto after speaking' },
@@ -115,6 +120,7 @@ export function voiceSettingsPage(actions) {
                 title: 'Microphone press',
                 options: PRESS_MODES,
                 value: cfg.pressMode,
+                note: value => PRESS_NOTES[value] ?? PRESS_NOTES.tap,
                 onChange: value => actions.set('pressMode', value),
             }));
 

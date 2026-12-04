@@ -251,6 +251,12 @@ html.pt-desktop .pt-chat-finder {
     right: var(--pt-right, 0px);
 }
 
+/* Message editor stays inside the chat column on desktop so the rail, open sidebar, or right tool panel never cover it (issue #42). */
+html.pt-desktop.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) {
+    left: var(--pt-left);
+    right: var(--pt-right, 0px);
+}
+
 /* -- Pages: a panel beside the rail ---------------------------------------- */
 
 html.pt-desktop #top-settings-holder .drawer-content.openDrawer {

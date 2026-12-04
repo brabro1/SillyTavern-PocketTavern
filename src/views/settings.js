@@ -45,10 +45,10 @@ export function settingsPage(actions) {
             }
 
             const pocketRows = [
-                listRow({ title: 'Appearance', icon: 'palette', end: 'picker', value: actions.themeName(), onClick: () => actions.openPage('pt-appearance') }),
+                listRow({ title: 'Appearance', subtitle: 'Themes, accent colour and chat background', icon: 'palette', end: 'picker', value: actions.themeName(), onClick: () => actions.openPage('pt-appearance') }),
                 listRow({ title: 'Chat and layout', subtitle: 'Chat look, text, layout and motion', icon: 'chat', onClick: () => actions.openPage('pt-display') }),
                 listRow({ title: 'Pocket Tavern', subtitle: 'Where it runs and how it behaves', icon: 'sliders', onClick: () => actions.openPage('pt-pocket') }),
-                listRow({ title: 'About', icon: 'info', end: 'picker', value: `v${actions.version}`, onClick: () => actions.openPage('pt-about') }),
+                listRow({ title: 'About', subtitle: 'Version, updates and help', icon: 'info', end: 'picker', value: `v${actions.version}`, onClick: () => actions.openPage('pt-about') }),
             ];
             body.append(listGroup({ header: 'Pocket Tavern', rows: pocketRows }));
 

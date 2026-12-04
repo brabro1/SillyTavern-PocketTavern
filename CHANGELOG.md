@@ -1,5 +1,28 @@
 # Changelog
 
+## 3.4.0
+
+**Desktop Multitasking Floating Windows**, an overhauled **Presets selector card**, unified **Sliders & Value Pills**, full plain-language **descriptions on every setting**, **animated hover-expanding desktop scrollbars**, an overhauled **README**, and fixes for GitHub issues **#41** and **#42**.
+
+### Both
+
+- **Redesigned Presets selector card across all APIs.** Replaced scattered rows of unlabeled icon buttons inside `#respective-presets-block` (Chat Completion, Text Completion, NovelAI, KoboldAI, Horde) with a structured header (title, active *Linked* badge, and a single `⋯` menu for Link/Unlink, Import, Export, Restore, and Delete), a full-width preset dropdown, and one balanced row of labelled **Save**, **Save as**, and **Rename** pill buttons — built purely with zero SillyTavern DOM moves.
+- **Unified Sliders & Value Pills redesign.** Overhauled `.pt-slider`, `.pt-width-range`, and SillyTavern's `input[type="range"]` + `.neo-range-input` controls onto clean `6px` rounded tracks drawn directly on the range track (fixing tapered-needle clipping and invisible right tracks), `22px` `--pt-accent` thumbs with `--pt-surface` halo and elevation, and compact `36px` rounded value pills (`tabular-nums`) that auto-select on focus and live-sync slider fills when typed into.
+- **Clear plain-language descriptions on every setting.** Audited every Pocket Tavern and SillyTavern setting so every toggle, picker, slider, and number field explains what it does: added subtitles/notes to Appearance, About, Voice input, Quick samplers, and all 24 Draft helper fields, enhanced `describeSettings()` to extract tooltips from `<input>`, `<select>`, `<small>`, and range containers, and added localized fallback descriptions (`ST_SETTING_NOTES`) for 25 tooltip-less SillyTavern settings across all 6 translations.
+
+### Phone
+
+- **No scrollbars & zero generation flicker (#41).** Hidden scrollbars completely under `html.pt-on.pt-phone` / `html.pt-on.pt-phone *`, removed unconditional `scrollbar-width: thin` on `.pt-list`, clamped horizontal overflow on `#chat`, and added `contain: layout style` on `.pt-typing-pill` so Chromium/Edge on Android and foldable devices no longer flash or reflow layout-taking scrollbars during AI generation.
+
+### Desktop
+
+- **Multitasking Floating Windows.** Drag any left-rail tab or open sidebar header out over the chat — or click **Pop out** in the top bar — to float multiple movable, resizable, collapsible windows alongside the chat and docked sidebar:
+  - Supports multi-edge and corner resizing, right-edge snap and dock-back drop guides, collapse-to-pill (`44px`), layout persistence (`pt_win_layout`), rail `.pt-tab--floated` indicator dots, and `Esc` closing.
+  - **Universal in-window navigation & editing:** navigate between Pocket Tavern views and SillyTavern drawers right inside any floating window without moving any SillyTavern DOM nodes — including Lorebooks + 4-tab entry editor, Settings + SillyTavern sections, Characters + Character editor, Presets + Prompt editor, Formatting, Extensions, and Chats.
+  - Properly tears down the sidebar top bar immediately when popping out an open tab.
+- **Animated hover-expanding slim scrollbars.** Desktop scroll containers stay unobtrusive with a whisper-thin `2px` hairline (`10%` ink) inside a `10px` hit lane that smoothly animates wider on container hover (`4px`, `28%` ink) via non-inherited `@property` transitions and expands to an easy-to-grab `8px` pill (`50%` ink / accent active) when hovering or dragging the thumb directly.
+- **Message editor bounded inside chat column (#42).** Constrained `html.pt-desktop.pt-chat.pt-editing #chat .mes:has(#curEditTextarea)` to `left: var(--pt-left); right: var(--pt-right, 0px);` so editing a message is never covered by the left rail or an open sidebar.
+
 ## 3.3.0
 
 Context-aware **Voice speech-to-text mic**, major performance & lightweight optimizations for scrolling, long chats and navigation, a full UX & UX-logic overhaul across every screen, and fixes for GitHub issues **#40**, **#39**, **#38**, **#20**, and **#17**.

@@ -5,6 +5,7 @@ import { closePromptEditor } from '../st/ai.js';
 import { closeLoreEntry } from '../st/lorebooks.js';
 import { CHARACTER_LIST, OPEN_PAGE, TOP_DRAWERS } from '../st/selectors.js';
 import { closeOwnPage, currentOwnPage, isOwnPage, openOwnPage } from './page.js';
+import { focusFloatingWindow, handlePageOpenInWindow, isFloatingWindowOpen } from './windows.js';
 import { isShown } from './history.js';
 import { AI_PAGES } from '../views/ai.js';
 import { SETTINGS_OWN_PAGES, SETTINGS_PAGES } from '../views/settings.js';
@@ -120,6 +121,11 @@ export function pageInfo(drawer) {
 }
 
 export function openPage(id) {
+    if (handlePageOpenInWindow(id)) return;
+    if (isFloatingWindowOpen(id)) {
+        focusFloatingWindow(id, { uncollapse: true, pulse: true });
+        return;
+    }
     if (isOwnPage(id)) {
         closeDrawers();
         openOwnPage(id);

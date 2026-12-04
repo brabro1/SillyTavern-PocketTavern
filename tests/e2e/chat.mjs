@@ -502,6 +502,64 @@ for (const layout of ['phone', 'desktop']) {
             }
         });
 
+        await step('Phone hides scrollbars cleanly (#41) and desktop message editor never hides behind rail or sidebar (#42)', async () => {
+            const scrollState = await page.evaluate(() => {
+                const chat = document.getElementById('chat');
+                const cs = getComputedStyle(chat);
+                return {
+                    scrollbarWidth: cs.scrollbarWidth,
+                    overflowX: cs.overflowX,
+                    gutter: chat.offsetWidth - chat.clientWidth,
+                };
+            });
+            if (phone) {
+                if (scrollState.scrollbarWidth !== 'none' || scrollState.overflowX !== 'hidden' || scrollState.gutter !== 0) {
+                    throw new Error(`phone chat scrollbar still present: ${JSON.stringify(scrollState)}`);
+                }
+            } else {
+                if (scrollState.scrollbarWidth === 'none') {
+                    throw new Error(`desktop chat scrollbar was hidden: ${JSON.stringify(scrollState)}`);
+                }
+                // Issue #42: desktop message editor stays beside the left rail and any open left sidebar panel.
+                const editBtn = page.locator('#chat .mes .mes_edit').last();
+                await editBtn.click({ force: true });
+                await page.waitForFunction(() => !!document.getElementById('curEditTextarea'), null, { timeout: 5000 });
+                try {
+                    const railCheck = await page.evaluate(() => {
+                        const ed = document.querySelector('#chat .mes:has(#curEditTextarea)').getBoundingClientRect();
+                        const rail = document.querySelector('.pt-tabbar').getBoundingClientRect();
+                        return { edLeft: Math.round(ed.left), railRight: Math.round(rail.right), edRight: Math.round(ed.right), vw: window.innerWidth };
+                    });
+                    if (railCheck.edLeft < railCheck.railRight - 1) throw new Error(`editor covered by rail: ${JSON.stringify(railCheck)}`);
+
+                    await page.locator('.pt-tab[data-tab="chat"]').click();
+                    await page.waitForFunction(() => document.documentElement.dataset.ptPage === 'pt-chats', null, { timeout: 5000 });
+                    await page.waitForTimeout(250);
+                    await page.screenshot({ path: `${OUT}/desktop-editor-sidebar.png` });
+                    const sideCheck = await page.evaluate(() => {
+                        const ed = document.querySelector('#chat .mes:has(#curEditTextarea)').getBoundingClientRect();
+                        const ta = document.getElementById('curEditTextarea').getBoundingClientRect();
+                        const panel = document.getElementById('pt-page').getBoundingClientRect();
+                        return {
+                            edLeft: Math.round(ed.left),
+                            taLeft: Math.round(ta.left),
+                            panelRight: Math.round(panel.right),
+                            edRight: Math.round(ed.right),
+                            vw: window.innerWidth,
+                        };
+                    });
+                    if (sideCheck.edLeft < sideCheck.panelRight - 1 || sideCheck.taLeft < sideCheck.panelRight - 1 || sideCheck.edRight > sideCheck.vw + 1) {
+                        throw new Error(`editor covered by sidebar: ${JSON.stringify(sideCheck)}`);
+                    }
+                    await page.locator('.pt-tab[data-tab="chat"]').click();
+                    await page.waitForFunction(() => !document.documentElement.dataset.ptPage, null, { timeout: 5000 });
+                } finally {
+                    await page.evaluate(() => document.querySelector('#chat .mes:has(#curEditTextarea) .mes_edit_cancel')?.click());
+                    await page.waitForFunction(() => !document.getElementById('curEditTextarea'), null, { timeout: 5000 }).catch(() => {});
+                }
+            }
+        });
+
         await step('no errors from Pocket Tavern', async () => {
             if (errors.length) throw new Error(errors.join(' | '));
         });
