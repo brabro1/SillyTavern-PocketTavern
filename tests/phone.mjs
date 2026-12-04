@@ -2092,13 +2092,14 @@ await step('desktop layout at 1366 × 768: preset buttons stay one row, the prom
         await openStPage(tab, 'ai-config-button');
         await tab.waitForTimeout(800);
         const presets = await tab.evaluate(() => {
-            const head = document.querySelector('#ai-config-button .title_restorable.standoutHeader:has(#import_oai_preset)');
-            const rows = () => new Set([...head.querySelectorAll(':scope > .flex-container > *')].filter(node => node.offsetParent).map(node => Math.round(node.getBoundingClientRect().top))).size;
-            // A larger font (the report): the buttons move under the name as one row, never 3 + 1.
-            const title = head.querySelector('strong');
-            title.style.fontSize = '22px';
+            const block = [...document.querySelectorAll('#ai-config-button .pt-preset-managed')].find(el => el.offsetParent);
+            const head = block?.querySelector('.title_restorable.standoutHeader');
+            const rows = () => new Set([...(block?.querySelectorAll('.pt-preset-actions > .pt-preset-act') ?? [])].filter(node => node.offsetParent).map(node => Math.round(node.getBoundingClientRect().top))).size;
+            // A larger font (the report): the action buttons stay cleanly on one row, never wrapping 2 + 1.
+            const title = head?.querySelector('strong');
+            if (title) title.style.fontSize = '22px';
             const bigRows = rows();
-            title.style.fontSize = '';
+            if (title) title.style.fontSize = '';
             const select = document.getElementById('completion_prompt_manager_footer_append_prompt');
             const footer = select?.parentElement;
             const button = footer?.querySelector(':scope > a');

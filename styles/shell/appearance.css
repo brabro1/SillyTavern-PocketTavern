@@ -279,15 +279,15 @@ html.pt-touch input[type='range']:not(.pt-slider):focus-visible {
     outline-offset: -8px;
 }
 
-/* SillyTavern slider number inputs: match Pocket Tavern's compact elevated value pill. */
+/* SillyTavern slider number inputs: match Pocket Tavern's compact elevated value pill with room for 7-digit context sizes. */
 html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.neo-range-input, .range-block-counter input[type='number']) {
     box-sizing: border-box;
-    width: 76px !important;
-    min-width: 68px !important;
+    width: 88px !important;
+    min-width: 84px !important;
     height: 36px !important;
     min-height: 36px !important;
     margin: var(--pt-space-1) 0 !important;
-    padding: 0 var(--pt-space-3) !important;
+    padding: 0 var(--pt-space-2) !important;
     border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 24%, var(--pt-border)) !important;
     border-radius: var(--pt-radius-full) !important;
     background-color: var(--pt-surface-elevated) !important;
