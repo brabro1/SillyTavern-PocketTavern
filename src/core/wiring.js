@@ -2,6 +2,7 @@
 import { dismissDraftBar, isDrafting } from '../features/draft/draft.js';
 import { setupMessages } from '../views/messages.js';
 import { leavePromptEditor, promptEditorMode, promptEditorOpen, setupAiScreens, syncPresetTabs } from '../st/ai.js';
+import { setupToolbars, syncToolbars } from '../st/toolbars.js';
 import { clearCharacterChatsCache, editingCharacterName, endCardPeek, setupCharacters, syncCharacterPage } from '../st/characters.js';
 import { setupPersonas } from '../st/personas.js';
 import { setupKeys } from '../shell/keys.js';
@@ -49,6 +50,7 @@ import { setupWorldInfoDrawer } from '../compat/world-info-drawer.js';
 import { closeLoreEntry, editedLorebook, openLoreEntry, setupLorebookScreens, syncLorebookMode, wiPage } from '../st/lorebooks.js';
 import { addSliderSteppers, describeExtensions, describeSettings, pageSections, SEARCH_PAGES, setupSettingsScreens, syncSettingsInputs } from '../st/settings.js';
 import { migrateSettings } from './settings.js';
+import { safe } from './lifecycle.js';
 import { $j, active, buzz, COMPACT_BELOW, ctx, detectPhone, EASE, EXTENSION_ROOT, highlight, icon, isWide, LOG, lorebookUiOn, MOTION_LABELS, motionAllowed, normalizeText, paused, readMode, saveSettings, setOnSettingsSaved, setPaused, settings, ui, wireOnce, writeMode } from './state.js';
 import { hideBackPill } from '../shell/native.js';
 import { applyState, connection, extras, isConnected, syncExtras } from './activation.js';
@@ -112,15 +114,16 @@ export function setupFeatures() {
         decorateDrawer: (pageId, drawer) => {
             if (settings.touchSizing) {
                 pageSections(pageId)?.sync();
-                requestAnimationFrame(() => {
+                requestAnimationFrame(safe('decorating a page', () => {
                     fillRanges(drawer);
                     addSliderSteppers(drawer);
                     if (SEARCH_PAGES.includes(pageId) || pageId === 'persona-management-button') {
                         describeSettings(drawer);
                     }
                     if (pageId === 'extensions-settings-button') describeExtensions();
-                });
+                }));
                 if (pageId === 'ai-config-button') syncPresetTabs();
+                syncToolbars();
             }
             if (pageId === 'backgrounds-button' || pageId === 'user-settings-button') syncThemeNotes();
             syncLorebookMode(pageId);
@@ -262,6 +265,7 @@ export function setupAiScreenHelpers() {
         actionRow,
         isConnected,
     });
+    setupToolbars({ active: () => active, settings: () => settings, lorebookUiOn, ui, MenuSheet, showSheet, closeSheet, buzz, actionRow });
 }
 
 export function setupMessageView() {
@@ -274,6 +278,7 @@ export function setupMessageView() {
             drag: active && settings.chatStyle && settings.dragSwipe,
             dayDividers: active && settings.chatStyle && settings.dayDividers,
             compactTimestamps: active && settings.chatStyle && settings.compactTimestamps !== false,
+            modelNames: active && settings.chatStyle && settings.modelNames !== false,
         }),
         generating: () => !!extras.generating,
         generatingType: () => extras.generatingType || '',

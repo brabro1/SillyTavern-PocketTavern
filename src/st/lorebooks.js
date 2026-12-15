@@ -911,7 +911,7 @@ export function watchLorebooks() {
 
 // -- lorebooks: scannable entry cards, quick filters, structured tabbed editor
 
-export const lore = { observer: null, timer: 0, edited: false, filter: 'all' };
+export const lore = { observer: null, timer: 0, edited: false, filter: 'all', pageKey: '' };
 
 /** Snapshot of every entry in the open lorebook, from its data (closed entries have no form in the DOM). */
 let loreData = { name: '', byUid: new Map() };
@@ -1065,7 +1065,7 @@ function syncEntryTabs(entry, header, open) {
     }
 }
 
-function syncFilterBar(list, counts, totalTokens) {
+function syncFilterBar(list, counts, totalTokens, pageCounts = counts) {
     const popup = document.getElementById('world_popup');
     if (!popup || !list) return;
     let bar = document.getElementById('pt-lore-filter');
@@ -1086,7 +1086,9 @@ function syncFilterBar(list, counts, totalTokens) {
     ];
     if (lore.filter !== 'all' && !counts[lore.filter]) lore.filter = 'all';
     list.dataset.ptFilter = lore.filter;
-    const signature = `${lore.filter}|${items.map(i => i[2]).join(',')}|${totalTokens}`;
+    // The filter works on the page shown: say so when its entries are all on other pages.
+    const elsewhere = lore.filter !== 'all' && !pageCounts[lore.filter];
+    const signature = `${lore.filter}|${items.map(i => i[2]).join(',')}|${totalTokens}|${elsewhere}`;
     if (bar.dataset.sig === signature) return;
     bar.dataset.sig = signature;
     const pills = h('div', { class: 'pt-lore-filter-pills' }, items.map(([id, label, count]) => h('button', {
@@ -1098,13 +1100,14 @@ function syncFilterBar(list, counts, totalTokens) {
             lore.filter = id;
             list.dataset.ptFilter = id;
             bar.dataset.sig = '';
-            syncFilterBar(list, counts, totalTokens);
+            syncFilterBar(list, counts, totalTokens, pageCounts);
         },
     }, [h('span', { text: label }), h('span', { class: 'pt-lore-chip-count', raw: String(count) })])));
     const summary = totalTokens > 0
         ? h('span', { class: 'pt-lore-summary', raw: `~${totalTokens.toLocaleString()} tok` })
         : null;
-    bar.replaceChildren(pills, ...(summary ? [summary] : []));
+    const note = elsewhere ? h('span', { class: 'pt-lore-summary pt-lore-elsewhere', text: 'These entries are on another page.' }) : null;
+    bar.replaceChildren(pills, ...(summary ? [summary] : []), ...(note ? [note] : []));
 }
 
 async function decorateEntries(forceRefresh = false) {
@@ -1118,13 +1121,18 @@ async function decorateEntries(forceRefresh = false) {
     if (currentBook && loreData.name && loreData.name !== currentBook) {
         lore.filter = 'all';
     }
-    if (forceRefresh || closedSinceEdit || (currentBook && loreData.name !== currentBook)) {
+    // Entries added, deleted or paged since: the book is read again, so the counts cover all of it.
+    const pageKey = `${currentBook}|${[...list.querySelectorAll('.world_entry')].map(entry => entry.getAttribute('uid')).join(',')}`;
+    const pageChanged = pageKey !== lore.pageKey;
+    lore.pageKey = pageKey;
+    if (forceRefresh || closedSinceEdit || pageChanged || (currentBook && loreData.name !== currentBook)) {
         lore.edited = false;
         await refreshLoreData();
         if (!deps.active() || !deps.settings().touchSizing || !deps.settings().loreCards || !deps.lorebookUiOn()) return;
     }
     const counts = { all: 0, active: 0, constant: 0, disabled: 0 };
     let totalTokens = 0;
+    const onPage = new Set();
     for (const entry of list.querySelectorAll('.world_entry')) {
         const drawerHeader = entry.querySelector('.world_entry_form > .inline-drawer > .inline-drawer-header');
         const header = drawerHeader?.querySelector(':scope > .world_entry_thin_controls');
@@ -1137,6 +1145,7 @@ async function decorateEntries(forceRefresh = false) {
 
         entry.dataset.ptState = state;
         entry.dataset.ptDisabled = disabled ? '1' : '0';
+        onPage.add(uid);
         counts.all++;
         if (disabled) counts.disabled++;
         else {
@@ -1215,7 +1224,22 @@ async function decorateEntries(forceRefresh = false) {
         }
         syncEntryTabs(entry, drawerHeader, open);
     }
-    syncFilterBar(list, counts, totalTokens);
+    // SillyTavern shows one page of entries at a time: the strip counts the whole lorebook (the entries on this
+    // page as they are on screen, the rest as saved), so "All" never reads 25 for a book of 30.
+    const pageCounts = { ...counts };
+    if (loreData.name === currentBook) {
+        for (const [uid, info] of loreData.byUid) {
+            if (onPage.has(uid)) continue;
+            counts.all++;
+            if (info.disable) counts.disabled++;
+            else {
+                counts.active++;
+                if (info.constant) counts.constant++;
+                if (info.content.trim()) totalTokens += Math.max(1, Math.round(info.content.trim().length / 4));
+            }
+        }
+    }
+    syncFilterBar(list, counts, totalTokens, pageCounts);
     const anyOpen = !!list.querySelector('.world_entry.pt-entry-open');
     if (anyOpen) lore.edited = true;
     const wasEditing = document.documentElement.classList.contains('pt-entry-editing');
@@ -1270,6 +1294,7 @@ export function syncLoreEntries() {
         lore.observer = null;
         lore.edited = false;
         lore.filter = 'all';
+        lore.pageKey = '';
         document.getElementById('pt-lore-filter')?.remove();
         if (list) delete list.dataset.ptFilter;
         document.querySelectorAll('.pt-entry-keys, .pt-entry-preview, .pt-entry-meta, .pt-entry-state, .pt-entry-tabs').forEach(node => node.remove());

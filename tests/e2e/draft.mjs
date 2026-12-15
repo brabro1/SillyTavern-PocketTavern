@@ -225,6 +225,43 @@ for (const layout of ['phone', 'desktop']) {
             }
         });
 
+        await step('big presets (trackers, HUDs, reasoning sheets after the chat): their rules after the chat are left out and their panels cleaned off the draft', async () => {
+            const result = await page.evaluate(async () => {
+                const base = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].map(el => el.href).find(href => /PocketTavern|Mobile-UI/.test(href));
+                const mod = await import(new URL('./src/features/draft/engine.js', base).href);
+                const s = { ...mod.DEFAULTS };
+                const r = { mode: 'user', who: 'Wren', user: 'Wren', char: 'Kestrel', other: 'Kestrel', cast: ['Kestrel'] };
+                const cases = [
+                    ['an HTML scene header and a HUD', '<div style="display:flex;gap:8px"><span>📍 The Bamboo Grove</span> · <span>🕰 Dusk</span></div>\n\n*I step closer.* "Where did you find this key?"\n\n<sola_hud>\n<bond>Kestrel: 42</bond>\n</sola_hud>', '*I step closer.* "Where did you find this key?"'],
+                    ['a leaked review sheet', '<storyreview>\nASK: they want the key\n</storyreview>\n*I step closer.* "Where did you find it?"', '*I step closer.* "Where did you find it?"'],
+                    ['a status panel after the text', '*I step closer.* "Where did you find it?"\n\n---\n❤️ Bond: 42/100\n📍 Location: Bamboo grove', '*I step closer.* "Where did you find it?"'],
+                    ['a tracker in a code block', '*I nod.* "Fine."\n\n```\nMood: calm\nTime: dusk\n```', '*I nod.* "Fine."'],
+                    ['braille blanks', '*I⠀nod.*⠀"Fine."', '*I nod.* "Fine."'],
+                    ['a one-line pipe header', '**📍 The mill | 🕰 Dusk | ☁ Rain**\n\n*I wait by the wheel.*', '*I wait by the wheel.*'],
+                    ['emoji in plain prose', '😊 I grin at her. "Hi: nice to meet you."', '😊 I grin at her. "Hi: nice to meet you."'],
+                    ['a long block of prose', `<div>${'I walk on. '.repeat(40)}</div>`, 'I walk on. '.repeat(40).trim()],
+                ];
+                const wrong = cases.map(([name, raw, want]) => [name, mod.clean(raw, s, r), want]).filter(([, got, want]) => got !== want);
+                const partial = [mod.isBlockPartial('<scene_header>Day 3'), mod.isBlockPartial('<sola_hud>x</sola_hud>')];
+                const c = SillyTavern.getContext();
+                const note = c.extensionPrompts?.['2_floating_prompt'];
+                const messages = [
+                    { role: 'system', content: 'The preset.' },
+                    { role: 'assistant', content: 'A visitor. Do you have a story for me?' },
+                    { role: 'user', content: c.chatCompletionSettings?.send_if_empty || '...' },
+                    { role: 'system', content: `<tracker_rules>${'Track every stat. '.repeat(1800)}</tracker_rules>` },
+                    { role: 'system', content: 'Short rule.' },
+                ];
+                const trimmed = mod.prepareChatPrompt(messages, 'THE NOTE', r, { ...s, afterChat: 'smart' });
+                return { wrong, partial, trimmed, left: messages.map(message => `${message.role}:${message.content.slice(0, 14)}`), note: !!note };
+            });
+            if (result.wrong.length) throw new Error(`clean-up: ${JSON.stringify(result.wrong)}`);
+            if (result.partial.join() !== 'true,false') throw new Error(`half-written block: ${result.partial}`);
+            if (result.left.some(item => item.includes('<tracker_rules>'))) throw new Error(`the long rules stayed: ${JSON.stringify(result.left)}`);
+            if (!result.left.some(item => item.startsWith('system:Short rule'))) throw new Error(`a short rule was dropped: ${JSON.stringify(result.left)}`);
+            if (!result.left.at(-1).startsWith('user:THE NOTE')) throw new Error(`the note is not last: ${JSON.stringify(result.left)}`);
+        });
+
         await step('Settings → Pocket Tavern → Draft helper shows its groups', async () => {
             await page.evaluate(() => { document.querySelector('.pt-tabs-btn')?.click(); document.querySelector('.pt-tab[data-tab="pt-settings"]').click(); });
             await waitFor(page, 'Settings', () => document.getElementById('pt-page')?.dataset.page === 'pt-settings');

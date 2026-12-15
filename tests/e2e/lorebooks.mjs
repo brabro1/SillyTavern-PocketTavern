@@ -82,9 +82,10 @@ for (const layout of ['phone', 'desktop']) {
         await step("its row opens its page: its name in the header, its tools and entries, and none of World Info's other parts", async () => {
             await page.evaluate(tapRow, BOOK);
             await waitFor(page, 'the lorebook page', name => document.documentElement.dataset.ptPage === 'WI-SP-button' && document.documentElement.dataset.ptWi === 'book' && document.querySelector('.pt-ab-title')?.textContent === name, BOOK);
-            await waitFor(page, 'its tools', () => !!document.getElementById('world_popup_new')?.offsetParent, null, 10000);
+            // New entry is Pocket Tavern's labelled button; it presses SillyTavern's hidden one.
+            await waitFor(page, 'its tools', () => !!document.querySelector('.pt-tb--lorebook .pt-preset-act--primary')?.offsetParent, null, 10000);
             for (let i = 0; i < 3; i++) {
-                await page.evaluate(() => document.getElementById('world_popup_new').click());
+                await page.evaluate(() => document.querySelector('.pt-tb--lorebook .pt-preset-act--primary').click());
                 await page.waitForTimeout(250);
             }
             await waitFor(page, 'three entries', () => document.querySelectorAll('#world_popup_entries_list .world_entry').length >= 3, null, 10000);
@@ -126,6 +127,55 @@ for (const layout of ['phone', 'desktop']) {
                 return visibleCards.length === 1;
             });
             await page.locator('#pt-lore-filter .pt-lore-chip[data-filter="all"]').click();
+        });
+
+        await step('a lorebook\'s tools are one row: New entry and ⋯ naming every action, Delete last; SillyTavern\'s icons hidden', async () => {
+            const bar = await page.evaluate(() => {
+                const row = document.querySelector('.pt-tb--lorebook');
+                const shown = id => { const el = document.getElementById(id); return !!el && getComputedStyle(el).display !== 'none' && !!el.offsetParent; };
+                return {
+                    pills: [...(row?.querySelectorAll('button') ?? [])].map(button => button.textContent.trim()),
+                    heights: [...(row?.querySelectorAll('button') ?? [])].map(button => Math.round(button.getBoundingClientRect().height)),
+                    stShown: ['world_popup_new', 'world_popup_delete', 'world_popup_name_button', 'OpenAllWIEntries', 'world_refresh'].filter(shown),
+                    search: shown('world_info_search'),
+                };
+            });
+            if (bar.pills[0] !== 'New entry' || bar.pills.length !== 2) throw new Error(`toolbar: ${JSON.stringify(bar)}`);
+            if (bar.heights.some(height => height < 44)) throw new Error(`toolbar buttons under 44px: ${bar.heights}`);
+            if (bar.stShown.length) throw new Error(`SillyTavern's icons still show: ${bar.stShown}`);
+            if (!bar.search) throw new Error('the search field went with the icons');
+            await page.locator('.pt-tb--lorebook .pt-tb-more').click();
+            await waitFor(page, 'the lorebook menu', () => document.querySelectorAll('#pt-sheet .pt-menu-row-danger').length > 0);
+            const rows = await page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-menu-row')].map(row => row.querySelector('.pt-row-text > span')?.textContent ?? ''));
+            await page.keyboard.press('Escape');
+            for (const want of ['Open all entries', 'Rename lorebook', 'Export lorebook']) if (!rows.includes(want)) throw new Error(`menu lacks ${want}: ${rows}`);
+            if (rows.at(-1) !== 'Delete lorebook') throw new Error(`Delete is not last: ${rows}`);
+            await page.waitForTimeout(400);
+        });
+
+        await step('the filter strip counts the whole lorebook, not only the entries on this page', async () => {
+            // 30 entries: more than SillyTavern shows on one page. Written with SillyTavern's own functions.
+            const total = await page.evaluate(async name => {
+                const context = SillyTavern.getContext();
+                const wi = await import('/scripts/world-info.js');
+                const data = await context.loadWorldInfo(name);
+                for (let i = 0; i < 27; i++) {
+                    const entry = wi.createWorldInfoEntry(name, data);
+                    Object.assign(entry, { key: [`place ${i}`], comment: `Place ${i}`, content: `Place ${i} is a quiet spot in the story.`, constant: i < 2, disable: i >= 25 });
+                }
+                await context.saveWorldInfo(name, data, true);
+                wi.reloadEditor(name);
+                return Object.keys(data.entries).length;
+            }, BOOK);
+            await waitFor(page, 'the entries reloaded', () => document.querySelectorAll('#world_popup_entries_list .world_entry').length > 3, null, 10000);
+            await page.waitForTimeout(800);
+            const counts = await page.evaluate(() => ({
+                onPage: document.querySelectorAll('#world_popup_entries_list .world_entry').length,
+                chips: Object.fromEntries([...document.querySelectorAll('#pt-lore-filter .pt-lore-chip')].map(chip => [chip.dataset.filter, Number(chip.querySelector('.pt-lore-chip-count')?.textContent.replace(/\D/g, '') || 0)])),
+            }));
+            if (counts.chips.all !== total) throw new Error(`All says ${counts.chips.all}, the book has ${total}: ${JSON.stringify(counts)}`);
+            if (counts.onPage >= total) throw new Error(`all ${total} entries fit on one page: ${JSON.stringify(counts)}`);
+            if (counts.chips.disabled !== 2 || counts.chips.constant < 2) throw new Error(JSON.stringify(counts));
         });
 
         await step('opening an entry shows the structured 4-tab editor with unified top-bar navigation and respects motion off (issues #28, #29)', async () => {

@@ -13,6 +13,10 @@ const STEPS = [
     saved => {
         if (!saved.readingFont) saved.readingFont = saved.modernFont === false ? 'st' : 'system';
     },
+    // 3: 3.5 adds Customize. Its lists start empty, and anything there that is not a list (a hand-edited file) goes.
+    saved => {
+        for (const key of ['customThemes', 'userCss']) if (key in saved && !Array.isArray(saved[key])) delete saved[key];
+    },
 ];
 export const SETTINGS_VERSION = STEPS.length;
 

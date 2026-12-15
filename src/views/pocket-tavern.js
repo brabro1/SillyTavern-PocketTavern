@@ -12,11 +12,10 @@ import { listGroup, listRow } from '../ui/list.js';
  * is put together, so the whole state is applied again. `id` is its checkbox in the Extensions panel.
  */
 export const SWITCH_GROUPS = [
-    { title: 'Chat', switches: [
+    { title: 'Chat tools', switches: [
         { key: 'messageMenu', id: 'pt_msgmenu', label: 'Message menu', hint: 'Tap ⋯ on a message for a full list of actions with names.' },
         { key: 'longPress', id: 'pt_longpress', label: 'Long-press for message menu', hint: 'Hold a message for its menu. Turn off if you prefer long-press to select text.' },
         { key: 'dragSwipe', id: 'pt_dragswipe', label: 'Drag to swipe', hint: 'Drag the last reply left for another version, right for the previous one.' },
-        { key: 'foldLong', id: 'pt_foldlong', label: 'Fold long messages', hint: 'Very long older messages get a Show more button.' },
         { key: 'jumpButton', id: 'pt_jump', label: 'Jump to latest', hint: 'A button that takes you back to the newest message.' },
         { key: 'fastChat', id: 'pt_fastchat', label: 'Faster long chats', hint: 'Skips drawing messages far off screen, so long chats scroll smoothly.' },
         { key: 'contextMeter', id: 'pt_meter', label: 'Context ring', hint: 'A ring in the message box shows how full the context is. Tap it for the details.' },
@@ -25,10 +24,15 @@ export const SWITCH_GROUPS = [
         { key: 'draftHelper', id: 'pt_draft', label: 'Draft helper', hint: 'Enhance my draft, Write for me and Continue my draft in +.' },
         { key: 'voiceInput', id: 'pt_voice', label: 'Voice input', hint: 'A microphone button in the message box for context-aware speech-to-text.' },
         { key: 'formatBar', id: 'pt_fmtbar', label: 'Formatting bar', hint: 'One-tap italic, quote, bold and OOC pills above the message box while typing.' },
-        { key: 'dayDividers', id: 'pt_daydiv', label: 'Day dividers', hint: 'Quiet date labels between messages from different days.' },
-        { key: 'compactTimestamps', id: 'pt_shortts', label: 'Short timestamps', hint: "Shorten message dates (off shows SillyTavern's full timestamps)." },
         { key: 'sendEffect', id: 'pt_sendfx', label: 'Send animation', hint: 'The send button gives a short press when you send.' },
         { key: 'ggButton', id: 'pt_ggbutton', label: 'Guided Generations button', hint: 'Its row of buttons becomes one button next to Send, with every action named and explained. Off shows its own row again.', only: 'gg' },
+    ] },
+    // Shown on Settings → Messages, with the other choices about how messages look.
+    { title: 'Messages', page: 'messages', switches: [
+        { key: 'foldLong', id: 'pt_foldlong', label: 'Fold long messages', hint: 'Very long older messages get a Show more button.' },
+        { key: 'dayDividers', id: 'pt_daydiv', label: 'Day dividers', hint: 'Quiet date labels between messages from different days.' },
+        { key: 'modelNames', id: 'pt_modelnames', label: 'Model on replies', hint: "Shows which model wrote each reply, beside the character's name." },
+        { key: 'compactTimestamps', id: 'pt_shortts', label: 'Short timestamps', hint: "Shorten message dates (off shows SillyTavern's full timestamps)." },
     ] },
     { title: 'Characters and lorebooks', switches: [
         { key: 'charPage', id: 'pt_charpage', label: 'New character pages', hint: 'Big avatar, labeled tools and tabs on character cards and personas; a Filter sheet, favourites and a card menu on the list.' },
@@ -104,7 +108,7 @@ export function pocketTavernPage(actions) {
     return {
         title: 'Pocket Tavern',
         long: 'Where it runs and how it behaves',
-        icon: 'sliders',
+        icon: 'pocket',
         render: body => {
             body.append(filterField(body));
             body.append(listGroup({ rows: [
@@ -118,13 +122,14 @@ export function pocketTavernPage(actions) {
                 listRow({
                     title: 'Sync across devices',
                     subtitle: 'Automatic encrypted sync & full backups',
-                    icon: 'refresh',
+                    icon: 'cloud-sync',
                     end: syncStateText ? 'picker' : 'nav',
                     value: syncStateText,
                     onClick: actions.openSync,
                 }),
             ] }));
             for (const group of SWITCH_GROUPS) {
+                if (group.page) continue;
                 const rows = group.switches
                     .filter(item => !item.only || actions.applies(item.only))
                     .map(item => listRow({ title: item.label, subtitle: item.hint, end: 'toggle', checked: actions.get(item.key), onToggle: on => actions.set(item, on) }));
@@ -132,7 +137,7 @@ export function pocketTavernPage(actions) {
                     rows.unshift(listRow({
                         title: 'Lorebook interface',
                         subtitle: "Pocket Tavern's lorebooks page and entry cards. Off uses SillyTavern's own.",
-                        icon: 'book',
+                        icon: 'book-open',
                         end: 'picker',
                         value: t(LOREBOOK_UI_NAMES[actions.lorebookUi?.()] ?? LOREBOOK_UI_NAMES.both),
                         onClick: actions.pickLorebookUi,

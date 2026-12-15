@@ -13,6 +13,7 @@ import { openLorebook } from '../st/lorebooks.js';
 import { revealSetting, SEARCH_PAGES, settingItems } from '../st/settings.js';
 import { chatsWelcome } from '../views/chats.js';
 import { safe } from '../core/lifecycle.js';
+import { VERSION } from '../../changelog.js';
 
 const SOURCE = 'chats home';
 
@@ -43,6 +44,33 @@ export function allSettingItems() {
     return items;
 }
 
+/**
+ * Opens a group, then one of its chats, the way SillyTavern's own start screen does. Its openGroupChat() only
+ * switches chats inside the group that is already open: called from the welcome screen or from another chat it
+ * loaded the messages without selecting the group, so the chat never opened (issue #43), and from a character's
+ * chat the group's messages showed under that character.
+ * @param {string|number} groupId
+ * @param {string} [chatId] a chat of that group; without one, the group's current chat
+ * @returns {Promise<boolean>} whether the group is open now
+ */
+export async function openGroup(groupId, chatId) {
+    const context = deps.context();
+    const group = context.groups?.find(item => String(item.id) === String(groupId));
+    if (!group) return false;
+    const module = await import('/scripts/group-chats.js');
+    if (String(context.groupId) !== String(group.id)) await module.openGroupById(group.id);
+    if (String(deps.context().groupId) !== String(group.id)) return false; // SillyTavern is busy (a reply, or saving)
+    try {
+        const script = await import('/script.js');
+        script.setActiveGroup?.(group.id);
+        deps.context().saveSettingsDebounced?.();
+    } catch {
+        // Only remembers the group for the next start; opening worked already.
+    }
+    if (chatId && group.chats?.includes(chatId) && deps.context().getCurrentChatId?.() !== chatId) await module.openGroupChat(group.id, chatId);
+    return true;
+}
+
 export async function openChatFile(chat) {
     const context = deps.context();
     const file = String(chat.file_name ?? '').replace(/\.jsonl$/, '');
@@ -51,10 +79,7 @@ export async function openChatFile(chat) {
         return true;
     }
     if (!keepChatsPanel()) closePages();
-    if (chat.group) {
-        await context.openGroupChat?.(chat.group, file);
-        return true;
-    }
+    if (chat.group) return openGroup(chat.group, file);
     const id = context.characters.findIndex(character => character.avatar === chat.avatar);
     if (id === -1) return false;
     // Skip selectCharacterById when this character is already open (avoids double-loading their default chat).
@@ -201,8 +226,8 @@ function startScreenRow(chat) {
 
 /**
  * A chat row's ⋯: New chat and All chats with its character, then Pin and Rename, which run SillyTavern's own start-screen buttons (there while no chat is
- * open), the open chat is renamed with SillyTavern's renameChat, and a chat that is not open is
- * deleted with SillyTavern's confirm and its own delete. The open chat is deleted from its own
+ * open; Pin only for the chats SillyTavern lists there, as in SillyTavern). The open chat is renamed with SillyTavern's renameChat,
+ * any other chat with its renameGroupOrCharacterChat, and a chat that is not open is deleted with SillyTavern's confirm and its own delete. The open chat is deleted from its own
  * ⋯ → Chat files, so the chat on screen never outlives its file.
  */
 export function openHomeChatMenu(chat, anchor) {
@@ -213,9 +238,35 @@ export function openHomeChatMenu(chat, anchor) {
         { icon: 'plus', label: 'New chat', run: () => afterOpening(chat, () => document.getElementById('option_start_new_chat')?.click()) },
         { icon: 'history', label: 'All chats', run: () => afterOpening(chat, () => document.getElementById('option_select_chat')?.click()) },
         row ? { icon: 'bookmark', label: isPinnedChat(chat) ? 'Unpin' : 'Pin', run: press('.pinChat') } : null,
-        open ? { icon: 'pencil', label: 'Rename', run: () => deps.renameCurrentChat() } : (row ? { icon: 'pencil', label: 'Rename', run: press('.renameChat') } : null),
+        { icon: 'pencil', label: 'Rename', run: open ? () => deps.renameCurrentChat() : (row ? press('.renameChat') : () => renameChatFile(chat)) },
         open ? null : { icon: 'trash', label: 'Delete', danger: true, run: () => (row ? press('.deleteChat')() : deleteChatFile(chat)) },
     ], anchor);
+}
+
+/**
+ * Renames a chat that is not open and not on SillyTavern's start screen (it lists only its newest few):
+ * SillyTavern's own rename, which also moves a pin along (its CHAT_RENAMED event).
+ */
+async function renameChatFile(chat) {
+    const context = deps.context();
+    const old = chatFileId(chat);
+    const name = await context.callGenericPopup?.(t('Rename this chat'), context.POPUP_TYPE?.INPUT ?? 3, old);
+    const next = typeof name === 'string' ? name.trim() : '';
+    if (!next || next === old || isOpenChat(chat)) return;
+    try {
+        const script = await import('/script.js');
+        if (chat.group) {
+            await script.renameGroupOrCharacterChat({ groupId: String(chat.group), oldFileName: old, newFileName: next, loader: false });
+        } else {
+            const id = context.characters.findIndex(character => character.avatar === chat.avatar);
+            if (id === -1) return;
+            await script.renameGroupOrCharacterChat({ characterId: String(id), oldFileName: old, newFileName: next, loader: false });
+            // The character's last chat follows its new name, as on SillyTavern's start screen.
+            if (context.characters[id]?.chat === old) await script.updateRemoteChatName(id, next);
+        }
+    } finally {
+        refreshChatsHome();
+    }
 }
 
 /** Deletes a chat that is not open: SillyTavern's own question, then its own delete function. */
@@ -252,11 +303,14 @@ export async function searchIndexForHome() {
         ...(!deps.settings().extensionsTab ? [{ kind: 'place', title: 'Extensions', icon: 'puzzle', text: `Extensions ${t('Extensions')}`, run: () => openPage('extensions-settings-button') }] : []),
         { kind: 'place', title: 'API', icon: 'plug', text: `API Connection ${t('API')} ${t('Connection settings')}`, run: () => openPage('sys-settings-button') },
         { kind: 'place', title: 'Presets', icon: 'sliders', text: `Presets Samplers Parameters ${t('Presets')} ${t('Presets & samplers')}`, run: () => openPage('ai-config-button') },
-        { kind: 'place', title: 'Appearance', icon: 'palette', text: `Appearance Themes ${t('Appearance')} ${t('Themes')}`, run: () => openPage('pt-appearance') },
+        { kind: 'place', title: 'Appearance', icon: 'palette', text: `Appearance Themes Theme editor Colours Customize ${t('Appearance')} ${t('Themes')} ${t('Your themes')}`, run: () => openPage('pt-appearance') },
+        { kind: 'place', title: 'Messages', icon: 'message-text', text: `Messages Chat look Avatars Names Text size ${t('Messages')} ${t('Chat look')}`, run: () => openPage('pt-display') },
+        { kind: 'place', title: 'Interface', icon: 'layout', text: `Interface Layout Corners Shadows Edges Font Animations ${t('Interface')}`, run: () => openPage('pt-interface') },
+        { kind: 'place', title: 'Your CSS', icon: 'code', text: `CSS Custom CSS Code Style ${t('Your CSS')}`, run: () => openPage('pt-css') },
         { kind: 'place', title: 'Personas', icon: 'smile', text: `Personas ${t('Personas')}`, run: () => openPage('persona-management-button') },
         { kind: 'place', title: 'Formatting', icon: 'type', text: `Formatting ${t('Formatting')} ${t('Prompt formatting')}`, run: () => openPage('advanced-formatting-button') },
         { kind: 'place', title: 'Backgrounds', icon: 'image', text: `Backgrounds ${t('Backgrounds')} ${t('Chat backgrounds')}`, run: () => openPage('backgrounds-button') },
-        { kind: 'place', title: 'Pocket Tavern', icon: 'sliders', text: 'Pocket Tavern', run: () => openPage('pt-pocket') },
+        { kind: 'place', title: 'Pocket Tavern', icon: 'pocket', text: 'Pocket Tavern', run: () => openPage('pt-pocket') },
         { kind: 'place', title: 'Voice input', icon: 'mic', text: `Voice input Mic Dictation Speech ${t('Voice input')}`, run: () => openPage('pt-voice') },
     ].filter(item => !seen.has(item.title));
     const places = [
@@ -295,7 +349,7 @@ export async function searchIndexForHome() {
         text: group.name,
         run: async () => {
             if (!keepChatsPanel()) closePages();
-            await deps.context().openGroupChat?.(group.id);
+            await openGroup(group.id);
             if (!deps.isWide() && currentPageId() === 'pt-chats') closePages();
         },
     }));
@@ -360,7 +414,8 @@ export function syncChatsWelcome() {
     const key = `${!!assistant}|${listOpen}|${chatsHome.version}|${picks.map(p => `${p.id}:${p.time}:${p.preview.slice(0, 40)}`).join(',')}`;
     if (chatsHome.empty?.isConnected && chatsHome.empty.dataset.key === key) return;
     const next = h('div', { id: 'pt-no-chat', class: 'pt-no-chat-empty', 'data-key': key }, [chatsWelcome({
-        version: chatsHome.version,
+        // Pocket Tavern's version first; SillyTavern's without its build tag ("1.16.1 'release' (82b64a4)").
+        version: [`Pocket Tavern ${VERSION}`, chatsHome.version.match(/^SillyTavern\s+[\d.]+/)?.[0] ?? ''].filter(Boolean).join(' · '),
         assistant: assistant?.open ?? null,
         showChats: listOpen ? null : () => openPage('pt-chats'),
         chooseCharacter: () => currentShell()?.onTab('rightNavHolder'),

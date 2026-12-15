@@ -149,8 +149,22 @@ export const ACCENT_PRESETS = [
     { id: 'crimson', name: 'Crimson', color: '#e55d5d' },
 ];
 
+/** Your themes (Settings → Customize), set from the settings each time the look is applied (src/themes/custom-themes.js). */
+let customThemes = [];
+
+/** @param {Theme[]} list */
+export function setCustomThemes(list) {
+    customThemes = Array.isArray(list) ? list : [];
+}
+
+/** One of Pocket Tavern's own themes or one of yours, by id. */
 export function findTheme(id) {
-    return THEMES.find(theme => theme.id === id) ?? null;
+    return THEMES.find(theme => theme.id === id) ?? customThemes.find(theme => theme.id === id) ?? null;
+}
+
+/** True for Pocket Tavern's own themes, whose names are translated (yours are shown as you wrote them). */
+export function isBuiltInTheme(id) {
+    return THEMES.some(theme => theme.id === id);
 }
 
 /**
@@ -237,6 +251,9 @@ const readable = (fg, bg, min) => {
 };
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+
+/** The colour helpers, for making and checking your themes (src/themes/custom-themes.js). */
+export const colorMath = { parseColor, over, mixRgb, luminance, contrast, hex, rgba, readable, BLACK, WHITE };
 
 /**
  * A Pocket Tavern theme from a SillyTavern UI theme. With no chat background it
@@ -444,7 +461,7 @@ export function themeCss(theme, scope) {
     --pt-bg: ${t.bg};
     --pt-surface: ${t.raised};
     --pt-surface-elevated: ${t.elevated ?? `color-mix(in srgb, ${t.text} 8%, ${t.raised})`};
-    --pt-border: ${t.border};
+    --pt-line: ${t.border};
     --pt-text-primary: ${t.text};
     --pt-text-secondary: ${t.muted};
     --pt-text-muted: ${mutedLow};
@@ -468,6 +485,7 @@ export function themeCss(theme, scope) {
     --pt-shadow-bar-up: 0 -10px 28px -18px rgb(22 24 29 / 0.3);
     --pt-shadow-bar-side: 10px 0 28px -20px rgb(22 24 29 / 0.25);
     --pt-highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
+    --pt-shadow-field: inset 0 1px 2px rgb(22 24 29 / 0.08);
     --pt-glow: 0 0 14px -4px color-mix(in srgb, var(--pt-accent) 30%, transparent), 0 0 0 1px color-mix(in srgb, var(--pt-accent) 18%, transparent);
     --pt-glow-soft: 0 0 12px -4px color-mix(in srgb, var(--pt-accent) 18%, transparent);` : ''}
 }

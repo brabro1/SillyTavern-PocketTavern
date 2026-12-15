@@ -7,6 +7,13 @@
     outline-offset: 2px;
 }
 
+/* The hidden attribute always hides Pocket Tavern's own elements. Components set their own display (a row is
+   flex, a number row is grid), which beat the browser's [hidden] rule, so the settings filter and the Draft helper's
+   "show only when" rows hid nothing. */
+html.pt-on [hidden]:is([class^="pt-"], [class*=" pt-"]) {
+    display: none;
+}
+
 /* Pressing scales to 0.97 (DESIGN.md → Motion). */
 .pt-press {
     transition: transform var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease), opacity var(--pt-dur-fast) var(--pt-ease);

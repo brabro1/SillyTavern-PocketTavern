@@ -298,7 +298,7 @@ function fillContextSheet(body, { inChat, info, loading, failed }) {
     const promptPage = deps.context().mainApi === 'openai' ? 'ai-config-button' : 'advanced-formatting-button';
     body.append(h('div', { class: 'pt-ctx-actions' }, [uiButton({
         label: 'Open prompt settings',
-        icon: 'sliders',
+        icon: promptPage === 'ai-config-button' ? 'sliders' : 'type',
         onClick: () => {
             deps.closeSheet(true);
             deps.openPage(promptPage);

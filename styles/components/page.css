@@ -27,6 +27,11 @@
     overscroll-behavior: contain;
 }
 
+/* The body scrolls; nothing in it is squeezed to fit (a 48px search button shrank to its text, 24px). */
+.pt-page-body > * {
+    flex-shrink: 0;
+}
+
 /* Crisp single-layer fade only when opening fresh from the chat; switching between pages stays rock-steady. */
 .pt-page--fresh .pt-page-body {
     animation: pt-page-fade var(--pt-dur-fast) var(--pt-ease);
@@ -39,7 +44,7 @@ html.pt-ios-kb .pt-page {
 html.pt-desktop .pt-page {
     left: var(--pt-rail-w);
     width: var(--pt-panel-w);
-    border-inline-end: 1px solid var(--pt-border);
+    border-inline-end: 1px solid var(--pt-line);
 }
 
 html.pt-desktop .pt-page-body {

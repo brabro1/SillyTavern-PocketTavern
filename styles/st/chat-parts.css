@@ -1,0 +1,51 @@
+/* Customize → Chat (DESIGN.md → Settings inventory → Customize): the chat's parts as you want them, in Pocket
+   Tavern's looks only (SillyTavern's and Moonlit Echoes' own chat styles draw the messages themselves). Attributes
+   on <html> set by src/themes/customize.js; this file loads after the density and avatar-shape rules it adjusts. */
+
+/* Avatars: Hide takes the picture out of each message's header; the name starts the header instead. */
+html.pt-chat[data-pt-avatars="hide"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar {
+    display: none;
+}
+
+/* Avatar size: Small 28px, Medium as the look sets it (36px, 32px compact), Large 48px. */
+html.pt-chat[data-pt-avatar-size="small"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar {
+    width: 28px;
+    height: 28px;
+}
+
+html.pt-chat[data-pt-avatar-size="large"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar {
+    width: 48px;
+    height: 48px;
+}
+
+html.pt-chat[data-pt-avatar-size="large"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar img {
+    width: 48px;
+    height: 48px;
+}
+
+html.pt-chat[data-pt-avatar-size="small"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar img {
+    width: 28px;
+    height: 28px;
+}
+
+html.pt-chat[data-pt-avatar-size="small"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .ch_name {
+    min-height: 28px;
+}
+
+html.pt-chat[data-pt-avatar-size="large"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .ch_name {
+    min-height: 48px;
+}
+
+/* Names: off leaves the time (and the model) at the start of the header. */
+html.pt-chat[data-pt-names="hide"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .ch_name .name_text {
+    display: none;
+}
+
+/* Message spacing: the room between messages (Normal is the look's own). */
+html.pt-chat[data-pt-spacing="tight"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+    margin-block: 1px;
+}
+
+html.pt-chat[data-pt-spacing="roomy"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+    margin-block: var(--pt-space-3);
+}

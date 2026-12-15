@@ -121,9 +121,19 @@ for (const layout of ['phone', 'desktop']) {
             });
         }
 
-        await step('⋯ on a message opens its menu', async () => {
+        await step('⋯ on a message opens its menu in groups: the message first, Delete last and alone, every icon one size', async () => {
             await page.evaluate(() => [...document.querySelectorAll('#chat .mes')].at(-2).querySelector('.extraMesButtonsHint').click());
             await page.waitForFunction(() => document.querySelectorAll('#pt-sheet .pt-menu-row, #pt-sheet .pt-list-row').length > 0, null, { timeout: 5000 });
+            const menu = await page.evaluate(() => ({
+                lists: [...document.querySelectorAll('#pt-sheet .pt-menu-list')].map(list => [...list.querySelectorAll('.pt-menu-row')].map(row => row.textContent.trim())),
+                icons: [...new Set([...document.querySelectorAll('#pt-sheet .pt-menu-row-icon')].map(icon => Math.round(icon.getBoundingClientRect().width)))],
+            }));
+            await page.screenshot({ path: `${OUT}/${layout}-message-menu.png` });
+            const first = menu.lists[0] ?? [];
+            const last = menu.lists.at(-1) ?? [];
+            if (!first.some(row => row.includes('Copy')) || !first.some(row => row.includes('Edit'))) throw new Error(`first group: ${JSON.stringify(menu.lists)}`);
+            if (last.length !== 1 || last[0] !== 'Delete message') throw new Error(`Delete is not last and alone: ${JSON.stringify(menu.lists)}`);
+            if (menu.icons.length !== 1) throw new Error(`icons of several sizes: ${JSON.stringify(menu.icons)}`);
             await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
             await page.waitForFunction(() => !document.getElementById('pt-sheet'));
         });
@@ -499,6 +509,71 @@ for (const layout of ['phone', 'desktop']) {
             });
             if (typingCheck.afterStartedOnly || !typingCheck.afterCommands || typingCheck.afterEnded) {
                 throw new Error(`typing pill lifecycle wrong: ${JSON.stringify(typingCheck)}`);
+            }
+        });
+
+        await step('a reply names its model beside the character (short name, full name as its title); Model on replies turns it off', async () => {
+            const setModel = model => page.evaluate(async value => {
+                const { chat, eventSource, eventTypes } = SillyTavern.getContext();
+                const id = chat.findLastIndex(message => !message.is_user && !message.is_system);
+                if (id < 0) throw new Error('no reply in the chat');
+                const extra = chat[id].extra ?? (chat[id].extra = {});
+                const old = { model: extra.model, api: extra.api };
+                if (value === null) {
+                    if (old.model === undefined) delete extra.model;
+                } else {
+                    extra.model = value;
+                    extra.api = 'openai';
+                }
+                await eventSource.emit(eventTypes.MESSAGE_EDITED, id);
+                return { id, old };
+            }, model);
+            const read = id => page.evaluate(mesid => {
+                const mes = document.querySelector(`#chat > .mes[mesid="${mesid}"]`);
+                const label = mes?.querySelector('.ch_name .pt-model');
+                const name = mes?.querySelector('.ch_name .name_text')?.getBoundingClientRect();
+                const box = label?.getBoundingClientRect();
+                const nameEl = mes?.querySelector('.ch_name .name_text');
+                const time = mes?.querySelector('.ch_name .timestamp');
+                return {
+                    text: label?.textContent ?? '', title: label?.title ?? '', afterName: !!(box && name && (box.left >= name.right - 1 || box.top >= name.bottom - 1)),
+                    // The label never cuts the name or the time ("Seraphi…", "11:43 / PM"); it shortens itself instead.
+                    nameCut: !!nameEl && nameEl.scrollWidth > nameEl.clientWidth + 1,
+                    timeCut: !!time && (time.scrollWidth > time.clientWidth + 1 || time.getClientRects().length > 1 || time.getBoundingClientRect().height > 24),
+                };
+            }, id);
+            const { id, old } = await setModel('openrouter/anthropic/claude-sonnet-4-5-20250929');
+            try {
+                await page.waitForTimeout(250);
+                const shown = await read(id);
+                if (shown.text !== 'claude-sonnet-4-5') throw new Error(`model label reads "${shown.text}"`);
+                if (!shown.title.includes('openrouter/anthropic/claude-sonnet-4-5-20250929')) throw new Error(`model label title is "${shown.title}"`);
+                if (!shown.afterName) throw new Error('the model label is not after the name');
+                if (shown.nameCut || shown.timeCut) throw new Error(`the model label cuts ${shown.nameCut ? 'the name' : 'the time'}`);
+                await page.evaluate(() => {
+                    const cb = document.getElementById('pt_modelnames');
+                    if (!cb) throw new Error('missing #pt_modelnames switch');
+                    cb.checked = false;
+                    cb.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+                await page.waitForTimeout(250);
+                const off = await page.evaluate(() => ({ labels: document.querySelectorAll('#chat .pt-model').length, root: document.documentElement.classList.contains('pt-model-names') }));
+                if (off.labels || off.root) throw new Error(`Model on replies off left ${JSON.stringify(off)}`);
+            } finally {
+                await page.evaluate(() => {
+                    const cb = document.getElementById('pt_modelnames');
+                    if (cb && !cb.checked) {
+                        cb.checked = true;
+                        cb.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                });
+                await page.evaluate(async ({ mesid, previous }) => {
+                    const { chat, eventSource, eventTypes } = SillyTavern.getContext();
+                    const extra = chat[mesid].extra;
+                    if (previous.model === undefined) delete extra.model; else extra.model = previous.model;
+                    if (previous.api === undefined) delete extra.api; else extra.api = previous.api;
+                    await eventSource.emit(eventTypes.MESSAGE_EDITED, mesid);
+                }, { mesid: id, previous: old });
             }
         });
 

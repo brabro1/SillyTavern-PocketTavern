@@ -29,7 +29,7 @@ export function chatMenu(actions) {
                 end: 'none',
                 onClick: actions.pins,
             })] : []),
-            ...(actions.insights ? [listRow({ title: 'Chat insights', subtitle: 'Words, reading time and voice balance', icon: 'chart', end: 'none', onClick: actions.insights })] : []),
+            ...(actions.insights ? [listRow({ title: 'Chat insights', subtitle: 'Words, reading time and voice balance', icon: 'activity', end: 'none', onClick: actions.insights })] : []),
             ...(actions.focus ? [listRow({ title: actions.focused ? 'Exit focus mode' : 'Focus mode', icon: actions.focused ? 'minimize' : 'maximize', end: 'none', onClick: actions.focus })] : []),
             ...(actions.translate ? [listRow({ title: 'Translate chat', icon: 'languages', end: 'none', onClick: actions.translate })] : []),
             listRow({ title: 'Rename', icon: 'pencil', end: 'none', onClick: actions.rename }),

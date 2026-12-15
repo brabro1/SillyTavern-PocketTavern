@@ -9,6 +9,24 @@ html.pt-rtl :is(.pt-appbar, .pt-tabbar, .pt-panel, .pt-viewer-top, .pt-viewer-ba
     direction: rtl;
 }
 
+/* On a computer the rail and the panel stay on the left in every language, so the top bar keeps its slots in
+   that order (panel header over the panel, chat header over the chat) and only their contents run right to
+   left. Inside a right-to-left slot the start edge is the right one, so the panel header's divider moves to
+   inline-start to stay between the panel and the chat. */
+html.pt-desktop.pt-shell.pt-rtl .pt-appbar {
+    direction: ltr;
+}
+
+html.pt-desktop.pt-shell.pt-rtl .pt-appbar > * {
+    direction: rtl;
+}
+
+html.pt-desktop.pt-shell.pt-rtl .pt-appbar.pt-ab-page .pt-ab-main,
+html.pt-desktop.pt-shell.pt-rtl .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
+    border-inline-end: 0;
+    border-inline-start: 1px solid var(--pt-line);
+}
+
 html.pt-rtl:not(.pt-desktop) .pt-tab-indicator {
     left: auto;
     right: var(--pt-safe-right);

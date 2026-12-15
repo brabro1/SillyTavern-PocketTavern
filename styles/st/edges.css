@@ -1,0 +1,6 @@
+/* Edges → Shadows (DESIGN.md → Elevation): SillyTavern's own outlines go with Pocket Tavern's. A Pocket Tavern
+   theme sets SillyTavern's border colour; with Shadows it is transparent, so SillyTavern's panels, popups and menus
+   lose their lines too. !important beats the theme's own !important value (src/themes/themes.js). */
+html.pt-on.pt-themed:not(.pt-edges-lines) {
+    --SmartThemeBorderColor: transparent !important;
+}

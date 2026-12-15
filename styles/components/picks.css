@@ -24,12 +24,13 @@
     cursor: pointer;
 }
 
+/* Inside the row, over its faded edge: placed outside it, the arrow made the Characters list scroll sideways. */
 .pt-scroll-arrow--start {
-    inset-inline-start: calc(-1 * var(--pt-space-2));
+    inset-inline-start: 0;
 }
 
 .pt-scroll-arrow--end {
-    inset-inline-end: calc(-1 * var(--pt-space-2));
+    inset-inline-end: 0;
 }
 
 html.pt-desktop .pt-scroll-row--start .pt-scroll-arrow--start,
@@ -217,4 +218,25 @@ html.pt-on .pt-pick-card .pt-avatar {
 html.pt-motion-full .pt-pick-card,
 html.pt-motion-light .pt-pick-card {
     transition: transform var(--pt-dur-fast) var(--pt-ease);
+}
+
+/* On desktop the row fades out under its ‹ › so an arrow never sits on top of a card. */
+html.pt-desktop .pt-scroll-row--end .pt-quick-picks {
+    mask-image: linear-gradient(to left, transparent, black 56px);
+}
+
+html.pt-desktop .pt-scroll-row--start .pt-quick-picks {
+    mask-image: linear-gradient(to right, transparent, black 56px);
+}
+
+html.pt-desktop .pt-scroll-row--start.pt-scroll-row--end .pt-quick-picks {
+    mask-image: linear-gradient(to right, transparent, black 56px, black calc(100% - 56px), transparent);
+}
+
+html.pt-desktop.pt-rtl .pt-scroll-row--end:not(.pt-scroll-row--start) .pt-quick-picks {
+    mask-image: linear-gradient(to right, transparent, black 56px);
+}
+
+html.pt-desktop.pt-rtl .pt-scroll-row--start:not(.pt-scroll-row--end) .pt-quick-picks {
+    mask-image: linear-gradient(to left, transparent, black 56px);
 }

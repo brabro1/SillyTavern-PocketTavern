@@ -189,7 +189,7 @@ html.pt-voice-open #pt-format-bar {
     height: 4px;
     overflow: hidden;
     border-radius: var(--pt-radius-full);
-    background: var(--pt-border);
+    background: var(--pt-line);
 }
 
 .pt-voice-level-fill {

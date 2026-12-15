@@ -154,3 +154,45 @@ export const KEYBOARD_FOLLOWERS = [
     '#sheld', '#top-settings-holder .drawer-content', '#character_popup', '#completion_prompt_manager_popup',
     '#toast-container', '#world_popup_entries_list .pt-entry-open', '#options', '#options .options-content', '#extensionsMenu',
 ];
+
+// ---- Connection profiles (the Connection Manager extension that ships with SillyTavern, on the API page) ----
+
+/** The profile picker; its icon buttons sit beside it in the same row. */
+export const CONNECTION_PROFILES = 'connection_profiles';
+/** The profile row's buttons, by what they do. */
+export const CONNECTION_PROFILE_BUTTONS = {
+    update: 'update_connection_profile',
+    create: 'create_connection_profile',
+    view: 'view_connection_profile',
+    edit: 'edit_connection_profile',
+    reload: 'reload_connection_profile',
+    remove: 'delete_connection_profile',
+};
+
+/** The lorebook editor's buttons (World Info), by what they do. The first four sit in the picker's row. */
+export const LOREBOOK_BUTTONS = {
+    rename: 'world_popup_name_button',
+    duplicate: 'world_duplicate',
+    exportBook: 'world_popup_export',
+    remove: 'world_popup_delete',
+    newEntry: 'world_popup_new',
+    openAll: 'OpenAllWIEntries',
+    closeAll: 'CloseAllWIEntries',
+    fillTitles: 'world_backfill_memos',
+    applySort: 'world_apply_current_sorting',
+    refresh: 'world_refresh',
+};
+
+/** The character editor's More... picker: each option's id names the action SillyTavern runs when it is chosen. */
+export const CHARACTER_MORE = 'char-management-dropdown';
+
+/** Quick Reply (ships with SillyTavern): the set editor's picker and its buttons, by what they do. */
+export const QUICK_REPLY_SET = 'qr--set';
+export const QUICK_REPLY_BUTTONS = {
+    rename: 'qr--set-rename',
+    create: 'qr--set-new',
+    importSet: 'qr--set-import',
+    exportSet: 'qr--set-export',
+    duplicate: 'qr--set-duplicate',
+    remove: 'qr--set-delete',
+};

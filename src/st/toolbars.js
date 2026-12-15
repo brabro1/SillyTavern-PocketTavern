@@ -1,0 +1,190 @@
+// Rows of unlabelled SillyTavern icon buttons become one calm row (DESIGN.md → Components → Labelled toolbar):
+// the main action or two as labelled buttons, everything else named in a ⋯ menu. Used for the Connection
+// Profile row on the API page, a lorebook's page, Formatting's four template pickers and Quick Reply's set editor. Every button presses
+// SillyTavern's own hidden button; nothing of SillyTavern's is moved. SillyTavern's buttons are hidden by CSS
+// keyed on `.pt-tb-managed` (styles/st/ai.css, styles/st/lorebooks.css, styles/st/formatting.css), so turning off
+// removes our row and shows them again.
+import { h } from '../core/dom.js';
+import { t } from '../core/i18n.js';
+import { CONNECTION_PROFILE_BUTTONS, CONNECTION_PROFILES, LOREBOOK_BUTTONS, QUICK_REPLY_BUTTONS, QUICK_REPLY_SET, WORLD_INFO_DRAWER } from './selectors.js';
+
+/** What start-up hands over (src/core/wiring.js). @type {Record<string, any> | null} */
+let deps = null;
+
+export function setupToolbars(supplied) {
+    deps = supplied;
+}
+
+/** A target is an id, or a CSS selector when it starts with `[`. */
+const find = target => (target.startsWith('[') ? document.querySelector(target) : document.getElementById(target));
+
+/** A Formatting template's picker row (Context, Instruct, System prompt, Reasoning), keyed by SillyTavern's preset kind. */
+function templateToolbar(kind) {
+    const select = () => document.querySelector(`select[data-preset-manager-for="${kind}"]`);
+    const button = action => `[data-preset-manager-${action}="${kind}"]`;
+    return {
+        key: `template-${kind}`,
+        on: () => deps.settings().touchSizing,
+        host: () => select()?.parentElement,
+        // The icons' own row goes as a whole: it holds only them and their file input.
+        marks: () => [select()?.nextElementSibling],
+        title: 'Template options',
+        pills: [
+            [button('update'), 'save', 'Save', true],
+            [button('new'), 'file-plus', 'Save as'],
+        ],
+        menu: [
+            [
+                [button('rename'), 'pencil', 'Rename template'],
+                [button('import'), 'file-import', 'Import template'],
+                [button('export'), 'file-export', 'Export template'],
+                [button('restore'), 'reset', 'Restore default'],
+            ],
+            [[button('delete'), 'trash', 'Delete template', '', true]],
+        ],
+    };
+}
+
+/**
+ * Each toolbar: `host()` is the node our row goes after, `marks()` the nodes that get `.pt-tb-managed` (CSS
+ * hides their icon buttons), `pills` the labelled buttons, `menu` the ⋯ menu's groups (the last row of the
+ * last group may be danger). Ids are SillyTavern's buttons.
+ */
+const TOOLBARS = [
+    {
+        key: 'profile',
+        on: () => deps.settings().touchSizing,
+        host: () => find(CONNECTION_PROFILES)?.parentElement,
+        marks: () => [find(CONNECTION_PROFILES)?.parentElement],
+        title: 'Profile options',
+        pills: [
+            [CONNECTION_PROFILE_BUTTONS.update, 'save', 'Save', true],
+            [CONNECTION_PROFILE_BUTTONS.create, 'file-plus', 'New'],
+        ],
+        menu: [
+            [
+                [CONNECTION_PROFILE_BUTTONS.view, 'info', 'Details', 'What this profile sets'],
+                [CONNECTION_PROFILE_BUTTONS.edit, 'pencil', 'Edit', 'Its name and what it saves'],
+                [CONNECTION_PROFILE_BUTTONS.reload, 'refresh', 'Load again', 'Put its settings back'],
+            ],
+            [[CONNECTION_PROFILE_BUTTONS.remove, 'trash', 'Delete profile', '', true]],
+        ],
+    },
+    {
+        key: 'lorebook',
+        on: () => deps.lorebookUiOn(),
+        host: () => find(LOREBOOK_BUTTONS.rename)?.parentElement,
+        marks: () => [document.querySelector(WORLD_INFO_DRAWER), find(LOREBOOK_BUTTONS.rename)?.parentElement],
+        title: 'Lorebook options',
+        pills: [[LOREBOOK_BUTTONS.newEntry, 'plus', 'New entry', true]],
+        menu: [
+            [
+                [LOREBOOK_BUTTONS.openAll, 'chevron-down', 'Open all entries'],
+                [LOREBOOK_BUTTONS.closeAll, 'chevron-up', 'Close all entries'],
+                [LOREBOOK_BUTTONS.fillTitles, 'type', 'Fill empty titles', 'Uses each entry\'s keywords'],
+                [LOREBOOK_BUTTONS.applySort, 'sort', 'Save this order', 'The current sorting becomes each entry\'s Order'],
+                [LOREBOOK_BUTTONS.refresh, 'refresh', 'Reload entries'],
+            ],
+            [
+                [LOREBOOK_BUTTONS.rename, 'pencil', 'Rename lorebook'],
+                [LOREBOOK_BUTTONS.duplicate, 'copy', 'Duplicate lorebook'],
+                [LOREBOOK_BUTTONS.exportBook, 'file-export', 'Export lorebook'],
+            ],
+            [[LOREBOOK_BUTTONS.remove, 'trash', 'Delete lorebook', '', true]],
+        ],
+    },
+    ...['context', 'instruct', 'sysprompt', 'reasoning'].map(templateToolbar),
+    {
+        // Quick Reply's set editor: the set picker, then New set and ⋯ (its header row, `.qr--head`).
+        key: 'quick-reply',
+        on: () => deps.settings().touchSizing,
+        host: () => find(QUICK_REPLY_SET)?.closest('.qr--head'),
+        marks: () => [find(QUICK_REPLY_SET)?.parentElement],
+        title: 'Set options',
+        pills: [[QUICK_REPLY_BUTTONS.create, 'plus', 'New set', true]],
+        menu: [
+            [
+                [QUICK_REPLY_BUTTONS.rename, 'pencil', 'Rename set'],
+                [QUICK_REPLY_BUTTONS.duplicate, 'copy', 'Duplicate set'],
+                [QUICK_REPLY_BUTTONS.importSet, 'file-import', 'Import set'],
+                [QUICK_REPLY_BUTTONS.exportSet, 'file-export', 'Export set'],
+            ],
+            [[QUICK_REPLY_BUTTONS.remove, 'trash', 'Delete set', '', true]],
+        ],
+    },
+];
+
+export function teardownToolbars() {
+    document.querySelectorAll('.pt-tb').forEach(node => node.remove());
+    document.querySelectorAll('.pt-tb-managed').forEach(node => node.classList.remove('pt-tb-managed'));
+}
+
+function openMenu(spec, anchor) {
+    const row = ([id, icon, label, note = '', danger = false]) => {
+        const target = find(id);
+        if (!target) return null;
+        return deps.actionRow(deps.ui(icon, 'pt-menu-row-icon'), label, note, () => {
+            deps.closeSheet(true);
+            target.click();
+        }, danger);
+    };
+    deps.showSheet(new deps.MenuSheet({
+        title: t(spec.title),
+        anchor,
+        fill: body => {
+            for (const group of spec.menu) {
+                const rows = group.map(row).filter(Boolean);
+                if (rows.length) body.append(h('div', { class: 'pt-menu-list' }, rows));
+            }
+        },
+    }));
+}
+
+function build(spec, host) {
+    const pill = ([id, icon, label, primary = false]) => {
+        const target = find(id);
+        if (!target) return null;
+        return h('button', {
+            type: 'button',
+            class: `pt-preset-act pt-focus pt-press${primary ? ' pt-preset-act--primary' : ''}`,
+            onclick: () => {
+                deps.buzz(6);
+                target.click();
+            },
+        }, [deps.ui(icon), h('span', { text: label })]);
+    };
+    const more = h('button', {
+        type: 'button',
+        class: 'pt-preset-act pt-tb-more pt-focus pt-press',
+        'aria-label': spec.title,
+        title: spec.title,
+        onclick: () => {
+            deps.buzz(6);
+            openMenu(spec, more);
+        },
+    }, [deps.ui('ellipsis')]);
+    host.after(h('div', { class: `pt-preset-actions pt-tb pt-tb--${spec.key}` }, [...spec.pills.map(pill), more].filter(Boolean)));
+    for (const node of spec.marks()) node?.classList.add('pt-tb-managed');
+}
+
+/** Builds each toolbar whose SillyTavern row exists; cheap when they are already there. */
+export function syncToolbars() {
+    if (!deps?.active()) {
+        teardownToolbars();
+        return;
+    }
+    for (const spec of TOOLBARS) {
+        const host = spec.host();
+        const mine = document.querySelector(`.pt-tb--${spec.key}`);
+        if (!spec.on() || !host) {
+            if (mine) {
+                mine.remove();
+                for (const node of spec.marks()) node?.classList.remove('pt-tb-managed');
+            }
+            continue;
+        }
+        if (mine && host.nextElementSibling === mine) continue;
+        mine?.remove();
+        build(spec, host);
+    }
+}

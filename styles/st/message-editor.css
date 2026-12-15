@@ -145,7 +145,7 @@ html.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) .mes_edit_buttons {
     gap: 8px 8px;
     margin: 12px calc(-12px - var(--pt-safe-right)) 0 calc(-12px - var(--pt-safe-left));
     padding: 12px calc(12px + var(--pt-safe-right)) 12px calc(12px + var(--pt-safe-left));
-    border-top: 1px solid var(--pt-border);
+    border-top: 1px solid var(--pt-divider);
     background: var(--pt-bg);
 }
 

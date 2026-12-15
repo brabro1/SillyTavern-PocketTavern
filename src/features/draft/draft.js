@@ -9,7 +9,7 @@ import { CHAT_COMPLETION_PRESET, MESSAGE_BOX, SEND_BUTTON, STOP_BUTTON } from '.
 import { draftBar } from '../../views/draft-bar.js';
 import {
     DEFAULTS, FIELDS, REFINES, assemble, buildCleanPrompt, buildNote, chatKey, clamp, clean, cleanPartial, currentSubject,
-    isThinkingPartial, looksLikeRefusal, num, parseSubject, prepareChatPrompt, roles, subjectChoices, trimUnfinished, useContext, words,
+    isBlockPartial, isThinkingPartial, looksLikeRefusal, num, parseSubject, prepareChatPrompt, roles, storyLore, subjectChoices, trimUnfinished, useContext, words,
 } from './engine.js';
 
 const TITLE = 'Draft helper';
@@ -205,7 +205,8 @@ async function generatePreset(note, r, s, display, label) {
     const chatCompletion = c.mainApi === 'openai' && !!event;
     const onReady = safe('the Draft helper', data => {
         if (data?.dryRun || !Array.isArray(data?.chat)) return;
-        prepareChatPrompt(data.chat, note, r, s);
+        const trimmed = prepareChatPrompt(data.chat, note, r, s);
+        if (s.debug && trimmed?.dropped) console.log('[Pocket Tavern]', `Draft helper: left out ${trimmed.dropped} preset block(s) after the chat (${trimmed.chars} characters).`);
     });
 
     let raw = '';
@@ -216,7 +217,7 @@ async function generatePreset(note, r, s, display, label) {
         raw = field.value;
         if (!s.liveClean) return;
         const cleaned = cleanPartial(raw, s, r);
-        const thinking = s.cleanReasoning && !cleaned && isThinkingPartial(raw);
+        const thinking = !cleaned && ((s.cleanReasoning && isThinkingPartial(raw)) || (s.cleanPanels && isBlockPartial(raw)));
         if (thinking !== showingThink) {
             showingThink = thinking;
             bar?.working(true, thinking ? t('Thinking…') : label);
@@ -234,7 +235,10 @@ async function generatePreset(note, r, s, display, label) {
     if (chatCompletion) c.eventSource.on(event, onReady);
     else c.setExtensionPrompt(NOTE_KEY, note, 1 /* in chat */, 0 /* depth */, false, 1 /* user role */);
     try {
-        const ret = await c.generate('impersonate', {});
+        // In a group, SillyTavern's Impersonate picks a member at random for the prompt: use the one being
+        // written, or the one who spoke last (the one being answered), so the right card and {{char}} are in it.
+        const chid = r.member ? (c.characters ?? []).indexOf(r.member) : -1;
+        const ret = await c.generate('impersonate', chid >= 0 ? { force_chid: chid } : {});
         raw ||= field.value; // no input event: the box holds the reply as SillyTavern wrote it
         return raw.trim() ? raw : String(ret ?? '');
     } finally {
@@ -252,7 +256,8 @@ async function generatePreset(note, r, s, display, label) {
 async function generateClean(kind, text, s, extra) {
     const c = ctx();
     const field = box();
-    const { systemPrompt, prompt } = buildCleanPrompt(kind, text, s, extra);
+    const lore = await storyLore();
+    const { systemPrompt, prompt } = buildCleanPrompt(kind, text, s, { ...extra, lore });
     state.lastPrompt = `[System]\n${systemPrompt}\n\n[Prompt]\n${prompt}`;
     const placeholder = field?.placeholder ?? '';
     if (field) field.placeholder = '';

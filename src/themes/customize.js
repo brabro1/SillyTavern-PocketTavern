@@ -1,0 +1,232 @@
+// Customize (DESIGN.md → Settings inventory → Customize) on the page: Edges, Depth, Corners, the interface font and
+// the chat's parts as attributes on <html>, and two stylesheets added after Pocket Tavern's own: the look's
+// variables (#pt-look-css) and your CSS with the theme's (#pt-user-css). Both go when Pocket Tavern turns off.
+// `?pt-safe` in the address starts Pocket Tavern without your CSS, to undo CSS that hid the page.
+import { h } from '../core/dom.js';
+import { t } from '../core/i18n.js';
+import { completeTheme, isLight, themeForFile } from './custom-themes.js';
+
+/** Customize's own settings and their defaults (also in src/core/state.js). */
+export const LOOK_DEFAULTS = Object.freeze({
+    edges: 'shadows',
+    depth: 'soft',
+    corners: 14,
+    uiFont: 'system',
+    uiFontName: '',
+    chatAvatars: 'show',
+    avatarSize: 'medium',
+    chatNames: true,
+    msgSpacing: 'normal',
+    tabLabels: 'always',
+});
+const CHOICES = {
+    edges: ['shadows', 'lines'],
+    depth: ['flat', 'soft', 'deep'],
+    uiFont: ['system', 'rounded', 'serif', 'mono', 'custom'],
+    chatAvatars: ['show', 'hide'],
+    avatarSize: ['small', 'medium', 'large'],
+    msgSpacing: ['tight', 'normal', 'roomy'],
+    tabLabels: ['always', 'selected', 'never'],
+};
+export const CORNERS_MIN = 4;
+export const CORNERS_MAX = 24;
+const SNIPPET_MAX = 100000;
+
+const SYSTEM_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif';
+const FONTS = {
+    rounded: `ui-rounded, "SF Pro Rounded", Nunito, Quicksand, "Varela Round", ${SYSTEM_FONT}`,
+    serif: 'ui-serif, "Iowan Old Style", Charter, Georgia, Cambria, serif',
+    mono: 'ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace',
+};
+
+/** A setting, or its default when missing or not one of its choices. */
+export function lookValue(settings, key) {
+    const value = settings[key];
+    if (key === 'corners') {
+        const n = Number(value);
+        return Number.isFinite(n) ? Math.round(Math.min(CORNERS_MAX, Math.max(CORNERS_MIN, n))) : LOOK_DEFAULTS.corners;
+    }
+    if (key === 'chatNames') return value !== false;
+    if (key === 'uiFontName') return typeof value === 'string' ? value : '';
+    return CHOICES[key]?.includes(value) ? value : LOOK_DEFAULTS[key];
+}
+
+/** A font name typed by you, with only letters, digits, spaces and dashes, so it stays one CSS value. */
+export function cleanFontName(name) {
+    return String(name ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+
+/** The shadow scale for a depth, on dark or light themes (DESIGN.md → Elevation). */
+function shadows(depth, light) {
+    const ink = light ? '22 24 29' : '0 0 0';
+    const k = depth === 'deep' ? 1.6 : 1;
+    const a = value => Math.min(0.95, value * k * (light ? 0.42 : 1)).toFixed(2);
+    if (depth === 'flat') {
+        return { card: 'none', raise: 'none', bar: 'none', barUp: 'none', barSide: 'none' };
+    }
+    const lift = depth === 'deep' ? [2, 18, 40, -14] : [1, 12, 28, -14];
+    return {
+        card: `0 ${lift[0]}px ${lift[0] * 2}px rgb(${ink} / ${a(0.32)}), 0 ${lift[1]}px ${lift[2]}px ${lift[3]}px rgb(${ink} / ${a(0.62)})`,
+        raise: `0 1px 2px rgb(${ink} / ${a(0.3)}), 0 ${depth === 'deep' ? 12 : 8}px ${depth === 'deep' ? 24 : 18}px -10px rgb(${ink} / ${a(0.6)})`,
+        bar: `0 10px 28px -18px rgb(${ink} / ${a(0.75)})`,
+        barUp: `0 -10px 28px -18px rgb(${ink} / ${a(0.75)})`,
+        barSide: `10px 0 28px -20px rgb(${ink} / ${a(0.7)})`,
+    };
+}
+
+/** The look's variables: corners, depth and the interface font. */
+export function lookCss(settings, light) {
+    const corners = lookValue(settings, 'corners');
+    const small = Math.max(4, Math.round(corners * 0.7));
+    const s = shadows(lookValue(settings, 'depth'), light);
+    const font = lookValue(settings, 'uiFont');
+    const name = cleanFontName(lookValue(settings, 'uiFontName'));
+    const family = font === 'custom' ? (name ? `"${name}", ${SYSTEM_FONT}` : '') : FONTS[font] ?? '';
+    // Two attributes beat a Pocket Tavern theme's own shadows (html.pt-on.pt-themed), which load before this.
+    return `html.pt-on[data-pt-depth][data-pt-edges] {
+    --pt-radius: ${corners}px;
+    --pt-radius-sm: ${small}px;
+    --pt-shadow-card: ${s.card};
+    --pt-shadow-raise: ${s.raise};
+    --pt-shadow-bar: ${s.bar};
+    --pt-shadow-bar-up: ${s.barUp};
+    --pt-shadow-bar-side: ${s.barSide};${lookValue(settings, 'depth') === 'flat' ? '\n    --pt-highlight: inset 0 0 0 0 transparent;' : ''}${family ? `\n    --pt-font-ui: ${family};` : ''}
+}
+`;
+}
+
+/** Your CSS snippets as they are saved: a list of { id, name, on, css }, cleaned. */
+export function snippetsOf(settings) {
+    const list = Array.isArray(settings.userCss) ? settings.userCss : [];
+    return list.filter(item => item && typeof item === 'object').map(item => ({
+        id: typeof item.id === 'string' ? item.id : `css-${Math.random().toString(36).slice(2, 9)}`,
+        name: String(item.name ?? '').slice(0, 60),
+        on: item.on !== false,
+        css: typeof item.css === 'string' ? item.css.slice(0, SNIPPET_MAX) : '',
+    }));
+}
+
+/** Your themes as they are saved, each completed and checked. */
+export function themesOf(settings) {
+    const list = Array.isArray(settings.customThemes) ? settings.customThemes : [];
+    return list.map(item => completeTheme(item, { id: typeof item?.id === 'string' && item.id.startsWith('custom:') ? item.id : undefined })).filter(Boolean);
+}
+
+/** Whether this visit started with `?pt-safe` (or #pt-safe): your CSS stays off. */
+export function safeMode() {
+    try {
+        return new URLSearchParams(location.search).has('pt-safe') || /pt-safe/.test(location.hash);
+    } catch {
+        return false;
+    }
+}
+
+let safeToastShown = false;
+
+function styleElement(id) {
+    let element = document.getElementById(id);
+    if (!element) {
+        element = h('style', { id });
+        document.head.append(element);
+    }
+    return element;
+}
+
+/**
+ * Puts Customize on the page, or takes it off.
+ * @param {object} options
+ * @param {boolean} options.active Pocket Tavern is on
+ * @param {Record<string, any>} options.settings
+ * @param {(import('./themes.js').Theme & { css?: string }) | null} options.theme the theme in use (null: "Your theme")
+ */
+export function applyCustomize({ active, settings, theme }) {
+    const root = document.documentElement;
+    const attrs = {
+        ptEdges: lookValue(settings, 'edges'),
+        ptDepth: lookValue(settings, 'depth'),
+        ptAvatars: lookValue(settings, 'chatAvatars'),
+        ptAvatarSize: lookValue(settings, 'avatarSize'),
+        ptNames: lookValue(settings, 'chatNames') ? 'show' : 'hide',
+        ptSpacing: lookValue(settings, 'msgSpacing'),
+        ptTabLabels: lookValue(settings, 'tabLabels'),
+    };
+    if (!active) {
+        for (const key of Object.keys(attrs)) delete root.dataset[key];
+        root.classList.remove('pt-edges-lines');
+        document.getElementById('pt-look-css')?.remove();
+        document.getElementById('pt-user-css')?.remove();
+        return;
+    }
+    for (const [key, value] of Object.entries(attrs)) root.dataset[key] = value;
+    root.classList.toggle('pt-edges-lines', attrs.ptEdges === 'lines');
+    const light = theme ? theme.mode === 'light' : isLight(getComputedStyle(root).getPropertyValue('--SmartThemeBlurTintColor').trim());
+    styleElement('pt-look-css').textContent = lookCss(settings, light);
+    applyUserCss(settings, theme);
+}
+
+/** Your CSS and the theme's, after everything else; left out in safe mode. Cheap: run it as you type. */
+export function applyUserCss(settings, theme) {
+    if (safeMode()) {
+        document.getElementById('pt-user-css')?.remove();
+        if (!safeToastShown) {
+            safeToastShown = true;
+            globalThis.toastr?.info(t('Your CSS is off for this visit (safe mode). Remove ?pt-safe from the address to turn it back on.'), '', { timeOut: 8000 });
+        }
+        return;
+    }
+    const parts = [];
+    if (theme?.css) parts.push(`/* ${t("This theme's CSS")} */\n${theme.css}`);
+    for (const item of snippetsOf(settings)) if (item.on && item.css.trim()) parts.push(`/* ${item.name.replace(/\*\//g, '')} */\n${item.css}`);
+    if (!parts.length) {
+        document.getElementById('pt-user-css')?.remove();
+        return;
+    }
+    const element = styleElement('pt-user-css');
+    // Always last in <head>, after the theme's and the look's stylesheets, so your rules win ties.
+    if (element.nextElementSibling) document.head.append(element);
+    element.textContent = parts.join('\n\n');
+}
+
+/** Everything Customize holds, as one file: your themes, your CSS and the look's settings. */
+export function exportBundle(settings) {
+    const look = Object.fromEntries(Object.keys(LOOK_DEFAULTS).map(key => [key, lookValue(settings, key)]));
+    return JSON.stringify({ pocketTavern: 'customize', version: 1, themes: themesOf(settings).map(themeForFile), css: snippetsOf(settings).map(({ id, ...rest }) => rest), look }, null, 2);
+}
+
+/** One theme as a file. */
+export function exportTheme(theme) {
+    return JSON.stringify({ pocketTavern: 'theme', version: 1, theme: themeForFile(theme) }, null, 2);
+}
+
+/**
+ * Reads a theme file, a Customize file, a bare theme or a list of themes. Unknown keys are dropped and every
+ * colour is checked (completeTheme); look settings outside their choices are left out.
+ * @param {string} text
+ * @returns {{ themes: object[], css: object[], look: Record<string, any> } | null} null when it is not one of these
+ */
+export function parseImport(text) {
+    let data;
+    try {
+        data = JSON.parse(String(text));
+    } catch {
+        return null;
+    }
+    if (!data || typeof data !== 'object') return null;
+    const rawThemes = Array.isArray(data) ? data
+        : data.pocketTavern === 'theme' ? [data.theme]
+            : data.pocketTavern === 'customize' ? (Array.isArray(data.themes) ? data.themes : [])
+                : data.bg || data.accent ? [data] : [];
+    const themes = rawThemes.map(raw => completeTheme(raw, { id: undefined })).filter(Boolean)
+        .map(theme => ({ ...theme, id: `custom:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` }));
+    const css = data.pocketTavern === 'customize' && Array.isArray(data.css) ? snippetsOf({ userCss: data.css }).map(item => ({ ...item, id: `css-${Math.random().toString(36).slice(2, 9)}` })) : [];
+    const look = {};
+    if (data.pocketTavern === 'customize' && data.look && typeof data.look === 'object') {
+        for (const key of Object.keys(LOOK_DEFAULTS)) {
+            if (!(key in data.look)) continue;
+            const value = lookValue(data.look, key);
+            look[key] = key === 'uiFontName' ? cleanFontName(value) : value;
+        }
+    }
+    if (!themes.length && !css.length && !Object.keys(look).length) return null;
+    return { themes, css, look };
+}

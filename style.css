@@ -26,6 +26,7 @@
 @import url("styles/st/chat-look.css");
 @import url("styles/st/message-box-look.css");
 @import url("styles/st/touch.css");
+@import url("styles/st/edges.css");
 @import url("styles/st/menus-popups.css");
 @import url("styles/views/message-box-persona.css");
 @import url("styles/shell/appearance.css");
@@ -62,6 +63,7 @@
 @import url("styles/views/character.css");
 @import url("styles/views/ai.css");
 @import url("styles/views/settings.css");
+@import url("styles/views/customize.css");
 @import url("styles/views/sync.css");
 @import url("styles/views/draft.css");
 @import url("styles/views/voice.css");
@@ -80,6 +82,7 @@
 @import url("styles/st/settings.css");
 @import url("styles/st/lorebooks.css");
 @import url("styles/st/personas.css");
+@import url("styles/st/chat-parts.css");
 @import url("styles/compat/guided-generations.css");
 @import url("styles/compat/input-history.css");
 @import url("styles/compat/scenepulse.css");

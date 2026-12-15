@@ -2,7 +2,7 @@
 // with defaults and migrations), whether it is on, the activation mode, and helpers every part shares. `settings`,
 // `active` and `paused` are live bindings: other modules read them, and only this module (through its setters)
 // changes them.
-import { svgIcon } from '../ui/icons.js';
+import { FA_MAP, svgIcon } from '../ui/icons.js';
 import { migrateSettings } from './settings.js';
 import { h } from './dom.js';
 import { safe } from './lifecycle.js';
@@ -48,6 +48,27 @@ const DEFAULTS = Object.freeze({
     /** 'system' | 'serif' | 'mono' | 'st' */
     readingFont: 'system',
     customIcons: true,
+    /** Customize (src/themes/customize.js → LOOK_DEFAULTS): your themes, your CSS snippets and the look's choices. */
+    customThemes: [],
+    userCss: [],
+    /** 'shadows' | 'lines' */
+    edges: 'shadows',
+    /** 'flat' | 'soft' | 'deep' */
+    depth: 'soft',
+    /** --pt-radius in px (4–24) */
+    corners: 14,
+    /** 'system' | 'rounded' | 'serif' | 'mono' | 'custom' (uiFontName) */
+    uiFont: 'system',
+    uiFontName: '',
+    /** 'show' | 'hide' */
+    chatAvatars: 'show',
+    /** 'small' | 'medium' | 'large' */
+    avatarSize: 'medium',
+    chatNames: true,
+    /** 'tight' | 'normal' | 'roomy' */
+    msgSpacing: 'normal',
+    /** Tab bar labels on a phone: 'always' | 'selected' | 'never' */
+    tabLabels: 'always',
     /** 'full' | 'light' | 'off' */
     motion: 'full',
     /** 'xs' | 'small' | 'normal' | 'large' | 'xl' */
@@ -106,6 +127,8 @@ const DEFAULTS = Object.freeze({
     dayDividers: true,
     /** Shorten verbose message timestamps (off shows SillyTavern's full timestamps; issue #39). */
     compactTimestamps: true,
+    /** The model that wrote each reply, beside the character's name. */
+    modelNames: true,
     /** Avatar quick picks row at the top of Chats (also respects SillyTavern's Characters Hotswap; issue #27). */
     quickPicks: true,
     /** Lightweight story pins keyed by chat id (stored in extension settings, never touches ST chat files). */
@@ -157,8 +180,15 @@ export function $j() {
 }
 
 export const icon = (classes) => h('i', { class: `fa-solid ${classes}`, 'aria-hidden': 'true' });
-/** Our own line icon (icons.js), or a Font Awesome class for drawers we do not know. */
-export const ui = (name, className = '') => (name.startsWith('fa-') ? icon(`${name} ${className}`) : svgIcon(name, className));
+/**
+ * Our own line icon (icons.js). A Font Awesome name with a matching line icon gets that icon, so menus built from
+ * SillyTavern's buttons show one icon size and weight; any other Font Awesome class stays a Font Awesome glyph.
+ */
+export const ui = (name, className = '') => {
+    if (!name.startsWith('fa-')) return svgIcon(name, className);
+    const mapped = Object.hasOwn(FA_MAP, name) ? FA_MAP[name] : null;
+    return mapped ? svgIcon(mapped, className) : icon(`${name} ${className}`);
+};
 
 export function normalizeText(text) {
     return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

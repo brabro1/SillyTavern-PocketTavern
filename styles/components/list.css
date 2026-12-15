@@ -77,7 +77,7 @@
     inset-inline-start: var(--pt-row-text-start, var(--pt-space-4));
     inset-inline-end: 0;
     height: 1px;
-    background: var(--pt-border);
+    background: var(--pt-divider);
     pointer-events: none;
 }
 

@@ -7,7 +7,7 @@
 import { t } from '../core/i18n.js';
 import { CHANGES, VERSION } from '../../changelog.js';
 import { h } from '../core/dom.js';
-import { THEMES } from '../themes/themes.js';
+import { findTheme, THEMES } from '../themes/themes.js';
 import { IS_IOS, resolveLayout } from '../shell/layout.js';
 import { refreshOwnPage } from '../shell/page.js';
 import { isFloatingWindowOpen, syncFloatingWindowHeaders } from '../shell/windows.js';
@@ -494,13 +494,13 @@ class PageSections {
 }
 
 export const SETTINGS_SECTIONS = [
-    { id: 'look', icon: 'palette', title: 'Look', short: 'Look', note: 'Theme, colors, avatars, text size and chat width' },
+    { id: 'look', icon: 'monitor', title: 'Look', short: 'Look', note: 'Theme colors, chat width, media and notifications' },
     { id: 'display', icon: 'eye', title: 'Display', short: 'Display', note: 'Timestamps, token counts, icons and effects' },
-    { id: 'chat', icon: 'chat', title: 'Chat', short: 'Chat', note: 'Sending, streaming, swipes and replies' },
-    { id: 'characters', icon: 'users', title: 'Characters', short: 'Characters', note: 'Character list, card import and avatars' },
-    { id: 'other', icon: 'sliders', title: 'Sounds and more', short: 'Sounds', note: 'Sounds, smooth streaming, tools and window layout' },
-    { id: 'css', icon: 'brush', title: 'Custom CSS', short: 'CSS', note: 'Your own style rules' },
-    { id: 'stscript', icon: 'scroll', title: 'STscript', short: 'STscript', note: 'How slash commands are read' },
+    { id: 'chat', icon: 'send', title: 'Chat', short: 'Chat', note: 'Sending, streaming, swipes and replies' },
+    { id: 'characters', icon: 'id-card', title: 'Characters', short: 'Characters', note: 'Character list, card import and avatars' },
+    { id: 'other', icon: 'volume', title: 'Sounds and more', short: 'Sounds', note: 'Sounds, smooth streaming, tools and window layout' },
+    { id: 'css', icon: 'file-code', title: 'Custom CSS', short: 'CSS', note: 'Your own style rules' },
+    { id: 'stscript', icon: 'terminal', title: 'STscript', short: 'STscript', note: 'How slash commands are read' },
 ];
 
 const setnav = new PageSections({
@@ -539,7 +539,7 @@ const setnav = new PageSections({
         list.append(
             h('button', { type: 'button', class: 'pt-search-field', onclick: () => openSettingSearch() }, [ui('search'), h('span', { text: 'Search settings' })]),
             nav.sectionList(),
-            h('div', { class: 'pt-menu-list' }, [nav.row('sliders', 'Pocket Tavern', 'Where it runs and how it behaves', () => openPage('pt-pocket'))]),
+            h('div', { class: 'pt-menu-list' }, [nav.row('pocket', 'Pocket Tavern', 'Where it runs and how it behaves', () => openPage('pt-pocket'))]),
         );
         // The block on top holds the title, language, account and version; the list goes first in it.
         const top = block.querySelector('#settingsSearch')?.closest('#user-settings-block > *');
@@ -554,13 +554,13 @@ const setnav = new PageSections({
  * one, becomes a section.
  */
 const FORMATTING_SECTIONS = [
-    { id: 'context', icon: 'file-text', title: 'Context template', short: 'Context', note: 'Story string and how the prompt is put together' },
-    { id: 'instruct', icon: 'list', title: 'Instruct template', short: 'Instruct', note: 'Instruct mode and the sequences around messages' },
+    { id: 'context', icon: 'blocks', title: 'Context template', short: 'Context', note: 'Story string and how the prompt is put together' },
+    { id: 'instruct', icon: 'list-ordered', title: 'Instruct template', short: 'Instruct', note: 'Instruct mode and the sequences around messages' },
     { id: 'sysprompt', icon: 'scroll', title: 'System prompt', short: 'System', note: 'Instructions sent before the chat' },
     { id: 'reasoning', icon: 'bulb', title: 'Reasoning', short: 'Reasoning', note: 'Thinking blocks: finding, showing and sending them' },
-    { id: 'stopping', icon: 'stop', title: 'Stopping strings', short: 'Stopping', note: 'Words that end a reply' },
-    { id: 'tokenizer', icon: 'type', title: 'Tokenizer', short: 'Tokenizer', note: 'How tokens are counted' },
-    { id: 'misc', icon: 'sliders', title: 'Miscellaneous', short: 'Misc', note: 'Start reply with, model binding and more' },
+    { id: 'stopping', icon: 'hand', title: 'Stopping strings', short: 'Stopping', note: 'Words that end a reply' },
+    { id: 'tokenizer', icon: 'hash', title: 'Tokenizer', short: 'Tokenizer', note: 'How tokens are counted' },
+    { id: 'misc', icon: 'shapes', title: 'Miscellaneous', short: 'Misc', note: 'Start reply with, model binding and more' },
 ];
 
 const afnav = new PageSections({
@@ -843,6 +843,19 @@ export function describeSettings(root) {
         label.append(help(tip));
         icon?.classList.add('pt-tip-shown');
     }
+    // Extensions write their toggles as a plain <label> around a checkbox (Quick Reply, Summarize): the same switch
+    // rows. A checkbox set inline beside other controls (a Quick Reply set's "Buttons") keeps its place.
+    for (const label of root.querySelectorAll(':is(#extensions_settings, #extensions_settings2) label:not(.checkbox_label):not([data-pt-row])')) {
+        if (label.closest(skip)) continue;
+        const checkbox = label.querySelector(':scope > input[type="checkbox"]');
+        if (!checkbox || label.querySelectorAll('input, select, textarea, button').length !== 1 || !plain(label.textContent)) continue;
+        const parent = label.parentElement;
+        const row = parent && /flex/.test(getComputedStyle(parent).display) && getComputedStyle(parent).flexDirection.startsWith('row');
+        const beside = row && [...parent.children].some(node => node !== label && node.matches('select, input, textarea, button, .menu_button, .text_pole'));
+        if (beside) continue;
+        label.dataset.ptRow = '1';
+        label.classList.add('pt-setrow', 'pt-setrow-ext');
+    }
     // "Avatars: [Circle]", "Enter to Send:" and similar rows on the Settings page.
     for (const select of root.querySelectorAll('#user-settings-block-content .flex-container > select, #UI-language-block > select')) {
         const row = select.parentElement;
@@ -888,7 +901,7 @@ export function removeSettingDescriptions() {
     document.querySelectorAll('.pt-help, .pt-ext-note').forEach(node => node.remove());
     document.querySelectorAll('[data-pt-row]').forEach(node => {
         delete node.dataset.ptRow;
-        node.classList.remove('pt-setrow', 'pt-selrow');
+        node.classList.remove('pt-setrow', 'pt-selrow', 'pt-setrow-ext');
     });
     document.querySelectorAll('.pt-setrow-box, .pt-setrow-flex, .pt-has-ext-note').forEach(node => {
         node.classList.remove('pt-setrow-box', 'pt-setrow-flex', 'pt-has-ext-note');
@@ -1369,6 +1382,9 @@ function syncSettingsThemeOption(select) {
     if (typeof id === 'string' && id.startsWith('st:')) {
         select.append(h('option', { value: id, 'data-pt-st': '1', raw: `${id.slice(3)} (${t('From SillyTavern')})` }));
     }
+    // One of your themes (Settings → Customize), by its own name.
+    const yours = typeof id === 'string' && id.startsWith('custom:') ? findTheme(id) : null;
+    if (yours) select.append(h('option', { value: id, 'data-pt-st': '1', raw: `${yours.name} (${t('Your themes')})` }));
     select.value = id;
 }
 

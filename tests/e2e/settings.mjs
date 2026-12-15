@@ -77,14 +77,24 @@ for (const layout of ['phone', 'desktop']) {
         await step('flat depth-1 Settings hub: Search settings, Pocket Tavern group, and every SillyTavern section directly', async () => {
             const info = await page.evaluate(() => ({
                 searchBtn: !!document.querySelector('#pt-page .pt-search-field'),
+                searchHeight: document.querySelector('#pt-page .pt-search-field')?.getBoundingClientRect().height ?? 0,
                 titles: [...document.querySelectorAll('#pt-page .pt-list-row')].filter(r => !r.hidden).map(r => r.querySelector('.pt-list-row-title')?.textContent),
             }));
             if (!info.searchBtn) throw new Error('missing Search settings button');
+            // It once shrank to 24px: the page body is a flex column and nothing stopped it shrinking.
+            if (info.searchHeight < 44) throw new Error(`Search settings is ${info.searchHeight}px tall`);
             const expected = phone
-                ? ['Appearance', 'Chat and layout', 'Pocket Tavern', 'About', 'Personas', 'Extensions', 'Look', 'Display', 'Chat', 'Characters', 'Sounds and more', 'Custom CSS', 'STscript']
-                : ['Appearance', 'Chat and layout', 'Pocket Tavern', 'About', 'Look', 'Display', 'Chat', 'Characters', 'Sounds and more', 'Custom CSS', 'STscript'];
+                ? ['Appearance', 'Messages', 'Interface', 'Your CSS', 'Pocket Tavern', 'About', 'Personas', 'Extensions', 'Look', 'Display', 'Chat', 'Characters', 'Sounds and more', 'STscript']
+                : ['Appearance', 'Messages', 'Interface', 'Your CSS', 'Pocket Tavern', 'About', 'Look', 'Display', 'Chat', 'Characters', 'Sounds and more', 'STscript'];
             const order = expected.map(title => info.titles.indexOf(title));
             if (order.some(at => at === -1) || order.some((at, i) => i && at < order[i - 1])) throw new Error(JSON.stringify(info.titles));
+            // SillyTavern's Custom CSS is on Your CSS, not listed twice (DESIGN.md → Settings inventory).
+            if (info.titles.includes('Custom CSS')) throw new Error(`Custom CSS is listed in the hub: ${JSON.stringify(info.titles)}`);
+            const icons = await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row')]
+                .filter(row => row.closest('.pt-list-section')?.querySelector('.pt-list-header')?.textContent !== 'Extension menus')
+                .map(row => row.querySelector('svg')?.innerHTML ?? ''));
+            const twice = icons.filter((icon, index) => icon && icons.indexOf(icon) !== index);
+            if (twice.length) throw new Error(`${twice.length} Settings rows share an icon`);
             if (!phone && (info.titles.includes('Personas') || info.titles.includes('Extensions'))) {
                 throw new Error(`Desktop Settings should not duplicate rail routes: ${JSON.stringify(info.titles)}`);
             }
@@ -153,17 +163,19 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, 'default accent restored', () => SillyTavern.getContext().extensionSettings.mobileUI.accentColor === '');
         });
 
-        await step('Appearance starts with the chat background and holds only themes; the rest is on Chat and layout', async () => {
+        await step('Appearance starts with the chat background and holds only colours and themes; the rest is on Messages and Interface', async () => {
             const look = await page.evaluate(() => ({
                 first: document.querySelector('#pt-page .pt-list-row-title')?.textContent,
                 choices: [...document.querySelectorAll('#pt-page .pt-choice-setting .pt-list-header')].map(node => node.textContent),
             }));
+            const groups = await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-header')].map(node => node.textContent));
+            for (const want of ['Your themes', 'Your whole look']) if (!groups.includes(want)) throw new Error(`no ${want}: ${JSON.stringify(groups)}`);
             if (look.first !== 'Chat background' || look.choices.length) throw new Error(JSON.stringify(look));
             await back(page, phone);
-            await openOwn(page, 'Chat and layout', 'pt-display');
+            await openOwn(page, 'Messages', 'pt-display');
         });
 
-        await step('Chat and layout: Editorial look, Serif/Mono reading fonts and Text size save at once', async () => {
+        await step('Messages: Editorial look, Serif/Mono reading fonts and Text size save at once', async () => {
             const lookGroup = page.locator('#pt-page .pt-choice-setting', { hasText: 'Chat look' });
             await lookGroup.locator('.pt-segment[data-value="editorial"]').click();
             await waitFor(page, 'editorial look saved', () => SillyTavern.getContext().extensionSettings.mobileUI.chatLook === 'editorial' && document.documentElement.dataset.ptLook === 'editorial');
@@ -184,14 +196,55 @@ for (const layout of ['phone', 'desktop']) {
             await group.locator(`.pt-segment[data-value="${next}"]`).click();
             await waitFor(page, 'text size saved', want => SillyTavern.getContext().extensionSettings.mobileUI.textSize === want, next);
             if (await group.locator(`.pt-segment[data-value="${next}"]`).getAttribute('aria-checked') !== 'true') throw new Error('segment not shown as picked');
+            // Labels break between words, never inside one ("SillyTave rn's", "Rectangl e").
+            const clipped = await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-choice-setting .pt-segment')].filter(segment => {
+                const range = document.createRange();
+                range.selectNodeContents(segment);
+                const lines = new Set([...range.getClientRects()].map(rect => Math.round(rect.top)));
+                const words = segment.textContent.replace(/\u00AD/g, '').trim().split(/\s+/).length;
+                return segment.scrollWidth > segment.clientWidth + 1 || lines.size > Math.max(words, segment.textContent.includes('\u00AD') ? 2 : 1);
+            }).map(segment => segment.textContent));
+            if (clipped.length) throw new Error(`segments broken inside a word: ${JSON.stringify(clipped)}`);
         });
 
         await step('the filter hides what does not match, and says so when nothing does', async () => {
-            await filter(page, 'density');
-            const shown = await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-section')].filter(section => !section.hidden).map(section => section.querySelector('.pt-list-header')?.textContent ?? ''));
-            if (shown.join() !== 'Density') throw new Error(JSON.stringify(shown));
+            await filter(page, 'spacing');
+            // Read what is drawn, not the hidden attribute: the sections set their own display, which once beat [hidden].
+            const drawn = element => !!element && getComputedStyle(element).display !== 'none' && element.getClientRects().length > 0;
+            const shown = await page.evaluate(`[...document.querySelectorAll('#pt-page .pt-list-section')].filter(${drawn}).map(section => section.querySelector('.pt-list-header')?.textContent ?? '')`);
+            if (shown.join() !== 'Message spacing') throw new Error(JSON.stringify(shown));
             await filter(page, 'zzzz');
-            if (!await page.evaluate(() => !document.querySelector('#pt-page .pt-filter-none')?.hidden)) throw new Error('no "Nothing matches that."');
+            if (!await page.evaluate(`(${drawn})(document.querySelector('#pt-page .pt-filter-none'))`)) throw new Error('no "Nothing matches that."');
+            await filter(page, '');
+            // The switches about how messages look live here, not on Pocket Tavern.
+            const titles = await page.evaluate(rowTitles);
+            for (const want of ['Names on messages', 'Model on replies', 'Short timestamps', 'Day dividers', 'Fold long messages']) if (!titles.includes(want)) throw new Error(`no ${want}: ${JSON.stringify(titles)}`);
+            await back(page, phone);
+        });
+
+        await step('Interface: layout, shape and depth, font and motion, each set in one place', async () => {
+            await openOwn(page, 'Interface', 'pt-interface');
+            await page.screenshot({ path: `${OUT}/${layout}-interface.png` });
+            const headers = await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-header')].map(node => node.textContent));
+            for (const want of ['Layout', 'Density', 'Edges', 'Corners', 'Depth', 'Animations']) if (!headers.includes(want)) throw new Error(`no ${want}: ${JSON.stringify(headers)}`);
+            if (headers.includes('Tab labels') === !phone) throw new Error(`Tab labels on the wrong layout: ${JSON.stringify(headers)}`);
+            await back(page, phone);
+        });
+
+        await step("Your CSS: SillyTavern's Custom CSS has its switch here and opens its own section, Back returns", async () => {
+            await openOwn(page, 'Your CSS', 'pt-css');
+            await page.screenshot({ path: `${OUT}/${layout}-your-css.png` });
+            const before = await page.evaluate(() => !!SillyTavern.getContext().extensionSettings.mobileUI.stCustomCss);
+            const row = page.locator('#pt-page .pt-list-row--toggle', { hasText: "Use it with Pocket Tavern's themes" });
+            await row.locator('.pt-toggle').click();
+            await waitFor(page, 'switch saved', want => !!SillyTavern.getContext().extensionSettings.mobileUI.stCustomCss === want, !before);
+            await row.locator('.pt-toggle').click();
+            await waitFor(page, 'switch back', want => !!SillyTavern.getContext().extensionSettings.mobileUI.stCustomCss === want, before);
+            await page.evaluate(tapRow, "Open SillyTavern's Custom CSS");
+            await waitFor(page, 'Custom CSS section', () => document.getElementById('user-settings-block')?.dataset.ptView === 'css');
+            if (phone) await page.locator('#pt-appbar .pt-ab-back').click();
+            else await page.keyboard.press('Escape');
+            await waitFor(page, 'back on Your CSS', () => document.getElementById('pt-page')?.dataset.page === 'pt-css');
             await back(page, phone);
         });
 
@@ -203,11 +256,12 @@ for (const layout of ['phone', 'desktop']) {
                 switches: document.querySelectorAll('#pt-page .pt-list-row--toggle').length,
                 titles: [...document.querySelectorAll('#pt-page .pt-list-row-title')].map(node => node.textContent),
             }));
-            for (const header of ['Chat', 'Characters and lorebooks', 'Pictures', 'Navigation', 'Notifications and device', 'Updates']) {
+            for (const header of ['Chat tools', 'Characters and lorebooks', 'Pictures', 'Navigation', 'Notifications and device', 'Updates']) {
                 if (!info.headers.includes(header)) throw new Error(`no ${header}: ${JSON.stringify(info.headers)}`);
             }
             if (!info.titles.includes('Use it on this device') || !info.titles.includes('Persona button in message box')) throw new Error(JSON.stringify(info.titles));
-            if (info.switches < 22) throw new Error(`only ${info.switches} switches`);
+            if (info.switches < 18) throw new Error(`only ${info.switches} switches`);
+            if (info.titles.includes('Model on replies')) throw new Error('Model on replies is on Pocket Tavern as well as Messages');
         });
 
         await step('Persona button switch hides and restores the composer persona chip cleanly', async () => {
@@ -530,6 +584,72 @@ for (const layout of ['phone', 'desktop']) {
             await page.locator('#pt-appbar .pt-ab-back').click();
             await waitFor(page, 'back to Extensions list', () => document.getElementById('rm_extensions_block')?.dataset.ptView === 'home');
             if (phone) await back(page, phone);
+        });
+
+        await step("Quick Reply: New set and ⋯ replace its six icons, its checkboxes are switches, and Look hides what Pocket Tavern repeats", async () => {
+            if (phone) await page.evaluate(tapRow, 'Extensions');
+            // On a computer the step before leaves Extensions open, and clicking its rail icon again would close it.
+            else if (await page.evaluate(() => document.documentElement.dataset.ptPage !== 'extensions-settings-button')) await page.locator('.pt-tab[data-tab="pt-extensions"]').click();
+            await waitFor(page, 'Extensions', () => document.documentElement.dataset.ptPage === 'extensions-settings-button' || document.getElementById('pt-page')?.dataset.page === 'pt-extensions');
+            if (await page.evaluate(() => document.getElementById('pt-page')?.dataset.page === 'pt-extensions')) {
+                await page.evaluate(tapRow, 'All extensions');
+                await waitFor(page, 'All extensions', () => document.documentElement.dataset.ptPage === 'extensions-settings-button');
+            }
+            const opened = await page.evaluate(async () => {
+                const row = [...document.querySelectorAll('#rm_extensions_block .pt-ext-row')].find(el => el.querySelector(':scope > .inline-drawer-header, :scope > .inline-drawer-toggle')?.textContent.trim().startsWith('Quick Reply'));
+                row?.querySelector(':scope > .inline-drawer-header, :scope > .inline-drawer-toggle')?.click();
+                await new Promise(resolve => setTimeout(resolve, 450));
+                return !!row;
+            });
+            if (!opened) throw new Error('Quick Reply is not in Extensions');
+            await waitFor(page, 'the set toolbar', () => !!document.querySelector('.pt-tb--quick-reply .pt-preset-act--primary')?.offsetParent);
+            await page.evaluate(() => document.getElementById('qr--editor')?.scrollIntoView());
+            await page.waitForTimeout(300);
+            await page.screenshot({ path: `${OUT}/${layout}-quick-reply.png` });
+            const qr = await page.evaluate(() => {
+                const buttons = [...document.querySelectorAll('.pt-tb--quick-reply button')];
+                const enable = document.getElementById('qr--isEnabled');
+                const editor = document.getElementById('qr--editor');
+                return {
+                    pills: buttons.map(button => button.textContent.trim()),
+                    heights: buttons.map(button => Math.round(button.getBoundingClientRect().height)),
+                    icons: ['qr--set-rename', 'qr--set-new', 'qr--set-import', 'qr--set-export', 'qr--set-duplicate', 'qr--set-delete'].filter(id => document.getElementById(id)?.offsetParent),
+                    switchRow: !!enable?.closest('label')?.classList.contains('pt-setrow-ext'),
+                    switchWidth: enable ? Math.round(enable.getBoundingClientRect().width) : 0,
+                    sideways: editor.scrollWidth > editor.clientWidth + 1,
+                };
+            });
+            if (qr.pills[0] !== 'New set' || qr.pills.length !== 2) throw new Error(`toolbar: ${JSON.stringify(qr)}`);
+            if (qr.heights.some(height => height < 44)) throw new Error(`toolbar buttons under 44px: ${qr.heights}`);
+            if (qr.icons.length) throw new Error(`Quick Reply's icons still show: ${qr.icons}`);
+            if (!qr.switchRow || qr.switchWidth < 40) throw new Error(`Enable Quick Replies is not a switch row: ${JSON.stringify(qr)}`);
+            if (qr.sideways) throw new Error('the set editor scrolls sideways');
+            await page.locator('.pt-tb--quick-reply .pt-tb-more').click();
+            await waitFor(page, 'the set menu', () => document.querySelectorAll('#pt-sheet .pt-menu-row-danger').length > 0);
+            const rows = await page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-menu-row')].map(row => row.querySelector('.pt-row-text > span')?.textContent ?? ''));
+            await page.keyboard.press('Escape');
+            await page.waitForTimeout(400);
+            for (const want of ['Rename set', 'Duplicate set', 'Import set', 'Export set']) if (!rows.includes(want)) throw new Error(`menu lacks ${want}: ${rows}`);
+            if (rows.at(-1) !== 'Delete set') throw new Error(`Delete is not last: ${rows}`);
+            if (await page.evaluate(() => document.documentElement.dataset.ptPage) !== 'extensions-settings-button') throw new Error('Escape on the menu closed the page');
+            await page.locator('#pt-appbar .pt-ab-back').click();
+            await waitFor(page, 'back to Extensions list', () => document.getElementById('rm_extensions_block')?.dataset.ptView === 'home');
+            if (phone) await back(page, phone);
+
+            await openSettings(page);
+            await page.evaluate(tapRow, 'Look');
+            await waitFor(page, 'Look', () => document.getElementById('user-settings-block')?.dataset.ptView === 'look');
+            const look = await page.evaluate(() => ({
+                themed: document.documentElement.classList.contains('pt-themed'),
+                modelNames: document.documentElement.classList.contains('pt-model-names'),
+                avatars: !!document.getElementById('avatar_style')?.offsetParent,
+                chatStyle: !!document.getElementById('chat_display')?.offsetParent,
+                modelIcons: !!document.getElementById('messageModelIconEnabled')?.offsetParent,
+            }));
+            if (look.avatars) throw new Error("SillyTavern's Avatars picker repeats Messages → Avatar shape");
+            if (look.themed && look.chatStyle) throw new Error("SillyTavern's Chat Style shows under a Pocket Tavern theme");
+            if (look.modelNames && look.modelIcons) throw new Error('Model Icons shows beside Model on replies');
+            await back(page, phone);
         });
 
         await step('redesigned sliders, value pills and full descriptions across SillyTavern settings', async () => {

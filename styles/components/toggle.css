@@ -19,8 +19,9 @@
     position: absolute;
     inset: 6px 0;
     border-radius: var(--pt-radius-full);
-    background: var(--pt-surface-elevated);
-    box-shadow: inset 0 0 0 1px var(--pt-border);
+    /* Off: a well a step deeper than what it sits on, so the track reads without an outline (DESIGN.md → Elevation). */
+    background: color-mix(in srgb, var(--pt-text-primary) 16%, var(--pt-surface));
+    box-shadow: inset 0 0 0 1px var(--pt-border), var(--pt-shadow-field);
     transition: background-color var(--pt-dur-fast) var(--pt-ease);
 }
 

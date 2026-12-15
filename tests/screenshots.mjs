@@ -84,15 +84,15 @@ const openSamplers = async () => {
     await until(() => document.documentElement.dataset.ptPage === 'ai-config-button');
     await settle();
 };
-/** Settings → Chat and layout (the chat look, text size, layout, density, message box, animations). */
-const openChatLayout = async () => {
+/** Settings → Messages (the chat look, text size, avatars, names, message box). */
+const openMessages = async () => {
     await tab('pt-settings');
-    await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.querySelector('.pt-list-row-title')?.textContent === 'Chat and layout')?.click());
+    await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.querySelector('.pt-list-row-title')?.textContent === 'Messages')?.click());
     await until(() => !!document.querySelector('#pt-page .pt-segments[aria-label="Chat look"]'));
     await settle();
 };
 const setLook = async label => {
-    await openChatLayout();
+    await openMessages();
     await page.locator('#pt-page .pt-segments[aria-label="Chat look"] .pt-segment', { hasText: label }).click();
     await settle();
     await leaveThemes();
@@ -128,6 +128,9 @@ const openDemoChat = async () => {
 console.log(`Taking screenshots from ${ST_URL}\n`);
 await page.goto(ST_URL, { waitUntil: 'domcontentloaded' });
 await until(() => document.documentElement.classList.contains('pt-on'), null, 90000);
+// The test copy has no AI connected; the pictures show a connected app, as SillyTavern's own status reports it.
+const connect = target => target.evaluate(async () => (await import('/script.js')).setOnlineStatus('Mistral-Nemo-12B'));
+await connect(page);
 await page.waitForTimeout(3000);
 await page.evaluate(() => document.querySelectorAll('dialog.popup[open] .popup-button-cancel').forEach(button => button.click()));
 if (await page.locator('#pt-sheet').count()) await closeSheet();
@@ -223,7 +226,10 @@ if (want('editor')) {
 }
 
 if (want('card')) {
+    // The name in the chat's header opens the character's page; Edit there opens their card.
     await page.evaluate(() => document.querySelector('.pt-ab-who').click());
+    await settle();
+    await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-character-actions .pt-button')].find(button => button.textContent.trim() === 'Edit')?.click());
     await until(() => document.documentElement.dataset.ptPage === 'rightNavHolder' && document.getElementById('pt_card_tabs'));
     await shot('card');
     await tab('chat');
@@ -416,6 +422,8 @@ if (want('before')) {
     await shot('before');
     await page.evaluate(() => document.getElementById('pt_enabled').click());
     await until(() => document.documentElement.classList.contains('pt-on'));
+    // SillyTavern saves settings about a second later; the desktop picture loads a fresh page.
+    await page.waitForTimeout(2500);
 }
 
 if (want('desktop')) {
@@ -426,6 +434,7 @@ if (want('desktop')) {
     await tabPage.goto(ST_URL, { waitUntil: 'domcontentloaded' });
     await tabPage.waitForFunction(() => document.documentElement.classList.contains('pt-desktop'), null, { timeout: 120000 });
     await tabPage.waitForTimeout(2500);
+    await connect(tabPage);
     await tabPage.evaluate(() => {
         document.querySelector('#pt-sheet .pt-overlay-close')?.click();
         document.querySelectorAll('.stih--buttons').forEach(buttons => buttons.classList.add('stih--hidden'));
@@ -435,7 +444,7 @@ if (want('desktop')) {
         await context.selectCharacterById(String(context.characters.findIndex(item => item.name === 'Seraphina')));
     });
     await tabPage.waitForTimeout(2000);
-    await tabPage.evaluate(() => { document.querySelector('.pt-tab[data-tab="pt-ai"]').click(); });
+    await tabPage.evaluate(() => { document.querySelector('.pt-tab[data-tab="pt-settings"]').click(); });
     await tabPage.waitForTimeout(1200);
     await tabPage.evaluate(() => document.getElementById('chat').scrollTo(0, 1e9));
     await tabPage.evaluate(() => document.getAnimations().forEach(animation => { try { animation.finish(); } catch {} }));
@@ -473,6 +482,7 @@ if (want('banner')) {
     await deskPage.goto(ST_URL, { waitUntil: 'domcontentloaded' });
     await deskPage.waitForFunction(() => document.documentElement.classList.contains('pt-desktop'), null, { timeout: 120000 });
     await deskPage.waitForTimeout(2500);
+    await connect(deskPage);
     await deskPage.evaluate(async () => {
         document.querySelector('#pt-sheet .pt-overlay-close')?.click();
         document.querySelectorAll('.stih--buttons').forEach(buttons => buttons.classList.add('stih--hidden'));

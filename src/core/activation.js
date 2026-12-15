@@ -10,6 +10,8 @@ import { syncCharAccent } from '../features/char-accent.js';
 import { syncFormatBar } from '../features/format-bar.js';
 import { syncPinnedMarks } from '../features/message-pins.js';
 import { promptEditor, syncPromptEditorSession, syncPromptNameBox, syncPresetTabs, syncTriggerChips } from '../st/ai.js';
+import { syncToolbars } from '../st/toolbars.js';
+import { teardownCustomizePages } from './customize-pages.js';
 import { syncCharacterPage } from '../st/characters.js';
 import { syncPersonaTabs } from '../st/personas.js';
 import { onWideKeyDown, onWideShortcut } from '../shell/keys.js';
@@ -119,12 +121,14 @@ export function syncExtras() {
     syncWorldInfoDrawer();
     syncTriggerChips();
     syncPresetTabs();
+    syncToolbars();
     renderMeter();
     if (active && settings.touchSizing && settings.sliderSteppers) addSliderSteppers();
     else removeSliderSteppers();
     syncPageSections();
     if (!active || !settings.touchSizing) removeSettingDescriptions();
     if (!active) {
+        teardownCustomizePages();
         closeChatFinder();
         cancelPress();
         cancelSwipe();

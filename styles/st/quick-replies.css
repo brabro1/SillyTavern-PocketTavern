@@ -84,3 +84,62 @@ html.pt-chat #qr--bar .qr--button:active {
 html.pt-chat.pt-compact #qr--bar .qr--button {
     padding: 0 var(--pt-space-2);
 }
+
+/* ==========================================================================
+   Quick Reply's set editor (Extensions → Quick Reply; src/st/toolbars.js): "Edit Quick Replies" on its own
+   line, the set picker across the width, then New set and ⋯ in place of SillyTavern's six icons. The icons
+   are hidden by `.pt-tb-managed > .menu_button` (styles/st/ai.css).
+   ========================================================================== */
+
+html.pt-touch #qr--editor > .qr--head:has(+ .pt-tb) {
+    flex-wrap: wrap;
+    gap: var(--pt-space-2);
+}
+
+html.pt-touch #qr--editor > .qr--head:has(+ .pt-tb) > .qr--title {
+    flex: 1 1 100%;
+}
+
+html.pt-touch #qr--editor > .qr--head > .qr--actions.pt-tb-managed {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+html.pt-touch #qr--editor > .qr--head > .qr--actions.pt-tb-managed > #qr--set {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+}
+
+/* Each quick reply in the set editor, on a phone: ☰, its label and ⋯ on top, the message across the width, then
+   its actions in one row (side by side, the label shrank to one letter and the message to a sliver). The
+   selector repeats Quick Reply's own (two ids) so this later, phone-only rule wins without !important. */
+html.pt-phone #qr--settings #qr--set-qrList .qr--set-qrListContents > .qr--set-item .qr--content {
+    flex-wrap: wrap;
+    align-items: center;
+    padding: var(--pt-space-2) 0;
+    border-bottom: 1px solid var(--pt-divider);
+}
+
+html.pt-phone #qr--settings #qr--set-qrList .qr--set-qrListContents > .qr--set-item .qr--content > :nth-child(2) {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+html.pt-phone #qr--settings #qr--set-qrList .qr--set-qrListContents > .qr--set-item .qr--content > :nth-child(2) .qr--set-itemLabel {
+    flex: 1 1 auto;
+    min-height: 44px;
+}
+
+html.pt-phone #qr--settings #qr--set-qrList .qr--set-qrListContents > .qr--set-item .qr--content > :nth-child(4) {
+    flex: 1 1 100%;
+    min-height: 88px;
+}
+
+html.pt-phone #qr--settings #qr--set-qrList .qr--set-qrListContents > .qr--set-item .qr--content > :nth-child(5) {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: var(--pt-space-2);
+}

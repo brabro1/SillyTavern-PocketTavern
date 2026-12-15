@@ -35,11 +35,22 @@ export class MenuSheet {
         this.refresh();
     }
 
+    /**
+     * Fills the sheet again (a row was toggled). Focus stays inside it: on the same row when there is one, else
+     * the panel. Focus left on a removed row falls to the page, and Escape then reached SillyTavern's page-wide
+     * Escape hotkey, which closed the page under the sheet too.
+     */
     refresh() {
         const scroll = this.body.scrollTop;
+        const focused = this.body.contains(document.activeElement) ? document.activeElement : null;
+        const controls = () => [...this.body.querySelectorAll('button, [tabindex]:not([tabindex="-1"]), input, select, textarea')];
+        const index = focused ? controls().indexOf(focused) : -1;
         this.body.replaceChildren();
         this.fill(this.body);
         this.body.scrollTop = scroll;
+        if (!focused) return;
+        const again = controls()[index] ?? this.panel;
+        again.focus({ preventScroll: true });
     }
 }
 

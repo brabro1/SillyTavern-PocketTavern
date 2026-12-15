@@ -7,12 +7,20 @@
     gap: var(--pt-space-2);
 }
 
-/* Long choices ("Extra large", and longer words in other languages) wrap to two lines instead of being cut. */
+/* Long choices ("Extra large", and longer words in other languages) wrap to two lines instead of being cut,
+   between words or at a soft hyphen (src/ui/segments.js), and only mid-word when a word cannot fit at all
+   ("anywhere" broke "SillyTavern's" into "SillyTave / rn's"). */
 .pt-choice-setting .pt-segment {
     padding: var(--pt-space-1) var(--pt-space-2);
     white-space: normal;
     line-height: 1.2;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+}
+
+/* Four choices on a phone: a little smaller, so "Rectangle" and "Editorial" fit on one line. */
+html.pt-phone .pt-choice-setting .pt-segments--many .pt-segment {
+    padding-inline: var(--pt-space-1);
+    font-size: var(--pt-text-sm);
 }
 
 .pt-choice-note {

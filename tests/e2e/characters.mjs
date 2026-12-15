@@ -41,6 +41,7 @@ for (const layout of ['phone', 'desktop']) {
     console.log(`${layout}:`);
     // What this run sets up on a fresh SillyTavern (CI), put back in the finally below.
     let guest = null;
+    let group = null;
     let wasList = false;
     try {
         await page.goto(ST_URL, { waitUntil: 'domcontentloaded' });
@@ -113,7 +114,8 @@ for (const layout of ['phone', 'desktop']) {
                 headers: [...document.querySelectorAll('#pt_char_top .pt-list-header')].map(node => node.textContent),
                 favorites: [...document.querySelectorAll('#pt_char_top .pt-pick-card-name')].map(node => node.textContent),
                 count: document.querySelector('#pt_char_top .pt-char-count-n')?.textContent,
-                wanted: SillyTavern.getContext().characters.filter(character => character.fav === true || character.fav === 'true').length,
+                // Characters and groups (DESIGN.md → Characters: Favorites).
+                wanted: [...SillyTavern.getContext().characters, ...(SillyTavern.getContext().groups ?? [])].filter(item => item.fav === true || item.fav === 'true').length,
                 total: SillyTavern.getContext().characters.length + (SillyTavern.getContext().groups?.length ?? 0),
             }));
             if (top.tools.join('|') !== 'Filter|Sort and view|Add and more') throw new Error(`tools: ${top.tools}`);
@@ -210,14 +212,14 @@ for (const layout of ['phone', 'desktop']) {
             if (links.lorebook !== (links.world || 'None')) throw new Error(`the Lorebook row: ${JSON.stringify(links)}`);
         });
 
-        await step("the page's ⋯ has Export, Duplicate, Lorebooks, External media, then Delete in red; Export offers PNG and JSON", async () => {
+        await step("the page's ⋯ has Export, Duplicate, Lorebooks, Pictures from the web, then Delete in red; Export offers PNG and JSON", async () => {
             await page.locator('#pt-page .pt-character-title .pt-icon-button').last().click();
             await waitFor(page, 'the menu', () => !!document.querySelector('#pt-sheet .pt-list-row'));
             const menu = await page.evaluate(() => ({
                 rows: [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(node => node.textContent),
                 red: [...document.querySelectorAll('#pt-sheet .pt-list-row')].at(-1)?.classList.contains('pt-list-row--danger'),
             }));
-            if (menu.rows.join('|') !== 'Export|Duplicate|Lorebooks|External media|Delete' || !menu.red) throw new Error(JSON.stringify(menu));
+            if (menu.rows.join('|') !== 'Export|Duplicate|Lorebooks|Pictures from the web|Delete' || !menu.red) throw new Error(JSON.stringify(menu));
             await page.locator('#pt-sheet .pt-list-row', { hasText: 'Export' }).click();
             await waitFor(page, 'the export sheet', () => [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(node => node.textContent).join() === 'PNG,JSON');
             await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
@@ -345,6 +347,90 @@ for (const layout of ['phone', 'desktop']) {
             await page.waitForTimeout(500);
         });
 
+        await step("on their card, More actions, Personas and web pictures work on them and never open their chat; Rename keeps the card", async () => {
+            const chatNow = () => page.evaluate(() => SillyTavern.getContext().getCurrentChatId?.() ?? null);
+            const openCard = async name => {
+                await page.evaluate(() => document.getElementById('rm_button_characters')?.click());
+                await page.evaluate(tapCharacter, name);
+                await waitFor(page, 'the page', () => document.getElementById('pt-page')?.dataset.page === 'pt-character');
+                await page.locator('#pt-page .pt-character-actions .pt-button', { hasText: 'Edit' }).click();
+                await waitFor(page, 'their card', n => document.getElementById('character_name_pole')?.value === n && document.documentElement.classList.contains('pt-card-peek'), name);
+                await page.waitForTimeout(300);
+            };
+            const more = async () => {
+                await page.locator('#pt_char_more').click();
+                await waitFor(page, 'More actions', () => document.querySelectorAll('#pt-sheet .pt-menu-row').length > 0);
+                return page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-menu-row')].map(row => row.textContent.trim()));
+            };
+            const rename = async to => {
+                await page.locator('#pt-sheet .pt-menu-row', { hasText: /^Rename$/ }).click();
+                await waitFor(page, 'the name prompt', () => !!document.querySelector('dialog.popup[open] .popup-input'));
+                await page.locator('dialog.popup[open] .popup-input').fill(to);
+                await page.locator('dialog.popup[open] .popup-button-ok').click();
+                // Past chats keep the old name: No.
+                await waitFor(page, 'the past chats question', () => !!document.querySelector('dialog.popup[open] .popup-button-cancel'), null, 15000);
+                await page.locator('dialog.popup[open] .popup-button-cancel').click();
+                await waitFor(page, 'the renamed card', n => document.getElementById('character_name_pole')?.value === n && document.documentElement.classList.contains('pt-card-peek'), to, 15000);
+            };
+            // Seraphina's chat may be open from the steps before: open someone else's, so her card is only previewed.
+            await page.evaluate(async () => {
+                const context = SillyTavern.getContext();
+                const other = context.characters.findIndex(character => !character.name.startsWith('Seraphina'));
+                if (other !== -1) await context.selectCharacterById(String(other));
+            });
+            await page.waitForTimeout(1500);
+            await page.evaluate(() => document.querySelector('.pt-tab[data-tab="rightNavHolder"]')?.click());
+            await waitFor(page, 'Characters open', () => document.documentElement.dataset.ptPage === 'rightNavHolder');
+            const start = await chatNow();
+            await openCard('Seraphina');
+            const hidden = await page.evaluate(() => getComputedStyle(document.querySelector('#rm_ch_create_block .chat_lorebook_button')).display);
+            if (hidden !== 'none') throw new Error('Chat lore shows on a card without its chat');
+            const rows = await more();
+            for (const want of ['Rename', 'Convert to Persona', 'Import Tags']) if (!rows.includes(want)) throw new Error(`More actions lacks ${want}: ${rows}`);
+            if (rows.some(row => /Overrides|Gallery/.test(row))) throw new Error(`More actions offers a chat's item on a previewed card: ${rows}`);
+            const renamed = `Seraphina PT ${layout}`;
+            try {
+                await rename(renamed);
+                if (await chatNow() !== start) throw new Error('Rename opened a chat');
+                const names = await page.evaluate(() => SillyTavern.getContext().characters.map(character => character.name));
+                if (!names.includes(renamed) || names.includes('Seraphina')) throw new Error(`rename did not happen: ${names}`);
+            } finally {
+                if (await page.evaluate(() => SillyTavern.getContext().characters.some(character => character.name !== 'Seraphina' && character.name.startsWith('Seraphina PT')))) {
+                    await page.keyboard.press('Escape');
+                    await more();
+                    await rename('Seraphina');
+                }
+            }
+            if (await chatNow() !== start) throw new Error('renaming back opened a chat');
+
+            // Personas: a sheet of personas to link, writing SillyTavern's persona connections for this card.
+            await page.locator('#char_connections_button').click();
+            await waitFor(page, 'the personas sheet', () => document.querySelectorAll('#pt-sheet .pt-list-row').length > 0);
+            const avatar = await page.evaluate(() => SillyTavern.getContext().characters.find(character => character.name === 'Seraphina').avatar);
+            const linked = () => page.evaluate(id => Object.values(SillyTavern.getContext().powerUserSettings.persona_descriptions).filter(entry => (entry.connections ?? []).some(link => link.id === id)).length, avatar);
+            const was = await linked();
+            await page.locator('#pt-sheet .pt-list-row').first().click();
+            const changed = await linked();
+            await page.locator('#pt-sheet .pt-list-row').first().click();
+            if (changed === was || await linked() !== was) throw new Error(`persona link did not toggle: ${was} → ${changed}`);
+            // Escape after a tap closes the sheet only (the redrawn rows once left focus on the page, and
+            // SillyTavern's Escape then closed the card too).
+            await page.keyboard.press('Escape');
+            await page.waitForTimeout(400);
+            if (!await page.evaluate(() => document.documentElement.classList.contains('pt-card-peek') && !document.querySelector('#pt-sheet[open]'))) throw new Error('Escape on the personas sheet left the card');
+
+            // Pictures from the web: three choices, the global one marked.
+            await page.locator('#character_open_media_overrides').click();
+            await waitFor(page, 'the media sheet', () => document.querySelectorAll('#pt-sheet .pt-list-row').length === 3);
+            await page.keyboard.press('Escape');
+            await page.waitForTimeout(400);
+            const toasts = await page.evaluate(() => [...document.querySelectorAll('#toast-container .toast')].map(toast => toast.textContent));
+            if (toasts.some(text => /chat, so it is open/.test(text))) throw new Error(`a note says the chat opened: ${toasts}`);
+            if (await chatNow() !== start) throw new Error('a card tool opened a chat');
+            await page.evaluate(() => document.getElementById('rm_button_characters')?.click());
+            await page.waitForTimeout(400);
+        });
+
         await step('leaving Characters, its page never shows at SillyTavern\'s own spot while it closes', async () => {
             // SillyTavern's closing animation runs only with animations on (Reduced motion off).
             const reduced = await page.evaluate(() => document.getElementById('reduced_motion')?.checked ?? false);
@@ -408,10 +494,83 @@ for (const layout of ['phone', 'desktop']) {
             }
         });
 
+        await step("a group's tools are labelled tiles, never giant squares (issue #44), and a character's card still offers its chats while a group chat is open", async () => {
+            group = await page.evaluate(async () => {
+                const context = SillyTavern.getContext();
+                const members = context.characters.slice(0, 2).map(character => character.avatar);
+                const chat = `PT test crew ${Date.now()}`;
+                const response = await fetch('/api/groups/create', {
+                    method: 'POST',
+                    headers: context.getRequestHeaders(),
+                    body: JSON.stringify({ name: 'PT test crew', members, avatar_url: 'img/ai4.png', allow_self_responses: false, activation_strategy: 0, generation_mode: 0, disabled_members: [], fav: false, chat_id: chat, chats: [chat], auto_mode_delay: 5 }),
+                });
+                if (!response.ok) return null;
+                const id = (await response.json()).id;
+                await (await import('/script.js')).getCharacters();
+                await (await import('/scripts/group-chats.js')).openGroupById(id);
+                return id;
+            });
+            if (!group) throw new Error('could not make a test group');
+            await waitFor(page, 'the group chat', id => String(SillyTavern.getContext().groupId) === String(id), group, 10000);
+            await page.waitForTimeout(1200);
+            // The group's page: its name in the header.
+            await page.evaluate(() => document.querySelector('.pt-ab-desk-who, .pt-ab-who')?.click());
+            await waitFor(page, "the group's page", () => {
+                const tools = document.getElementById('GroupFavDelOkBack');
+                return !!tools && tools.getBoundingClientRect().height > 0;
+            }, null, 10000);
+            await page.waitForTimeout(500);
+            await page.screenshot({ path: `${OUT}/${layout}-group-tools.png` });
+            const tools = await page.evaluate(() => [...document.querySelectorAll('#GroupFavDelOkBack > .menu_button')].filter(button => getComputedStyle(button).display !== 'none').map(button => {
+                const box = button.getBoundingClientRect();
+                return { id: button.id, w: Math.round(box.width), h: Math.round(box.height), label: button.querySelector('.pt-btn-label')?.textContent ?? '' };
+            }));
+            const labels = tools.map(tool => tool.label).join('|');
+            if (labels !== 'Overrides|Favorite|Media|Delete') throw new Error(`group tools: ${JSON.stringify(tools)}`);
+            const odd = tools.filter(tool => tool.h < 44 || tool.h > 72 || tool.w > 240);
+            if (odd.length) throw new Error(`tiles out of size: ${JSON.stringify(odd)}`);
+            // On desktop the card's Chat buttons were hidden whenever a group chat was open.
+            if (phone) await page.locator('#pt-appbar .pt-ab-back').click().catch(() => {});
+            else await page.keyboard.press('Escape');
+            await page.waitForTimeout(600);
+            if (phone) {
+                await page.evaluate(() => { document.querySelector('.pt-tabs-btn')?.click(); });
+                await page.waitForTimeout(200);
+            }
+            // Escape may land on the list or close the panel; the tab toggles, so press it only while Characters is shut.
+            for (let tries = 0; tries < 3; tries++) {
+                await page.waitForTimeout(700);
+                if (await page.evaluate(() => document.documentElement.dataset.ptPage === 'rightNavHolder')) break;
+                await page.evaluate(() => document.querySelector('.pt-tab[data-tab="rightNavHolder"]').click());
+            }
+            await waitFor(page, 'Characters', () => document.documentElement.dataset.ptPage === 'rightNavHolder' && !!document.querySelector('#rm_print_characters_block .character_select')?.getBoundingClientRect().height);
+            await page.waitForTimeout(500);
+            await page.evaluate(tapCharacter, 'Seraphina');
+            await waitFor(page, 'her page', () => document.getElementById('pt-page')?.dataset.page === 'pt-character');
+            await page.locator('#pt-page .pt-character-actions .pt-button', { hasText: 'Edit' }).click();
+            await waitFor(page, 'her card', () => document.getElementById('character_name_pole')?.value === 'Seraphina' && document.documentElement.classList.contains('pt-card-peek'));
+            await page.waitForTimeout(400);
+            const go = await page.evaluate(() => [...document.querySelectorAll('#pt_card_go .pt-card-go-btn')].filter(button => button.getBoundingClientRect().height > 0).map(button => button.textContent.trim()));
+            if (go.join('|') !== 'Chat|New chat|Recent chats') throw new Error(`card buttons with a group chat open: ${JSON.stringify(go)}`);
+            if (String(await page.evaluate(() => SillyTavern.getContext().groupId)) !== String(group)) throw new Error('Edit left the group chat');
+        });
+
         await step('no errors from Pocket Tavern', async () => {
             if (errors.length) throw new Error(errors.join(' | '));
         });
     } finally {
+        // The test group, through the same endpoint as SillyTavern's own Delete.
+        if (group) {
+            await page.evaluate(async id => {
+                const context = SillyTavern.getContext();
+                if (String(context.groupId) === String(id)) {
+                    document.getElementById('option_close_chat')?.click();
+                    await new Promise(resolve => setTimeout(resolve, 1500));
+                }
+                await fetch('/api/groups/delete', { method: 'POST', headers: context.getRequestHeaders(), body: JSON.stringify({ id }) });
+                await (await import('/script.js')).getCharacters();
+            }, group).catch(() => {});
+        }
         await page.evaluate(async ({ avatar, list }) => {
             if (list && document.body.classList.contains('charListGrid')) document.getElementById('charListGridToggle')?.click();
             if (!avatar) return;

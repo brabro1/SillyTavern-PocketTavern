@@ -10,9 +10,11 @@ import { currentSheet } from '../shell/sheet.js';
 import { AVATAR_STYLE, BACKGROUND_THUMB, UI_THEME_PICKER } from '../st/selectors.js';
 import { syncSettingsInputs } from '../st/settings.js';
 import { currentTheme, stThemes } from './st-themes.js';
-import { ACCENT_PRESETS, findTheme, themeCss, withAccent } from './themes.js';
+import { ACCENT_PRESETS, findTheme, setCustomThemes, themeCss, withAccent } from './themes.js';
+import { applyCustomize, applyUserCss, themesOf } from './customize.js';
 import { activeCharAccent } from '../features/char-accent.js';
 import { iconCss, iconUrl } from '../ui/icons.js';
+import { repaintStLogos } from '../ui/st-logo.js';
 import { SETTINGS_OWN_PAGES } from '../views/settings.js';
 import { safe } from '../core/lifecycle.js';
 
@@ -153,6 +155,7 @@ function resolveEffectiveTheme(base) {
 
 export function applyAppearance() {
     const root = document.documentElement;
+    setCustomThemes(themesOf(deps.settings()));
     const theme = deps.active() ? resolveEffectiveTheme(currentTheme()) : null;
     root.classList.toggle('pt-themed', !!theme);
     // SillyTavern's themes have no background of their own: your chat background always shows, as in SillyTavern.
@@ -179,9 +182,11 @@ export function applyAppearance() {
         document.getElementById('pt-theme-css')?.remove();
         document.getElementById('pt-icons-css')?.remove();
     }
+    applyCustomize({ active: deps.active(), settings: deps.settings(), theme });
     syncThemeColor(theme);
     syncChatStyleForTheme();
     syncThemeNotes();
+    repaintStLogos();
     watchStThemePicks();
 }
 
@@ -238,7 +243,7 @@ export function setAppearance(key, value, origin) {
         if (key === 'layout') deps.applyState();
         // Switches and segments on a settings page already show their new state (and keep the filter).
         const page = currentPageId();
-        if (!SETTINGS_OWN_PAGES.includes(page) || ['theme', 'accentColor', 'layout', 'chatLook', 'charPage'].includes(key)) refreshOwnPage();
+        if (!SETTINGS_OWN_PAGES.includes(page) || ['theme', 'accentColor', 'layout', 'chatLook', 'charPage', 'chatAvatars', 'uiFont'].includes(key)) refreshOwnPage();
     };
     if (key === 'theme') revealChange(origin, change);
     else change();
@@ -488,4 +493,11 @@ export function applyLayoutPrefs() {
     root.classList.toggle('pt-compact', deps.active() && isCompact());
     root.classList.toggle('pt-docked', deps.active() && deps.settings().chatStyle && deps.settings().composerStyle === 'docked');
     currentShell()?.syncTuck();
+}
+
+/** Your CSS again, after a snippet or a theme's CSS changed (as you type: nothing else is redone). */
+export function refreshUserCss() {
+    if (!deps.active()) return;
+    setCustomThemes(themesOf(deps.settings()));
+    applyUserCss(deps.settings(), resolveEffectiveTheme(currentTheme()));
 }

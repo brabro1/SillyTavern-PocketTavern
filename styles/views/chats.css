@@ -193,14 +193,14 @@ html.pt-phone.pt-glass .pt-welcome {
 }
 
 html.pt-phone .pt-welcome-logo-wrap {
-    width: 60px;
-    height: 60px;
+    width: 68px;
+    height: 68px;
     margin-bottom: var(--pt-space-1);
 }
 
 html.pt-phone .pt-welcome-logo {
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
 }
 
 /* -- One character's recent chats: the latest as a row, the rest in a dropdown under it ---------- */
@@ -250,7 +250,7 @@ html.pt-motion-full .pt-chat-group-card {
     padding: 0 var(--pt-space-4);
     padding-inline-start: calc(var(--pt-space-4) + 40px + var(--pt-space-3));
     border: 0;
-    border-top: 1px solid var(--pt-border);
+    border-top: 1px solid var(--pt-divider);
     background: transparent;
     color: var(--pt-text-secondary);
     font-family: var(--pt-font-ui);
@@ -381,22 +381,21 @@ html.pt-glass .pt-welcome {
     box-shadow: var(--pt-highlight), var(--pt-shadow-float);
 }
 
-/* Dark squircle behind SillyTavern's white-and-red logo so it keeps contrast on light themes too. */
+/* SillyTavern's logo in the theme's colours (src/ui/st-logo.js) on a soft accent tile: no outline, a little lift. */
 .pt-welcome-logo-wrap {
     display: grid;
     place-items: center;
-    width: 76px;
-    height: 76px;
+    width: 84px;
+    height: 84px;
     margin-bottom: var(--pt-space-2);
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius);
-    background: #16181d;
-    box-shadow: var(--pt-shadow-raise);
+    border-radius: calc(var(--pt-radius) + 8px);
+    background: color-mix(in srgb, var(--pt-accent) 12%, var(--pt-surface));
+    box-shadow: var(--pt-highlight), var(--pt-shadow-raise);
 }
 
 .pt-welcome-logo {
-    width: 56px;
-    height: 56px;
+    width: 60px;
+    height: 60px;
     object-fit: contain;
 }
 

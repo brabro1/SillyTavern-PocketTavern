@@ -17,7 +17,13 @@ export function setupMessageMenu(supplied) {
     deps = supplied;
 }
 
-const MESSAGE_ACTION_ORDER = ['mes_copy', 'mes_edit', 'mes_swipe_picker', 'mes_create_branch', 'mes_create_bookmark', 'mes_hide', 'mes_unhide', 'mes_translate', 'mes_narrate', 'sd_message_gen', 'mes_embed', 'mes_prompt'];
+const MESSAGE_ACTION_ORDER = ['mes_copy', 'mes_edit', 'mes_swipe_picker', 'mes_create_branch', 'mes_create_bookmark', 'mes_bookmark', 'mes_hide', 'mes_unhide', 'mes_translate', 'mes_narrate', 'sd_message_gen', 'mes_embed', 'mes_prompt'];
+/** The menu's groups (DESIGN.md → Menus): the message itself, where the story branches, then tools. Delete is last, alone. */
+const MESSAGE_ACTION_GROUPS = [['mes_copy', 'mes_edit', 'mes_swipe_picker'], ['mes_create_branch', 'mes_create_bookmark', 'mes_bookmark']];
+const actionGroup = button => {
+    const index = MESSAGE_ACTION_GROUPS.findIndex(names => names.some(name => button.classList.contains(name)));
+    return index === -1 ? MESSAGE_ACTION_GROUPS.length : index;
+};
 
 function messageActionLabel(button) {
     const title = (button.getAttribute('title') || '').split('\n')[0].trim();
@@ -212,13 +218,15 @@ export function openMessageMenu(message) {
                 return index === -1 ? 50 : index;
             };
             buttons.sort((a, b) => rank(a) - rank(b));
-            const rows = buttons.map(button => {
+            const groups = MESSAGE_ACTION_GROUPS.map(() => []).concat([[]]);
+            for (const button of buttons) {
                 const faClass = Array.from(button.classList).find(name => name.startsWith('fa-') && !['fa-solid', 'fa-regular', 'fa-fw', 'fa-xs', 'fa-sm', 'fa-lg'].includes(name));
-                return h('button', { type: 'button', class: 'pt-menu-row', onclick: () => run(button) }, [
+                groups[actionGroup(button)].push(h('button', { type: 'button', class: 'pt-menu-row', onclick: () => run(button) }, [
                     faClass ? deps.ui(faClass, 'pt-menu-row-icon') : deps.ui('puzzle', 'pt-menu-row-icon'),
                     h('span', { text: messageActionLabel(button) }),
-                ]);
-            });
+                ]));
+            }
+            const rows = groups[0];
             const mesId = Number(message.getAttribute('mesid'));
             if (Number.isFinite(mesId)) {
                 const pinned = isMessagePinned(mesId);
@@ -233,9 +241,10 @@ export function openMessageMenu(message) {
                     },
                 }, [deps.ui('bookmark', 'pt-menu-row-icon'), h('span', { text: pinned ? 'Unpin message' : 'Pin message' })]));
             }
+            const danger = [];
             const edit = message.querySelector('.mes_edit');
             if (edit && getComputedStyle(edit).display !== 'none') {
-                rows.push(h('button', {
+                danger.push(h('button', {
                     type: 'button',
                     class: 'pt-menu-row pt-menu-row-danger',
                     onclick: () => {
@@ -270,11 +279,11 @@ export function openMessageMenu(message) {
                                 setTimeout(safe(SOURCE, () => pressDelete(tries + 1)), 50);
                             }
                         };
-                        setTimeout(pressDelete, 60);
+                        setTimeout(safe(SOURCE, () => pressDelete()), 60);
                     },
                 }, [deps.ui('trash', 'pt-menu-row-icon'), h('span', { text: 'Delete message' })]));
             }
-            body.append(h('div', { class: 'pt-menu-list' }, rows));
+            for (const group of groups) if (group.length) body.append(h('div', { class: 'pt-menu-list' }, group));
             if (summary.length) {
                 body.append(h('p', { class: 'pt-menu-heading', text: 'Summary' }), h('div', { class: 'pt-menu-list' }, summary.map(button => {
                     const action = summaryAction(button);
@@ -282,6 +291,7 @@ export function openMessageMenu(message) {
                     return deps.actionRow(faClass ? deps.ui(faClass, 'pt-menu-row-icon') : deps.ui('note', 'pt-menu-row-icon'), t(action.label), t(action.note), () => run(button));
                 })));
             }
+            if (danger.length) body.append(h('div', { class: 'pt-menu-list' }, danger));
         },
     }));
 }

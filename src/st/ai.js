@@ -9,6 +9,7 @@ import { t } from '../core/i18n.js';
 import { refreshOwnPage } from '../shell/page.js';
 import { chatCompletionTab, chatCompletionTabsShown } from '../compat/chat-completion-tabs.js';
 import { safe } from '../core/lifecycle.js';
+import { CONNECTION_PROFILE_BUTTONS, CONNECTION_PROFILES } from './selectors.js';
 
 const SOURCE = 'ai';
 
@@ -341,7 +342,7 @@ function syncPresetToolbars() {
                             const primary = [];
                             if (linkLabel && linkInput) {
                                 primary.push(actionRow(
-                                    'link',
+                                    ui('link', 'pt-menu-row-icon'),
                                     'Link to connection',
                                     linkInput.checked ? 'Linked to current connection' : 'Use this preset automatically with this connection',
                                     () => {
@@ -351,13 +352,13 @@ function syncPresetToolbars() {
                                     },
                                 ));
                             }
-                            if (importBtn) primary.push(actionRow('file-import', 'Import preset', '', () => { closeSheet(true); importBtn.click(); }));
-                            if (exportBtn) primary.push(actionRow('file-export', 'Export preset', '', () => { closeSheet(true); exportBtn.click(); }));
-                            if (restoreBtn) primary.push(actionRow('reset', 'Restore default', '', () => { closeSheet(true); restoreBtn.click(); }));
+                            if (importBtn) primary.push(actionRow(ui('file-import', 'pt-menu-row-icon'), 'Import preset', '', () => { closeSheet(true); importBtn.click(); }));
+                            if (exportBtn) primary.push(actionRow(ui('file-export', 'pt-menu-row-icon'), 'Export preset', '', () => { closeSheet(true); exportBtn.click(); }));
+                            if (restoreBtn) primary.push(actionRow(ui('reset', 'pt-menu-row-icon'), 'Restore default', '', () => { closeSheet(true); restoreBtn.click(); }));
                             if (primary.length) body.append(h('div', { class: 'pt-menu-list' }, primary));
                             if (deleteBtn) {
                                 body.append(h('div', { class: 'pt-menu-list' }, [
-                                    actionRow('trash', 'Delete preset', '', () => { closeSheet(true); deleteBtn.click(); }, true),
+                                    actionRow(ui('trash', 'pt-menu-row-icon'), 'Delete preset', '', () => { closeSheet(true); deleteBtn.click(); }, true),
                                 ]));
                             }
                         },
@@ -658,9 +659,9 @@ function selectRow(title, select, { onRepick, allowEmpty = false } = {}) {
 
 export function aiQuickRows() {
     return [
-        selectRow('Connection profile', document.getElementById('connection_profiles'), {
+        selectRow('Connection profile', document.getElementById(CONNECTION_PROFILES), {
             allowEmpty: true,
-            onRepick: () => document.getElementById('reload_connection_profile')?.click(),
+            onRepick: () => document.getElementById(CONNECTION_PROFILE_BUTTONS.reload)?.click(),
         }),
         selectRow('Model', currentModelSelect()),
         selectRow('Preset', document.querySelector(PRESET_SELECTS[ctx().mainApi] ?? '#none')),

@@ -3,7 +3,7 @@
 // Pocket Tavern leaves on SillyTavern's own interface, and it goes as soon as Pocket Tavern is back.
 // Styles in styles/components/back-pill.css.
 import { currentLang, isRtl } from '../core/i18n.js';
-import { safe } from '../core/lifecycle.js';
+import { safeWhileStopped } from '../core/lifecycle.js';
 import { MESSAGE_FORM } from '../st/selectors.js';
 import { button } from '../ui/button.js';
 
@@ -14,10 +14,10 @@ let watch = null;
 /** Shows the "Back to Pocket Tavern" pill; `onBack` runs when it is pressed (the pill goes first). */
 export function showBackPill(onBack) {
     hideBackPill();
-    pill = button({ label: 'Back to Pocket Tavern', kind: 'primary', icon: 'arrow-left', onClick: () => {
+    pill = button({ label: 'Back to Pocket Tavern', kind: 'primary', icon: 'arrow-left', onClick: safeWhileStopped('the Back pill', () => {
         hideBackPill();
         onBack();
-    } });
+    }) });
     pill.id = 'pt-back-pill';
     pill.classList.add('pt-back-pill');
     pill.lang = currentLang();
@@ -26,7 +26,7 @@ export function showBackPill(onBack) {
     // Just above SillyTavern's message area (quick replies included), measured, so it covers none of it.
     // With Pocket Tavern off, SillyTavern's transform on <html> makes `fixed` follow the page, so where
     // the pill lands is measured and the difference taken back out.
-    place = safe('the Back pill', () => {
+    place = safeWhileStopped('the Back pill', () => {
         if (!pill) return;
         const form = document.querySelector(MESSAGE_FORM)?.getBoundingClientRect();
         const want = Math.max(8, Math.round((form?.height ? form.top : window.innerHeight) - pill.offsetHeight - 16));

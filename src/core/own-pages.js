@@ -1,19 +1,21 @@
 // Pocket Tavern's own pages (DESIGN.md → Information architecture): Chats, Characters, AI, Lorebooks and Settings,
 // each defined once with what it reads from SillyTavern and what its buttons do.
-import { findTheme, themeFromSillyTavern } from '../themes/themes.js';
+import { findTheme, isBuiltInTheme, themeFromSillyTavern } from '../themes/themes.js';
 import { t } from './i18n.js';
 import { VERSION } from '../../changelog.js';
 import { definePage, onPageChange, refreshOwnPage } from '../shell/page.js';
-import { AI_PAGES, aiPage } from '../views/ai.js';
+import { aiPage } from '../views/ai.js';
 import { extensionsPage, settingsPage } from '../views/settings.js';
-import { appearancePage, displayPage } from '../views/appearance.js';
-import { DEVICE_MODES, LOREBOOK_UI_MODES, pocketTavernPage } from '../views/pocket-tavern.js';
+import { appearancePage, messagesPage } from '../views/appearance.js';
+import { DEVICE_MODES, LOREBOOK_UI_MODES, pocketTavernPage, SWITCH_GROUPS } from '../views/pocket-tavern.js';
 import { aboutPage } from '../views/about.js';
-import { LOREBOOK_PAGE, lorebooksPage } from '../views/lorebooks.js';
+import { lorebooksPage } from '../views/lorebooks.js';
 import { syncTypingIndicator } from '../views/messages.js';
 import { draftSettingsPage } from '../views/draft-settings.js';
 import { voiceSettingsPage } from '../views/voice-settings.js';
 import { syncPage } from '../views/sync.js';
+import { defineCustomizePages, lookActions } from './customize-pages.js';
+import { LOOK_DEFAULTS, lookValue } from '../themes/customize.js';
 import {
     connectGitHubVault,
     connectWebDavVault,
@@ -126,7 +128,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
                         rows.push(listRow({
                             title: 'Ask the Assistant',
                             subtitle: 'Quick chat without picking a character',
-                            icon: 'sparkles',
+                            icon: 'bot',
                             onClick: () => {
                                 closeSheet(true);
                                 assistant.open();
@@ -211,7 +213,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         extensionPages: extensionDrawers,
         iconFor: drawerIcon,
         separateExtensions: () => !!settings.extensionsTab,
-        themeName: () => { const theme = currentTheme(); return theme ? (findTheme(theme.id) ? t(theme.name) : theme.name) : t('Your theme'); },
+        themeName: () => { const theme = currentTheme(); return theme ? (isBuiltInTheme(theme.id) ? t(theme.name) : theme.name) : t('Your theme'); },
         version: VERSION,
     }));
     definePage('pt-extensions', extensionsPage({
@@ -228,7 +230,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         openBook: openLorebook,
     }));
     const appearanceActions = {
-        get: key => settings[key],
+        get: key => (key in LOOK_DEFAULTS ? lookValue(settings, key) : settings[key]),
         set: (key, value, origin) => setAppearance(key, value, origin),
         theme: () => (findTheme(settings.theme) || String(settings.theme).startsWith('st:')) ? String(settings.theme) : 'st',
         yourColors: yourThemeColors,
@@ -247,10 +249,13 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         avatarShape: () => document.getElementById('avatar_style')?.value ?? '',
         setAvatarShape: value => { const select = document.getElementById('avatar_style'); if (select && select.value !== value) $j()(select).val(value).trigger('change'); },
         openBackgrounds: () => openPage('backgrounds-button'),
-        openSillyTavernLook: () => openSillyTavernSection('look', 'pt-display'),
+        ...lookActions,
+        messageSwitches: () => SWITCH_GROUPS.find(group => group.page === 'messages')?.switches ?? [],
+        setSwitch,
     };
     definePage('pt-appearance', appearancePage(appearanceActions));
-    definePage('pt-display', displayPage(appearanceActions));
+    definePage('pt-display', messagesPage(appearanceActions));
+    defineCustomizePages();
     definePage('pt-pocket', pocketTavernPage({
         get: key => !!settings[key],
         set: setSwitch,

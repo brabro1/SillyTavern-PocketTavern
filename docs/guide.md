@@ -35,6 +35,7 @@ Pocket Tavern has **five places**. Everything you can do lives in exactly one of
 - **Open a chat** from Chats. The chat covers the tabs so you have the whole screen. Tap **‹** (or swipe back) to return.
 - **Tap the name** at the top of a chat to see that character: start a **New chat**, see all your chats with them, or **Edit** them.
 - **`+` in the message box** has quick-switch chips (Model, Preset, Persona), the Draft helper, reply actions (Regenerate, Continue, Impersonate, attach a file) and tools like Author's Note. Focusing the message box also shows a one-tap **RP formatting bar** (`*Italic*`, `"Quote"`, `**Bold**`, `(OOC)`).
+- **The Draft helper works with big presets** (trackers, status panels, HUDs): it leaves out their long rules for the character's reply and cleans their headers and panels off your draft. To keep those rules, or leave out every one, see **Settings → Pocket Tavern → Draft helper → Model compatibility → Preset rules after the chat**. In a group it writes with the member you picked under **Writing as**.
 - **⋯ at the top of a chat** has everything about the chat: **Focus mode**, **Pinned messages** (Story Moments), **Chat insights**, search in it, translate it, rename, select messages, export and delete.
 - **The persona button** (your picture in the message box) switches who you are.
 - **The little ring** in the message box shows how full the model's memory is. Tap it to see what is using it: the character, your persona, lorebooks and the chat so far.
@@ -62,11 +63,24 @@ Pocket Tavern has **five places**. Everything you can do lives in exactly one of
 - **Click the place you're on** again to hide the panel and give the chat the whole window. **Drag the panel's edge** to make it wider or narrower.
 - Author's Note, CFG and token probabilities open in a column on the right.
 - Message buttons stay faint until you point at a message.
-- **On a tablet or a small laptop**, choose the layout yourself under **Settings → Chat and layout → Layout**: Automatic, Phone or Desktop. Desktop needs a window at least 768 pixels wide.
+- **On a tablet or a small laptop**, choose the layout yourself under **Settings → Interface → Layout**: Automatic, Phone or Desktop. Desktop needs a window at least 768 pixels wide.
 - **Keyboard:**
   - <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) searches everything: characters, chats, lorebooks, settings and the five places.
   - <kbd>Esc</kbd> closes the top menu or dialog, then goes back in the panel.
   - <kbd>Enter</kbd> sends and <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line, or the other way round if you changed SillyTavern's Send on Enter setting.
+
+---
+
+## Making it yours
+
+Four rows at the top of **Settings** hold how Pocket Tavern looks, and each choice is in one place only:
+
+- **Appearance: themes.** Pick a theme, or make your own: **New theme** starts from the theme you use, a built-in one, or a single colour. The editor shows every colour with how well text reads on it (aim for the green numbers), and every change shows straight away. While your theme is in use, **Edit** opens it again; its **⋯** has **Export as a file**, **Copy as text**, **Duplicate** and **Delete**. Add someone else's with **Import**. **Export everything** saves your themes, CSS and choices as one file.
+- **Messages: the chat.** Chat look, text size and font, avatars, names, the model on replies, timestamps, spacing and the message box.
+- **Interface: everything around the chat.** Layout, density, how round things are, how strong the shadows are, whether surfaces have outlines, the interface font and animations.
+- **Your CSS**, for people who like code. Start from an example or a blank piece, and each piece has its own switch. **Design tokens** lists Pocket Tavern's colours and sizes as CSS variables. Use them and your rules will suit every theme. SillyTavern's own **Custom CSS** box is explained here too: it is set aside while a Pocket Tavern theme is on, because SillyTavern themes write their own CSS there; turn on **Use it with Pocket Tavern's themes** to keep it.
+
+If your CSS ever makes the page unusable, add `?pt-safe` to the end of SillyTavern's address (for example `http://127.0.0.1:8000/?pt-safe`). Pocket Tavern then starts without your CSS, so you can fix or switch off the piece that caused it.
 
 ---
 
@@ -84,6 +98,29 @@ If Pocket Tavern itself runs into a problem, it steps aside by itself: SillyTave
 
 Open **Settings → Pocket Tavern → Sync across devices** to connect a free AES-256 encrypted private GitHub vault (or WebDAV) with zero terminal commands, pair your second device in one tap with a `PTSYNC1:` code, switch anytime between **Synced copy** and **Normal local copy** without losing your vault or uploads, or export/import a full offline `.ptsync` backup or settings JSON. See the full [Sync guide](sync.md) for details.
 
+## Starting SillyTavern with one tap on Android
+
+If you run SillyTavern in Termux, Pocket Tavern can put a **SillyTavern** shortcut on your home screen. It starts SillyTavern and opens it in your browser.
+
+1. Install **Termux:Widget** from the same place you got Termux (for example F-Droid).
+2. Run this once in Termux:
+   ```bash
+   bash ~/SillyTavern/data/default-user/extensions/SillyTavern-PocketTavern/termux/setup.sh
+   ```
+3. Long-press your home screen → **Widgets → Termux:Widget** → **SillyTavern**. **Update SillyTavern** and **Stop SillyTavern** shortcuts are there too.
+
+Set Termux's battery use to **Unrestricted** so Android doesn't close it. Add `--dir ~/your-folder` if SillyTavern lives elsewhere, or `--remove` to take the shortcuts away.
+
+## Other extensions
+
+Other extensions keep working. Their settings are in **Settings → Extensions**, and their buttons are under **+** in the message box. These were checked one by one:
+
+- **Guided Generations:** one compass button beside Send, with each action explained (hold it to repeat the last one).
+- **Quick Replies** and **Input History:** slim chips and a history button inside the message box.
+- **World Info Drawer** and **WorldInfo Info:** fit beside the rail, or turn off **Settings → Pocket Tavern → Lorebook interface** to use theirs.
+- **Moonlit Echoes:** keep **Settings → Appearance** on **Your theme** and pick its chat style in SillyTavern's **Look** settings.
+- **ScenePulse** (under **+ → Tools**), **Chat Completion Tabs**, **Chat Top Bar**, **Character Library** and **Message Summarize** fit in without changes.
+
 ---
 
 ## Where did it go? (coming from 2.x)
@@ -96,7 +133,7 @@ Open **Settings → Pocket Tavern → Sync across devices** to connect a free AE
 | More → Quick switch | Persona: the message box. Model, preset, connection: **AI** |
 | More → Personas | **Settings → Personas** (switch from the message box) |
 | More → Themes, More → Backgrounds | **Settings → Appearance** (themes and the chat background) |
-| More → Themes → Size, Message box, Chat look, Animations; Text size | **Settings → Chat and layout** |
+| More → Themes → Size, Message box, Chat look, Animations; Text size | **Settings → Messages** and **Settings → Interface** |
 | More → Extensions | **Settings → Extensions** |
 | More → Phone features / Features, More → Pocket Tavern settings | **Settings → Pocket Tavern** |
 | More → Search everything | The search at the top of **Chats** (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd> on a computer) |

@@ -41,7 +41,7 @@
 
 .pt-ctx-track {
     fill: none;
-    stroke: var(--pt-border);
+    stroke: var(--pt-line);
     stroke-width: 3;
 }
 
@@ -193,7 +193,7 @@
     margin: 0 16px 16px;
     overflow: hidden;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--pt-border) 70%, transparent);
+    background: color-mix(in srgb, var(--pt-line) 70%, transparent);
 }
 
 .pt-ctx-bar > span {
@@ -227,7 +227,7 @@ html.pt-motion-full .pt-sheet-open .pt-ctx-bar > span {
     align-items: center;
     gap: 12px;
     padding: 12px 16px;
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
 }
 
 .pt-ctx-row:last-child {

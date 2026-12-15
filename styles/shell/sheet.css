@@ -161,7 +161,7 @@ dialog.pt-sheet.pt-sheet-open::backdrop {
     min-height: 54px;
     padding: 0 16px;
     border: 0;
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
     background: transparent;
     color: var(--pt-text-primary);
     font: inherit;

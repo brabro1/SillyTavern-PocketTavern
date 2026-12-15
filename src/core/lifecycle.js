@@ -60,10 +60,14 @@ export function crash(source, error) {
     }
 }
 
-/** Wraps a callback so an error in it stops Pocket Tavern cleanly instead of breaking SillyTavern. */
-export function safe(source, callback) {
-    return function guarded(...args) {
-        if (crashed) return undefined;
+/** Marks a callback already wrapped here, so h() does not wrap it again. */
+const GUARDED = Symbol('Pocket Tavern guarded');
+
+export const isGuarded = callback => typeof callback === 'function' && callback[GUARDED] === true;
+
+function guard(source, callback, whileStopped) {
+    const guarded = function (...args) {
+        if (crashed && !whileStopped) return undefined;
         try {
             const result = callback.apply(this, args);
             if (result && typeof result.then === 'function') return result.catch(error => crash(source, error));
@@ -73,7 +77,18 @@ export function safe(source, callback) {
             return undefined;
         }
     };
+    guarded[GUARDED] = true;
+    return guarded;
 }
+
+/** Wraps a callback so an error in it stops Pocket Tavern cleanly instead of breaking SillyTavern. */
+export const safe = (source, callback) => guard(source, callback, false);
+
+/**
+ * The same, for the one thing that works while an error has stopped Pocket Tavern: the Back to Pocket
+ * Tavern pill. safe() callbacks do nothing in that state, so the pill would neither sit in place nor work.
+ */
+export const safeWhileStopped = (source, callback) => guard(source, callback, true);
 
 /**
  * Starts the parts in order. Each `start()` may return its stop function. A part that throws

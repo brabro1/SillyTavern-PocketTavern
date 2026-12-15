@@ -9,6 +9,7 @@ import { chatRow, chatWhen, formatPreview, parseChatTime } from '../ui/chat-row.
 import { button } from '../ui/button.js';
 import { emptyState } from '../ui/feedback.js';
 import { svgIcon } from '../ui/icons.js';
+import { stLogo } from '../ui/st-logo.js';
 import { pick, pickRow } from '../ui/picks.js';
 import { searchBox } from '../ui/field.js';
 import { listGroup, listRow } from '../ui/list.js';
@@ -417,10 +418,10 @@ export function chatsPage(actions) {
 }
 
 /**
- * Desktop's chat column while no chat is open: SillyTavern's logo, its version, the ways in, and
+ * Desktop's chat column while no chat is open: SillyTavern's logo in the theme's colours, the versions, the ways in, and
  * up to three recent chats to pick right back up.
  * @param {object} actions
- * @param {string} actions.version e.g. "SillyTavern 1.13.2" (SillyTavern's own text, shown as it is)
+ * @param {string} actions.version e.g. "Pocket Tavern 3.5.0 · SillyTavern 1.13.2" (shown as it is)
  * @param {(() => void) | null} actions.assistant
  * @param {(() => void) | null} actions.showChats when the list is not already in the panel
  * @param {() => void} actions.chooseCharacter
@@ -429,13 +430,13 @@ export function chatsPage(actions) {
 export function chatsWelcome({ version, assistant, showChats, chooseCharacter, recent = [] }) {
     const hero = h('div', { class: 'pt-welcome' }, [
         h('div', { class: 'pt-welcome-logo-wrap', 'aria-hidden': 'true' }, [
-            h('img', { class: 'pt-welcome-logo', src: 'img/logo.png', alt: '' }),
+            stLogo('pt-welcome-logo'),
         ]),
         h('div', { class: 'pt-welcome-title', role: 'heading', 'aria-level': '2', text: 'Welcome back' }),
         h('div', { class: 'pt-welcome-version', raw: version }),
         h('p', { class: 'pt-welcome-text', text: assistant ? 'Pick up a chat, start one with a character, or ask the Assistant.' : 'Pick up a chat, or start one with a character.' }),
         h('div', { class: 'pt-welcome-actions' }, [
-            assistant ? button({ label: 'Ask the Assistant', kind: 'primary', icon: 'sparkles', onClick: assistant }) : null,
+            assistant ? button({ label: 'Ask the Assistant', kind: 'primary', icon: 'bot', onClick: assistant }) : null,
             showChats ? button({ label: 'Show chats', icon: 'chats', onClick: showChats }) : null,
             button({ label: 'Choose a character', icon: 'users', onClick: chooseCharacter }),
         ]),

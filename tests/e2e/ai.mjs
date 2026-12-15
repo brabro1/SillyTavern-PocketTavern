@@ -221,6 +221,25 @@ for (const layout of ['phone', 'desktop']) {
                     box: document.getElementById('instruct_enabled').checked,
                 }));
                 if (instruct.on !== String(instruct.box)) throw new Error(JSON.stringify(instruct));
+                const template = await page.evaluate(() => {
+                    const bar = document.querySelector('.pt-tb--template-instruct');
+                    const buttons = [...(bar?.querySelectorAll('button') ?? [])].filter(button => button.offsetParent);
+                    return {
+                        pills: buttons.map(button => button.textContent.trim()),
+                        heights: buttons.map(button => Math.round(button.getBoundingClientRect().height)),
+                        stIcons: [...document.querySelectorAll('#AdvancedFormatting [data-preset-manager-update="instruct"], #AdvancedFormatting [data-preset-manager-delete="instruct"]')].filter(el => el.offsetParent).length,
+                    };
+                });
+                if (template.pills.join('|') !== 'Save|Save as|') throw new Error(`Instruct toolbar: ${JSON.stringify(template)}`);
+                if (template.heights.some(height => height < 44)) throw new Error(`Instruct toolbar under 44px: ${template.heights}`);
+                if (template.stIcons) throw new Error("SillyTavern's template icons still show");
+                await page.locator('.pt-tb--template-instruct .pt-tb-more').click();
+                await waitFor(page, 'the template menu', () => document.querySelectorAll('#pt-sheet .pt-menu-row-danger').length > 0);
+                const menu = await page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-menu-row')].map(node => node.querySelector('.pt-row-text > span')?.textContent ?? ''));
+                await page.keyboard.press('Escape');
+                await page.waitForTimeout(400);
+                for (const want of ['Rename template', 'Import template', 'Export template', 'Restore default']) if (!menu.includes(want)) throw new Error(`template menu lacks ${want}: ${menu}`);
+                if (menu.at(-1) !== 'Delete template') throw new Error(`Delete is not last: ${menu}`);
                 await back();
             } finally {
                 await page.evaluate(want => { const box = document.getElementById('sysprompt_enabled'); if (box.checked !== want) box.click(); }, before);

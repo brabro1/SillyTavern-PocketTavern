@@ -60,7 +60,7 @@ export function lorebooksPage(actions) {
             }
             body.append(listGroup({ rows: [
                 listRow({ title: 'Global lorebooks', subtitle: 'On in every chat', icon: 'book', end: 'picker', value: t('{count} of {total}', { count: active, total: books.length }), onClick: actions.pickActive }),
-                listRow({ title: 'Activation settings', subtitle: 'Scan depth, budget and recursion', icon: 'sliders', onClick: actions.openSettings }),
+                listRow({ title: 'Activation settings', subtitle: 'Scan depth, budget and recursion', icon: 'zap', onClick: actions.openSettings }),
             ] }));
             body.append(listGroup({ rows: [
                 listRow({ title: 'New lorebook', icon: 'plus', end: 'none', onClick: actions.create }),

@@ -232,7 +232,7 @@ function resolveWindowHeader(win) {
         return { title, icon: spec?.icon ?? 'sliders', canBack: win.history.length > 0 };
     }
     const drawer = deps?.drawerById?.(pageId);
-    const info = drawer ? deps.pageInfo(drawer) : { title: 'Window', icon: 'sliders' };
+    const info = drawer ? deps.pageInfo(drawer) : { title: 'Window', icon: 'app-window' };
     let title = t(info.title);
     let icon = info.icon || 'sliders';
     let innerDeep = false;
@@ -794,7 +794,7 @@ function wireTitlebarDrag(bar, win) {
         let lastY = startY;
 
         document.documentElement.classList.add('pt-win-dragging');
-        const paint = () => {
+        const paint = safe(SOURCE, () => {
             raf = 0;
             win.x = origX + (lastX - startX);
             win.y = origY + (lastY - startY);
@@ -809,7 +809,7 @@ function wireTitlebarDrag(bar, win) {
                 snapMode = null;
                 hideSnapGuide();
             }
-        };
+        });
 
         const onMove = safe(SOURCE, e => {
             lastX = e.clientX;
@@ -859,7 +859,7 @@ function wireResize(handle, getWin, dir) {
         let curY = startY;
 
         document.documentElement.classList.add('pt-win-dragging');
-        const paint = () => {
+        const paint = safe(SOURCE, () => {
             raf = 0;
             const dx = curX - startX;
             const dy = curY - startY;
@@ -878,7 +878,7 @@ function wireResize(handle, getWin, dir) {
             win.w = w;
             win.h = h;
             applyWinGeometry(win);
-        };
+        });
 
         const onMove = safe(SOURCE, e => {
             curX = e.clientX;

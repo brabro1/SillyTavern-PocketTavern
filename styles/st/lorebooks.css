@@ -410,7 +410,7 @@ input[type='search'].pt-search-input::-webkit-search-cancel-button {
     justify-content: space-between;
     gap: 4px 12px;
     padding: 8px 16px 12px;
-    border-top: 1px solid var(--pt-border);
+    border-top: 1px solid var(--pt-divider);
     font-size: 0.85em;
 }
 
@@ -633,7 +633,7 @@ html.pt-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry
         "preview preview preview preview"
         "keys keys keys keys"
         "meta meta meta meta";
-    grid-template-columns: 36px minmax(0, 1fr) auto 32px;
+    grid-template-columns: 52px minmax(0, 1fr) auto 32px;
     align-items: center;
     gap: 8px;
 }
@@ -784,7 +784,7 @@ html.pt-lorecards #world_popup_entries_list .pt-entry-meta {
     align-items: center;
     gap: 4px 12px;
     padding-top: 4px;
-    border-top: 1px solid color-mix(in srgb, var(--pt-border) 65%, transparent);
+    border-top: 1px solid var(--pt-divider);
     color: var(--pt-text-secondary);
     font-size: 12px;
     font-weight: 600;
@@ -911,7 +911,7 @@ html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open > .world_
     position: relative;
     z-index: 2;
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) 40px 40px 40px;
+    grid-template-columns: minmax(0, 1fr) 44px 44px 52px;
     grid-template-areas:
         "title title title kill"
         "state move  dup   del"
@@ -921,7 +921,7 @@ html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open > .world_
     gap: 8px;
     margin: 0 -16px 12px;
     padding: 12px 16px !important;
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
     background: var(--pt-bg) !important;
 }
 
@@ -1128,7 +1128,7 @@ html.pt-lorecards #world_popup_entries_list .world_entry .world_entry_form > .in
 html.pt-desktop.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open {
     inset: var(--topBarBlockSize) auto 0 var(--pt-rail-w);
     width: var(--pt-panel-w);
-    border-inline-end: 1px solid var(--pt-border);
+    border-inline-end: 1px solid var(--pt-line);
 }
 
 /* Issue #10: the World Info panel lock means nothing in Pocket Tavern. */
@@ -1155,4 +1155,49 @@ html.pt-motion-off #pt-lore-filter .pt-lore-chip {
         animation: none !important;
         transition: none !important;
     }
+}
+
+/* The page row stays inside the page: "1-25 .. 30" on one line, and the page size picker moves to a line of its
+   own when the row is too narrow for it (it stuck out past the screen's edge on a phone). */
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pt-space-1);
+}
+
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs-nav {
+    white-space: nowrap;
+}
+
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs-size-changer {
+    flex: 1 0 96px;
+    min-width: 0;
+}
+
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs-size-changer select {
+    width: 100%;
+    min-width: 0;
+}
+
+/* A lorebook's toolbar (src/st/toolbars.js): New entry and ⋯ replace SillyTavern's nine icons; search, sort
+   and pages stay. Only while a lorebook is open; otherwise SillyTavern's buttons show as they were. */
+html.pt-on:not([data-pt-wi="book"].pt-wi-book) .pt-tb--lorebook {
+    display: none;
+}
+
+/* !important beats SillyTavern's `.menu_button` display. The picker's row holds only the picker (hidden
+   while a lorebook is open) and four of the icons, so it goes as a whole. */
+html.pt-on[data-pt-wi="book"].pt-wi-book #WorldInfo.pt-tb-managed :is(.pt-tb-managed, #world_popup_new, #OpenAllWIEntries, #CloseAllWIEntries, #world_backfill_memos, #world_apply_current_sorting, #world_refresh) {
+    display: none !important;
+}
+
+html.pt-on[data-pt-wi="book"].pt-wi-book #WorldInfo .pt-tb--lorebook {
+    margin-top: 0;
 }

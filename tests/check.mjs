@@ -317,6 +317,33 @@ try {
     fail('no regex lookbehind (older Safari)', error);
 }
 
+// One icon, one meaning (DESIGN.md → Icons): the Settings hub's rows never share an icon, and every icon named in the
+// code exists in the set (an unknown name draws nothing).
+try {
+    const { ICONS } = await import(new URL('src/ui/icons.js', root));
+    const hub = await readFile(new URL('src/views/settings.js', root), 'utf8');
+    const stSettings = await readFile(new URL('src/st/settings.js', root), 'utf8');
+    const own = [...hub.slice(hub.indexOf('const pocketRows'), hub.indexOf('if (!desktop)')).matchAll(/icon: '([a-z0-9-]+)'/g)].map(m => m[1]);
+    const sections = [...stSettings.slice(stSettings.indexOf('SETTINGS_SECTIONS = ['), stSettings.indexOf('];', stSettings.indexOf('SETTINGS_SECTIONS = ['))).matchAll(/\{ id: '([a-z]+)', icon: '([a-z0-9-]+)'/g)]
+        .filter(m => m[1] !== 'css').map(m => m[2]);
+    const hubIcons = [...own, 'smile', 'puzzle', ...sections];
+    const shared = hubIcons.filter((name, index) => hubIcons.indexOf(name) !== index);
+    const unknown = new Set();
+    for (const file of await filesIn(['src'], '.js')) {
+        const text = await readFile(new URL(file, root), 'utf8');
+        for (const m of text.matchAll(/(?:\bicon: |svgIcon\(|\bui\(|menuIcon\(|nav\.row\()'([a-z][a-z0-9-]*)'/g)) {
+            if (!m[1].startsWith('fa-') && !ICONS[m[1]]) unknown.add(`${m[1]} (${file})`);
+        }
+    }
+    const problems = [];
+    if (shared.length) problems.push(`Settings rows share icons: ${[...new Set(shared)].join(', ')}`);
+    if (unknown.size) problems.push(`unknown icons: ${[...unknown].join(', ')}`);
+    if (problems.length) fail('one icon, one meaning', problems.join('; '));
+    else ok(`every Settings row has its own icon (${hubIcons.length}) and every icon named exists`);
+} catch (error) {
+    fail('one icon, one meaning', error);
+}
+
 // A SillyTavern theme's message cards keep its own User Message and AI Message colours (GitHub issue #5).
 try {
     const { themeFromSillyTavern } = await import(new URL('src/themes/themes.js', root));

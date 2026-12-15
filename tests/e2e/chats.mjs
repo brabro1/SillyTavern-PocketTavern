@@ -53,16 +53,36 @@ async function makeChats() {
             await context.saveChat();
             files.push(context.getCurrentChatId());
         }
+        // A group with one chat (issue #43): made the way SillyTavern's own Create button makes one.
+        const groupChat = `PT test group chat ${Date.now()}`;
+        const response = await fetch('/api/groups/create', {
+            method: 'POST',
+            headers: context.getRequestHeaders(),
+            body: JSON.stringify({ name: 'PT test group', members: [context.characters[id].avatar], avatar_url: 'img/ai4.png', allow_self_responses: false, activation_strategy: 0, generation_mode: 0, disabled_members: [], fav: false, chat_id: groupChat, chats: [groupChat], auto_mode_delay: 5 }),
+        });
+        const group = response.ok ? (await response.json()).id : null;
+        if (group) {
+            await script.getCharacters();
+            const { openGroupById } = await import('/scripts/group-chats.js');
+            await openGroupById(group);
+            await new Promise(resolve => setTimeout(resolve, 800));
+            for (const text of ['We gather by the fire.', 'The night is long.']) {
+                const message = { name: context.name1, is_user: true, is_system: false, send_date: new Date().toISOString(), mes: text, extra: {} };
+                context.chat.push(message);
+                context.addOneMessage(message);
+            }
+            await context.saveChat();
+        }
         document.getElementById('option_close_chat')?.click();
         await new Promise(resolve => setTimeout(resolve, 1500));
-        return { id, files };
+        return { id, files, group };
     });
     await context.close();
     return made;
 }
 
 async function removeChats(made) {
-    if (!made?.files?.length) return;
+    if (!made?.files?.length && !made?.group) return;
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     await page.goto(ST_URL, { waitUntil: 'domcontentloaded' });
@@ -77,6 +97,17 @@ async function removeChats(made) {
         const script = await import('/script.js');
         for (const file of files) await script.deleteCharacterChatByName(String(id), file);
     }, made);
+    // The test group and its chat, through the same endpoint as SillyTavern's own Delete.
+    if (made.group) {
+        await page.evaluate(async group => {
+            const context = SillyTavern.getContext();
+            if (String(context.groupId) === String(group)) {
+                document.getElementById('option_close_chat')?.click();
+                await new Promise(resolve => setTimeout(resolve, 1500));
+            }
+            await fetch('/api/groups/delete', { method: 'POST', headers: context.getRequestHeaders(), body: JSON.stringify({ id: group }) });
+        }, made.group);
+    }
     await context.close();
 }
 
@@ -133,11 +164,14 @@ for (const layout of ['phone', 'desktop']) {
                     containerBottom: elRect ? Math.round(elRect.bottom) : 0,
                     tabTop: tabRect && tabRect.height > 0 ? Math.round(tabRect.top) : 0,
                     lastCardBottomAfterScroll: lastRect ? Math.round(lastRect.bottom) : 0,
+                    logo: (() => { const img = document.querySelector('#pt-no-chat .pt-welcome-logo.pt-st-logo'); return !!img?.complete && img.naturalWidth > 0 && (/img\/logo\.png$/.test(img.src) || img.src.startsWith('data:image/png')); })(),
+                    version: document.querySelector('#pt-no-chat .pt-welcome-version')?.textContent ?? '',
                 };
             });
             if (!start.noChat) return;
             await page.screenshot({ path: `${OUT}/${layout}-home-only.png` });
             if (start.page !== '' || !start.welcomeVisible || start.flash || start.recentCount < 1) throw new Error(JSON.stringify(start));
+            if (start.noChat && (!start.logo || !/^Pocket Tavern \d+\.\d+\.\d+ · SillyTavern \d/.test(start.version))) throw new Error(`Welcome lacks SillyTavern's logo or the versions: ${JSON.stringify(start)}`);
             if (phone && start.tabTop > 0 && (start.containerBottom > start.tabTop + 1 || start.lastCardBottomAfterScroll > start.tabTop + 1)) {
                 throw new Error(`welcome recent card clipped behind tabbar: ${JSON.stringify(start)}`);
             }
@@ -228,6 +262,36 @@ for (const layout of ['phone', 'desktop']) {
             }
         });
 
+        await step('a group chat opens as the group, from Chats and from another chat (issue #43)', async () => {
+            if (!made.group) throw new Error('the test group was not made');
+            const inGroup = () => page.waitForFunction(group => {
+                const context = SillyTavern.getContext();
+                return String(context.groupId) === String(group) && document.querySelectorAll('#chat .mes').length >= 2
+                    && document.getElementById('pt-appbar')?.textContent.includes('PT test group');
+            }, made.group, { timeout: 10000 }).catch(async () => {
+                throw new Error(`group not open: ${JSON.stringify(await page.evaluate(() => ({ group: SillyTavern.getContext().groupId ?? null, chat: SillyTavern.getContext().getCurrentChatId?.() ?? null, title: document.getElementById('pt-appbar')?.textContent ?? '' })))}`);
+            });
+            await page.evaluate(openRow, 'PT test group');
+            await inGroup();
+            if (phone) {
+                await page.locator('#pt-appbar .pt-ab-back').click();
+                await waitFor(page, 'back on Welcome home', () => SillyTavern.getContext().getCurrentChatId?.() === undefined && !document.documentElement.dataset.ptPage);
+                await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
+                await waitFor(page, 'back on Chats', () => document.getElementById('pt-page')?.dataset.page === 'pt-chats');
+            } else {
+                // From a character's chat straight to the group: it once loaded the group's messages under the character.
+                await page.evaluate(openRow, 'Seraphina');
+                await waitFor(page, "Seraphina's chat", () => SillyTavern.getContext().name2 === 'Seraphina' && !SillyTavern.getContext().groupId, null, 10000);
+                await page.waitForTimeout(800);
+                await page.evaluate(openRow, 'PT test group');
+                await inGroup();
+                await page.waitForTimeout(1500);
+                await page.evaluate(() => document.getElementById('option_close_chat')?.click());
+                await waitFor(page, 'no chat open', () => SillyTavern.getContext().getCurrentChatId?.() === undefined, null, 10000);
+                await page.waitForTimeout(2500);
+            }
+        });
+
         if (!phone) await step('on a computer the quick picks scroll with the wheel and a drag, and a drag opens nothing', async () => {
             await page.evaluate(() => document.querySelector('#pt-page .pt-quick-picks').scrollLeft = 0);
             // A fresh SillyTavern (CI) has only a pick or two: the row is narrowed until there is something to scroll.
@@ -276,15 +340,26 @@ for (const layout of ['phone', 'desktop']) {
         });
 
         await step("a row's ⋯ offers New chat, All chats, Pin, Rename and Delete, and does not open the chat", async () => {
-            await page.locator('#pt-page .pt-chat-row .pt-rc-more').first().click();
-            await waitFor(page, 'wait 2', () => !!document.querySelector('#pt-sheet .pt-list-row'));
-            const items = await page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(el => el.textContent));
-            await page.screenshot({ path: `${OUT}/${layout}-row-menu.png` });
-            await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
-            await waitFor(page, 'wait 3', () => !document.getElementById('pt-sheet'));
+            const menuOf = async row => {
+                await row.locator('.pt-rc-more').click();
+                await waitFor(page, 'wait 2', () => !!document.querySelector('#pt-sheet .pt-list-row'));
+                const items = await page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(el => el.textContent));
+                await page.screenshot({ path: `${OUT}/${layout}-row-menu.png` });
+                await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
+                await waitFor(page, 'wait 3', () => !document.getElementById('pt-sheet'));
+                return items;
+            };
+            // One of this test's own chats: new, so it is also on SillyTavern's start screen, whose buttons Pin uses.
+            const items = await menuOf(page.locator('#pt-page .pt-chat-row', { has: page.locator('.pt-rc-title', { hasText: /^Seraphina$/ }) }).first());
             for (const want of ['New chat', 'All chats', 'Rename', 'Delete']) if (!items.includes(want)) throw new Error(`no "${want}": ${items.join(', ')}`);
             if (!items.some(item => /^(Pin|Unpin)$/.test(item))) throw new Error(`no Pin: ${items.join(', ')}`);
             if (items.at(-1) !== 'Delete') throw new Error('Delete is not last');
+            // Every row can be renamed, also an old chat SillyTavern's start screen does not list.
+            const rows = page.locator('#pt-page .pt-chat-row');
+            for (const index of [0, (await rows.count()) - 1]) {
+                const others = await menuOf(rows.nth(index));
+                if (!others.includes('Rename')) throw new Error(`row ${index} has no Rename: ${others.join(', ')}`);
+            }
             if (await page.evaluate(() => SillyTavern.getContext().getCurrentChatId?.() !== undefined)) throw new Error('⋯ opened the chat');
         });
 

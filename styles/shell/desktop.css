@@ -103,7 +103,7 @@ html.pt-desktop.pt-shell .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
     align-items: center;
     width: var(--pt-panel-w);
     padding-inline: var(--pt-space-4);
-    border-inline-end: 1px solid var(--pt-border);
+    border-inline-end: 1px solid var(--pt-line);
 }
 
 .pt-ab-panel-title {
@@ -120,7 +120,7 @@ html.pt-desktop.pt-shell .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
 html.pt-desktop.pt-shell .pt-appbar.pt-ab-page .pt-ab-main {
     flex: 0 0 var(--pt-panel-w);
     width: var(--pt-panel-w);
-    border-inline-end: 1px solid var(--pt-border);
+    border-inline-end: 1px solid var(--pt-line);
 }
 
 html.pt-desktop.pt-shell .pt-appbar.pt-ab-page .pt-ab-desk-chat:not([hidden]) {
@@ -175,7 +175,7 @@ html.pt-desktop .pt-tabbar {
     overflow-x: hidden;
     overflow-y: auto;
     border-top: 0;
-    border-inline-end: 1px solid color-mix(in srgb, var(--pt-border) 70%, transparent);
+    border-inline-end: 1px solid color-mix(in srgb, var(--pt-line) 70%, transparent);
     box-shadow: var(--pt-shadow-bar-side);
     scrollbar-width: none;
 }
@@ -265,7 +265,7 @@ html.pt-desktop #top-settings-holder .drawer-content.openDrawer {
     width: var(--pt-panel-w) !important;
     min-width: var(--pt-panel-w) !important;
     max-width: var(--pt-panel-w) !important;
-    border-right: 1px solid var(--pt-border);
+    border-right: 1px solid var(--pt-line);
     animation: pt-panel-in var(--pt-dur) var(--pt-ease);
 }
 
@@ -278,14 +278,16 @@ html.pt-desktop.pt-motion-full.pt-shell #top-settings-holder .drawer-content.ope
 html.pt-desktop #user-settings-block-content,
 html.pt-desktop #rm_api_block > div,
 html.pt-desktop #rm_extensions_block .extensions_block,
-html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly {
+html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly:not(#GroupFavDelOkBack) {
     flex-direction: column;
     flex-wrap: nowrap;
 }
 
+/* The settings columns only: the group's row of icon buttons (back, overrides, ★, delete) is spaceEvenly too,
+   and stacked at full width with SillyTavern's square buttons each one became a 371px tile (issue #44). */
 html.pt-desktop #user-settings-block-content > *,
 html.pt-desktop #rm_extensions_block :is(#extensions_settings, #extensions_settings2),
-html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly > * {
+html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly:not(#GroupFavDelOkBack) > * {
     width: 100% !important;
     min-width: 0 !important;
     max-width: none !important;
@@ -299,7 +301,8 @@ html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly > * {
 }
 
 /* The panel's edge: drag it to make the panel wider (double-click resets).
-   It shows a line on hover and while dragging. On a touch screen it is wider. */
+   The seam itself is the page's --pt-line edge; a grip in the middle always shows where to grab, and
+   the whole edge lights up on hover and while dragging. On a touch screen it is wider. */
 .pt-panel-edge {
     display: none;
 }
@@ -319,6 +322,30 @@ html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly > * {
     background: color-mix(in srgb, var(--pt-text-primary) 30%, transparent);
 }
 
+/* The grip: a short rounded bar on the seam, halfway down. */
+.pt-panel-edge::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 2px;
+    width: 4px;
+    height: 40px;
+    border-radius: var(--pt-radius-full);
+    background: color-mix(in srgb, var(--pt-text-secondary) 55%, transparent);
+    box-shadow: 0 0 0 2px var(--pt-bg);
+    transform: translateY(-50%);
+    transition: background-color var(--pt-dur-fast) var(--pt-ease);
+}
+
+.pt-panel-edge:hover::before {
+    background: var(--pt-text-primary);
+}
+
+.pt-panel-edge:focus-visible::before,
+html.pt-resizing .pt-panel-edge::before {
+    background: var(--pt-accent);
+}
+
 .pt-panel-edge:focus-visible {
     outline: none;
 }
@@ -332,6 +359,10 @@ html.pt-resizing .pt-panel-edge::after {
 
     .pt-panel-edge::after {
         left: 11px;
+    }
+
+    .pt-panel-edge::before {
+        left: 10px;
     }
 }
 
@@ -522,7 +553,7 @@ html.pt-desktop dialog.pt-sheet {
 html.pt-desktop .pt-panel {
     max-width: 560px;
     max-height: min(84vh, 760px);
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
     border-radius: var(--pt-radius);
     opacity: 0;
     transform: translateY(12px) scale(0.98);
@@ -555,7 +586,7 @@ html.pt-desktop dialog.pt-sheet.pt-sheet-sidebar .pt-panel {
     height: 100%;
     max-height: none;
     border: 0;
-    border-inline-end: 1px solid var(--pt-border);
+    border-inline-end: 1px solid var(--pt-line);
     border-radius: 0;
     box-shadow: var(--pt-shadow-bar-side);
     opacity: 0;
@@ -577,7 +608,7 @@ html.pt-desktop.pt-touch dialog.popup:not(.transparent_dialogue_popup) {
     max-height: min(86vh, 900px) !important;
     margin: auto !important;
     padding-bottom: 16px;
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
     border-radius: var(--pt-radius);
 }
 
@@ -622,7 +653,7 @@ html.pt-desktop.pt-touch #shadow_select_chat_popup #select_chat_popup {
     height: fit-content !important;
     max-height: min(86vh, 900px) !important;
     margin: auto !important;
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
     border-radius: var(--pt-radius);
 }
 

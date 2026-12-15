@@ -52,6 +52,7 @@ export const SECTIONS = [
         { key: 'profile', type: 'profile', def: '', label: 'Connection profile for drafting', hint: 'Draft with another API or model from the Connection Manager. Your connection is switched back afterwards.' },
         { key: 'instructionStyle', type: 'select', def: 'full', label: 'Instruction style', options: [['full', 'Full (large models)'], ['compact', 'Compact (small or local models)']], hint: 'Full gives detailed rules; Compact uses shorter instructions for smaller models.' },
         { key: 'retries', type: 'number', def: 1, label: 'Retries on an empty result', min: 0, max: 3, step: 1, hint: 'How many times to try again if the model returns an empty reply.' },
+        { key: 'afterChat', type: 'select', def: 'smart', label: 'Preset rules after the chat', options: [['smart', 'Leave out long ones'], ['keep', 'Keep them all'], ['drop', 'Leave them all out']], showIf: s => s.promptMode !== 'clean', hint: "Big presets put pages of rules for the character's reply after the chat: trackers, status panels, reasoning steps. Your lorebook and Author's Note always stay in." },
         { key: 'presetGuard', type: 'bool', def: true, label: "Skip the preset's end-of-reply extras", hint: 'No trackers, status blocks or suggestions, and no preset rules about who may be written.' },
         { key: 'liveClean', type: 'bool', def: true, label: 'Clean the text while it streams in', hint: 'Strips unwanted tags and wrappers as text arrives instead of waiting.' },
         { key: 'emptyToWrite', type: 'bool', def: true, label: 'With an empty box, write something for me', hint: 'Running Enhance with an empty message box writes a fresh message instead.' },
@@ -145,18 +146,44 @@ export function parseSubject(value) {
     return member ? `member:${member.avatar}` : null;
 }
 
-/** Who the message belongs to, and who must be left alone. */
+/** The group member who spoke last (the one the player answers), or the first member. */
+export function lastSpeaker() {
+    const members = groupMembers();
+    if (!members.length) return null;
+    for (const m of [...storyMessages()].reverse()) {
+        if (m.is_user) continue;
+        const found = members.find(ch => ch.avatar === m.original_avatar) ?? members.find(ch => ch.name === m.name);
+        if (found) return found;
+    }
+    return members[0];
+}
+
+/** "A", "A and B", "A, B and C" */
+const listNames = names => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+/**
+ * Who the message belongs to, and who must be left alone. In a group chat, "the character" is the member who
+ * spoke last (or the member being written), and `others` names every member, so the rules talk about the people
+ * really in the scene instead of SillyTavern's empty name2.
+ */
 export function roles(subject = 'user') {
     const c = ctx();
     const user = c.name1 || 'User';
-    let char = c.name2 || 'the character';
+    const members = groupMembers();
+    let char = (members.length ? lastSpeaker()?.name : c.name2) || c.name2 || 'the character';
+    let member = null;
     if (String(subject).startsWith('member:')) {
-        char = groupMembers().find(m => `member:${m.avatar}` === subject)?.name || char;
+        member = members.find(m => `member:${m.avatar}` === subject) ?? null;
+        char = member?.name || char;
         subject = 'char';
+    } else if (subject === 'char' && members.length) {
+        member = lastSpeaker();
     }
-    if (subject === 'char') return { mode: 'char', who: char, other: user, piece: 'message', user, char };
-    if (subject === 'narrator') return { mode: 'narrator', who: 'the narrator', other: user, piece: 'passage', user, char };
-    return { mode: 'user', who: user, other: char, piece: 'message', user, char };
+    const cast = members.length ? listNames(members.map(m => m.name)) : char;
+    const base = { user, char, cast, member: member ?? (members.length ? lastSpeaker() : null), group: members.length > 0 };
+    if (subject === 'char') return { ...base, mode: 'char', who: char, other: user, piece: 'message' };
+    if (subject === 'narrator') return { ...base, mode: 'narrator', who: 'the narrator', other: user, piece: 'passage' };
+    return { ...base, mode: 'user', who: user, other: cast, piece: 'message' };
 }
 
 /* ------------------------------------------------------------------ */
@@ -231,7 +258,7 @@ function buildRules(kind, text, s, r, extra = {}) {
     if (r.mode === 'user') {
         add(fromText
             ? `If the text already says what ${r.other} does or says, keep that as written. Otherwise do not write for ${r.other}.`
-            : `Write only ${r.who}. Leave ${r.other}'s words and actions to ${r.other}.`, true);
+            : `Write only ${r.who}. Leave what ${r.other} ${r.group ? 'say and do to them' : `says and does to ${r.other}`}.`, true);
     } else if (r.mode === 'char') {
         add(`Write only ${r.char}: their own actions, words, thoughts and feelings, as ${r.char} would have them in this moment. ${neverUser}`, true);
     } else if (fromText) {
@@ -241,7 +268,7 @@ function buildRules(kind, text, s, r, extra = {}) {
     }
 
     if (s.presetGuard) {
-        add("This is one message written for the player. Skip any tracker, status or state block, notes, summary, suggestions, options or other extra that the preset asks for at the end of replies, and ignore preset rules about who you may write for or what the player's role is (roleplay, director or persona modes): this task decides that.", true);
+        add(`This is one message written for the player. Skip everything the preset asks for around a reply: scene headers, trackers, status panels or HUDs, notes, summaries, suggestions or options${s.cleanHtml ? ', and HTML or colour tags' : ''}. Ignore preset rules about who you may write for or what the player's role is (roleplay, director or persona modes): this task decides that.`, true);
     }
     if (s.parenDirections && kind !== 'refine' && HAS_DIRECTION.test(text)) {
         add('Text in (parentheses) or [square brackets] is a direction to you, not words to write: follow it and leave the brackets out of the result.', true);
@@ -254,7 +281,8 @@ function buildRules(kind, text, s, r, extra = {}) {
     else add('Follow the point of view and tense of the recent messages.');
 
     if (FORMAT[s.format]) add(FORMAT[s.format], true);
-    else if (fromText) add("Keep the text's formatting style.");
+    else if (fromText && /[*_"“”«»]/.test(text)) add("Keep the text's formatting style.");
+    else if (fromText) add('Format actions and speech the way the recent messages do.');
 
     if (TONE[s.tone]) add(`Tone: ${TONE[s.tone]}.`, true);
 
@@ -362,7 +390,7 @@ function taskLines(kind, text, r, extra) {
         ].filter(Boolean);
     }
     if (kind === 'enhance') {
-        return ['The player drafted this:', `<draft>\n${text}\n</draft>`, `Rewrite it into the finished ${r.piece}, following your instructions and the style of this story.`];
+        return ['The player drafted this:', `<draft>\n${text}\n</draft>`, `Rewrite it into the finished ${r.piece}, in the style of this story.`];
     }
     return [text ? `Follow the player's direction closely:\n<direction>\n${text}\n</direction>` : ''];
 }
@@ -430,41 +458,83 @@ const trimCap = (value, max) => {
     return text.length > max ? `${text.slice(0, max).replace(/\s+\S*$/, '')}…` : text;
 };
 
+/** The end of a long text, where a message's latest beat is. */
+const tailCap = (value, max) => {
+    const text = String(value || '').replace(/\r\n/g, '\n').trim();
+    return text.length > max ? `…${text.slice(-max).replace(/^\S*\s/, '')}` : text;
+};
+
+/**
+ * The lorebook entries this moment of the chat would bring in, for Clean mode: SillyTavern's own scan, as a dry run
+ * (nothing is counted as triggered, no sticky or cooldown changes). Empty when SillyTavern has no such function.
+ */
+export async function storyLore(max = 2400) {
+    const c = ctx();
+    if (typeof c.getWorldInfoPrompt !== 'function') return '';
+    try {
+        const scan = storyMessages().slice(-20).map(m => `${m.name}: ${m.mes}`).reverse();
+        const found = await c.getWorldInfoPrompt(scan, Number(c.maxContext) || 8192, true);
+        return trimCap([found?.worldInfoBefore, found?.worldInfoAfter].filter(Boolean).join('\n'), max);
+    } catch (error) {
+        console.warn('[Pocket Tavern]', 'Draft helper: could not read the lorebooks for Clean mode.', error);
+        return '';
+    }
+}
+
+/** A character's card, short: name, description, personality, scenario. */
+function cardLines(ch, fallbackName, size) {
+    return [
+        `Name: ${ch.name || fallbackName}`,
+        trimCap(ch.description, size) && `Description: ${trimCap(ch.description, size)}`,
+        trimCap(ch.personality, Math.round(size * 0.4)) && `Personality: ${trimCap(ch.personality, Math.round(size * 0.4))}`,
+        trimCap(ch.scenario, Math.round(size * 0.4)) && `Scenario: ${trimCap(ch.scenario, Math.round(size * 0.4))}`,
+    ].filter(Boolean);
+}
+
 /**
  * Self-contained, model-agnostic prompt for Clean mode (bypasses heavy RP presets, jailbreaks, trackers and
  * conflicting anti-impersonation system prompts). Works uniformly on Chat Completion and Text Completion.
+ * In a group chat every member gets a short card (the one being written a longer one). `lore` is what
+ * storyLore() found for this moment.
  */
 export function buildCleanPrompt(kind, text, s, extra = {}) {
     const c = ctx();
     const r = roles(extra.subject ?? s.subject);
     const note = buildNote(kind, text, s, extra);
+    const between = r.group ? `${r.user} and ${r.cast}` : `${r.user} and ${r.char}`;
     const systemPrompt = [
         'You are a skilled fiction and roleplay writing assistant.',
-        `Your task is to write or revise a single in-story ${r.piece} for ${r.who} in an ongoing roleplay between ${r.user} and ${r.char}.`,
+        `Your task is to write or revise a single in-story ${r.piece} for ${r.who} in an ongoing roleplay between ${between}.`,
         'Follow every rule in the task note carefully. Match the established voices, tone, formatting and continuity of the recent chat.',
         'Output ONLY the requested story text itself — never include preambles, explanations, meta-commentary, status trackers, HTML panels or OOC notes.',
     ].join('\n');
 
     const parts = [];
-    const ch = c.characterId !== undefined ? c.characters?.[c.characterId] : null;
-    if (ch) {
-        const card = [
-            `Name: ${ch.name || r.char}`,
-            trimCap(ch.description, 900) && `Description: ${trimCap(ch.description, 900)}`,
-            trimCap(ch.personality, 350) && `Personality: ${trimCap(ch.personality, 350)}`,
-            trimCap(ch.scenario, 350) && `Scenario: ${trimCap(ch.scenario, 350)}`,
-        ].filter(Boolean);
-        if (card.length > 1) parts.push(`<character>\n${card.join('\n')}\n</character>`);
+    const members = groupMembers();
+    if (members.length) {
+        for (const member of members) {
+            const lines = cardLines(member, member.name, member === r.member ? 900 : 400);
+            if (lines.length > 1) parts.push(`<character>\n${lines.join('\n')}\n</character>`);
+        }
+    } else {
+        const ch = c.characterId !== undefined ? c.characters?.[c.characterId] : null;
+        const lines = ch ? cardLines(ch, r.char, 900) : [];
+        if (lines.length > 1) parts.push(`<character>\n${lines.join('\n')}\n</character>`);
     }
     const personaDesc = trimCap(c.powerUserSettings?.persona_description, 500);
     if (personaDesc) parts.push(`<user_persona name="${r.user}">\n${personaDesc}\n</user_persona>`);
+    const lore = trimCap(extra.lore, 2400);
+    if (lore) parts.push(`<lore>\n${lore}\n</lore>`);
     const authorNote = trimCap(c.chatMetadata?.note_prompt, 400);
     if (authorNote) parts.push(`<authors_note>\n${authorNote}\n</authors_note>`);
 
     const maxMsgs = clamp(num(s.contextMessages, 16), 4, 60);
-    const history = storyMessages().slice(-maxMsgs).map(m => {
+    const recent = storyMessages().slice(-maxMsgs);
+    const history = recent.map((m, i) => {
         const who = m.name || (m.is_user ? r.user : r.char);
-        const body = trimCap(clean(m.mes, CLEAN_ALL, r), 1200);
+        const cleaned = clean(m.mes, CLEAN_ALL, r);
+        // The last message is where the story stands: keep its end. Older ones keep their start.
+        const body = i === recent.length - 1 ? tailCap(cleaned, 1800) : trimCap(cleaned, 1200);
         return body ? `${who}: ${body}` : '';
     }).filter(Boolean);
     if (history.length) parts.push(`<recent_chat>\n${history.join('\n\n')}\n</recent_chat>`);
@@ -523,6 +593,65 @@ function stripTrailingBlocks(text) {
     return t;
 }
 
+/** Wrappers that hold story text when they hold the whole reply, but are panels when one opens the reply. */
+const BOX_TAGS = new Set(['div', 'section', 'article', 'aside', 'header', 'center']);
+
+/**
+ * The same at the start: a header or panel the preset asks for before the story text (an HTML scene header, a
+ * <scene_header>, a HUD, a review sheet), whatever its name. A plain box (div, section) goes only when it is short,
+ * like a header; a long one may be the story itself.
+ */
+function stripLeadingBlocks(text) {
+    let t = text.trimStart();
+    for (let i = 0; i < 6; i++) {
+        const m = t.match(/^<([a-z][\w-]*)\b[^>]*>/i);
+        const tag = m?.[1].toLowerCase();
+        if (!m || KEEP_TAGS.has(tag)) break;
+        const close = new RegExp(`</${m[1]}\\s*>`, 'i').exec(t);
+        if (!close) break;
+        const inner = t.slice(m[0].length, close.index).replace(/<[^>]*>/g, '').trim();
+        const after = t.slice(close.index + close[0].length).trimStart();
+        if (!after) break; // the whole reply is that block: leave it to the other steps
+        if (BOX_TAGS.has(tag) && (inner.length > 240 || inner.split('\n').length > 4)) break;
+        t = after;
+    }
+    return t;
+}
+
+/** True while a reply is still inside a header or panel it opened with (its closing tag has not come yet). */
+export function isBlockPartial(raw) {
+    const m = String(raw ?? '').trimStart().match(/^<([a-z][\w-]*)\b[^>]*>/i);
+    if (!m || KEEP_TAGS.has(m[1].toLowerCase()) || BOX_TAGS.has(m[1].toLowerCase())) return false;
+    return !new RegExp(`</${m[1]}\\s*>`, 'i').test(raw);
+}
+
+// A status line a preset adds under the story: "❤️ Bond: 42", "📍 Old mill | 🕰 Dusk", "**Mood:** calm".
+const STATUS_LINE = /^\s*(?:[-*•]\s*)?(?:(?:\p{Extended_Pictographic}|\p{So})\uFE0F?\s*[^\n]{0,40}?[:：|]\s*\S|\*\*[^*\n]{1,30}[:：]\*\*\s*\S)/u;
+
+/**
+ * Removes status lines and a fenced status block at the end of the story text (two lines or more, or one code
+ * block), with the rule (---) above them. The story text itself never starts with an emoji status line, so the
+ * text before them stays.
+ */
+function stripStatusTail(text) {
+    let t = text.trimEnd();
+    const fence = t.match(/\n[ \t]*```[^\n]*\n[\s\S]*?\n[ \t]*```[ \t]*$/);
+    if (fence && t.slice(0, fence.index).trim()) t = t.slice(0, fence.index).trimEnd();
+    const lines = t.split('\n');
+    let end = lines.length;
+    let count = 0;
+    while (end > 0) {
+        const line = lines[end - 1];
+        if (!line.trim()) end--;
+        else if (STATUS_LINE.test(line)) {
+            end--;
+            count++;
+        } else break;
+    }
+    if (count >= 2 && lines.slice(0, end).join('\n').trim()) t = lines.slice(0, end).join('\n').trimEnd();
+    return t.replace(/\n+[ \t]*(?:-{3,}|\*{3,}|_{3,})[ \t]*$/, '');
+}
+
 /** True while a reasoning model is still inside an unclosed <think> / reasoning block. */
 export const isThinkingPartial = raw => reThinkOpen.test(String(raw ?? '').replace(reThinkPair, ''));
 
@@ -535,13 +664,16 @@ export function looksLikeRefusal(text) {
 
 /** Removes reasoning, preset extras and wrapper noise, according to the clean-up settings. */
 export function clean(raw, s, activeRoles = null) {
-    let t = String(raw ?? '');
+    // Presets space their output with the braille blank (U+2800) and zero-width marks: plain spaces in a message.
+    let t = String(raw ?? '').replace(/\u2800/g, ' ').replace(/[\u200B-\u200D\uFEFF]/g, '');
     if (s.cleanReasoning) {
         t = t.replace(reThinkPair, '').replace(reThinkBefore, '').replace(reThinkOpen, '');
         // Unlabelled markdown thinking preambles followed by a separator or Answer/Response header.
         t = t.replace(/^\s*(?:\*{1,2})?(?:thinking process|thought process|thoughts?|reasoning|chain of thought)\s*:?(?:\*{1,2})?\s*\n[\s\S]*?\n(?:---+|\*{0,2}(?:answer|response|final(?: answer| response| message)?|output)\*{0,2}\s*:?)\s*\n+/i, '');
     }
-    t = t.trim().replace(/^```[\w-]*\n?/, '').replace(/\n?```$/, '');
+    t = t.trim();
+    // A reply wrapped whole in a code fence (only then: a fence at the end may be a status block).
+    if (/^```[\w-]*\n[\s\S]*\n```$/.test(t)) t = t.replace(/^```[\w-]*\n/, '').replace(/\n```$/, '');
     if (s.cleanPanels) {
         t = t.replace(/<!--[\s\S]*?-->/g, '');
         for (let i = 0, prev; i < 20 && prev !== t; i++) {
@@ -549,9 +681,15 @@ export function clean(raw, s, activeRoles = null) {
             t = t.replace(rePanelPair, '');
         }
         t = stripTrailingBlocks(t.replace(rePanelOpen, '').replace(/^[ \t]*💰[^\n]*$/gmu, '')); // "💰 Currency: 20" lines
+        t = stripStatusTail(stripLeadingBlocks(t));
     }
     if (s.cleanHtml) t = t.replace(/<\/?[a-z][\w-]*(?:\s[^<>]*)?\/?>/gi, '');
-    if (s.cleanHeaders) t = t.replace(/^\s*\[[^\]\n]*\|[^\]\n]*\|[^\]\n]*\]\s*$/gm, '');
+    if (s.cleanHeaders) {
+        t = t.replace(/^\s*\[[^\]\n]*\|[^\]\n]*\|[^\]\n]*\]\s*$/gm, '');
+        // A scene header as the first line: "**📍 The mill | 🕰 Dusk | ☁ Rain**", or a markdown heading.
+        t = t.replace(/^\s*(?:\*{1,2}|_{1,2})?[^\n]{0,160}\|[^\n]{0,160}\|[^\n]{0,160}(?:\*{1,2}|_{1,2})?[ \t]*\n+(?=\S)/, '')
+            .replace(/^\s*#{1,6}[ \t]+[^\n]{1,120}\n+(?=\S)/, '');
+    }
     for (const line of String(s.cleanCustom || '').split('\n')) {
         const re = parseRegex(line);
         if (re) t = t.replace(re, '');
@@ -579,8 +717,9 @@ export function clean(raw, s, activeRoles = null) {
         if (/\*[^*\n]+\*/.test(inner) || /["“][^"”\n]+["”]/.test(inner)) t = inner;
     }
     const r = activeRoles || roles();
-    const names = new Set([r.user, r.char, r.who].filter(Boolean));
-    for (const n of names) t = t.replace(new RegExp(`^\\s*${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*`, 'i'), '');
+    // "Name:" (or "**Name:**") in front of the message: the speaker's label, not part of what they say.
+    const names = new Set([r.user, r.char, r.who, ...groupMembers().map(m => m.name)].filter(Boolean));
+    for (const n of names) t = t.replace(new RegExp(`^\\s*(?:\\*\\*|__)?${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\*\\*|__)?\\s*[:：]\\s*(?:\\*\\*|__)?\\s*`, 'i'), '');
     return t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
@@ -645,8 +784,47 @@ export function stripImpersonationPrompt(messages) {
  * 3. Merges the note into a trailing user message instead of creating two consecutive user turns, preventing
  *    HTTP 400 strict-alternation errors on Mistral, Gemma, DeepSeek Reasoner and strict proxies.
  */
+/** Text that SillyTavern puts inside the chat for this prompt (Author's Note, lorebook entries at a depth). */
+function inChatInserts() {
+    const prompts = ctx().extensionPrompts || {};
+    return Object.values(prompts)
+        .filter(p => p && Number(p.position) === 1 && typeof p.value === 'string' && p.value.trim())
+        .map(p => p.value.trim().slice(0, 200));
+}
+
+/** True for a message that holds lorebook or Author's Note text (kept whatever its size). */
+const holdsStoryText = (content, inserts) => inserts.some(part => content.includes(part));
+
+/**
+ * The preset's own block after the chat: the system messages at the very end of the prompt. Presets put the rules
+ * for the character's next reply there (reasoning sheets, trackers, HUDs, word counts, "never write for {{user}}"),
+ * and on a draft they pull the model back into writing the character's reply with all of its extras.
+ * `smart` leaves out the long ones (over 1,200 characters); `drop` leaves out every one; `keep` changes nothing.
+ * A message that holds lorebook or Author's Note text always stays.
+ * @returns {{ dropped: number, chars: number }} what was left out, for the log
+ */
+export function trimAfterChat(messages, mode = 'smart') {
+    const out = { dropped: 0, chars: 0 };
+    if (mode === 'keep') return out;
+    let start = messages.length;
+    while (start > 0 && messages[start - 1]?.role === 'system') start--;
+    if (start === 0 || start === messages.length) return out; // all system (no chat), or nothing after the chat
+    // A narrator message at the end of the chat is sent as a system message too: it is part of the story.
+    const inserts = [...inChatInserts(), ...storyMessages().slice(-3).map(m => String(m.mes).trim().slice(0, 80)).filter(Boolean)];
+    for (let i = messages.length - 1; i >= start; i--) {
+        const content = typeof messages[i].content === 'string' ? messages[i].content : JSON.stringify(messages[i].content ?? '');
+        if (holdsStoryText(content, inserts)) continue;
+        if (mode === 'smart' && content.length <= 1200) continue;
+        out.dropped++;
+        out.chars += content.length;
+        messages.splice(i, 1);
+    }
+    return out;
+}
+
 export function prepareChatPrompt(messages, note, r, s) {
     stripImpersonationPrompt(messages);
+    const trimmed = trimAfterChat(messages, s.afterChat);
     if (s.presetGuard) {
         const lastBot = storyMessages().filter(m => !m.is_user).pop();
         const lastBotText = String(lastBot?.mes || '').trim();
@@ -658,9 +836,12 @@ export function prepareChatPrompt(messages, note, r, s) {
         }
     }
     const last = messages[messages.length - 1];
+    // SillyTavern's "send if empty" stand-in ("...") is no message of the player's: the note takes its place.
+    const filler = String(ctx().chatCompletionSettings?.send_if_empty || '').trim();
     if (last?.role === 'user' && typeof last.content === 'string') {
-        last.content = last.content.trim() ? `${last.content.trimEnd()}\n\n${note}` : note;
+        last.content = last.content.trim() && last.content.trim() !== filler ? `${last.content.trimEnd()}\n\n${note}` : note;
     } else {
         messages.push({ role: 'user', content: note });
     }
+    return trimmed;
 }

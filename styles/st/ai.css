@@ -143,7 +143,7 @@ html.pt-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_
     gap: 12px;
     margin: 16px -16px 0;
     padding: 12px 16px 12px;
-    border-top: 1px solid var(--pt-border);
+    border-top: 1px solid var(--pt-divider);
     background: var(--pt-bg);
 }
 
@@ -431,7 +431,7 @@ html.pt-afnav #AdvancedFormatting .flex-container:has(> #reasoning_max_additions
     width: 100%;
     min-height: var(--pt-tap);
     padding: 8px 0;
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
 }
 
 html.pt-afnav #AdvancedFormatting .flex-container:has(> #reasoning_max_additions) > small {
@@ -669,7 +669,7 @@ html.pt-touch #respective-presets-block select[data-preset-manager-for] {
     justify-content: center;
     gap: 8px;
     min-width: 0;
-    min-height: 40px;
+    min-height: 44px;
     margin: 0;
     padding: 0 12px;
     border: 1px solid var(--pt-border);
@@ -816,7 +816,7 @@ html.pt-touch #ai_response_configuration .inline-drawer > .inline-drawer-header 
 
 html.pt-touch #ai_response_configuration .inline-drawer > .inline-drawer-content {
     padding: 4px 16px 16px !important;
-    border-top: 1px solid var(--pt-border);
+    border-top: 1px solid var(--pt-divider);
 }
 
 /* Sortable Sampler Order lists (Kobold, NovelAI, Text Completion): clean tactile pills. */
@@ -864,7 +864,7 @@ html.pt-desktop #completion_prompt_manager_popup {
     left: var(--pt-rail-w) !important;
     right: auto !important;
     width: var(--pt-panel-w) !important;
-    border-right: 1px solid var(--pt-border) !important;
+    border-right: 1px solid var(--pt-line) !important;
 }
 
 /* Full screen on a computer: the editor takes everything right of the rail. */
@@ -1136,4 +1136,45 @@ html.pt-touch #rm_api_block .view_secrets_button {
     color: var(--pt-accent);
     font-size: 14px;
     font-weight: 600;
+}
+
+/* Labelled toolbars (src/st/toolbars.js; DESIGN.md → Components → Labelled toolbar). The row reuses the
+   Presets card's pills; ⋯ is a round 44px button at its end. */
+.pt-tb {
+    margin-top: var(--pt-space-2);
+    margin-bottom: var(--pt-space-2);
+}
+
+.pt-preset-act.pt-tb-more {
+    flex: 0 0 44px;
+    padding: 0;
+}
+
+/* The Connection Profile row: the picker alone, its icons under ⋯. !important beats the Connection
+   Manager's `.menu_button` display. */
+html.pt-touch .pt-tb-managed > .menu_button {
+    display: none !important;
+}
+
+html.pt-touch .pt-tb-managed > #connection_profiles {
+    margin: 0;
+}
+
+/* A prompt's on/off is Pocket Tavern's switch (styles/st/touch.css); !important beats promptmanager.css's
+   18 × 18 on every control in the row. */
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .prompt_manager_prompt_controls > .prompt-manager-toggle-action:is(.fa-toggle-on, .fa-toggle-off) {
+    flex: 0 0 52px;
+    width: 52px !important;
+    height: 44px !important;
+}
+
+/* Formatting's template pickers (src/st/toolbars.js): the picker alone on its row, then Save, Save as and ⋯.
+   The icons' own row goes as a whole; !important beats SillyTavern's `.flex-container` display. */
+html.pt-touch #AdvancedFormatting select[data-preset-manager-for] + .flex-container.pt-tb-managed {
+    display: none !important;
+}
+
+/* The prompt list's heading: SillyTavern colours it half-white, which vanished on light themes. */
+html.pt-on .completion_prompt_manager_header {
+    color: var(--pt-text-secondary);
 }

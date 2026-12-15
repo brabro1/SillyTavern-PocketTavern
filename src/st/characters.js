@@ -11,10 +11,11 @@ import { t } from '../core/i18n.js';
 import { refreshOwnPage } from '../shell/page.js';
 import { isFloatingWindowOpen } from '../shell/windows.js';
 import { chatTitleNode, messageCount, parseChatTime, previewBubble } from '../ui/chat-row.js';
-import { START_NEW_CHAT } from './selectors.js';
+import { CHARACTER_MORE, START_NEW_CHAT } from './selectors.js';
 import { openFilterSheet, removeListTop, setupCharacterList, startBulkSelect, syncFilterBar, syncListTop, unwatchCardMenu, watchCardMenu } from './character-list.js';
 import { listGroup, listRow } from '../ui/list.js';
 import { safe } from '../core/lifecycle.js';
+import { DIRECT_MORE, pickExternalMedia, pickPersonaLinks, setupCharacterActions } from './character-actions.js';
 
 const SOURCE = 'characters';
 
@@ -40,6 +41,28 @@ export function setupCharacters(supplied) {
         cardMenu: (chid, anchor) => openCardMenu(chid, anchor),
         closePages: () => deps.closePages(),
     });
+    setupCharacterActions({
+        context: () => deps.context(),
+        MenuSheet: deps.MenuSheet,
+        showSheet: instance => deps.showSheet(instance),
+        listGroup,
+        listRow,
+        pickLorebook: chid => pickPeekedLorebook(chid),
+        savePreview: () => savePreview(),
+        renamed: chid => showCharacterAgain(chid),
+        refresh: chid => showCharacterAgain(chid),
+    });
+}
+
+/**
+ * After a change that reloads SillyTavern's character list (rename, replace, a card's lorebook), the card or
+ * page shows that character again: list positions can move, so it is found by the index given.
+ */
+function showCharacterAgain(chid) {
+    const editing = (currentPageId() === 'rightNavHolder' || isFloatingWindowOpen('rightNavHolder')) && isShown(document.getElementById('rm_ch_create_block'));
+    if (characterTarget.chid !== null) characterTarget.chid = String(chid);
+    if (editing && !isCurrentCharacter(chid)) editCharacter(chid, { fromPage: characterTarget.editFromPage });
+    else if (currentPageId() === 'pt-character' || isFloatingWindowOpen('pt-character')) refreshOwnPage();
 }
 
 const ctx = () => deps.context();
@@ -76,9 +99,30 @@ const CARD_TOOLS = [
     ['#delete_button', 'Delete'],
     ['#create_button_label', 'Create'],
 ];
+/** The group page's tools (issue #44), labelled like the card's. Back is the header's ‹, so SillyTavern's is hidden. */
+const GROUP_TOOLS = [
+    ['#rm_group_scenario', 'Overrides'],
+    ['#group_favorite_button', 'Favorite'],
+    ['#group_open_media_overrides', 'Media'],
+    ['#rm_group_restore_avatar', 'Picture'],
+    ['#rm_group_submit', 'Create'],
+    ['#rm_group_delete', 'Delete'],
+];
 // DESIGN.md → Character editor: Description, Greetings, Details. SillyTavern's Advanced definitions (personality,
 // scenario, examples, prompt overrides) stay in its own popup, opened by the labelled Advanced button.
 const CARD_TABS = [['desc', 'Description'], ['greet', 'Greetings'], ['notes', 'Details']];
+/** Icons for the More... picker's actions, by the option's id; anything an update adds gets the puzzle icon. */
+const MORE_ICONS = {
+    renameCharButton: 'pencil',
+    convert_to_persona: 'user',
+    set_character_world: 'book',
+    import_character_info: 'file-import',
+    set_chat_character_settings: 'sliders',
+    character_source: 'link',
+    replace_update: 'refresh',
+    import_tags: 'tag',
+    set_as_assistant: 'home',
+};
 const chars = { listObserver: null, listTimer: 0, tab: 'desc', passTap: false, peek: null, peekDirty: false, st: null };
 
 /**
@@ -163,12 +207,12 @@ function afterChatChange(then) {
     const context = ctx();
     const eventName = context.eventTypes?.CHAT_CHANGED;
     let done = false;
-    const once = () => {
+    const once = safe(SOURCE, () => {
         if (done) return;
         done = true;
         if (eventName) context.eventSource?.removeListener?.(eventName, once);
         requestAnimationFrame(safe(SOURCE, then));
-    };
+    });
     if (eventName) context.eventSource?.on?.(eventName, once);
     setTimeout(once, 2500);
 }
@@ -263,6 +307,8 @@ export function peekedChid() {
 /**
  * Ends the card-only view. Flushes any unsaved form edit to the peeked character BEFORE putting
  * SillyTavern's form back on the character whose chat is open, so quick Back taps never lose edits.
+ * Resolves once the edit is saved (callers that change the character next wait for it).
+ * @returns {Promise<void>}
  */
 export function endCardPeek({ flush = true } = {}) {
     const had = !!chars.peek;
@@ -270,7 +316,7 @@ export function endCardPeek({ flush = true } = {}) {
     chars.peek = null;
     chars.peekDirty = false;
     document.documentElement.classList.remove('pt-card-peek');
-    if (!had) return;
+    if (!had) return Promise.resolve();
     const context = ctx();
     const restore = st => {
         if (!context.groupId && context.characterId !== undefined) {
@@ -281,13 +327,26 @@ export function endCardPeek({ flush = true } = {}) {
     if (shouldFlush && typeof chars.st?.createOrEditCharacter === 'function') {
         // Starts synchronously so FormData is captured before anything resets #form_create.
         // Pass CustomEvent('newChat') so SillyTavern never regenerates the open chat's first message.
-        Promise.resolve(chars.st.createOrEditCharacter(new CustomEvent('newChat')))
+        return Promise.resolve(chars.st.createOrEditCharacter(new CustomEvent('newChat')))
             .catch(error => console.warn(LOG, 'Could not flush peeked character edit', error))
             .finally(() => restore(chars.st));
-        return;
     }
-    if (chars.st) restore(chars.st);
-    else import('/script.js').then(restore).catch(() => {});
+    if (chars.st) {
+        restore(chars.st);
+        return Promise.resolve();
+    }
+    return import('/script.js').then(restore).catch(() => {});
+}
+
+/** Saves the previewed card's unsaved edits to it, staying on the card (before a rename or a replace). */
+export async function savePreview() {
+    if (!chars.peekDirty || peekedChid() === null || typeof chars.st?.createOrEditCharacter !== 'function') return;
+    chars.peekDirty = false;
+    try {
+        await chars.st.createOrEditCharacter(new CustomEvent('newChat'));
+    } catch (error) {
+        console.warn(LOG, 'Could not save the previewed card', error);
+    }
 }
 
 /** Called as pages change: leaving the card (or another card opening) ends the card-only view. */
@@ -319,10 +378,10 @@ export function openCharacterChatFor(chid, { stay = false, fileId = null, then =
     context.selectCharacterById(String(chid));
 }
 
-/** Card controls that still need the character's chat open (SillyTavern reads them from the open chat). */
-const CARD_NEEDS_CHAT = '#delete_button, #dupe_button, #world_button, .chat_lorebook_button, #char_connections_button, #tagInput, #character_open_media_overrides, #char-management-dropdown';
+/** Card controls SillyTavern runs on the open chat's character; on a previewed card each acts on that card instead. */
+const CARD_NEEDS_CHAT = '#delete_button, #dupe_button, #world_button, #char_connections_button, #tagInput, #character_open_media_overrides, #char-management-dropdown';
 
-/** On the card-only view, a button that needs the chat opens it, then does its job. */
+/** On a previewed card, a control SillyTavern would run on the open chat's character acts on this card instead. */
 export function onCardPeekPress(event) {
     if (!deps.active() || !chars.peek) return;
     const target = event.target.closest?.(CARD_NEEDS_CHAT);
@@ -335,31 +394,18 @@ export function onCardPeekPress(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
     if ((event.type === 'pointerdown') !== isSelect) return;
-    // These work on this character directly, through SillyTavern's own functions, so its chat stays shut.
-    if (target.matches(PEEK_DIRECT)) {
+    // Each works on this character directly, through SillyTavern's own functions, so its chat stays shut.
+    if (target.matches('#char_connections_button')) pickPersonaLinks(chid);
+    else if (target.matches('#character_open_media_overrides')) pickExternalMedia(chid);
+    else if (target.matches('#char-management-dropdown')) openMoreSheet(target, document.getElementById('pt_char_more'));
+    else {
         const action = target.matches('#dupe_button') ? 'duplicate'
             : target.matches('#delete_button') ? 'delete'
             : target.matches('#tagInput') ? 'tags'
             : 'lorebook';
         actOnCharacter(action, chid);
-        return;
     }
-    const name = ctx().characters[chid]?.name ?? '';
-    globalThis.toastr?.info(t("This needs {name}'s chat, so it is open now.", { name }), '', { timeOut: 4000 });
-    openCharacterChatFor(chid, {
-        stay: true,
-        // A dropdown or a text box gets the focus back; a button is pressed again.
-        then: () => {
-            const again = target.id ? document.getElementById(target.id) : document.querySelector(CARD_NEEDS_CHAT.split(', ').find(selector => target.matches(selector)));
-            if (!again) return;
-            if (isSelect) again.focus();
-            else again.click();
-        },
-    });
 }
-
-/** Card controls that act on the shown character itself, without its chat (DESIGN.md → Character editor). */
-const PEEK_DIRECT = '#delete_button, #dupe_button, #world_button, #tagInput';
 
 /**
  * Duplicate, Delete, Lorebook and Tags for any character, without opening its chat (the card-only view and the
@@ -384,7 +430,8 @@ async function actOnCharacter(what, chid) {
         await st.duplicateCharacter({ avatar: character.avatar });
         return;
     }
-    const sure = await context.callGenericPopup(t('Delete {name}? Their chats are deleted too. This cannot be undone.', { name: character.name }), context.POPUP_TYPE.CONFIRM);
+    // As an element of text: SillyTavern's popup reads a string as HTML, and a character's name is user data.
+    const sure = await context.callGenericPopup(h('div', { raw: t('Delete {name}? Their chats are deleted too. This cannot be undone.', { name: character.name }) }), context.POPUP_TYPE.CONFIRM);
     if (!sure) return;
     endCardPeek({ flush: false });
     await st.deleteCharacter(character.avatar, { deleteChats: true });
@@ -625,23 +672,7 @@ export function editingCharacterName() {
     return document.getElementById('character_name_pole')?.value?.trim() || '';
 }
 
-/**
- * A control of SillyTavern's that acts on its *current* character (Delete, Duplicate, Lore, External
- * media, Favorite): for another character, their chat opens first, then the control is pressed, so it
- * can never act on the wrong one (DESIGN.md → Character editor).
- */
-export function pressForCharacter(chid, selector) {
-    const press = () => document.querySelector(selector)?.click();
-    if (isCurrentCharacter(chid)) {
-        press();
-        return;
-    }
-    const name = ctx().characters[chid]?.name ?? '';
-    globalThis.toastr?.info(t("This needs {name}'s chat, so it is open now.", { name }), '', { timeOut: 4000 });
-    openCharacterChatFor(chid, { stay: true, then: press });
-}
-
-/** The page's ⋯: Export, Duplicate, Lorebooks, External media, then Delete in red. */
+/** The page's ⋯: Export, Duplicate, Lorebooks, Pictures from the web, then Delete in red. */
 export function openCharacterMenu(anchor) {
     const chid = characterTarget.chid;
     const character = targetCharacter();
@@ -662,7 +693,7 @@ export function openCharacterMenu(anchor) {
                 row('file-export', 'Export', () => openExportSheet(chid)),
                 row('copy', 'Duplicate', () => actOnCharacter('duplicate', chid)),
                 row('book', 'Lorebooks', () => actOnCharacter('lorebook', chid)),
-                row('image', 'External media', () => pressForCharacter(chid, '#character_open_media_overrides')),
+                row('image', 'Pictures from the web', () => pickExternalMedia(chid)),
             ] }));
             body.append(listGroup({ rows: [row('trash', 'Delete', () => actOnCharacter('delete', chid), true)] }));
         },
@@ -728,7 +759,7 @@ function openExportSheet(chid) {
     showSheet(new MenuSheet({
         title: t('Export character'),
         fill: body => body.append(listGroup({ rows: [
-            listRow({ rawTitle: 'PNG', subtitle: 'A picture card with everything inside. Most apps can open it.', icon: 'image', end: 'none', onClick: () => pick('png') }),
+            listRow({ rawTitle: 'PNG', subtitle: 'A picture card with everything inside. Most apps can open it.', icon: 'file-image', end: 'none', onClick: () => pick('png') }),
             listRow({ rawTitle: 'JSON', subtitle: "The character's details as a text file.", icon: 'file-text', end: 'none', onClick: () => pick('json') }),
         ] })),
     }));
@@ -743,7 +774,7 @@ export function syncCharacterPage() {
         chars.listTimer = 0;
         restoreCharToolbar();
         document.getElementById('rm_characters_block')?.classList.remove('pt-one-page');
-        document.querySelectorAll('.pt-btn-label, #pt_card_tabs, .pt-hero-name, #pt_card_go').forEach(node => node.remove());
+        document.querySelectorAll('.pt-btn-label, #pt_card_tabs, .pt-hero-name, #pt_card_go, #pt_char_more').forEach(node => node.remove());
         removeListTop();
         unwatchCardMenu();
         endCardPeek();
@@ -754,6 +785,10 @@ export function syncCharacterPage() {
     }
     buildCharToolbar();
     updateCharPaging();
+    for (const [selector, label] of GROUP_TOOLS) {
+        const button = document.querySelector(`#GroupFavDelOkBack > ${selector}`);
+        if (button && !button.querySelector('.pt-btn-label')) button.append(h('span', { class: 'pt-btn-label', text: label }));
+    }
     if (!form) return;
 
     // Each card tool gets a short label under its icon.
@@ -762,6 +797,20 @@ export function syncCharacterPage() {
         if (button && !button.querySelector('.pt-btn-label')) button.append(h('span', { class: 'pt-btn-label', text: label }));
     }
 
+
+    // SillyTavern's More... picker becomes a labelled button whose sheet names each action with an icon.
+    const more = document.getElementById(CHARACTER_MORE);
+    if (more && !document.getElementById('pt_char_more')) {
+        more.after(h('button', {
+            id: 'pt_char_more',
+            type: 'button',
+            class: 'pt-char-more pt-focus pt-press',
+            onclick: event => {
+                buzz(6);
+                openMoreSheet(more, event.currentTarget);
+            },
+        }, [ui('ellipsis'), h('span', { text: 'More actions' })]));
+    }
 
     // The name, big, under the avatar.
     const avatarLabel = document.getElementById('avatar_div_div');
@@ -774,13 +823,14 @@ export function syncCharacterPage() {
         const creating = isShown(document.getElementById('name_div'));
         heroName.hidden = creating;
         heroName.textContent = document.getElementById('character_name_pole')?.value?.trim() || '';
-        // Chat and Recent chats, while editing a character (not a new one, not a group member).
+        // Chat and Recent chats, while editing a character (not a new one, not a group member). A character opened
+        // from Characters while a group chat is open is not a member edit: its buttons act on that character.
         let go = document.getElementById('pt_card_go');
         if (!go) {
             go = buildCardGo();
             heroName.after(go);
         }
-        go.hidden = creating || !!ctx().groupId;
+        go.hidden = creating || (!!ctx().groupId && (peekedChid() ?? null) === null);
     }
 
     // Description, first message and notes on tabs instead of one long scroll.
@@ -816,6 +866,37 @@ export function syncCharacterPage() {
     }
     syncListTop();
     watchCardMenu();
+}
+
+/** The More... picker's actions as a sheet; choosing one picks SillyTavern's option, which runs it. */
+function openMoreSheet(select, anchor) {
+    // SillyTavern runs these on the open chat's character. A previewed card gets the ones Pocket Tavern can run on
+    // it directly; the chat's own settings and extensions' items wait for its chat.
+    const chid = chars.peek ? peekedChid() : null;
+    const options = [...select.options].filter(option => !option.disabled && option.id && (chid === null || DIRECT_MORE[option.id]));
+    showSheet(new MenuSheet({
+        title: t('More actions'),
+        anchor,
+        fill: body => {
+            // SillyTavern's own words (already in the user's language), so `raw`, not t().
+            body.append(h('div', { class: 'pt-menu-list' }, options.map(option => h('button', {
+                type: 'button',
+                class: 'pt-menu-row pt-action-row',
+                onclick: () => {
+                    closeSheet(true);
+                    if (chid !== null) {
+                        DIRECT_MORE[option.id](chid);
+                        return;
+                    }
+                    select.selectedIndex = option.index;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                },
+            }, [
+                ui(MORE_ICONS[option.id] ?? 'puzzle', 'pt-menu-row-icon'),
+                h('span', { class: 'pt-row-text' }, [h('span', { raw: option.textContent.trim() })]),
+            ]))));
+        },
+    }));
 }
 
 /**

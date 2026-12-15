@@ -620,3 +620,10 @@ html.pt-on body #toast-container > div {
         display: none;
     }
 }
+
+/* Customize → Tab labels on a phone: Selected keeps only the open tab's label, Never shows icons alone (each tab
+   keeps its name for screen readers through aria-label). */
+html.pt-phone[data-pt-tab-labels="selected"] .pt-tab:not(.pt-tab-on) .pt-tab-label,
+html.pt-phone[data-pt-tab-labels="never"] .pt-tab .pt-tab-label {
+    display: none;
+}

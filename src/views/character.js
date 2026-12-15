@@ -38,7 +38,7 @@ const normalize = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\
  * @param {() => void} actions.newChat
  * @param {() => void} actions.edit
  * @param {() => void} actions.favorite toggles ★
- * @param {(button: HTMLElement) => void} actions.menu Export, Duplicate, Lorebooks, External media, Delete
+ * @param {(button: HTMLElement) => void} actions.menu Export, Duplicate, Lorebooks, Pictures from the web, Delete
  * @param {(name: string) => void} actions.openLorebook their lorebook's page in Lorebooks
  * @param {() => void} actions.pickLorebook link a lorebook to them
  * @param {(id: string) => void} actions.showTag Characters, showing only this tag

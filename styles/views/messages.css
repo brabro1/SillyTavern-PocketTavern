@@ -258,7 +258,7 @@ html.pt-chat #chat .mes .mes_reasoning {
     margin: 0;
     padding: 12px 12px 12px;
     overflow-y: auto;
-    border-top: 1px solid var(--pt-border);
+    border-top: 1px solid var(--pt-divider);
     color: var(--pt-text-secondary);
     font-size: 0.9em;
     line-height: 1.55;

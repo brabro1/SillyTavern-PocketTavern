@@ -191,7 +191,7 @@ export async function openPersonaChooser() {
                     deps.closeSheet(true);
                     deps.openPage('persona-management-button');
                 },
-            }, [deps.ui('settings', 'pt-menu-row-icon'), h('span', { text: 'All persona settings' }), deps.ui('chevron-right', 'pt-menu-row-go')])]));
+            }, [deps.ui('smile', 'pt-menu-row-icon'), h('span', { text: 'All persona settings' }), deps.ui('chevron-right', 'pt-menu-row-go')])]));
         },
     });
     deps.showSheet(instance);

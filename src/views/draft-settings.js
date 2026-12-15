@@ -66,7 +66,7 @@ export function draftSettingsPage(actions) {
             syncShown();
 
             body.append(h('div', { class: 'pt-draft-buttons' }, [
-                button({ label: 'Preview the note', icon: 'eye', onClick: actions.preview }),
+                button({ label: 'Preview the note', icon: 'scan-text', onClick: actions.preview }),
                 button({ label: 'Reset to defaults', icon: 'reset', onClick: actions.reset }),
             ]));
             body.append(h('p', { class: 'pt-choice-note', text: 'In Smart mode, Draft helper uses your preset and automatically falls back to Clean mode if a preset conflicts. Pick Clean mode to bypass heavy presets and trackers altogether. The result always goes into your message box.' }));
@@ -109,7 +109,7 @@ function fieldNode(field, value, onChange, actions) {
     const control = textField({ value: String(value ?? ''), placeholder: field.placeholder, multiline: field.type === 'area', onChange });
     const wrap = formField({ label: field.label, control, help: field.hint });
     if (field.fill) {
-        wrap.append(button({ label: 'Insert the built-in instruction', icon: 'file-text', onClick: () => {
+        wrap.append(button({ label: 'Insert the built-in instruction', icon: 'file-plus', onClick: () => {
             control.value = actions.builtIn(field.fill);
             control.dispatchEvent(new Event('input', { bubbles: true }));
             onChange(control.value);

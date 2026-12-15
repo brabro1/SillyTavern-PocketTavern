@@ -3,6 +3,7 @@
 // 1) Browser Voice (Web Speech API: SpeechRecognition / webkitSpeechRecognition) — instant live interim text.
 // 2) Whisper API (OpenAI / Groq / local /v1/audio/transcriptions) — MediaRecorder + chat-context prompt injection.
 import { applyLocalContextCorrection, buildWhisperPrompt, extractChatContext, polishTranscriptWithAI } from './context.js';
+import { safe } from '../../core/lifecycle.js';
 
 export const VOICE_API_KEY_STORAGE = 'pt_voice_api_key';
 
@@ -151,9 +152,9 @@ export function createVoiceSession({ config, context, currentDraft, onInterim, o
         const bumpSilence = () => {
             clearSilence();
             if (!config.autoStopSilence || !hadSpeech || stopping || closed) return;
-            silenceTimer = window.setTimeout(() => {
+            silenceTimer = window.setTimeout(safe('voice', () => {
                 if (!closed && !stopping) stopFn();
-            }, 2200);
+            }), 2200);
         };
 
         const combinedText = () => [...finalSegments, lastInterim].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
@@ -416,7 +417,7 @@ export function createVoiceSession({ config, context, currentDraft, onInterim, o
                     analyser.fftSize = 512;
                     src.connect(analyser);
                     const buf = new Uint8Array(analyser.fftSize);
-                    const sample = () => {
+                    const sample = safe('voice', () => {
                         if (closed || stopping || !audioCtx) return;
                         analyser.getByteTimeDomainData(buf);
                         let sum = 0;
@@ -439,7 +440,7 @@ export function createVoiceSession({ config, context, currentDraft, onInterim, o
                             }
                         }
                         meterFrame = requestAnimationFrame(sample);
-                    };
+                    });
                     meterFrame = requestAnimationFrame(sample);
                 } catch { /* audio metering is optional */ }
             }

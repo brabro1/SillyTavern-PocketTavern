@@ -1,0 +1,251 @@
+/* Settings → Customize, the theme editor, Your CSS and the code editor (src/views/customize.js, theme-editor.js,
+   user-css.js). DESIGN.md → Settings inventory → Customize. */
+
+/* A theme's three colours as overlapping dots: page, card, accent. */
+.pt-theme-swatch {
+    position: relative;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+}
+
+.pt-theme-swatch > span {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--pt-radius-full);
+    box-shadow: 0 0 0 2px var(--pt-surface), var(--pt-shadow-raise);
+}
+
+.pt-theme-swatch-bg {
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    background: var(--p-bg);
+}
+
+.pt-theme-swatch-card {
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    background: var(--p-raised);
+}
+
+.pt-theme-swatch-accent {
+    inset-block-end: 0;
+    inset-inline-start: 6px;
+    background: var(--p-accent);
+}
+
+/* -- A colour role: its name, how well it reads, its hex value and its swatch ------------------------------------- */
+
+.pt-color-row {
+    cursor: default;
+}
+
+.pt-color-row > .pt-list-row-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pt-contrast {
+    flex: 0 0 auto;
+    padding: var(--pt-space-1) var(--pt-space-2);
+    border-radius: var(--pt-radius-full);
+    background: color-mix(in srgb, var(--pt-ok) 14%, transparent);
+    color: var(--pt-ok);
+    font-size: var(--pt-text-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.pt-contrast.pt-contrast--low {
+    background: color-mix(in srgb, var(--pt-warn) 16%, transparent);
+    color: var(--pt-warn);
+}
+
+.pt-list-row .pt-text-field.pt-hex-field {
+    flex: 0 0 auto;
+    width: 92px;
+    min-height: 36px;
+    padding: var(--pt-space-1) var(--pt-space-2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--pt-text-sm);
+    text-transform: lowercase;
+}
+
+.pt-hex-field.pt-hex-field--bad {
+    border-color: var(--pt-danger);
+}
+
+/* The colour wheel's button: a round swatch in a 44px target. */
+.pt-color-swatch {
+    position: relative;
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+}
+
+.pt-color-input {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pt-radius-full);
+    background: transparent;
+    box-shadow: 0 0 0 2px var(--pt-surface), 0 0 0 3px color-mix(in srgb, var(--pt-text-primary) 18%, transparent), var(--pt-shadow-raise);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.pt-color-input::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.pt-color-input::-webkit-color-swatch {
+    border: 0;
+    border-radius: var(--pt-radius-full);
+}
+
+.pt-color-input::-moz-color-swatch {
+    border: 0;
+    border-radius: var(--pt-radius-full);
+}
+
+/* Message colours: the name and swatch, the strength slider under them across the row. */
+.pt-tint-row {
+    flex-wrap: wrap;
+    row-gap: 0;
+}
+
+.pt-tint-row > .pt-tint-strength {
+    flex: 1 1 100%;
+}
+
+/* On narrow phones the hex value goes under the name, so the name keeps its line. */
+@media (max-width: 360px) {
+    .pt-color-row:not(.pt-tint-row) {
+        flex-wrap: wrap;
+        row-gap: var(--pt-space-1);
+    }
+
+    .pt-color-row:not(.pt-tint-row) > .pt-list-row-text {
+        flex-basis: 100%;
+    }
+
+    .pt-color-row:not(.pt-tint-row) > .pt-contrast {
+        margin-inline-end: auto;
+    }
+}
+
+/* The theme's name: the field, then ⋯ for Duplicate, Export and Delete. */
+.pt-theme-name-row {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+}
+
+.pt-list-row--field {
+    cursor: default;
+}
+
+/* -- Your CSS: a piece's name and size, its switch, ⋯ ------------------------------------------------------------- */
+
+.pt-snippet-row {
+    padding: 0;
+    padding-inline-end: var(--pt-space-1);
+    cursor: default;
+}
+
+.pt-snippet-row > .pt-list-row-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* -- Design tokens: a swatch for colours, the name in code type and its value under it ---------------------------- */
+
+/* In a menu row (whose spans grow), the dot keeps its size. */
+.pt-menu-row > span.pt-token-swatch,
+.pt-token-swatch {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--pt-radius-full);
+    background: var(--p-swatch);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--pt-text-primary) 22%, transparent);
+}
+
+/* The name and value take the row's width and cut long values (color-mix(…)) with an ellipsis. */
+.pt-token-row > .pt-row-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* SillyTavern styles every <code> with a dark box; a token's name is plain text in code type. */
+.pt-token-row code.pt-token-name {
+    /* Left to right, but at the row's start in Arabic too (the column would stretch it). */
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--pt-text-primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--pt-text-sm);
+}
+
+.pt-token-value {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-color-any {
+    cursor: pointer;
+}
+
+/* -- The code editor: its buttons, the box as tall as the page allows, and a status line --------------------------- */
+
+.pt-code-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pt-space-2);
+    margin-block-end: var(--pt-space-2);
+}
+
+.pt-code-box {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 55vh;
+    margin: 0;
+    padding: var(--pt-space-3);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-field);
+    box-shadow: var(--pt-shadow-field);
+    color: var(--pt-text-primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--pt-text-sm);
+    line-height: 1.55;
+    white-space: pre;
+    overflow: auto;
+    resize: vertical;
+    tab-size: 4;
+}
+
+.pt-code-box:focus {
+    border-color: var(--pt-accent);
+}
+
+/* 16px on touch screens, or iPhones zoom in when the box is tapped. */
+html.pt-touch .pt-code-box {
+    font-size: var(--pt-text-md);
+}
+
+.pt-code-status.pt-code-status--bad {
+    color: var(--pt-danger);
+}

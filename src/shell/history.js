@@ -9,6 +9,7 @@ import { closeViewer, viewerOpen } from '../features/picture-viewer.js';
 import { closeFullscreenEditor, fullscreenEditorOpen } from '../features/fullscreen-editor.js';
 import { leavePromptEditor, promptEditorOpen, promptFull, setPromptFull } from '../st/ai.js';
 import { closeLoreEntry, openLoreEntry } from '../st/lorebooks.js';
+import { SUB_PAGES } from '../views/settings.js';
 import { closePageSection, pageSectionOpen } from '../st/settings.js';
 import { CHARACTER_POPUP, CHARACTER_POPUP_CLOSE, CHAT, CHAT_HISTORY_POPUP, CHAT_HISTORY_CLOSE, MESSAGE_EDITOR, PROMPT_MANAGER_POPUP } from '../st/selectors.js';
 import { closeSheet, currentSheet } from './sheet.js';
@@ -92,7 +93,7 @@ export function openOverlays() {
 
 function pageDepth(id) {
     if (!id || id === 'pt-chats') return 0;
-    if (id === 'pt-draft' || id === 'pt-sync' || id === 'pt-voice') return 3;
+    if (SUB_PAGES[id]) return pageDepth(SUB_PAGES[id]) + 1;
     if (id === 'rightNavHolder' && deps.characterCardShown?.()) return 2;
     const place = deps.placeOf?.(id);
     if (place && place !== id) return 2;

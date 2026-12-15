@@ -9,7 +9,12 @@
     --pt-bg: color-mix(in srgb, var(--SmartThemeBlurTintColor, #0e0f12) 92%, #0b0b0b);
     --pt-surface: color-mix(in srgb, var(--pt-text-primary) 7%, var(--pt-bg));
     --pt-surface-elevated: color-mix(in srgb, var(--pt-text-primary) 11%, var(--pt-bg));
-    --pt-border: color-mix(in srgb, var(--pt-text-primary) 14%, transparent);
+    /* Lines (DESIGN.md → Elevation): --pt-line is the theme's line colour. Outlines of bars, cards, groups, fields
+       and buttons use --pt-border, which is the line only with Customize → Edges → Lines; with Shadows (the default)
+       it is transparent and the 1px stays, so nothing moves. --pt-divider separates rows inside one surface. */
+    --pt-line: color-mix(in srgb, var(--pt-text-primary) 14%, transparent);
+    --pt-border: var(--pt-line);
+    --pt-divider: color-mix(in srgb, var(--pt-line) 60%, transparent);
     --pt-accent: var(--SmartThemeQuoteColor, #5b8def);
     --pt-accent-soft: color-mix(in srgb, var(--pt-accent) 16%, transparent);
     --pt-on-accent: #fff;
@@ -41,6 +46,10 @@
     --pt-shadow-bar-up: 0 -10px 28px -18px rgb(0 0 0 / 0.75);
     --pt-shadow-bar-side: 10px 0 28px -20px rgb(0 0 0 / 0.7);
     --pt-highlight: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    /* A field is a shallow well: a shade between the page and a card, so it shows on both, and a soft inner
+       shadow along its top edge. */
+    --pt-field: color-mix(in srgb, var(--pt-text-primary) 4%, var(--pt-bg));
+    --pt-shadow-field: inset 0 1px 3px rgb(0 0 0 / 0.35);
     /* Soft accent glow for primary actions, active navigation and focused controls. */
     --pt-glow: 0 0 18px -4px color-mix(in srgb, var(--pt-accent) 44%, transparent), 0 0 0 1px color-mix(in srgb, var(--pt-accent) 22%, transparent);
     --pt-glow-soft: 0 0 14px -4px color-mix(in srgb, var(--pt-accent) 28%, transparent);
@@ -97,4 +106,9 @@
     :root {
         --pt-bg: rgb(from var(--SmartThemeBlurTintColor, #0e0f12) r g b / 1);
     }
+}
+
+/* Edges → Shadows (the default): no outlines; surfaces stand apart by their fill, shadow and top highlight. */
+html.pt-on:not(.pt-edges-lines) {
+    --pt-border: transparent;
 }

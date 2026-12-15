@@ -34,7 +34,7 @@ html.pt-ios-kb #pt-fs-editor {
     min-height: 56px;
     padding: var(--pt-space-2) var(--pt-space-3);
     padding-top: calc(var(--pt-space-2) + var(--pt-safe-top));
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
     background: var(--pt-bg);
     box-shadow: var(--pt-shadow-bar);
 }

@@ -38,7 +38,7 @@ const PLUS_REPLY = [
 const PLUS_TOOLS = [
     { id: 'option_toggle_AN', icon: 'note', note: 'A note the AI reads at a set depth' },
     { id: 'option_toggle_CFG', icon: 'scale', note: 'Extra guidance for the next replies' },
-    { id: 'option_toggle_logprobs', icon: 'chart', note: 'Which words the AI weighed for each reply' },
+    { id: 'option_toggle_logprobs', icon: 'percent', note: 'Which words the AI weighed for each reply' },
 ];
 /** ☰ items that live in the chat's ⋯ instead, or that Pocket Tavern's own screens cover. */
 const PLUS_ELSEWHERE = new Set(['option_select_chat', 'option_start_new_chat', 'option_close_chat', 'option_new_bookmark', 'option_back_to_main', 'option_convert_to_group', 'option_delete_mes', 'option_settings']);
@@ -64,7 +64,7 @@ function draftMenuItems() {
     const name = writingAsName();
     const items = [
         { title: 'Enhance my draft', subtitle: 'Turns what you typed into a finished message', icon: 'wand', run: run('enhance') },
-        { title: 'Write for me', subtitle: 'Writes your next message; what you typed is the direction', icon: 'pencil', run: run('write') },
+        { title: 'Write for me', subtitle: 'Writes your next message; what you typed is the direction', icon: 'feather', run: run('write') },
         { title: 'Continue my draft', subtitle: 'Finishes what you started, from where you stopped', icon: 'play', run: run('continue') },
         {
             rawTitle: t('Writing as: {name}', { name: name.raw ?? t(name.text) }),
@@ -76,7 +76,7 @@ function draftMenuItems() {
             },
         },
     ];
-    if (canUndo()) items.push({ title: 'Undo', subtitle: 'Brings back the text you had before', icon: 'reset', run: () => { closeSheet(true); undoDraft(); } });
+    if (canUndo()) items.push({ title: 'Undo', subtitle: 'Brings back the text you had before', icon: 'undo', run: () => { closeSheet(true); undoDraft(); } });
     return items;
 }
 
@@ -100,7 +100,7 @@ export function openDraftRefine() {
         subtitle: t('Changes the message in the box in one way'),
         anchor: document.querySelector('#pt-draft-bar [data-action="refine"]'),
         fill: body => {
-            body.append(listGroup({ rows: refineChoices().map(([, label, change]) => listRow({ title: label, icon: 'sliders', end: 'none', onClick: () => { closeSheet(true); refineDraft(change); } })) }));
+            body.append(listGroup({ rows: refineChoices().map(([, label, change]) => listRow({ title: label, icon: 'wand', end: 'none', onClick: () => { closeSheet(true); refineDraft(change); } })) }));
             body.append(h('div', { class: 'pt-draft-own' }, [own, h('button', { type: 'button', class: 'pt-button pt-button--primary pt-focus pt-press', onclick: send }, [h('span', { class: 'pt-button-label', text: 'Refine' })])]));
         },
     }));
@@ -393,7 +393,7 @@ function openPictureSheet() {
         fill: body => {
             const rows = [...dropdown.querySelectorAll('[id]')]
                 .filter(item => menuItemShown(item, dropdown))
-                .map(item => actionRow(deps.ui('image', 'pt-menu-row-icon'), itemLabel(item), PICTURE_NOTES[item.id] ?? '', () => pressMenuItem(item)));
+                .map(item => actionRow(deps.ui('image-plus', 'pt-menu-row-icon'), itemLabel(item), PICTURE_NOTES[item.id] ?? '', () => pressMenuItem(item)));
             body.append(h('div', { class: 'pt-menu-list' }, rows));
         },
     }));

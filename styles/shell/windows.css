@@ -114,7 +114,7 @@ html.pt-desktop .pt-tab.pt-tab--floated .pt-tab-icon::after {
     box-sizing: border-box;
     height: 44px;
     padding: 0 var(--pt-space-2) 0 var(--pt-space-3);
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
     background: var(--pt-surface);
     color: var(--pt-text-primary);
     cursor: grab;

@@ -10,6 +10,7 @@ Pocket Tavern is plain ES modules and CSS. There is no build step: SillyTavern l
 - **Node 20+** for the checks and tests.
 - **A SillyTavern checkout** (1.19 or newer) used only for testing, with its **own data folder**. Never point tests at your real SillyTavern data: tests create and delete characters and change settings.
 - **Chrome** (tests use `CHROME_CHANNEL=chrome`) or Playwright's Chromium, plus Playwright's **WebKit** for iPhone and iPad checks.
+  - On Linux other than Ubuntu (Arch, Fedora, …) Playwright's WebKit is an Ubuntu build that needs Ubuntu's ICU 74 and `libxml2.so.2`. Install those versions alongside your own (on Arch, the AUR has them), or run `ENGINE=webkit node ios.mjs` in an Ubuntu container.
 
 ## Set up a test SillyTavern
 
@@ -39,7 +40,8 @@ Run from `tests/`. Point them at your test instance with `ST_URL=http://127.0.0.
 | `node e2e/chat.mjs` | The chat: header, messages and their actions, versions, thinking, long messages, code, Jump to latest, the loading placeholders (`results/chat/`). Works in a throwaway chat it deletes afterwards | Any change to the chat or its messages. Also runs in CI |
 | `node e2e/characters.mjs` | The Characters place: the picture-card grid, the Filter sheet and card menu, a character's page and its ⋯, Edit without opening the chat, Back (`results/characters/`). Changes no character | Any change to Characters, the character page or the editor. Also runs in CI |
 | `node e2e/ai.mjs` | The AI place: the status card (connected, and not connected with Connect and the tab's dot), the quick rows, the rows to SillyTavern's screens, Prompts with Chat Completion (`results/ai/`). Switches the API back afterwards | Any change to the AI page or SillyTavern's AI screens. Also runs in CI |
-| `node e2e/settings.mjs` | The Settings place: the hub, Appearance (theme cards, a segmented setting), the filter field, Pocket Tavern (every switch in groups, in step with the Extensions panel), About, and Back to Settings (`results/settings/`). Puts every setting back | Any change to the Settings pages or switches. Also runs in CI |
+| `node e2e/settings.mjs` | The Settings place: the hub (one icon per row, Custom CSS listed once), Appearance (theme cards, a segmented setting), Messages, Interface, Your CSS with SillyTavern's Custom CSS, the filter field, Pocket Tavern (every switch in groups, in step with the Extensions panel), About, and Back to Settings (`results/settings/`). Puts every setting back | Any change to the Settings pages or switches. Also runs in CI |
+| `node e2e/look.mjs` | Making Pocket Tavern your own: Interface (Edges, Corners, Depth), a theme made on Appearance and edited live, export and import, Your CSS (applied, switched off, kept last), the Messages choices, deleting a theme, and nothing left behind when Pocket Tavern turns off (`results/look/`). Puts every setting back | Any change to Appearance, Messages, Interface, Your CSS, the theme editor or the tokens |
 | `node e2e/lorebooks.mjs` | The Lorebooks place: the Lorebooks page (Active lorebooks, Activation settings, New lorebook, Import, every lorebook), a lorebook's page with its name in the header, Activation settings, Back, and deleting the open lorebook (`results/lorebooks/`). Makes and deletes its own test lorebook | Any change to the Lorebooks page or SillyTavern's World Info screen. Also runs in CI |
 | `node e2e/draft.mjs` | The Draft helper: the + menu's Write group, Writing as, Enhance my draft through Impersonate with a canned reply (cleaned), the result bar (Regenerate, ‹, Discard), its settings page, and the switch taking everything away (`results/draft/`). Never calls a model; switches the API back | Any change to the Draft helper or the message box. Also runs in CI |
 | `node ios.mjs` / `ENGINE=webkit node ios.mjs` | iPhone and iPad sizes with Safari's keyboard simulated | Anything on phones, fixed layers or the keyboard. Run both |
@@ -48,6 +50,11 @@ Run from `tests/`. Point them at your test instance with `ST_URL=http://127.0.0.
 | `node audit.mjs results/audit` (3.0: `capture.mjs`) | Screenshots of every screen at phone, small phone, landscape and desktop sizes, with overflow and console errors listed | Any layout change. Look at every picture |
 | `node screenshots.mjs` | Retakes the README screenshots | Releases that change the look |
 | `CHROME_CHANNEL=chrome node brand.mjs` | Redraws the banner and social preview from `docs/brand/banner.html` | When the banner screenshots change |
+
+### What measuring taught us
+
+- **"Faster long chats"** (`content-visibility: auto` on messages) halves the work of a streamed reply and cuts resizing by two thirds, but scrolling costs about 2 ms more per frame at 4× CPU slowdown (messages are drawn as they come on screen). Keep it on by default; measure both before changing it.
+- **`history.pushState` costs about 9 ms** on SillyTavern's page (0.1 ms on a plain page): Chromium saves the state of every form control, and SillyTavern has thousands. Push only when a layer really opens, after its animation (`src/shell/history.js` waits 220 ms), never per frame or keystroke.
 
 To recheck a few steps, `ONLY="a–z strip|sheet has a title" node phone.mjs` runs only the steps whose names contain one of the words. Gate on the exit code (`(node phone.mjs > log.txt) || exit 1`). A pipe hides failures. Screenshots go in `tests/results/`, which git ignores.
 

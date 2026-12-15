@@ -81,26 +81,30 @@ html.pt-touch :is(.drawer-content, .popup, #character_popup) .menu_button:is(.to
     color: var(--pt-accent);
 }
 
+/* Danger is quiet (DESIGN.md → Buttons): danger text and border on the usual surface (the surface itself is in
+   styles/st/touch.css, which may beat SillyTavern's !important). A filled danger button is kept for the confirm
+   button of a delete dialog. */
 html.pt-touch :is(.drawer-content, .popup, #character_popup) .menu_button:is(.redWarningBG, .red_button, .danger) {
-    border-color: color-mix(in srgb, #ef4444 45%, transparent);
-    background-color: color-mix(in srgb, #ef4444 16%, var(--pt-surface));
-    color: color-mix(in srgb, #ef4444 75%, var(--pt-text-primary));
+    border-color: color-mix(in srgb, var(--pt-danger) 45%, transparent);
+    color: var(--pt-danger);
 }
 
-html.pt-touch .popup-controls .menu_button.popup-button-ok {
+/* The confirm button is the dialog's main action. The :is() repeats the rule above so its id weighs the same
+   (an id inside :is() counts as one), and this one, later, wins. */
+html.pt-touch :is(.drawer-content, .popup, #character_popup) .popup-controls .menu_button.popup-button-ok {
     border-color: transparent;
     background-color: var(--pt-accent);
     color: var(--pt-on-accent);
 }
 
-html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.text_pole, select, .neo-range-input, input[type='number']) {
+html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.text_pole, select, textarea, .neo-range-input, input[type='number']) {
     border: 1px solid var(--pt-border);
-    background-color: var(--pt-surface);
+    background-color: var(--pt-field);
     color: var(--pt-text-primary);
-    box-shadow: none;
+    box-shadow: var(--pt-shadow-field);
 }
 
-html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.text_pole, select):focus {
+html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.text_pole, select, textarea):focus {
     border-color: color-mix(in srgb, var(--pt-accent) 70%, transparent);
     outline: 3px solid color-mix(in srgb, var(--pt-accent) 22%, transparent);
     outline-offset: 0;
@@ -130,7 +134,7 @@ html input[type='checkbox'].pt-switch:focus-visible {
 /* On settings pages a checkbox with a label is a pill toggle, the same as Pocket Tavern's own switches.
    Shape, edge and colours are pinned: Moonlit Echoes sets every checkbox round with no border and
    its own colour, all with !important, which turned the pill into a squashed oval (Kahvana's report). */
-html.pt-touch .drawer-content label.checkbox_label > input[type='checkbox']:not(.pt-switch) {
+html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext) > input[type='checkbox']:not(.pt-switch) {
     position: relative;
     flex: 0 0 auto;
     width: 40px !important;
@@ -143,7 +147,7 @@ html.pt-touch .drawer-content label.checkbox_label > input[type='checkbox']:not(
 }
 
 /* Off: a muted knob, so the switch reads on light themes too. On: the accent's own text colour. */
-html.pt-touch .drawer-content label.checkbox_label > input[type='checkbox']:not(.pt-switch)::before {
+html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext) > input[type='checkbox']:not(.pt-switch)::before {
     content: '';
     position: absolute;
     top: 2px;
@@ -158,12 +162,12 @@ html.pt-touch .drawer-content label.checkbox_label > input[type='checkbox']:not(
     transition: transform var(--pt-dur) var(--pt-ease);
 }
 
-html.pt-touch .drawer-content label.checkbox_label > input[type='checkbox']:not(.pt-switch):checked {
+html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext) > input[type='checkbox']:not(.pt-switch):checked {
     border-color: var(--pt-accent) !important;
     background-color: var(--pt-accent) !important;
 }
 
-html.pt-touch .drawer-content label.checkbox_label > input[type='checkbox']:not(.pt-switch):checked::before {
+html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext) > input[type='checkbox']:not(.pt-switch):checked::before {
     background: var(--pt-on-accent);
     transform: translateX(16px);
 }

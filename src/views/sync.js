@@ -115,7 +115,7 @@ export function syncPage(actions) {
     return {
         title: 'Sync across devices',
         long: 'Automatic encrypted sync & full backups',
-        icon: 'refresh',
+        icon: 'cloud-sync',
         render: body => {
             const vaultSlot = h('div', { class: 'pt-sync-slot' });
             body.append(vaultSlot);
@@ -634,7 +634,7 @@ export function syncPage(actions) {
                     listRow({
                         title: 'Export full backup (.ptsync)',
                         subtitle: 'Packs all characters, chats, lorebooks, presets, personas and settings into one file.',
-                        icon: 'download',
+                        icon: 'file-export',
                         end: 'none',
                         onClick: safe('sync: export full bundle', async () => {
                             bundleStatus.hidden = false;
@@ -685,7 +685,7 @@ export function syncPage(actions) {
                     listRow({
                         title: 'Export settings file',
                         subtitle: 'Saves your theme, accent, fonts, layout, Draft helper and switches as JSON.',
-                        icon: 'download',
+                        icon: 'file-export',
                         end: 'none',
                         onClick: () => {
                             downloadBlob(actions.exportJson(), 'pocket-tavern-settings.json');

@@ -2,6 +2,7 @@
 // ‹ 2/3 › (earlier results), Keep, Regenerate, Refine, Discard. While a request runs it says "Writing…" with Cancel.
 // Styles in styles/views/draft.css. Every press goes to `onAction` (src/features/draft/draft.js).
 import { h } from '../core/dom.js';
+import { safe } from '../core/lifecycle.js';
 import { t } from '../core/i18n.js';
 import { MESSAGE_FORM, SEND_FORM } from '../st/selectors.js';
 import { svgIcon } from '../ui/icons.js';
@@ -48,7 +49,7 @@ export function draftBar({ onAction }) {
         el.hidden = false;
         document.documentElement.classList.add('pt-draft-open');
         // The rise starts on the next frame, after it is in the layout.
-        requestAnimationFrame(() => el.classList.add('pt-draft-bar--in'));
+        requestAnimationFrame(safe('the Draft helper', () => el.classList.add('pt-draft-bar--in')));
     };
 
     return {

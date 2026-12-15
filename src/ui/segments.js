@@ -3,6 +3,9 @@
 import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 
+/** A soft hyphen where a joined name changes case ("Silly­Tavern's"), so a narrow segment breaks it there. */
+const softHyphens = text => String(text).replace(/(\p{Ll})(\p{Lu})/gu, '$1­$2');
+
 /**
  * @param {object} options
  * @param {string} options.label what it chooses, for screen readers (translated)
@@ -18,9 +21,9 @@ export function segments({ label, options, value, onChange }) {
         'data-value': option.value,
         ...(option.ariaLabel ? { 'aria-label': option.ariaLabel } : {}),
         ...(option.title ? { title: option.title } : {}),
-        ...(option.rawLabel !== undefined ? { raw: option.rawLabel } : { text: option.label }),
+        ...(option.rawLabel !== undefined ? { raw: option.rawLabel } : { raw: softHyphens(t(option.label)) }),
     }));
-    const group = h('div', { class: 'pt-segments', role: 'radiogroup', 'aria-label': label }, buttons);
+    const group = h('div', { class: options.length >= 4 ? 'pt-segments pt-segments--many' : 'pt-segments', role: 'radiogroup', 'aria-label': label }, buttons);
     const select = (next, notify) => {
         for (const button of buttons) {
             const on = button.dataset.value === next;
@@ -70,5 +73,28 @@ export function choiceSetting({ title, options, value, note, onChange }) {
         h('div', { class: 'pt-list-header', text: title }),
         control,
         line,
+    ]);
+}
+
+/**
+ * A setting chosen with a slider, as a group on a settings page: its name above, the slider and its value, one line
+ * under it. `onChange` runs when the slider is let go (the value shows while dragging).
+ * @param {{ title: string, min: number, max: number, step?: number, value: number, unit: string, note: string, onChange: (value: number) => void }} options
+ */
+export function rangeSetting({ title, min, max, step = 1, value, unit, note, onChange }) {
+    const shown = h('span', { class: 'pt-width-value', 'aria-hidden': 'true' });
+    const input = h('input', { type: 'range', class: 'pt-width-range pt-focus', min: String(min), max: String(max), step: String(step), 'aria-label': title });
+    input.value = String(value);
+    const show = () => {
+        input.style.setProperty('--pt-share', String((Number(input.value) - min) / (max - min)));
+        shown.textContent = `${input.value}${unit}`;
+    };
+    show();
+    input.addEventListener('input', () => show());
+    input.addEventListener('change', () => onChange(Number(input.value)));
+    return h('section', { class: 'pt-list-section pt-choice-setting' }, [
+        h('div', { class: 'pt-list-header', text: title }),
+        h('div', { class: 'pt-width-row' }, [input, shown]),
+        h('p', { class: 'pt-choice-note', text: note }),
     ]);
 }

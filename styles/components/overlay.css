@@ -105,7 +105,8 @@ html.pt-desktop dialog.pt-popover .pt-panel {
     left: var(--pt-pop-left);
     width: var(--pt-pop-width);
     max-width: none;
-    max-height: min(var(--pt-pop-max), 640px);
+    /* Only the room beside its button limits it, so a long menu (the chat's ⋯) shows its last group without scrolling. */
+    max-height: var(--pt-pop-max);
     box-shadow: var(--pt-shadow-float);
     /* It grows out of its button: a short fade and settle, the same way back when it closes. */
     transform: translateY(var(--pt-pop-shift, 6px)) scale(0.98);

@@ -1,5 +1,61 @@
 # Changelog
 
+## 3.5.0
+
+**Making Pocket Tavern your own** (your own themes, shapes, the chat's parts and your own CSS) in a **clearer Settings** (Appearance, Messages, Interface, Your CSS, each choice in one place), **one icon for each thing**, **softer edges** (surfaces stand apart by depth; lines stay where they mean something), SillyTavern's own logo back on the Welcome screen, and a stability and polish pass toward leaving alpha: a **Draft helper that works with big presets**, group chat fixes for GitHub issues **#43** and **#44**, and fixes for glitches found by walking every screen on a phone and a computer.
+
+### Both
+
+- **Settings, reorganised.** Every choice about looks now lives in one place, with no repeats:
+  - **Appearance:** your own themes first, then Pocket Tavern's and SillyTavern's, the accent and the chat background, plus Export everything and Reset look.
+  - **Messages** (was Chat and layout): chat look, text, reading font, avatars (with their shape and size only while they show), names and details (names, model, short timestamps, day dividers, folding long messages, moved here from Pocket Tavern), message spacing and the message box.
+  - **Interface:** layout, density, edges, corners, depth, interface font, new icons, tab labels (phone) and animations, with a row to SillyTavern's own Look settings.
+  - **Your CSS:** your own pieces, and **SillyTavern's Custom CSS** explained beside them: a switch to use it with Pocket Tavern's themes and a row that opens it. It is no longer listed twice in Settings.
+  - **Pocket Tavern:** where it runs, Use SillyTavern for now, and its tools (the message-look switches moved to Messages; Chat is now Chat tools).
+- **One icon for each thing.** Settings rows, SillyTavern's sections, Formatting, About, Sync, Lorebooks, menus and Guided Generations no longer share icons between different things (31 new icons, among them Messages, Interface, Pocket Tavern, SillyTavern, Instruct, Stopping, Tokenizer, Window, Assistant and Update). The same action keeps one icon everywhere (Delete, Copy, New, Import, Export). `npm run check` now fails when two Settings rows share an icon or code names an icon that does not exist (it found the voice bar's missing error icon).
+- **Making it yours**, for everyone from "just a different colour" to writing CSS:
+  - **Your themes** (Appearance). Make one from the theme in use, a built-in one or a single colour (every other colour is made from it and checked so text reads). The theme editor shows every colour with a swatch, its hex value and how well text reads on it, live as you change it; Dark and Light remake the colours around your accent; message colours have a strength slider. Each theme can carry its own CSS and be edited as JSON. Share one as a file or as text, and import someone else's. Your themes show in Appearance with the others.
+  - **Shape and depth** (Interface). Edges (Shadows or Lines), Corners (4–24px) and Depth (Flat, Soft, Deep).
+  - **Interface font** (Interface): System, Rounded, Serif, Mono, or any font on the device by name.
+  - **The chat** (Messages): avatars on or off and their size, names on messages, and the space between messages. On a phone, tab labels always, only for the open tab, or never (Interface).
+  - **Your CSS** in named pieces you switch on and off, five examples to start from, a code editor that applies as you type, the **Design tokens** (every colour, size and shadow as a CSS variable, tap to copy), Export everything and Reset. If your CSS ever hides the page, `?pt-safe` at the end of the address starts without it.
+- **Softer edges.** Bars, cards, groups, fields, menus and SillyTavern's own panels no longer have thin border lines: they stand apart by their shade and a soft shadow, and fields sit slightly sunk in. Lines stay where they carry meaning: the seams between the rail, the panel and the chat, the line under a page's header, table and rule lines in messages, dashed drop zones and the dividers between rows. Interface → Edges → Lines brings every outline back.
+- **The panel's drag edge** on a computer always shows a grip in the middle of the seam, stronger when you point at it and in the accent while you drag.
+- **Model on replies on a phone.** The model label no longer cuts the character's name ("Seraphi…") or wraps the time: on a narrow header the name has the first row to itself and the label shortens instead.
+- **A shorter README.** What Pocket Tavern is, what you get, how to install and where things are, on one page with fresh screenshots and banner. The Android one-tap start and the list of extensions it works with moved to the [user guide](docs/guide.md).
+- **SillyTavern's logo** is back on the Welcome screen, drawn in the theme's own accent and text colours on a soft tile, so it fits every theme.
+- **Safer dialogs.** A character's or file's name in a confirm question (delete, rename, import, replace) is shown as text: SillyTavern's dialog reads a plain string as HTML.
+- **Draft helper and big presets.** Tested with a 177-prompt macro-driven preset (trackers, HUD, review sheets after the chat):
+  - The long rules a preset puts after the chat for the character's reply are left out (new **Preset rules after the chat** setting under Model compatibility: leave out long ones, keep all, or leave all out). Lorebook and Author's Note text always stays. With that preset the request went from about 96,000 to 50,000 characters.
+  - The note goes last, in place of SillyTavern's empty-message filler, and asks for one message for the player, ignoring the preset's rules about who may be written (roleplay, director or persona modes).
+  - Clean-up takes off HTML scene headers and HUD blocks, one-line `a | b | c` headers, leaked review or tracker sheets, status panels after the text (emoji or bold-label lines, fenced blocks), kinetic tags like `<shake>`, braille blanks and zero-width characters, and `**Name:**` labels for any group member. A half-written block shows "Thinking…" instead.
+  - In a group, the draft is written with the member being written (or the one who spoke last) as Impersonate's character, so their card is in the prompt. Clean mode now includes every member's card, your persona, the lorebook entries the recent chat triggers (SillyTavern's own scan, nothing activated) and the Author's Note.
+- **Group chats open as the group (#43).** Opening a group's chat from Chats or Search used `openGroupChat` alone: from the home screen the group sometimes did not open, and from a character's chat its messages loaded under that character. It now opens the group first, as SillyTavern's start screen does.
+- **Group tools as labelled tiles (#44).** A group's Overrides, Favorite, Media and Delete are one row of labelled 56px tiles, Delete in danger red, with the switches full width below. On a computer they filled the panel as giant squares (Firefox and Chrome).
+- **Stability.** Every button and row handler built by Pocket Tavern now goes through `safe()`, as do the Draft and voice bars' animation frames, the voice timers and level meter, floating-window drag frames and page decoration. The Back to Pocket Tavern pill keeps working (and sits in place) after an error stopped Pocket Tavern.
+- **Settings.** Filter settings really hides what does not match (the sections set their own display, which beat `[hidden]`; this also hid Draft helper settings that do not apply). Search settings is no longer squashed to 24px. Segmented choices break between words ("Silly-Tavern's"), never inside one.
+- **A message's ⋯** is grouped (the message, branches and checkpoints, tools, Summary), every icon one size, and **Delete message** last and alone in red.
+- **Chats.** Every chat row's ⋯ offers Rename, also for older chats SillyTavern's start screen does not list (through SillyTavern's own `renameGroupOrCharacterChat`).
+- **Lorebooks.** The filter strip counts the whole lorebook, not only the 25 entries on screen, and reads it again when entries are added or deleted; a note says when the filtered entries are on another page. The page row stays inside the screen, and Delete is quiet.
+- **Characters.** The tag chips and the Favorites row no longer make the list scroll sideways; the editor keeps Chat, New chat and Recent chats while a group chat is open; tag filter icons are no longer cut to slivers.
+- **Delete buttons** on SillyTavern's restyled screens are quiet (danger text on the usual surface) instead of filled red.
+- **The model on each reply.** A quiet label after the character's name says which model wrote that reply (its short name; the full one on hover). Settings → Pocket Tavern → **Model on replies** turns it off. It replaces SillyTavern's model icon.
+- **Edit a character without opening their chat.** Everything on a character's card now works on that character while your current chat stays open: Rename (with their past chats, if you choose), Convert to persona, Import card lore, Link to source, Replace / Update, Import tags, Welcome page assistant, linked personas and pictures from the web. The "This needs their chat" note is gone. Chat lore and the chat's overrides, which belong to a chat, are left out there.
+- **Labelled toolbars.** Rows of unlabelled SillyTavern icons are one row with names: Connection profile (Save, New, ⋯), Formatting's templates (Save, Save as, ⋯), Quick Reply's sets (New set, ⋯), a lorebook's page (New entry, ⋯ with every action named) and the character editor's More... (a **More actions** button). Backgrounds' buttons show their names.
+- **One look.** SillyTavern's toggle icons (lorebook entries, the prompt list) and extensions' plain checkboxes (Quick Reply and others) are Pocket Tavern switches, its dialogs' confirm button is the accent, every text box in its panels takes the theme's colours (in the light theme Quick Reply's were grey), and the last Font Awesome icons left are Pocket Tavern's. The Welcome screen shows the Pocket Tavern and SillyTavern versions. Settings → Look no longer repeats Avatars, Chat Style and Model Icons, which Pocket Tavern sets.
+- **Fixes.** The Presets ⋯ menu showed words like "file-import" where its icons belong. Escape after tapping a row in a sheet (Tags, Linked personas) closed the page under it too.
+
+### Desktop
+
+- **The chat's ⋯** is as tall as the room beside it, so Delete messages shows without scrolling.
+- **Most chatted** fades out under its ‹ ›, which sit inside the row.
+- **Arabic:** the panel's header (its title and back button) stays over the panel instead of jumping to the other side of the window.
+
+### Phone
+
+- Settings with four or more choices (Chat look, Reading font, Avatar shape) use tighter segments so every label fits.
+- **Quick Reply's editor:** each quick reply is a card (its label and ⋯, its message across the width, its actions below), where the label was squeezed to one letter and the message to a sliver.
+
 ## 3.4.0
 
 **Desktop Multitasking Floating Windows**, an overhauled **Presets selector card**, unified **Sliders & Value Pills**, full plain-language **descriptions on every setting**, **animated hover-expanding desktop scrollbars**, an overhauled **README**, and fixes for GitHub issues **#41** and **#42**.

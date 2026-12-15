@@ -34,7 +34,7 @@
     top: 0;
     inset-inline: var(--pt-space-4) 0;
     height: 1px;
-    background: var(--pt-border);
+    background: var(--pt-divider);
     pointer-events: none;
 }
 

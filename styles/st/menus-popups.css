@@ -66,7 +66,7 @@ html.pt-touch #extensionsMenu .extensionsMenuExtensionButton {
 
 html.pt-touch #options .options-content hr {
     margin: 4px 12px;
-    border-color: var(--pt-border);
+    border-color: var(--pt-line);
 }
 
 /* -- Chat history: a bottom sheet with roomy rows -------------------------- */

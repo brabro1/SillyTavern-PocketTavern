@@ -788,12 +788,13 @@ html.pt-charpage .pt-filter-clear {
 }
 
 /* One-tap quick filter pills under the Characters toolbar when no filters are active. */
+/* Lined up with the Favorites row: pulled outward, it stuck out past the list and the list scrolled sideways. */
 html.pt-charpage .pt-char-quick-tags {
     display: flex;
     align-items: center;
     gap: var(--pt-space-2);
-    margin: 0 calc(-1 * var(--pt-space-3)) var(--pt-space-1);
-    padding: var(--pt-space-1) var(--pt-space-3);
+    margin: 0 0 var(--pt-space-1);
+    padding: var(--pt-space-1) 0;
     overflow-x: auto;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
@@ -1338,4 +1339,110 @@ html.pt-charpage #rm_print_characters_block > .hidden_block small {
 
 html.pt-charpage #rm_print_characters_block > .hidden_block p {
     margin: 0;
+}
+
+/* The group page's tools (issue #44): the same labelled tiles as the card's tools, in rows of four. SillyTavern's
+   own ← goes: the header's ‹ is Back. The !important beats SillyTavern's display: flex on its buttons. */
+html.pt-charpage #GroupFavDelOkBack {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--pt-space-2);
+    width: 100%;
+    margin-top: var(--pt-space-2);
+}
+
+html.pt-charpage #GroupFavDelOkBack > #rm_button_back_from_group {
+    display: none !important;
+}
+
+html.pt-charpage #GroupFavDelOkBack > .menu_button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--pt-space-1);
+    width: auto;
+    height: 56px;
+    aspect-ratio: auto;
+    margin: 0;
+    padding: 0 var(--pt-space-1);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight);
+    font-size: var(--pt-text-lg);
+}
+
+html.pt-charpage #GroupFavDelOkBack > .menu_button:is([style*="none"], .displayNone) {
+    display: none !important;
+}
+
+html.pt-charpage #GroupFavDelOkBack > #rm_group_delete {
+    order: 99;
+    color: var(--pt-danger);
+}
+
+/* Its switches (self responses, auto mode, muted sprites) sit in the same row: they get the full width, after the tiles. */
+html.pt-charpage #GroupFavDelOkBack > :not(.menu_button) {
+    grid-column: 1 / -1;
+    order: 100;
+}
+
+/* SillyTavern's filter buttons hold only an icon: with a tag's inline padding the 14px icon was cut to a 4px sliver
+   (the group's member list). The !important beats SillyTavern's tag padding. */
+html.pt-touch .rm_tag_filter .tag.actionable {
+    justify-content: center;
+    min-width: 36px;
+    padding-inline: 0 !important;
+}
+
+html.pt-touch .rm_tag_filter .tag.actionable .tag_name {
+    overflow: visible;
+    width: auto;
+}
+
+/* SillyTavern's More... picker gives way to More actions (src/st/characters.js → openMoreSheet), a button like
+   the card's others whose sheet names each action. !important beats SillyTavern's `.text_pole` display. */
+html.pt-charpage #char-management-dropdown {
+    display: none !important;
+}
+
+html.pt-charpage .pt-char-more {
+    display: flex;
+    flex: 1 1 100%;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: var(--pt-space-2);
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 var(--pt-space-3);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    font: inherit;
+    font-size: var(--pt-text-sm);
+    font-weight: 650;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.pt-charpage .pt-char-more svg {
+    width: 18px;
+    height: 18px;
+    color: var(--pt-text-secondary);
+}
+
+@media (hover: hover) {
+    html.pt-charpage .pt-char-more:hover {
+        border-color: color-mix(in srgb, var(--pt-text-secondary) 36%, var(--pt-border));
+    }
+}
+
+/* Chat lore is the open chat's lorebook, not the character's: a card shown without its chat has none to set, and
+   SillyTavern's button would act on whichever chat is open. !important beats SillyTavern's `.menu_button` display. */
+html.pt-card-peek #rm_ch_create_block .chat_lorebook_button {
+    display: none !important;
 }

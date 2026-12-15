@@ -1,6 +1,6 @@
-// Settings → Appearance (DESIGN.md → Settings inventory): the theme, the chat's look, text, layout and
-// motion. Every value is read and saved through the shell's actions; SillyTavern's own controls (chat
-// width, backgrounds, its Look section) are used through them too.
+// Settings → Appearance and Settings → Messages (DESIGN.md → Settings inventory). Appearance: the background, the
+// accent, every theme (yours too) and your whole look as a file. Messages: how the chat looks. Every value is read and
+// saved through the shell's actions; SillyTavern's own controls (chat width, backgrounds, avatar shape) through them too.
 import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { ACCENT_PRESETS, THEMES } from '../themes/themes.js';
@@ -44,29 +44,14 @@ const FONT_NOTES = {
 };
 /** SillyTavern's own avatar styles, by their value in its setting. */
 const SHAPES = [{ value: '0', label: 'Circle' }, { value: '2', label: 'Square' }, { value: '3', label: 'Rounded' }, { value: '1', label: 'Rectangle' }];
-const LAYOUTS = [{ value: 'auto', label: 'Automatic' }, { value: 'phone', label: 'Phone' }, { value: 'desktop', label: 'Desktop' }];
-const LAYOUT_NOTES = {
-    auto: 'Phones get the phone layout; computers and tablets held sideways get the desktop layout.',
-    phone: 'Always the phone layout, on any screen.',
-    desktop: 'The desktop layout whenever the window is at least 768 pixels wide.',
-};
-const DENSITIES = [{ value: 'auto', label: 'Automatic' }, { value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }];
-const DENSITY_NOTES = {
-    auto: 'Compact on computers and small phones, comfortable on the rest.',
-    comfortable: 'Roomy cards and bars.',
-    compact: 'Slimmer bars and tighter cards, so more of the chat fits.',
-};
 const BOXES = [{ value: 'floating', label: 'Floating' }, { value: 'docked', label: 'Docked' }];
 const BOX_NOTES = {
     floating: 'The message box floats over the chat.',
     docked: 'The message box sits flat along the bottom edge, like a messaging app.',
 };
-const MOTIONS = [{ value: 'full', label: 'Smooth' }, { value: 'light', label: 'Light' }, { value: 'off', label: 'Off' }];
-const MOTION_NOTES = {
-    full: 'Smooth: all animations',
-    light: 'Light: quick fades only (faster)',
-    off: 'Off: no animations (fastest)',
-};
+const SHOW = [{ value: 'show', label: 'Show' }, { value: 'hide', label: 'Hide' }];
+const SIZES = [{ value: 'small', label: 'Small' }, { value: 'medium', label: 'Medium' }, { value: 'large', label: 'Large' }];
+const SPACINGS = [{ value: 'tight', label: 'Tight' }, { value: 'normal', label: 'Normal' }, { value: 'roomy', label: 'Roomy' }];
 
 /**
  * @typedef {object} ThemeColors
@@ -131,7 +116,15 @@ function themeCard({ id, colors, name, note, selected, onPick }) {
  * @param {() => string} actions.avatarShape SillyTavern's avatar style ('0'–'3'), or '' when it has none
  * @param {(value: string) => void} actions.setAvatarShape sets SillyTavern's own avatar style
  * @param {() => void} actions.openBackgrounds
- * @param {() => void} actions.openSillyTavernLook
+ * @param {() => object[]} actions.yourThemes your themes
+ * @param {() => string} actions.editableTheme the name of your theme in use, or '' when the theme in use is not yours
+ * @param {() => void} actions.editTheme opens the theme editor on the theme in use
+ * @param {(anchor: HTMLElement) => void} actions.newTheme
+ * @param {(anchor: HTMLElement) => void} actions.importLook a theme or a look file, from a file or pasted text
+ * @param {() => void} actions.exportLook
+ * @param {() => void} actions.resetLook
+ * @param {() => { key: string, label: string, hint: string }[]} actions.messageSwitches the switches about how messages look
+ * @param {(item: { key: string }, on: boolean) => void} actions.setSwitch
  * @returns {import('../shell/page.js').PageSpec}
  */
 export function appearancePage(actions) {
@@ -206,62 +199,82 @@ export function appearancePage(actions) {
             };
             drawSt();
             if (!actions.stThemes()) actions.loadStThemes().then(() => { if (fromSt.isConnected) drawSt(); });
+            // Your themes first: picked like the others, and made, edited and brought in here.
+            const yours = actions.yourThemes();
+            const editable = actions.editableTheme();
+            const yourRows = [];
+            if (editable) yourRows.push(listRow({ rawTitle: t('Edit {name}', { name: editable }), subtitle: 'Every colour, live, and its own CSS', icon: 'pencil', onClick: actions.editTheme }));
+            yourRows.push(
+                listRow({ title: 'New theme', subtitle: 'From the theme in use, a built-in one, or one colour', icon: 'plus', onClick: event => actions.newTheme(event.currentTarget) }),
+                listRow({ title: 'Import', subtitle: 'A theme or a look file, or pasted text', icon: 'file-import', onClick: event => actions.importLook(event.currentTarget) }),
+            );
+            body.append(h('section', { class: 'pt-list-section' }, [
+                h('div', { class: 'pt-list-header', text: 'Your themes' }),
+                yours.length ? h('div', { class: 'pt-themes' }, yours.map(theme => themeCard({
+                    id: theme.id, colors: previewColors(theme), name: { raw: theme.name }, note: theme.mode === 'light' ? 'Light' : 'Dark',
+                    selected: current === theme.id, onPick: button => actions.pickTheme(theme.id, null, button),
+                }))) : h('p', { class: 'pt-choice-note', text: 'Make a theme of your own: start from the one you like and change any colour.' }),
+                listGroup({ rows: yourRows }),
+            ]));
             body.append(h('section', { class: 'pt-list-section' }, [h('div', { class: 'pt-list-header', text: 'Pocket Tavern themes' }), own]));
             body.append(h('section', { class: 'pt-list-section' }, [h('div', { class: 'pt-list-header', text: 'From SillyTavern' }), fromSt, stNote]));
-            const themeRows = [
-                listRow({ title: "SillyTavern's Custom CSS", subtitle: "Also use the Custom CSS from SillyTavern's settings with Pocket Tavern's themes. A SillyTavern theme puts its own CSS there.", end: 'toggle', checked: !!actions.get('stCustomCss'), onToggle: on => actions.set('stCustomCss', on) }),
-            ];
-            if (actions.importTheme) themeRows.unshift(listRow({ title: 'Import a SillyTavern theme', subtitle: 'A theme file (.json) from SillyTavern', icon: 'file-import', onClick: () => actions.importTheme(() => { if (fromSt.isConnected) drawSt(); }) }));
-            body.append(listGroup({ rows: themeRows }));
+            if (actions.importTheme) body.append(listGroup({ rows: [listRow({ title: 'Import a SillyTavern theme', subtitle: 'A theme file (.json) from SillyTavern', icon: 'file-up', onClick: () => actions.importTheme(() => { if (fromSt.isConnected) drawSt(); }) })] }));
+
+            // Your whole look, as one file.
+            body.append(listGroup({
+                header: 'Your whole look',
+                rows: [
+                    listRow({ title: 'Export everything', subtitle: 'Your themes, your CSS and the Messages and Interface choices, as one file', icon: 'file-export', onClick: actions.exportLook }),
+                    listRow({ title: 'Reset look', subtitle: 'The Messages and Interface choices back to their defaults. Your themes and CSS stay.', icon: 'reset', onClick: actions.resetLook }),
+                ],
+            }));
         },
     };
 }
 
 /**
- * Chat and layout (Settings → Chat and layout): how the chat looks and the app is laid out, apart from the themes so
- * neither page is a long scroll (DESIGN.md → Settings). Takes the same actions as appearancePage.
+ * Messages (Settings → Messages): how the chat looks, so none of it is set in two places (DESIGN.md → Settings).
+ * Takes the same actions as appearancePage.
  * @param {object} actions see appearancePage
  * @returns {import('../shell/page.js').PageSpec}
  */
-export function displayPage(actions) {
+export function messagesPage(actions) {
     return {
-        title: 'Chat and layout',
-        long: 'Chat look, text, layout and motion',
-        icon: 'chat',
+        title: 'Messages',
+        long: 'How the chat looks',
+        icon: 'message-text',
         render: body => {
             body.append(filterField(body));
 
-            // The chat.
             const look = actions.chatLook();
-            const lookSetting = choiceSetting({
+            body.append(choiceSetting({
                 title: 'Chat look',
                 options: LOOKS,
                 value: look.look,
                 note: value => LOOK_NOTES[value] ?? "SillyTavern's own chat style is on, so it draws the messages. Pick a look here to use Pocket Tavern's instead.",
                 onChange: actions.pickChatLook,
-            });
-            body.append(lookSetting);
+            }));
             body.append(choiceSetting({ title: 'Text size', options: TEXT_SIZES, value: actions.get('textSize'), note: value => TEXT_SIZE_NOTES[value] ?? TEXT_SIZE_NOTES.normal, onChange: value => actions.set('textSize', value) }));
             const currentFont = actions.get('readingFont') || (actions.get('modernFont') === false ? 'st' : 'system');
             body.append(choiceSetting({ title: 'Reading font', options: FONTS, value: currentFont, note: value => FONT_NOTES[value] ?? FONT_NOTES.system, onChange: value => actions.set('readingFont', value) }));
-            const shape = actions.avatarShape();
-            if (shape) body.append(choiceSetting({ title: 'Avatar shape', options: SHAPES, value: shape, note: 'Pictures in the chat, Chats and character pages.', onChange: actions.setAvatarShape }));
-            body.append(listGroup({ rows: [
-                listRow({ title: 'New icons', subtitle: 'Rounded line icons everywhere.', end: 'toggle', checked: !!actions.get('customIcons'), onToggle: on => actions.set('customIcons', on) }),
-            ] }));
-
-            // Layout.
-            body.append(choiceSetting({ title: 'Layout', options: LAYOUTS, value: actions.get('layout') || 'auto', note: value => LAYOUT_NOTES[value], onChange: value => actions.set('layout', value) }));
-            body.append(choiceSetting({ title: 'Density', options: DENSITIES, value: actions.get('uiSize') || 'auto', note: value => DENSITY_NOTES[value], onChange: value => actions.set('uiSize', value) }));
-            body.append(choiceSetting({ title: 'Message box', options: BOXES, value: actions.get('composerStyle'), note: value => BOX_NOTES[value], onChange: value => actions.set('composerStyle', value) }));
             const width = actions.desktop() ? actions.chatWidth() : null;
             if (width) body.append(chatWidthSetting(width, actions.setChatWidth));
 
-            // Motion, and SillyTavern's own look.
-            body.append(choiceSetting({ title: 'Animations', options: MOTIONS, value: actions.get('motion'), note: value => MOTION_NOTES[value], onChange: value => actions.set('motion', value) }));
-            body.append(listGroup({ rows: [
-                listRow({ title: "SillyTavern's look", subtitle: 'Avatar shape, font scale and more', icon: 'settings', onClick: actions.openSillyTavernLook }),
+            // Pictures and names.
+            body.append(choiceSetting({ title: 'Avatars', options: SHOW, value: actions.get('chatAvatars'), note: 'The picture beside each message.', onChange: value => actions.set('chatAvatars', value) }));
+            if (actions.get('chatAvatars') === 'show') {
+                const shape = actions.avatarShape();
+                if (shape) body.append(choiceSetting({ title: 'Avatar shape', options: SHAPES, value: shape, note: 'Pictures in the chat, Chats and character pages.', onChange: actions.setAvatarShape }));
+                body.append(choiceSetting({ title: 'Avatar size', options: SIZES, value: actions.get('avatarSize'), note: 'Medium follows the chat look and density.', onChange: value => actions.set('avatarSize', value) }));
+            }
+            const switchRow = item => listRow({ title: item.label, subtitle: item.hint, end: 'toggle', checked: !!actions.get(item.key), onToggle: on => actions.setSwitch(item, on) });
+            const switches = actions.messageSwitches();
+            body.append(listGroup({ header: 'Names and details', rows: [
+                listRow({ title: 'Names on messages', subtitle: 'Who wrote each message, beside the picture. The time stays.', end: 'toggle', checked: !!actions.get('chatNames'), onToggle: on => actions.set('chatNames', on) }),
+                ...switches.map(switchRow),
             ] }));
+            body.append(choiceSetting({ title: 'Message spacing', options: SPACINGS, value: actions.get('msgSpacing'), note: 'The room between messages.', onChange: value => actions.set('msgSpacing', value) }));
+            body.append(choiceSetting({ title: 'Message box', options: BOXES, value: actions.get('composerStyle'), note: value => BOX_NOTES[value], onChange: value => actions.set('composerStyle', value) }));
         },
     };
 }

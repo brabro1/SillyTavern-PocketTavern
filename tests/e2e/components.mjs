@@ -219,7 +219,9 @@ for (const layout of ['phone', 'desktop']) {
                 const slider = getComputedStyle(g.querySelector('.pt-slider'));
                 const primary = getComputedStyle(g.querySelector('.pt-button--primary'));
                 const field = getComputedStyle(g.querySelector('.pt-text-field'));
-                return { sliderH: slider.height, filter: slider.filter, sliderShadow: slider.boxShadow, radius: primary.borderTopLeftRadius, weight: primary.fontWeight, fieldRadius: field.borderTopLeftRadius };
+                // Fields follow the small radius, which Settings → Customize → Corners sets (10px at the default 14px).
+                const small = getComputedStyle(g.querySelector('.pt-text-field')).getPropertyValue('--pt-radius-sm').trim();
+                return { sliderH: slider.height, filter: slider.filter, sliderShadow: slider.boxShadow, radius: primary.borderTopLeftRadius, weight: primary.fontWeight, fieldRadius: field.borderTopLeftRadius, small };
             });
             const problems = [];
             if (styles.sliderH !== '44px') problems.push(`slider ${styles.sliderH} tall`);
@@ -227,7 +229,7 @@ for (const layout of ['phone', 'desktop']) {
             if (styles.sliderShadow !== 'none') problems.push(`slider shadow ${styles.sliderShadow}`);
             if (styles.radius !== '999px') problems.push(`button radius ${styles.radius}`);
             if (styles.weight !== '600') problems.push(`button weight ${styles.weight}`);
-            if (styles.fieldRadius !== '10px') problems.push(`field radius ${styles.fieldRadius}`);
+            if (Math.round(parseFloat(styles.fieldRadius)) !== Math.round(parseFloat(styles.small))) problems.push(`field radius ${styles.fieldRadius}, not the small radius ${styles.small}`);
             if (problems.length) throw new Error(problems.join('; '));
         });
 

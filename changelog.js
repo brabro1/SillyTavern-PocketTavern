@@ -1,6 +1,16 @@
 /** Shown in More → What's new, and once after each update. Newest first. */
 export const CHANGES = [
     {
+        version: '3.5.0',
+        items: [
+            "Settings is clearer: Appearance (themes, including your own), Messages, Interface and Your CSS, each choice in one place and every row with its own icon. Make your own themes from one colour or any theme, choose corners, shadows and the interface font, and write your own CSS beside SillyTavern's Custom CSS.",
+            "Softer edges: bars, cards, fields and menus stand apart by their shade and a soft shadow, while the seams and dividers that guide you stay (Interface → Edges brings every line back). On a computer, the panel's edge has a visible grip to drag. SillyTavern's logo is back on the Welcome screen.",
+            "The Draft helper now works with big roleplay presets (trackers, status panels, HUDs): it leaves out their long rules, cleans their panels off your draft, and in a group writes with the right member's card.",
+            "Group chats open reliably from Chats and Search (#43), a group's tools are tidy labelled buttons (#44), and Filter settings, a message's ⋯, chat renaming and lorebook filters all work better.",
+            "Each reply shows the model that wrote it, everything on a character's card works without opening their chat, and rows of unlabelled icons have names now.",
+        ],
+    },
+    {
         version: '3.4.0',
         items: [
             "On a computer, drag any rail tab or open sidebar header out over the chat — or click Pop out in the top bar — to open multiple movable, resizable, collapsible floating multitasking windows at once. Browse and edit Lorebooks (including the 4-tab entry editor), Characters, Presets, Prompts, Settings, Extensions, and Chats right inside any floating window, snap to the right edge, or dock back into the sidebar anytime.",

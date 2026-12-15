@@ -277,7 +277,7 @@ await step('there is no More: Settings and AI list their rows', async () => {
         return page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row-title')].map(node => node.textContent));
     };
     const settings = await rows('pt-settings');
-    for (const want of ['Appearance', 'Chat and layout', 'Personas', 'Extensions', 'Look', 'Display', 'Pocket Tavern', 'About']) {
+    for (const want of ['Appearance', 'Messages', 'Personas', 'Extensions', 'Look', 'Display', 'Pocket Tavern', 'About']) {
         if (!settings.includes(want)) throw new Error(`Settings has no "${want}"`);
     }
     const ai = await rows('pt-ai');
@@ -1268,10 +1268,11 @@ await step('a long lorebook shows every entry, and the Details tab keeps the tab
         }, name);
         await showTabs();
         await openLorebookPage(name);
-        await until(() => document.getElementById('world_popup_new')?.offsetParent, null, 10000);
+        // New entry is Pocket Tavern's labelled button (src/st/toolbars.js); it presses SillyTavern's hidden one.
+        await until(() => document.querySelector('.pt-tb--lorebook .pt-preset-act--primary')?.offsetParent, null, 10000);
         // SillyTavern stopped the editor at the screen's height, so entries past the third or fourth could not be reached.
         for (let i = 0; i < 12; i++) {
-            await page.evaluate(() => document.getElementById('world_popup_new').click());
+            await page.evaluate(() => document.querySelector('.pt-tb--lorebook .pt-preset-act--primary').click());
             await page.waitForTimeout(150);
         }
         await until(() => document.querySelectorAll('#world_popup_entries_list .world_entry').length >= 12, null, 10000);
@@ -1430,7 +1431,7 @@ await step('a theme gives way to the background you pick, every theme shows it u
         await until(() => !document.documentElement.dataset.ptTheme);
         // SillyTavern's Bubbles style pauses the chat look; picking one puts Chat Style back on Flat.
         await setPref('chat_display', '1');
-        await placeRow(page, 'pt-settings', 'Chat and layout', 'pt-display');
+        await placeRow(page, 'pt-settings', 'Messages', 'pt-display');
         const paused = await page.evaluate(() => {
             const group = document.querySelector('#pt-page .pt-segments[aria-label="Chat look"]').closest('.pt-choice-setting');
             return {
@@ -1512,8 +1513,8 @@ await step('backgrounds are big enough to pick, the next-version button is an ar
         // Anything that opened by itself (What's new) closes first.
         await tab.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
         await tab.waitForFunction(() => !document.getElementById('pt-sheet'), null, { timeout: 8000 }).catch(() => {});
-        // Chat width is on Settings → Chat and layout.
-        await placeRow(tab, 'pt-settings', 'Chat and layout', 'pt-display');
+        // Chat width is on Settings → Messages.
+        await placeRow(tab, 'pt-settings', 'Messages', 'pt-display');
         await tab.waitForFunction(() => !!document.querySelector('#pt-page .pt-width-range'));
         const share = await tab.evaluate(() => {
             const input = document.querySelector('#pt-page .pt-width-range');
@@ -1934,11 +1935,15 @@ await step('desktop layout: tool panels dock beside the chat, the Token Counter 
         const side = await tab.evaluate(() => ['.persona_management_left_column', '.persona_management_right_column'].map(sel => getComputedStyle(document.querySelector(`#persona-management-block > ${sel}`)).display));
         await tab.mouse.dblclick(edge.x + 400, edge.y);
         if (side.includes('none')) throw new Error(`the persona list and card are not side by side on a wide page: ${side}`);
-        // Backgrounds: Auto-select, New folder and Add background are 44px icons.
+        // Backgrounds: Auto-select, New folder and Add background are labelled 44px buttons on one row, inside the panel.
         await openStPage(tab, 'backgrounds-button');
         await settle(600);
-        const bg = await tab.evaluate(() => [...document.querySelectorAll('#Backgrounds .bg-header-row-1 > .menu_button_icon')].map(button => ({ w: Math.round(button.getBoundingClientRect().width), text: getComputedStyle(button.querySelector('span')).display })));
-        if (!bg.length || bg.some(button => button.w < 44 || button.text !== 'none')) throw new Error(`the Backgrounds buttons: ${JSON.stringify(bg)}`);
+        const bg = await tab.evaluate(() => [...document.querySelectorAll('#Backgrounds .bg-header-row-1 > .menu_button_icon')].map(button => {
+            const box = button.getBoundingClientRect();
+            const label = button.querySelector('span');
+            return { w: Math.round(box.width), h: Math.round(box.height), top: Math.round(box.top), text: getComputedStyle(label).display, cut: label.scrollWidth > label.clientWidth + 1 };
+        }));
+        if (!bg.length || bg.some(button => button.w < 44 || button.h < 44 || button.text === 'none' || button.cut || button.top !== bg[0].top)) throw new Error(`the Backgrounds buttons: ${JSON.stringify(bg)}`);
         // Settings → Pocket Tavern on a computer: no phone-only switches (Hide tabs in a chat, Vibration).
         await placeRow(tab, 'pt-settings', 'Pocket Tavern', 'pt-pocket');
         const rows = await tab.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row-title')].map(node => node.textContent));
@@ -2380,9 +2385,10 @@ await step("with SillyTavern's blur on, the message editor and an opened loreboo
         }, book);
         await showTabs();
         await openLorebookPage(book);
-        await until(() => document.getElementById('world_popup_new')?.offsetParent, null, 10000);
+        // New entry is Pocket Tavern's labelled button (src/st/toolbars.js); it presses SillyTavern's hidden one.
+        await until(() => document.querySelector('.pt-tb--lorebook .pt-preset-act--primary')?.offsetParent, null, 10000);
         for (let i = 0; i < 12; i++) {
-            await page.evaluate(() => document.getElementById('world_popup_new').click());
+            await page.evaluate(() => document.querySelector('.pt-tb--lorebook .pt-preset-act--primary').click());
             await page.waitForTimeout(150);
         }
         await until(() => document.querySelectorAll('#world_popup_entries_list .world_entry').length >= 12, null, 10000);
@@ -2890,6 +2896,8 @@ await step("an error in Pocket Tavern switches to SillyTavern's own screens for 
             classes: document.documentElement.className,
             stray: [...document.querySelectorAll('body *')].filter(el => ours(el) && !el.closest('#pt_settings, #pt-back-pill')).map(el => el.id || el.className).slice(0, 5),
             pill: !!document.getElementById('pt-back-pill'),
+            // Placed above the message area: its callbacks still run while Pocket Tavern is stopped.
+            pillTop: document.getElementById('pt-back-pill')?.style.top ?? '',
             toast: document.getElementById('toast-container')?.textContent ?? '',
         };
     });
@@ -2898,6 +2906,7 @@ await step("an error in Pocket Tavern switches to SillyTavern's own screens for 
     if (result.stray.length) throw new Error(`left behind: ${result.stray.join(', ')}`);
     if (!/Something went wrong in Pocket Tavern/.test(result.toast)) throw new Error(`no toast said so: "${result.toast.slice(0, 120)}"`);
     if (!result.pill) throw new Error('there is no Back to Pocket Tavern pill');
+    if (!result.pillTop) throw new Error('the Back to Pocket Tavern pill was not placed');
     await page.evaluate(() => globalThis.toastr?.clear());
     await page.locator('#pt-back-pill').click();
     await until(() => document.documentElement.classList.contains('pt-on') && !document.getElementById('pt-back-pill'), null, 10000);

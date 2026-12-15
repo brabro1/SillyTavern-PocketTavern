@@ -132,7 +132,7 @@ html.pt-desktop.pt-chat.pt-docked .pt-dock-bar:not([hidden]) {
     right: var(--pt-right, 0px);
     z-index: calc(var(--pt-z-chat) - 1);
     display: block;
-    border-top: 1px solid var(--pt-border);
+    border-top: 1px solid var(--pt-divider);
     background: color-mix(in srgb, var(--pt-surface) 55%, var(--pt-bg));
     box-shadow: var(--pt-shadow-bar-up);
     pointer-events: none;

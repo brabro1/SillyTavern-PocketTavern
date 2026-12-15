@@ -8,7 +8,7 @@ import { closeOwnPage, currentOwnPage, isOwnPage, openOwnPage } from './page.js'
 import { focusFloatingWindow, handlePageOpenInWindow, isFloatingWindowOpen } from './windows.js';
 import { isShown } from './history.js';
 import { AI_PAGES } from '../views/ai.js';
-import { SETTINGS_OWN_PAGES, SETTINGS_PAGES } from '../views/settings.js';
+import { SETTINGS_OWN_PAGES, SETTINGS_PAGES, SUB_PAGES } from '../views/settings.js';
 import { LOREBOOK_PAGE } from '../views/lorebooks.js';
 
 /** @type {{ settings: () => object, icon: Function, isWide?: () => boolean, lorebookUiOn: () => boolean, characterFromChats: () => { chid: string | null } } | null} */
@@ -24,7 +24,7 @@ export const PAGES = {
     'sys-settings-button': { title: 'API', long: 'API connection', icon: 'plug' },
     'advanced-formatting-button': { title: 'Formatting', long: 'Prompt formatting', icon: 'type' },
     'WI-SP-button': { title: 'Lorebooks', long: 'Lorebooks and World Info', icon: 'book' },
-    'user-settings-button': { title: 'SillyTavern', long: 'User settings', icon: 'settings' },
+    'user-settings-button': { title: 'SillyTavern', long: 'User settings', icon: 'tavern' },
     'backgrounds-button': { title: 'Backgrounds', long: 'Chat backgrounds', icon: 'image' },
     'extensions-settings-button': { title: 'Extensions', long: 'Extensions and add-ons', icon: 'puzzle' },
     'persona-management-button': { title: 'Personas', long: 'Who you are in the chat', icon: 'smile' },
@@ -162,9 +162,9 @@ export function closeDrawers() {
 /** Back from a page: from one of SillyTavern's pages to the place it belongs to (AI, Settings), else to the chat. */
 export function backFromPage() {
     const id = currentPageId();
-    // The Draft helper, Voice input and Sync pages are opened from Settings → Pocket Tavern.
-    if (id === 'pt-draft' || id === 'pt-sync' || id === 'pt-voice') {
-        openPage('pt-pocket');
+    // Pages opened from another settings page (the Draft helper from Pocket Tavern, the theme editor from Customize).
+    if (SUB_PAGES[id]) {
+        openPage(SUB_PAGES[id]);
         return;
     }
     // A character's page opened from Chats goes back to Chats; opened from a chat header goes back to the chat.

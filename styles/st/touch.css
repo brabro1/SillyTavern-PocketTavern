@@ -156,7 +156,7 @@ html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col {
     flex-basis: 100% !important;
     width: 100%;
     padding: 8px 0;
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
 }
 
 html.pt-touch .drawer-content .flex-container.flexFlowColumn.pt-range-col > * {
@@ -234,7 +234,7 @@ html.pt-touch input[type='url'] {
 
 html.pt-touch .drawer-content select,
 html.pt-touch .drawer-content input.text_pole:not([type='checkbox']):not([type='radio']):not([type='range']),
-html.pt-touch .drawer-content textarea.text_pole,
+html.pt-touch .drawer-content textarea,
 html.pt-touch .popup select,
 html.pt-touch .popup .text_pole {
     border-radius: var(--pt-radius-sm);
@@ -333,4 +333,68 @@ html.pt-touch:not(.pt-chat) #send_textarea {
     min-height: 44px;
     padding: 12px 8px;
     font-size: 16px;
+}
+
+/* Danger buttons on SillyTavern's screens are quiet (DESIGN.md → Buttons): the usual surface, with danger text and
+   border from styles/shell/appearance.css. !important beats SillyTavern's own `.redWarningBG { background-color: … !important }`. */
+html.pt-touch :is(.drawer-content, .popup, #character_popup) .menu_button:is(.redWarningBG, .red_button, .danger) {
+    background-color: var(--pt-surface) !important;
+}
+
+/* SillyTavern draws some switches as a Font Awesome toggle glyph (a lorebook entry's on/off, the prompt
+   manager's rows). They become Pocket Tavern's switch (DESIGN.md → Components → Switch): a 52 × 32 track with a
+   24px knob in a 44px hit area. !important beats the icon swap's `content` and mask (styles from iconCss). */
+html.pt-on :is(.killSwitch, .prompt-manager-toggle-action):is(.fa-toggle-on, .fa-toggle-off) {
+    position: relative;
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 52px;
+    height: 44px;
+    font-size: 0;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+html.pt-on :is(.killSwitch, .prompt-manager-toggle-action):is(.fa-toggle-on, .fa-toggle-off)::before {
+    content: "" !important;
+    position: absolute;
+    inset: 6px 0;
+    width: auto !important;
+    height: auto !important;
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface-elevated) !important;
+    box-shadow: inset 0 0 0 1px var(--pt-border);
+    -webkit-mask: none !important;
+    mask: none !important;
+    transition: background-color var(--pt-dur-fast) var(--pt-ease);
+}
+
+html.pt-on :is(.killSwitch, .prompt-manager-toggle-action):is(.fa-toggle-on, .fa-toggle-off)::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    inset-inline-start: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-text-secondary);
+    transition: transform var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease);
+}
+
+html.pt-on :is(.killSwitch, .prompt-manager-toggle-action).fa-toggle-on::before {
+    background: var(--pt-accent) !important;
+    box-shadow: var(--pt-glow-soft);
+}
+
+html.pt-on :is(.killSwitch, .prompt-manager-toggle-action).fa-toggle-on::after {
+    background: var(--pt-on-accent);
+    transform: translateX(20px);
+}
+
+html.pt-on.pt-rtl :is(.killSwitch, .prompt-manager-toggle-action).fa-toggle-on::after {
+    transform: translateX(-20px);
+}
+
+html.pt-motion-off :is(.killSwitch, .prompt-manager-toggle-action):is(.fa-toggle-on, .fa-toggle-off)::after {
+    transition: none;
 }

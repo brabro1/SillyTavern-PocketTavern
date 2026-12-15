@@ -24,7 +24,7 @@
     gap: 16px;
     min-height: 62px;
     padding: 8px 16px;
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
     cursor: pointer;
 }
 

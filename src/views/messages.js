@@ -68,6 +68,55 @@ function syncTimestamps(on, chatEl) {
 }
 
 /**
+ * "openrouter/anthropic/claude-sonnet-4-5-20250929" → "claude-sonnet-4-5": the model's own name, without the
+ * provider's path, a date stamp or a file ending. The full name stays in the label's title.
+ */
+export function shortModelName(model) {
+    let name = String(model ?? '').trim();
+    if (!name) return '';
+    name = name.split(/[\\/]/).filter(Boolean).pop() ?? name;
+    name = name.replace(/\.(gguf|bin|safetensors|exl2)$/i, '').replace(/:latest$/i, '');
+    name = name.replace(/[-_@](\d{4}-?\d{2}-?\d{2}|\d{8})$/, '');
+    return name;
+}
+
+/**
+ * The model that wrote each reply (SillyTavern keeps it per version, in `extra.model`), as a quiet label right
+ * after the character's name. Only the last reply and messages not yet seen are looked at, so a long chat
+ * costs nothing after it has loaded; a new version of the last reply updates its label.
+ */
+function syncModelNames(on, chatEl) {
+    if (!on) {
+        document.querySelectorAll(`${CHAT} .pt-model`).forEach(label => label.remove());
+        document.querySelectorAll(`${CHAT} > .mes[data-pt-model]`).forEach(mes => delete mes.dataset.ptModel);
+        return;
+    }
+    if (!chatEl) return;
+    const chat = deps.context().chat ?? [];
+    for (const mes of chatEl.querySelectorAll(':scope > .mes:not([data-pt-model]), :scope > .mes.last_mes')) {
+        const message = chat[Number(mes.getAttribute('mesid'))];
+        const model = message && !message.is_user && !message.is_system ? String(message.extra?.model ?? '').trim() : '';
+        const api = message?.extra?.api ? String(message.extra.api) : '';
+        const key = model ? `${api}|${model}` : '-';
+        if (mes.dataset.ptModel === key) continue;
+        mes.dataset.ptModel = key;
+        const name = mes.querySelector('.ch_name .name_text');
+        let label = mes.querySelector('.ch_name .pt-model');
+        const short = shortModelName(model);
+        if (!short || !name) {
+            label?.remove();
+            continue;
+        }
+        if (!label) {
+            label = h('span', { class: 'pt-model' });
+            name.after(label);
+        }
+        label.textContent = short;
+        label.setAttribute('title', api ? `${api}: ${model}` : model);
+    }
+}
+
+/**
  * Adds a quiet Copy button to fenced code blocks in messages; removes them cleanly on teardown.
  */
 function syncCodeCopy(on, chatEl) {
@@ -210,6 +259,8 @@ export function markSingleVersions() {
         syncTimestamps(false);
         syncCodeCopy(false);
         syncDayDividers(false);
+        syncModelNames(false);
+        document.documentElement.classList.remove('pt-model-names');
         return;
     }
     if (versionsFrame) return;
@@ -229,6 +280,8 @@ export function markSingleVersions() {
         syncTimestamps(on && flags.compactTimestamps, chatEl);
         syncCodeCopy(on, chatEl);
         syncDayDividers(on && flags.dayDividers, chatEl);
+        syncModelNames(on && flags.modelNames, chatEl);
+        document.documentElement.classList.toggle('pt-model-names', !!(on && flags.modelNames));
     }));
 }
 

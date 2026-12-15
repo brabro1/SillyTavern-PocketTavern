@@ -514,7 +514,7 @@ html.pt-setnav #version_display {
     gap: 8px;
     margin: 0 0 12px;
     padding: 4px 0 12px;
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
     background: var(--pt-bg);
     overflow-x: auto;
     scrollbar-width: none;
@@ -626,14 +626,18 @@ html.pt-setnav #user-settings-block-content #UI-presets-block:has(> #pt_look_not
 }
 
 /* Hide SillyTavern settings that are replaced or have no effect while Pocket Tavern's own theme,
-   modern composer, or named message menu is active (they return automatically if turned off or
-   when "Your theme" is chosen). !important beats SillyTavern's .flex-container display: flex. */
+   modern composer, named message menu or model label is active (they return automatically if turned off or
+   when "Your theme" is chosen). Avatars is Settings → Chat and layout → Avatar shape, which sets the same
+   setting. !important beats SillyTavern's .flex-container display: flex. */
 html.pt-on.pt-themed #user-settings-block-content .flexBasis48p:has(> #blur_strength),
 html.pt-on.pt-themed #user-settings-block-content .flexBasis48p:has(> #shadow_width),
 html.pt-on.pt-themed #user-settings-block-content label[for='fast_ui_mode'],
 html.pt-on.pt-themed #user-settings-block-content label[for='noShadowsmode'],
 html.pt-on.pt-chat #user-settings-block-content label[for='compact_input_area'],
-html.pt-on.pt-msgmenu #user-settings-block-content label[for='expandMessageActions'] {
+html.pt-on.pt-msgmenu #user-settings-block-content label[for='expandMessageActions'],
+html.pt-on.pt-model-names #user-settings-block-content label[for='messageModelIconEnabled'],
+html.pt-on.pt-themed #user-settings-block-content .flex-container:has(> #chat_display),
+html.pt-on #user-settings-block-content .flex-container:has(> #avatar_style) {
     display: none !important;
 }
 
@@ -642,7 +646,7 @@ html.pt-setnav #user-settings-block-content .flex-container.flexGap2:has(> #relo
     flex-wrap: wrap;
     gap: 8px;
     padding: 8px 0 12px;
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
 }
 
 html.pt-setnav #user-settings-block-content :is(#reload_chat, #debug_menu, #data_maid_button) {
@@ -740,7 +744,7 @@ html.pt-afnav #AdvancedFormatting > .pt-set-home {
     margin: 8px 0 24px;
 }
 
-html.pt-touch .drawer-content label.checkbox_label.pt-setrow {
+html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext).pt-setrow {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -751,7 +755,7 @@ html.pt-touch .drawer-content label.checkbox_label.pt-setrow {
     min-height: var(--pt-tap);
     margin: 0;
     padding: 12px 0;
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
     color: var(--pt-text-primary);
     font-size: 16px;
     line-height: 1.35;
@@ -796,7 +800,7 @@ html.pt-touch .pt-selrow {
     row-gap: 4px;
     min-height: var(--pt-tap);
     padding: 8px 0;
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
 }
 
 html.pt-touch .pt-selrow > select {
@@ -819,7 +823,7 @@ html.pt-setnav #user-settings-block-content .flexBasis48p:has(> input[type='rang
     row-gap: var(--pt-space-1);
     flex-basis: 100% !important;
     padding: var(--pt-space-3) 0 var(--pt-space-2);
-    border-bottom: 1px solid var(--pt-border);
+    border-bottom: 1px solid var(--pt-divider);
 }
 
 html.pt-setnav #user-settings-block-content .flexBasis48p:has(> input[type='range']) > * {
@@ -906,7 +910,7 @@ html.pt-extnav #rm_extensions_block[data-pt-view='home'] .inline-drawer.pt-ext-r
     border-radius: 0 !important;
     background: none !important;
     /* The line above each row; the list's own edge hides the first one. */
-    box-shadow: 0 -1px 0 var(--pt-border) !important;
+    box-shadow: 0 -1px 0 var(--pt-divider) !important;
 }
 
 html.pt-extnav #rm_extensions_block[data-pt-view='ext'] .pt-ext-path,

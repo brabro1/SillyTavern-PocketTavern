@@ -2,10 +2,9 @@
    Its place in style.css matters: the files from the 2.x stylesheet keep its order. */
 
 /* ==========================================================================
-   Backgrounds page: one header row (fitting, then Auto-select, New folder and
-   Add background as 44px icons with their names as tooltips; with text they
-   overflowed their buttons). On small thumbnails (zoomed out with −) the name
-   steps aside for the hover tools instead of sitting under them.
+   Backgrounds page header: Fitting takes the first row on its own, then Auto-select, New folder and Add
+   background as labelled buttons sharing the next row (icons alone left people guessing; with their text
+   beside Fitting they overflowed). Add background is the page's main action, in the accent colour.
    ========================================================================== */
 
 /* The top bar already says "Backgrounds". */
@@ -15,30 +14,47 @@ html.pt-shell #Backgrounds .bg-header-row-1 > .expander {
 }
 
 html.pt-touch #Backgrounds .bg-header-row-1 {
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: var(--pt-space-2);
 }
 
+/* !important beats SillyTavern's `max-width: 8em` (6em on phones) on the picker. */
 html.pt-touch #Backgrounds #background_fitting {
-    flex: 1 1 auto;
+    flex: 1 1 100%;
     min-width: 0;
+    max-width: none !important;
     margin: 0;
 }
 
 html.pt-touch #Backgrounds .bg-header-row-1 > .menu_button_icon {
     display: inline-flex;
-    flex: 0 0 44px;
+    flex: 1 1 auto;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    gap: var(--pt-space-2);
+    min-width: 0;
+    min-height: 44px;
     margin: 0;
-    padding: 0;
-    border-radius: var(--pt-radius-sm);
+    padding: 0 var(--pt-space-3);
+    border-radius: var(--pt-radius-full);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+    white-space: nowrap;
 }
 
+/* !important beats SillyTavern's phone rule (mobile-styles.css) that hides these names under 1000px. */
 html.pt-touch #Backgrounds .bg-header-row-1 > .menu_button_icon > span {
-    display: none;
+    display: inline !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* !important beats SillyTavern's `.menu_button` background and colour. */
+html.pt-touch #Backgrounds .bg-header-row-1 > #add_background_button_top {
+    border-color: color-mix(in srgb, var(--pt-accent) 44%, var(--pt-border)) !important;
+    background: var(--pt-accent-soft) !important;
+    color: var(--pt-accent) !important;
 }
 
 /*
@@ -103,4 +119,19 @@ html.pt-touch #Backgrounds #bg_menu_content .bg_example {
         flex-wrap: wrap;
         justify-content: center;
     }
+}
+
+/* No outlines (DESIGN.md → Elevation): jQuery UI's tab boxes draw a grey ring with a shadow; the grid sits on the
+   page as it is. !important beats SillyTavern's own rule for its tab panels. */
+html.pt-on #Backgrounds :is(#bg_tabs, .bg_tab_panel) {
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+/* A picture's name sits on it like a character card's: white on the neutral photo scrim, in every theme
+   (in light themes it was dark text over dark pictures). */
+html.pt-on #Backgrounds .bg_example .BGSampleTitle {
+    background: linear-gradient(transparent, var(--pt-photo-scrim));
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }

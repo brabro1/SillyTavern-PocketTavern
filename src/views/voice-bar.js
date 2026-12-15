@@ -4,6 +4,7 @@
 // Undo, dismiss). Mutually exclusive with the formatting bar via html.pt-voice-open.
 // Styles in styles/views/voice.css.
 import { h } from '../core/dom.js';
+import { safe } from '../core/lifecycle.js';
 import { t } from '../core/i18n.js';
 import { MESSAGE_FORM, SEND_FORM } from '../st/selectors.js';
 import { svgIcon } from '../ui/icons.js';
@@ -72,7 +73,7 @@ export function voiceBar({ onAction }) {
         onclick: () => onAction('keep'),
     }, [svgIcon('x')]);
     const errorRow = h('div', { class: 'pt-voice-error', role: 'alert' }, [
-        svgIcon('alert', 'pt-voice-error-icon'),
+        svgIcon('alert-triangle', 'pt-voice-error-icon'),
         errorText,
         settingsBtn,
         errCloseBtn,
@@ -99,7 +100,7 @@ export function voiceBar({ onAction }) {
         place();
         el.hidden = false;
         document.documentElement.classList.add('pt-voice-open');
-        requestAnimationFrame(() => el.classList.add('pt-voice-bar--in'));
+        requestAnimationFrame(safe('the voice bar', () => el.classList.add('pt-voice-bar--in')));
     };
 
     return {
