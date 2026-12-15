@@ -18,7 +18,7 @@ async function step(name, fn) {
         console.log(`  ✓ ${name}`);
     } catch (error) {
         failed++;
-        console.log(`  ✗ ${name}\n      ${String(error?.message ?? error).split('\n')[0]}`);
+        console.log(`  ✗ ${name}\n      ${String(error?.message ?? error).split('\n').slice(0, 12).join('\n      ')}`);
     }
 }
 
@@ -298,7 +298,8 @@ for (const layout of ['phone', 'desktop']) {
             const room = await page.evaluate(async () => {
                 const r = document.querySelector('#pt-page .pt-quick-picks');
                 if (r.scrollWidth - r.clientWidth < 120) {
-                    r.style.maxWidth = '100px';
+                    // Wide enough that the scroll arrows at either end leave the middle free to drag.
+                    r.style.maxWidth = '160px';
                     r.dispatchEvent(new Event('scroll'));
                     await new Promise(resolve => setTimeout(resolve, 200));
                 }
@@ -350,12 +351,12 @@ for (const layout of ['phone', 'desktop']) {
                 return items;
             };
             // One of this test's own chats: new, so it is also on SillyTavern's start screen, whose buttons Pin uses.
-            const items = await menuOf(page.locator('#pt-page .pt-chat-row', { has: page.locator('.pt-rc-title', { hasText: /^Seraphina$/ }) }).first());
+            const items = await menuOf(page.locator('#pt-page .pt-chat-row:visible', { has: page.locator('.pt-rc-title', { hasText: /^Seraphina$/ }) }).first());
             for (const want of ['New chat', 'All chats', 'Rename', 'Delete']) if (!items.includes(want)) throw new Error(`no "${want}": ${items.join(', ')}`);
             if (!items.some(item => /^(Pin|Unpin)$/.test(item))) throw new Error(`no Pin: ${items.join(', ')}`);
             if (items.at(-1) !== 'Delete') throw new Error('Delete is not last');
             // Every row can be renamed, also an old chat SillyTavern's start screen does not list.
-            const rows = page.locator('#pt-page .pt-chat-row');
+            const rows = page.locator('#pt-page .pt-chat-row:visible');
             for (const index of [0, (await rows.count()) - 1]) {
                 const others = await menuOf(rows.nth(index));
                 if (!others.includes('Rename')) throw new Error(`row ${index} has no Rename: ${others.join(', ')}`);
