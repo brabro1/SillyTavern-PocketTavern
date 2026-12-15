@@ -32,11 +32,12 @@ html.pt-touch #Backgrounds .bg-header-row-1 > .menu_button_icon {
     flex: 1 1 auto;
     align-items: center;
     justify-content: center;
-    gap: var(--pt-space-2);
+    /* Tight inside, so all three share one row in the default panel (they need about 380px). */
+    gap: var(--pt-space-1);
     min-width: 0;
     min-height: 44px;
     margin: 0;
-    padding: 0 var(--pt-space-3);
+    padding: 0 var(--pt-space-2);
     border-radius: var(--pt-radius-full);
     font-size: var(--pt-text-sm);
     font-weight: 600;

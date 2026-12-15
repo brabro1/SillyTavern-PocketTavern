@@ -715,7 +715,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 
 **SillyTavern's popups** are sheets (phone) or dialogs (desktop) with the same tokens; their confirm button (`.popup-button-ok`) is the accent, the main action, and Cancel is a plain button.
 
-**Backgrounds:** the Fitting picker takes the first row; Auto-select, New folder and Add background are labelled buttons on the next, Add background in the accent.
+**Backgrounds:** the Fitting picker takes the first row; Auto-select, New folder and Add background are labelled buttons sharing the next row (on a narrow phone they may wrap, never cut), Add background in the accent.
 
 **SillyTavern's danger buttons** (`.redWarningBG`, `.red_button`) are quiet on its restyled screens: the usual surface with `--pt-danger` text and border, like every other danger action (Buttons → Danger).
 
