@@ -7,6 +7,7 @@
 **SillyTavern, as one calm and fast app on your phone and your computer.**
 
 [![Release](https://img.shields.io/github/v/release/brabro1/SillyTavern-PocketTavern?label=release&color=E8783A&style=flat-square)](CHANGELOG.md)
+[![Status](https://img.shields.io/badge/status-alpha-F2B33D?style=flat-square)](#still-in-alpha)
 [![SillyTavern](https://img.shields.io/badge/SillyTavern-1.19%2B-6c4bd8?style=flat-square)](https://github.com/SillyTavern/SillyTavern)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white&style=flat-square)](https://ko-fi.com/brabro)
@@ -16,6 +17,11 @@
 </div>
 
 Pocket Tavern is a SillyTavern extension that replaces its crowded screens with a clean app: bottom tabs on a phone, a side rail on a computer, and every setting explained in plain words. It only changes how SillyTavern looks and works. Your characters, chats, presets and lorebooks stay exactly where they are, and turning it off brings SillyTavern back as it was.
+
+<a id="still-in-alpha"></a>
+
+> [!WARNING]
+> **Still in alpha.** Pocket Tavern is under active development, so expect rough edges and changes between updates. Keep backups of your SillyTavern data. If Pocket Tavern ever hits an error, it steps aside by itself and gives you plain SillyTavern back, with a button to return.
 
 <table>
 <tr>
