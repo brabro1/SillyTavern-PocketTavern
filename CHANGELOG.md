@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.5.1
+
+A smoother, steadier Pocket Tavern: the Draft helper writes with your preset's craft, Settings searches in place, going back to Chats is instant, and Focus mode on a phone fills the screen.
+
+### Both
+
+- **Draft helper writes like your preset.** Your draft now follows the preset's own prose, voice, world and content rules, as a reply would. Only what can't fit a message from you is left out: headers, colours, trackers, HUDs, story sheets, the preset's word count, and rules that forbid writing your character. **Preset rules after the chat** now starts on **Keep what fits a draft**.
+- **Draft helper writes for the right side.** It writes your message, not the character's reply, even with presets that insist on writing only the character. Headers, HTML and trackers a model adds around the draft no longer land in your message box, and the result arrives sooner. If a draft still comes back in the wrong voice, it is tried again, and if that keeps happening you see a warning instead of the draft being sent.
+- **Search settings in place.** Typing in Settings' search field shows matching settings right under it, with no extra page.
+- **Full character descriptions.** On a character's page, **More** shows the whole description with its paragraphs, where long ones were cut off.
+- **Persona titles.** A persona's optional title shows beside its name in the persona switcher in the message box and on the Personas page, in full, and under the name when you edit it. In Rename, the name and title fields line up and look alike.
+- **Sync keeps every change.** A change you make while a sync is running is sent right after it, instead of being lost, and changes still waiting are sent when you leave or close the page. **Disconnect** sits last, in red, and asks first.
+- **Fixes:** editing a character no longer flashes the character list first.
+
+### Phone
+
+- **Back to Chats is instant.** Going back from a chat shows the Chats screen right away, without an empty chat or a colour change first.
+- **Focus mode fills the screen.** Its button is now at the top of the chat, beside ⋯. It hides the top bar, the tabs and, where the browser allows, the browser's own bars (not on iPhone). Tap the round button in the corner or go back to leave it.
+- **The keyboard stays down until you tap a field.** The Draft helper's results, Keep and Regenerate, and opening Chat files no longer bring the keyboard up.
+
 ## 3.5.0
 
 Make Pocket Tavern your own with your own themes and CSS, in a clearer Settings where every choice has one place and its own icon. Surfaces now stand apart by soft shadows instead of outlines. Also: a Draft helper that copes with big presets, and fixes for group chats (#43, #44).

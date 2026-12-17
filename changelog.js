@@ -1,6 +1,15 @@
 /** Shown in Settings → About → What's new, and once after each update. Newest first; the last six releases (AGENTS.md → 8.1). */
 export const CHANGES = [
     {
+        version: '3.5.1',
+        items: [
+            "The Draft helper writes your message with your preset's own prose and voice, and leaves out its headers, trackers and panels.",
+            "Settings' search shows matching settings right under the field, and a character's page shows their whole description under More.",
+            "A persona's title shows beside its name, in the message box's persona switcher and on the Personas page.",
+            "On a phone, going back to Chats is instant, the keyboard stays down until you tap a field, and Focus mode, now at the top of the chat, fills the screen.",
+        ],
+    },
+    {
         version: '3.5.0',
         items: [
             "Settings is clearer: Appearance, Messages, Interface and Your CSS hold every look choice, each in one place, and every option has its own icon.",
@@ -42,14 +51,6 @@ export const CHANGES = [
         items: [
             "Sync uploads take seconds instead of minutes, and pairing a second device brings your data to it.",
             "Tap Normal local copy on any device to pause sync and get that device's own data back, and Switch back to Sync to catch up.",
-        ],
-    },
-    {
-        version: '3.2.1',
-        items: [
-            "New: encrypted sync between devices under Settings → Pocket Tavern → Sync across devices, with a private GitHub vault or WebDAV and one-code pairing.",
-            "Save or restore everything as one .ptsync backup file, without any account.",
-            "The Lorebooks chip in + shows and switches lorebooks from all four places, and phones open chats faster.",
         ],
     },
 ];
