@@ -97,6 +97,45 @@ try {
     fail('manifest.json is valid', error);
 }
 
+// What people read (AGENTS.md → 8.1): the README stays short, What's new stays a short pick, and the newest
+// release's notes speak about the app, not about how it was made.
+try {
+    const { CHANGES } = await import(new URL('changelog.js', root));
+    const readme = await readFile(new URL('README.md', root), 'utf8');
+    const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');
+    const start = changelog.indexOf('\n## ');
+    const next = changelog.indexOf('\n## ', start + 4);
+    const latest = changelog.slice(start, next === -1 ? undefined : next);
+    const forUsers = latest.split(/\n### For theme and extension authors/)[0];
+    const whatsNew = CHANGES[0]?.items ?? [];
+    const HYPE = /\b(seamless(ly)?|effortless(ly)?|crafted|whisper-thin|blazing|next-level|elevated|game-?changer|revolutionary|stunning)\b/i;
+    const PROCESS = /\b(sessions?|agents?|claude|prompted|probes?|e2e|playwright|test runs?|screenshots? (taken|retaken)|the owner|owner's|we|our)\b/i;
+    // Code people never see: a call (`name()`), a path, a file, a class, a variable or an id in backticks.
+    const INTERNAL = /(\(\)|\/|\.(js|css|mjs)\b|--pt-|\.pt-|#[a-z_][\w-]*)/i;
+    const problems = [];
+    const lines = readme.split('\n').length;
+    if (lines > 150) problems.push(`README.md has ${lines} lines (150 at most)`);
+    if (HYPE.test(readme)) problems.push(`README.md: "${readme.match(HYPE)[0]}"`);
+    if (whatsNew.length < 2 || whatsNew.length > 5) problems.push(`What's new ${CHANGES[0]?.version} has ${whatsNew.length} items (2–5)`);
+    for (const item of whatsNew) {
+        if (item.length > 260) problems.push(`What's new item over 260 characters: "${item.slice(0, 50)}…"`);
+        if (/[`*]/.test(item)) problems.push(`What's new item has markdown: "${item.slice(0, 50)}…"`);
+    }
+    if (CHANGES.length > 6) problems.push(`changelog.js keeps ${CHANGES.length} releases (6 at most)`);
+    for (const [where, text] of [['the newest CHANGELOG.md section', forUsers], ["the newest What's new", whatsNew.join('\n')]]) {
+        for (const rule of [HYPE, PROCESS]) {
+            const found = text.match(rule);
+            if (found) problems.push(`${where}: "${found[0]}"`);
+        }
+        const code = [...text.matchAll(/`([^`\n]+)`/g)].map(match => match[1]).find(inside => INTERNAL.test(inside));
+        if (code) problems.push(`${where}: code "${code}"`);
+    }
+    if (problems.length) fail('README and release notes follow AGENTS.md → 8.1', problems.join('; '));
+    else ok(`README (${lines} lines), What's new (${whatsNew.length} items) and the ${CHANGES[0]?.version} notes read as written for users`);
+} catch (error) {
+    fail('README and release notes follow AGENTS.md → 8.1', error);
+}
+
 try {
     const app = await json('app.webmanifest');
     for (const icon of app.icons) {

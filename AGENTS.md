@@ -154,7 +154,7 @@ Code that has not been seen running is not done. For every change:
    - Light and dark themes, Arabic (RTL) when layout changed, and with Pocket Tavern turned off.
    - Look for overlap, clipping, horizontal overflow, misalignment, low contrast, and damage to native SillyTavern.
 4. Zero console errors from Pocket Tavern.
-5. Docs in the same change: `DESIGN.md` if a rule changed, `locales/` for new words, and at release time the changelogs, README, guide and screenshots.
+5. Docs in the same change: `DESIGN.md` if a rule changed, `locales/` for new words, and at release time the changelogs, plus the README, guide and screenshots only where they are now wrong (section 8.1).
 
 Repeat fix, screenshot, inspect until clean. Delete scratch scripts before committing.
 
@@ -166,7 +166,65 @@ Repeat fix, screenshot, inspect until clean. Delete scratch scripts before commi
 - Commit as `brabro1 <155927020+brabro1@users.noreply.github.com>`. Never use anyone's real email. End with the `Co-Authored-By` line your tool asks for.
 - **Never commit** credentials, personal SillyTavern data, chats, the owner's character or lorebook names, `tests/results/`, or scratch scripts.
 - **Ask the owner before** pushing, publishing a release, or anything public. Never post on Reddit, Discord or similar: draft the text for the owner to post.
-- **A release** bumps `manifest.json` (patch for fixes, minor for features, major for 3.0), adds a `changelog.js` entry (2–5 plain items, saying "On a phone, …" or "On a computer, …" when not both) and a `CHANGELOG.md` section (grouped under Phone, Desktop, Both). It also refreshes the README, `docs/guide.md` and any screenshots or banner that changed. It is done when CI is green. Then reply on and close the issues it fixes, and publish the GitHub release (`gh release create vX.Y.Z`).
+- **A release** bumps `manifest.json` (patch for fixes, minor for features, major for 3.0), writes `CHANGELOG.md` and `changelog.js`, and updates the README, `docs/guide.md` and screenshots only where they are now wrong (all by section 8.1). It is done when CI is green. Then reply on and close the issues it fixes, and publish the GitHub release (`gh release create vX.Y.Z`).
+
+### 8.1 What people read: README, changelogs, release notes, issue replies
+
+**Who reads them.** People who use Pocket Tavern. They have never seen this repo's tasks, sessions, tests, files or discussions. They know the app only as it looks on their screen. Every sentence must make sense to someone who updated yesterday and knows nothing else. Before publishing, read each one as that person.
+
+**Always:**
+- **Describe the result, not the work.** Say what someone sees or can now do, and where: "Group chats open as the group (#43)", never "Called `selectGroup` before `openGroupChat`".
+- **Describe the final state.** Something added and renamed, moved or removed within the same release is described only as it ships. A bug that was added and fixed before the release never happened as far as users know.
+- **Use the app's own words.** Use names and paths exactly as they read on screen ("Settings → Messages → Text size"), "tap" for phones and "click" for computers (section 6 → Words).
+- **Keep it plain.** No hype ("seamless", "crafted", "whisper-thin", "blazing", "next-level", "elevated"), no exclamation marks, and numbers only when they help the reader ("17 themes", not "34% less script work").
+
+**Never:**
+- **No internals.** Function names, file paths, CSS classes, selectors, tokens, test names and code in backticks stay out. The one exception is a closing **For theme and extension authors** group in `CHANGELOG.md`, for renamed classes or variables those authors rely on.
+- **None of our process.** No sessions, agents, AI tools, prompts, probes, test runs, screenshots taken, "we checked every screen", the owner's feedback, or what was tried and dropped. The README's Credits line saying Pocket Tavern is made with AI coding tools is the one place that stays.
+
+**README.md: the front door, not a manual.**
+- **Update it only when it is wrong or missing something a newcomer needs:**
+  - what Pocket Tavern is or its status (alpha)
+  - the install steps or requirements
+  - a row in **What you get**, when a headline feature is added or removed
+  - a row in **Find your way**, when a place in the app is renamed or moved
+  - a picture that no longer matches the app
+- **Leave it as it is for everything else:** fixes, polish, a new switch or option inside a page, support for another extension, and anything people find by using the app. Those go in the changelog, and in `docs/guide.md` if they need explaining.
+- **Edit in place.** Change the word, row or picture that is wrong. Never add a section, a "What's new" block, release notes or issue numbers. New detail goes in `docs/guide.md`, and the README links to the guide.
+- **Its shape is fixed:**
+  1. banner, tagline and badges
+  2. one paragraph and the alpha note
+  3. screenshots
+  4. What you get (6 rows at most)
+  5. Install
+  6. Find your way (8 rows at most)
+  7. More screenshots (folded)
+  8. Your data
+  9. Help and support
+  10. Credits
+
+  Adding or reordering a section needs the owner's yes. The whole file stays under 150 lines (`npm run check`).
+- **Retake pictures that changed.** Use `node screenshots.mjs` against the test copy (redraw the banner with `node brand.mjs` if the chat, Settings or Characters changed), and look at each one before committing.
+
+**CHANGELOG.md: the full history, one section per release, newest first.**
+- **Shape:**
+  - `## X.Y.Z`, then one plain sentence on what the release is about
+  - then `### Both`, `### Phone`, `### Desktop`, only the ones that have items
+- **Each item** is `- **The thing people see.** One or two sentences on what changed for them and where it is.`, with the issue number at the end when there is one (`(#43)`). Put new things first, then changes, then fixes. Merge small fixes to one screen into one item.
+- **Old sections are history.** Leave them as they were written, except to correct something false.
+
+**changelog.js: What's new inside the app, shown once after an update.**
+- **Items:** 2 to 5 items per release, the most noticeable first, each under 260 characters of plain text (no markdown).
+- **Wording:** each item is one idea, in the words people see in the app, starting "On a phone, …" or "On a computer, …" when it is not both. It is a short pick from `CHANGELOG.md`, never more than it says.
+- **Keep the last six releases.** Drop older ones; `CHANGELOG.md` keeps them.
+
+**GitHub release notes** are the version's `CHANGELOG.md` section, below the alpha warning while Pocket Tavern is in alpha. Add nothing else.
+
+**Issue replies:**
+- **Content:** thank the reporter, then say in their terms what was wrong, what changed, and which version has it. Then say how to update (**Settings → About → Update Pocket Tavern**, then reload).
+- **Wording:** no internals and nothing about how it was found or fixed. Ask them to reopen if it still happens.
+
+`npm run check` enforces the checkable parts on the newest release: the README's length, What's new's item count and length, and no process words or internals in the newest `CHANGELOG.md` section, `changelog.js` entry or the README.
 
 ---
 

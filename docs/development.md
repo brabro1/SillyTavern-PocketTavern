@@ -33,7 +33,7 @@ Run from `tests/`. Point them at your test instance with `ST_URL=http://127.0.0.
 
 | Command | What it checks | When |
 |---|---|---|
-| `npm run check` | Offline: every module imports, theme contrast, token scales, no `backdrop-filter`, versions agree, locales complete, no regex lookbehind | Always. Also runs in CI |
+| `npm run check` | Offline: every module imports, theme contrast, token scales, no `backdrop-filter`, versions agree, locales complete, no regex lookbehind, one icon per Settings row, and the README and newest release notes follow AGENTS.md → 8.1 (length, no process words or code) | Always. Also runs in CI |
 | `node phone.mjs` (3.0: `node e2e/<view>.mjs`) | Walks through the interface on a phone and on desktop; turning Pocket Tavern off leaves nothing behind | Always. Also runs in CI |
 | `node e2e/components.mjs` | Every component in `src/ui/`: behaviour, touch sizes, focus ring, and screenshots on both layouts, light, dark and right-to-left (`results/components/`) | Any change to a component or `styles/tokens.css`. Also runs in CI |
 | `node e2e/chats.mjs` | The Chats place: the Assistant, chats grouped by character, a row's ⋯, Search everything, opening and leaving a chat, desktop's panel, welcome and home, start-up without a flash (`results/chats/`). Makes two throwaway chats and deletes them | Any change to the Chats page or chat rows. Also runs in CI |
