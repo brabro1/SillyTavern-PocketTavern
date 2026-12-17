@@ -7,11 +7,12 @@ import { CHARACTER_LIST, OPEN_PAGE, TOP_DRAWERS } from '../st/selectors.js';
 import { closeOwnPage, currentOwnPage, isOwnPage, openOwnPage } from './page.js';
 import { focusFloatingWindow, handlePageOpenInWindow, isFloatingWindowOpen } from './windows.js';
 import { isShown } from './history.js';
+import { safe } from '../core/lifecycle.js';
 import { AI_PAGES } from '../views/ai.js';
 import { SETTINGS_OWN_PAGES, SETTINGS_PAGES, SUB_PAGES } from '../views/settings.js';
 import { LOREBOOK_PAGE } from '../views/lorebooks.js';
 
-/** @type {{ settings: () => object, icon: Function, isWide?: () => boolean, lorebookUiOn: () => boolean, characterFromChats: () => { chid: string | null } } | null} */
+/** @type {{ settings: () => object, icon: Function, isWide?: () => boolean, lorebookUiOn: () => boolean, characterFromChats: () => { chid: string | null }, showHomeNow?: () => boolean } | null} */
 let deps = null;
 
 export function setupPages(supplied) {
@@ -222,7 +223,10 @@ export function characterCardShown() {
 export function goHome() {
     closePages();
     // SillyTavern's own "Close chat" (it waits until a reply has finished).
-    document.getElementById('option_close_chat')?.click();
+    const close = () => document.getElementById('option_close_chat')?.click();
+    // The Chats home is painted first (src/shell/chats-home.js → showHomeNow), then SillyTavern closes the chat.
+    if (deps?.showHomeNow?.()) requestAnimationFrame(safe('pages', () => window.setTimeout(safe('pages', close), 0)));
+    else close();
 }
 
 /**

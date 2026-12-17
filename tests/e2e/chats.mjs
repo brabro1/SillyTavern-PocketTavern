@@ -384,15 +384,21 @@ for (const layout of ['phone', 'desktop']) {
         });
 
         await step(phone
-            ? 'a row opens its chat over the Chats page; ‹ closes it and returns cleanly to the Welcome home screen (issue #21)'
-            : 'a row opens its chat beside the list, marked Open now; home closes it and stays on the Welcome home screen (issue #21)', async () => {
+            ? 'a row opens its chat over the Chats page; ‹ shows the Welcome home screen at once and closes the chat (issue #21)'
+            : 'a row opens its chat beside the list, marked Open now; home shows the Welcome home screen at once and closes the chat (issue #21)', async () => {
             await page.evaluate(openRow, 'Seraphina');
             await waitFor(page, 'wait 9', () => document.querySelectorAll('#chat .mes').length > 0 && document.querySelector('.pt-ab-title')?.textContent === 'Seraphina', null, 10000);
             await page.waitForTimeout(600);
             const opened = await page.evaluate(() => ({ page: document.documentElement.dataset.ptPage ?? '', now: document.querySelector('#pt-page .pt-chat-row--open .pt-rc-title')?.textContent }));
             if (phone ? opened.page !== '' : (opened.page !== 'pt-chats' || opened.now !== 'Seraphina')) throw new Error(JSON.stringify(opened));
             await page.screenshot({ path: `${OUT}/${layout}-opened.png` });
-            await page.locator(phone ? '#pt-appbar .pt-ab-back' : '#pt-appbar .pt-ab-home').click();
+            // The Chats home shows in the same frame as the tap, before SillyTavern has closed the chat.
+            const first = await page.evaluate(sel => {
+                document.querySelector(sel).click();
+                const el = document.getElementById('pt-no-chat');
+                return { home: !!el && getComputedStyle(el).display !== 'none', chat: getComputedStyle(document.getElementById('sheld')).visibility, title: document.querySelector('.pt-ab-title')?.textContent, open: SillyTavern.getContext().getCurrentChatId?.() !== undefined };
+            }, phone ? '#pt-appbar .pt-ab-back' : '#pt-appbar .pt-ab-home');
+            if (!first.home || first.chat !== 'hidden' || first.title !== 'Chats' || !first.open) throw new Error(`Back did not show the Chats home at once: ${JSON.stringify(first)}`);
             await waitFor(page, 'wait 10', () => SillyTavern.getContext().getCurrentChatId?.() === undefined, null, 8000);
             // Wait past timers to confirm pt-chats never pops back up over the Welcome home screen.
             await page.waitForTimeout(700);

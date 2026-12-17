@@ -353,7 +353,7 @@ await step("a character's animated picture that no longer exists falls back to i
     }
 });
 
-await step('the chat header is ‹, the name and ⋯ (no connection state); ⋯ holds the chat\'s actions, Delete messages last in red', async () => {
+await step('the chat header is ‹, the name, Focus mode and ⋯ (no connection state); ⋯ holds the chat\'s actions, Delete messages last in red', async () => {
     await page.evaluate(async () => {
         const context = SillyTavern.getContext();
         if (context.characterId === undefined && !context.groupId) await context.selectCharacterById(String(context.characters.findIndex(x => x.name === 'Seraphina')));
@@ -367,7 +367,7 @@ await step('the chat header is ‹, the name and ⋯ (no connection state); ⋯ 
             sub: document.querySelector('#pt-appbar .pt-ab-sub')?.textContent ?? '',
         };
     });
-    if (!header.back || !header.menu || header.search || header.buttons.length !== 3) throw new Error(`header: ${JSON.stringify(header)}`);
+    if (!header.back || !header.menu || header.search || header.buttons.join() !== 'pt-ab-back,pt-ab-who,pt-ab-focus,pt-ab-menu') throw new Error(`header: ${JSON.stringify(header)}`);
     if (header.sub) throw new Error(`the header shows "${header.sub}"`);
     await page.locator('#pt-appbar .pt-ab-menu').click();
     await until(() => !!document.querySelector('#pt-sheet .pt-list-row'));
@@ -576,9 +576,8 @@ await step('Settings opens on its sections; a section, explanations, search and 
     await page.goBack();
     await until(() => document.querySelector('.pt-ab-title')?.textContent === 'SillyTavern' && document.documentElement.dataset.ptPage === 'user-settings-button');
     // Search from the list goes into the right section.
-    await page.locator('.pt-set-home .pt-search-field').click();
-    await page.locator('#pt-sheet .pt-choice-search').fill('font scale');
-    await page.locator('#pt-sheet .pt-menu-row').first().click();
+    await page.locator('.pt-set-home .pt-setting-search input').fill('font scale');
+    await page.locator('.pt-set-home .pt-setting-search-hits .pt-menu-row').first().click();
     await until(() => document.querySelector('.pt-ab-title')?.textContent === 'Look');
     await page.waitForTimeout(500);
     await page.goBack();

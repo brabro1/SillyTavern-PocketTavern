@@ -181,6 +181,9 @@ for (const layout of ['phone', 'desktop']) {
                 const helpBody = g.querySelector('.pt-help-text');
                 const clamped = helpBody.scrollHeight > helpBody.clientHeight + 1;
                 if (g.querySelector('.pt-help-more').hidden === clamped) problems.push(clamped ? 'help past two lines shows no More' : 'help that fits shows More');
+                // Pictures load lazily: bring it on screen, then give its failed load a moment.
+                (g.querySelector('.pt-avatar-img[alt="Nyx"]') ?? g.querySelector('.pt-avatar[aria-label="Nyx"]'))?.scrollIntoView({ block: 'center' });
+                for (let i = 0; i < 20 && !g.querySelector('.pt-avatar--initial[aria-label="Nyx"]'); i++) await wait(100);
                 if (!g.querySelector('.pt-avatar--initial[aria-label="Nyx"]')) problems.push("a broken picture did not show the name's initial");
                 return problems;
             });

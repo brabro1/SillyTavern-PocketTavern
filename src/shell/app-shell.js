@@ -39,19 +39,58 @@ export function currentShell() {
     return shell;
 }
 
-/** Immersive Focus mode: hides the rail/panel on desktop and top chrome on phone while reading a chat. */
+/**
+ * Immersive Focus mode: hides the rail/panel on desktop; on a phone the chat takes the whole screen (the
+ * browser's own bars too, where it allows a page to go full screen) without the top bar and the tabs.
+ */
 export function isFocusMode() {
     return document.documentElement.classList.contains('pt-focus-mode');
+}
+
+/** Whether Pocket Tavern put the page in full screen (so only then does it take it out again). */
+const fullscreen = { ours: false };
+
+const fullscreenElement = () => document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
+
+function enterFullscreen() {
+    const root = document.documentElement;
+    const request = root.requestFullscreen ?? root.webkitRequestFullscreen;
+    // iPhone Safari has no full screen for pages: Focus mode then hides Pocket Tavern's bars only.
+    if (!request || fullscreenElement()) return;
+    fullscreen.ours = true;
+    try {
+        request.call(root, { navigationUI: 'hide' })?.catch?.(() => { fullscreen.ours = false; });
+    } catch {
+        fullscreen.ours = false;
+    }
+}
+
+function leaveFullscreen() {
+    if (!fullscreen.ours) return;
+    fullscreen.ours = false;
+    const exit = document.exitFullscreen ?? document.webkitExitFullscreen;
+    if (!exit || !fullscreenElement()) return;
+    try {
+        exit.call(document)?.catch?.(() => {});
+    } catch {
+        // Already out of full screen.
+    }
 }
 
 export function setFocusMode(on) {
     const root = document.documentElement;
     const want = !!on && !!shell?.inChat;
     if (root.classList.contains('pt-focus-mode') === want) return;
-    if (want && deps?.isWide()) closePages();
+    const wide = !!deps?.isWide();
+    if (want && wide) closePages();
+    // Asked for while the tap is still being handled: browsers allow full screen only then.
+    if (want && !wide) enterFullscreen();
     root.classList.toggle('pt-focus-mode', want);
     shell?.syncFocusControls();
-    if (!want && deps?.isWide()) shell?.placeRailPill();
+    if (!wide) shell?.syncTuck(true);
+    if (!want && wide) shell?.placeRailPill();
+    // Back ends Focus mode (src/shell/history.js counts it as a layer).
+    scheduleHistorySync();
 }
 
 export function toggleFocusMode() {
@@ -164,7 +203,7 @@ class Shell {
             title: 'Close the chat',
             onclick: () => goHome(),
         }, [deps.ui('home')]);
-        // Focus mode toggle (desktop chat header; phone uses the chat ⋯ menu and a floating exit pill).
+        // Focus mode toggle in the chat's header (and in its ⋯); while it is on, a phone shows a floating exit pill.
         this.focusBtn = h('button', {
             type: 'button',
             class: 'pt-ab-btn pt-ab-focus',
@@ -327,6 +366,13 @@ class Shell {
             this.drawerObserver.observe(content, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
         }
         window.addEventListener('resize', this.onResize);
+        // Leaving full screen with the system's Back or Escape also leaves Focus mode.
+        this.onFullscreenChange = safe(SOURCE, () => {
+            if (!fullscreen.ours || fullscreenElement()) return;
+            fullscreen.ours = false;
+            setFocusMode(false);
+        });
+        for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, this.onFullscreenChange);
         document.addEventListener('focusin', this.onFocusIn);
         document.addEventListener('focusout', this.onFocusOut);
         const chat = document.getElementById('chat');
@@ -346,7 +392,9 @@ class Shell {
         const can = this.inChat && tabsTuckable();
         if (!can) this.tabsOut = false;
         root.classList.toggle('pt-tabs-tuckable', can);
-        this.setTucked(can && !this.tabsOut, animate);
+        // A phone's Focus mode puts the tabs away too.
+        const focus = this.inChat && isFocusMode() && !deps.isWide();
+        this.setTucked((can && !this.tabsOut) || focus, animate);
         syncTabsButton();
     }
 
@@ -407,6 +455,8 @@ class Shell {
         document.getElementById('right-nav-panel')?.removeEventListener('click', this.onPanelClick);
         this.drawerObserver?.disconnect();
         window.removeEventListener('resize', this.onResize);
+        for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.removeEventListener(type, this.onFullscreenChange);
+        leaveFullscreen();
         document.removeEventListener('focusin', this.onFocusIn);
         document.removeEventListener('focusout', this.onFocusOut);
         const chat = document.getElementById('chat');
@@ -428,6 +478,8 @@ class Shell {
 
     syncFocusControls() {
         const on = isFocusMode();
+        // Focus mode also ends without setFocusMode (a page opened, the chat closed): full screen ends with it.
+        if (!on) leaveFullscreen();
         if (this.lastFocusOn === on) return;
         this.lastFocusOn = on;
         const label = t(on ? 'Exit focus mode' : 'Focus mode');
@@ -475,6 +527,8 @@ class Shell {
     chatHeaderInfo() {
         const context = deps.context();
         let name = t('Chats');
+        // Leaving the chat: the header already says Chats while SillyTavern closes it.
+        if (deps.chatsHome().leaving) return { name, image: null, hasChat: false, isGroup: false };
         let image = null;
         let hasChat = false;
         if (context.groupId) {

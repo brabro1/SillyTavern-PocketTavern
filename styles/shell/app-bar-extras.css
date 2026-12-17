@@ -11,9 +11,13 @@
     display: none;
 }
 
-/* Focus mode button sits only in desktop chat headers (phone uses the chat ⋯ menu). */
+/* Focus mode button: in a chat's header, beside ⋯ (desktop's is in styles/shell/desktop.css). */
 .pt-ab-focus {
     display: none;
+}
+
+html.pt-phone .pt-ab-chat .pt-ab-focus:not([hidden]) {
+    display: inline-flex;
 }
 
 /* In a chat on a computer, home closes the chat and goes back to the Chats home; a phone has ‹ for that. */

@@ -206,6 +206,12 @@ for (const layout of ['phone', 'desktop']) {
                 await page.waitForFunction(() => document.documentElement.classList.contains('pt-focus-mode') && getComputedStyle(document.getElementById('pt-focus-exit')).display !== 'none');
                 await page.locator('#pt-focus-exit').click();
                 await page.waitForFunction(() => !document.documentElement.classList.contains('pt-focus-mode'));
+                // The top bar's own button: full screen, no top bar, no tabs; leaving full screen ends it.
+                await page.locator('#pt-appbar .pt-ab-focus').click();
+                await page.waitForFunction(() => document.documentElement.classList.contains('pt-focus-mode') && !!document.fullscreenElement
+                    && getComputedStyle(document.getElementById('pt-appbar')).display === 'none' && getComputedStyle(document.getElementById('pt-tabbar')).display === 'none', null, { timeout: 5000 });
+                await page.evaluate(() => document.exitFullscreen());
+                await page.waitForFunction(() => !document.documentElement.classList.contains('pt-focus-mode') && !document.fullscreenElement, null, { timeout: 5000 });
             } else {
                 await page.locator('#pt-appbar .pt-ab-focus').click();
                 await page.waitForFunction(() => document.documentElement.classList.contains('pt-focus-mode') && getComputedStyle(document.getElementById('pt-tabbar')).display === 'none');

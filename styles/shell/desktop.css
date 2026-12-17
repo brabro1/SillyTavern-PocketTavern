@@ -153,7 +153,7 @@ html.pt-desktop.pt-no-chat .pt-no-chat-empty {
     top: 0;
 }
 
-/* Focus mode button shows only on desktop chat headers. */
+/* Focus mode button in desktop chat headers (a phone's is in styles/shell/app-bar-extras.css). */
 html.pt-desktop .pt-ab-chat .pt-ab-focus:not([hidden]),
 html.pt-desktop .pt-ab-desk-chat:not([hidden]) .pt-ab-desk-focus {
     display: inline-flex;
@@ -668,7 +668,7 @@ html.pt-desktop.pt-on body #toast-container {
 /* -- Hover: a mouse gets the same feedback a tap gets ---------------------- */
 
 @media (hover: hover) {
-    html.pt-desktop :is(.pt-menu-row, .pt-theme-card, .pt-search-field, .pt-ab-btn, .pt-ab-who:not([disabled]), .pt-ab-desk-who, .pt-step, .pt-seg):hover {
+    html.pt-desktop :is(.pt-menu-row, .pt-theme-card, .pt-ab-btn, .pt-ab-who:not([disabled]), .pt-ab-desk-who, .pt-step, .pt-seg):hover {
         background: var(--pt-surface-elevated);
     }
 

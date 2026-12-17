@@ -5,12 +5,6 @@
    Search everything
    ========================================================================== */
 
-.pt-search-field .pt-svg {
-    flex: 0 0 auto;
-    width: 19px;
-    height: 19px;
-}
-
 .pt-search-results .pt-menu-heading:first-child {
     margin-top: 4px;
 }

@@ -129,6 +129,37 @@ html.pt-touch #user_avatar_block .avatar-container .ch_name {
     font-weight: 650;
 }
 
+/* A persona's optional title follows its name in full: it sits beside a short name and wraps to its own line
+   under a long one, so neither is cut and the Edit button stays on the card. */
+html.pt-on #user_avatar_block:not(.gridView) .avatar-container .character_select_container {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+html.pt-on #user_avatar_block:not(.gridView) .avatar-container .character_name_block {
+    flex-wrap: wrap;
+    column-gap: 8px;
+    row-gap: 0;
+    min-width: 0;
+}
+
+html.pt-on #user_avatar_block:not(.gridView) .avatar-container .character_name_block .ch_name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* !important beats SillyTavern's one-line cut at half the width (.avatar-container .ch_additional_info). */
+html.pt-on #user_avatar_block:not(.gridView) .avatar-container .ch_additional_info:not(:empty) {
+    max-width: 100% !important;
+    min-width: 0;
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    text-wrap: wrap !important;
+}
+
 html.pt-touch #user_avatar_block:not(.gridView) .avatar-container .ch_description {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -520,6 +551,15 @@ html.pt-personapage #persona_controls #your_name {
     white-space: normal;
 }
 
+html.pt-on #persona_controls .pt-persona-edit-title {
+    flex: 0 0 auto;
+    margin-top: calc(-1 * var(--pt-space-2));
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-body);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
 html.pt-personapage #persona_controls .persona_controls_buttons_block {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
@@ -650,7 +690,7 @@ html.pt-on #UI-presets-block > .pt-inline-note {
 }
 
 /* Keyboard focus: an accent ring on Pocket Tavern's own controls (SillyTavern rings only its fields). */
-html.pt-on :is(.pt-tab, .pt-ab-btn, .pt-ab-who, .pt-menu-row, .pt-seg, .pt-step, .pt-theme-card, .pt-search-field, .pt-trigger-chip, .pt-prompt-full-btn, .openai-tab-button, .pt-chip-x, .pt-chip-more, .pt-single, .pt-open, .pt-search-clear, .pt-row-btn, .pt-edit, .pt-persona-chip, .pt-ctx-ring, .pt-jump, .pt-command-copy, .pt-viewer-btn, .pt-persona-card-edit, .pt-pe-btn, .pt-ctool, .pt-more-btn, .pt-find-btn, .pt-gg-instruction, .pt-panel-edge):focus-visible {
+html.pt-on :is(.pt-tab, .pt-ab-btn, .pt-ab-who, .pt-menu-row, .pt-seg, .pt-step, .pt-theme-card, .pt-trigger-chip, .pt-prompt-full-btn, .openai-tab-button, .pt-chip-x, .pt-chip-more, .pt-single, .pt-open, .pt-search-clear, .pt-row-btn, .pt-edit, .pt-persona-chip, .pt-ctx-ring, .pt-jump, .pt-command-copy, .pt-viewer-btn, .pt-persona-card-edit, .pt-pe-btn, .pt-ctool, .pt-more-btn, .pt-find-btn, .pt-gg-instruction, .pt-panel-edge):focus-visible {
     outline: 2px solid var(--pt-accent);
     outline-offset: -2px;
 }

@@ -351,6 +351,25 @@ for (const layout of ['phone', 'desktop']) {
                 }
             });
 
+            await step('a change made while a sync is running is kept and goes up right after it', async () => {
+                const seen = await page.evaluate(async () => {
+                    const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
+                    const base = new URL('.', link.href).href;
+                    const engine = await import(`${base}src/features/sync/engine.js`);
+                    const ctx = SillyTavern.getContext();
+                    const count = () => Object.keys(JSON.parse(localStorage.getItem('pt_sync_queue') || '{}')).length;
+                    const run = engine.syncNow({ full: true, silent: true });
+                    await new Promise(resolve => setTimeout(resolve, 20));
+                    const during = engine.getSyncSnapshot().syncing;
+                    await ctx.eventSource.emit(ctx.event_types.MESSAGE_SENT, 0);
+                    const queued = count();
+                    await run;
+                    return { during, queued, after: count() };
+                });
+                if (!seen.during || seen.queued < 1 || seen.after < 1) throw new Error(`the change was not kept: ${JSON.stringify(seen)}`);
+                await waitFor(page, 'the follow-up sync', () => Object.keys(JSON.parse(localStorage.getItem('pt_sync_queue') || '{}')).length === 0, null, 20000);
+            });
+
             await step('1-tap offline .ptsync full backup & conflict-safe chat comparison work cleanly', async () => {
                 const check = await page.evaluate(async () => {
                     const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));

@@ -8,7 +8,9 @@ import { currentShell } from './app-shell.js';
 import { refreshOwnPage } from './page.js';
 import { activeTabs, closePages, currentPageId, drawerById, extensionDrawers, openPage, pageInfo } from './pages.js';
 import { openChatRowMenu } from '../st/chat-history.js';
-import { CHAT, LOREBOOK_PICKER, WELCOME_RECENT_CHATS } from '../st/selectors.js';
+import { CHAT, LOREBOOK_PICKER, STOP_BUTTON, WELCOME_RECENT_CHATS } from '../st/selectors.js';
+import { isShown } from './history.js';
+import { syncCharAccent } from '../features/char-accent.js';
 import { openLorebook } from '../st/lorebooks.js';
 import { revealSetting, SEARCH_PAGES, settingItems } from '../st/settings.js';
 import { chatsWelcome } from '../views/chats.js';
@@ -93,7 +95,7 @@ export async function openChatFile(chat) {
     return true;
 }
 
-export const chatsHome = { observer: null, timer: 0, empty: null, pinned: null, recent: [], recentLoaded: false, recentLoading: false, noChat: null, homeTimer: 0, startUntil: Date.now() + 20000, welcome: null, version: '' };
+export const chatsHome = { observer: null, timer: 0, empty: null, pinned: null, recent: [], recentLoaded: false, recentLoading: false, noChat: null, homeTimer: 0, leaving: false, leaveTimer: 0, startUntil: Date.now() + 20000, welcome: null, version: '' };
 
 /**
  * The first seconds after SillyTavern is ready: it may reopen its locked Characters panel, which Pocket
@@ -380,7 +382,7 @@ export function refreshChatsHome() {
 
 /** Welcome home screen while no chat is open, on both phone and desktop (issue #21). */
 export function syncChatsWelcome() {
-    const want = deps.active() && deps.settings().appShell && deps.context().getCurrentChatId?.() === undefined;
+    const want = deps.active() && deps.settings().appShell && (chatsHome.leaving || deps.context().getCurrentChatId?.() === undefined);
     if (!want) {
         chatsHome.empty?.remove();
         chatsHome.empty = null;
@@ -426,6 +428,38 @@ export function syncChatsWelcome() {
     chatsHome.empty = next;
 }
 
+/**
+ * Back (or Home) from a chat: the Chats home shows in this frame, and SillyTavern closes the chat just after
+ * (src/shell/pages.js → goHome), so its own work on closing (a few hundred ms on a phone) happens behind the
+ * finished screen instead of on an empty chat. False when SillyTavern will refuse: a reply is still coming.
+ */
+export function showHomeNow() {
+    if (!deps.active() || !deps.settings().appShell) return false;
+    const stop = document.querySelector(STOP_BUTTON);
+    if (stop && isShown(stop)) return false;
+    chatsHome.leaving = true;
+    window.clearTimeout(chatsHome.leaveTimer);
+    // If SillyTavern did not close the chat after all, show it again.
+    chatsHome.leaveTimer = window.setTimeout(safe(SOURCE, () => {
+        if (!chatsHome.leaving) return;
+        chatsHome.leaving = false;
+        syncChatsHome();
+        syncCharAccent();
+        currentShell()?.update();
+    }), 5000);
+    syncChatsHome();
+    syncCharAccent();
+    currentShell()?.update();
+    return true;
+}
+
+/** SillyTavern has closed the chat: the home shown early is now the real one. */
+export function chatClosed() {
+    chatsHome.leaving = false;
+    window.clearTimeout(chatsHome.leaveTimer);
+    chatsHome.leaveTimer = 0;
+}
+
 /** The chat that just opened fades in (styles/views/chats.css), instead of appearing all at once. */
 export function fadeInChat() {
     const chat = document.querySelector(CHAT);
@@ -467,6 +501,7 @@ export function syncChatsHome() {
     root.classList.toggle('pt-starting', on && Date.now() < chatsHome.startUntil);
     if (!on) {
         chatsHome.noChat = null;
+        chatClosed();
         window.clearTimeout(chatsHome.homeTimer);
         chatsHome.homeTimer = 0;
         root.classList.remove('pt-no-chat');
@@ -486,7 +521,7 @@ export function syncChatsHome() {
         }));
         chatsHome.observer.observe(chat, { childList: true });
     }
-    const noChat = deps.context().getCurrentChatId?.() === undefined;
+    const noChat = chatsHome.leaving || deps.context().getCurrentChatId?.() === undefined;
     root.classList.toggle('pt-no-chat', noChat);
     syncChatsWelcome();
     // At start with no chat, close SillyTavern's auto-reopened locked Characters panel (panel locks mean

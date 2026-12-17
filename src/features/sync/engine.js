@@ -54,6 +54,10 @@ let deps = null;
 const runtime = {
     wired: false,
     syncing: false,
+    /** Remote items are being written to SillyTavern: the events that causes are not the person's changes. */
+    applying: false,
+    /** A change was queued while a sync ran: one more sync follows it. */
+    again: false,
     switching: false,
     checking: false,
     activeSyncPromise: null,
@@ -526,7 +530,8 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         const baseline = { ...(state.baseline || {}) };
         const hasBaseline = Object.keys(baseline).length > 0;
         const queueMap = loadOfflineQueue();
-        const processedQueueKeys = Object.keys(queueMap);
+        // What this sync handles, by when each change was queued: a change queued again meanwhile stays queued.
+        const handledQueue = Object.fromEntries(Object.entries(queueMap).map(([key, entry]) => [key, entry.queuedAt]));
         const queueEntries = Object.values(queueMap);
         const useRemoteOnly = !full && hasBaseline && (remoteOnly || queueEntries.length === 0);
         const useTargeted = !full && hasBaseline && !useRemoteOnly;
@@ -647,27 +652,32 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
             });
 
             // Apply characters -> groups -> lorebooks -> chats -> presets -> settings cleanly.
-            for (let i = 0; i < downloaded.length; i++) {
-                const entry = downloaded[i];
-                if (!entry.payload) continue;
-                runtime.progress = `Applying ${i + 1}/${downloaded.length}…`;
-                emitStatus();
-                // Always keep conflict-copy protection on chats during remoteOnly pulls too so local edits never get overwritten!
-                const allowConflict = entry.merge || (useRemoteOnly && (entry.key.startsWith('chat:') || entry.key.startsWith('gchat:')));
-                const applied = await applyRemoteItem(ctx, entry.payload, { deviceId, allowConflictCopy: allowConflict });
-                if (applied.conflict) stats.conflicts++;
-                if (applied.applied) {
-                    stats.pulled++;
-                    if (applied.needsReload) stats.needsReload = true;
-                    if (applied.liveChat) live.chats.add(`${applied.liveChat.avatar}::${cleanChatName(applied.liveChat.fileName)}`);
-                    if (applied.liveGroupChat) live.groupChats.add(cleanChatName(applied.liveGroupChat));
-                    if (applied.liveCharacter) live.characters = true;
-                    if (entry.key === 'settings:main') maybeApplyPtSettings(entry.payload);
-                    baseline[entry.key] = { hash: entry.remote.hash, updatedAt: entry.remote.updatedAt, path: entry.remote.path, sha: entry.remote.sha || '' };
-                } else if (entry.merge && entry.local) {
-                    // Local chat was a clean superset of remote -> queue for push!
-                    toPush.push({ key: entry.key, local: entry.local, remote: entry.remote });
+            runtime.applying = true;
+            try {
+                for (let i = 0; i < downloaded.length; i++) {
+                    const entry = downloaded[i];
+                    if (!entry.payload) continue;
+                    runtime.progress = `Applying ${i + 1}/${downloaded.length}…`;
+                    emitStatus();
+                    // Always keep conflict-copy protection on chats during remoteOnly pulls too so local edits never get overwritten!
+                    const allowConflict = entry.merge || (useRemoteOnly && (entry.key.startsWith('chat:') || entry.key.startsWith('gchat:')));
+                    const applied = await applyRemoteItem(ctx, entry.payload, { deviceId, allowConflictCopy: allowConflict });
+                    if (applied.conflict) stats.conflicts++;
+                    if (applied.applied) {
+                        stats.pulled++;
+                        if (applied.needsReload) stats.needsReload = true;
+                        if (applied.liveChat) live.chats.add(`${applied.liveChat.avatar}::${cleanChatName(applied.liveChat.fileName)}`);
+                        if (applied.liveGroupChat) live.groupChats.add(cleanChatName(applied.liveGroupChat));
+                        if (applied.liveCharacter) live.characters = true;
+                        if (entry.key === 'settings:main') maybeApplyPtSettings(entry.payload);
+                        baseline[entry.key] = { hash: entry.remote.hash, updatedAt: entry.remote.updatedAt, path: entry.remote.path, sha: entry.remote.sha || '' };
+                    } else if (entry.merge && entry.local) {
+                        // Local chat was a clean superset of remote -> queue for push!
+                        toPush.push({ key: entry.key, local: entry.local, remote: entry.remote });
+                    }
                 }
+            } finally {
+                runtime.applying = false;
             }
         }
 
@@ -773,8 +783,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         }
 
         // 5. Clear processed offline queue entries & persist clean state.
-        if (full) clearOfflineQueue();
-        else clearOfflineQueue(processedQueueKeys);
+        clearOfflineQueue(handledQueue);
 
         if (stats.pulled > 0 && stats.needsReload) runtime.reloadNeeded = true;
         if (stats.pulled > 0) runtime.suppressUntil = Date.now() + 1200;
@@ -808,6 +817,11 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         runtime.syncing = false;
         runtime.activeSyncPromise = null;
         runtime.progress = '';
+        // Changes made while this sync ran go up right after it.
+        if (runtime.again) {
+            runtime.again = false;
+            if (pendingQueueCount() > 0) scheduleDebouncedSync();
+        }
         emitStatus();
     }
     })();
@@ -864,7 +878,9 @@ export async function importFullBundle(rawText, onProgress) {
 
 /** Queues a targeted local change (persisted across reloads/offline periods) and schedules fast background auto-sync. */
 export function markLocalChange(kind, id = 'all', explicitMeta = null) {
-    if (!loadVaultConfig() || isSyncPaused() || runtime.syncing || runtime.switching || Date.now() < runtime.suppressUntil) return;
+    if (!loadVaultConfig() || isSyncPaused() || runtime.applying || runtime.switching || Date.now() < runtime.suppressUntil) return;
+    // A change made while a sync runs is queued too (it was lost before): that sync is followed by one more.
+    if (runtime.syncing) runtime.again = true;
     let targetId = id;
     let meta = explicitMeta;
     if (targetId === 'all' && !meta) {
@@ -952,6 +968,17 @@ function scheduleDebouncedSync() {
     }), DEBOUNCE_MS);
 }
 
+/** Pushes queued changes at once (the page is going to the background or being closed). */
+function flushPending() {
+    const state = loadSyncState();
+    if (!deps?.active?.() || !loadVaultConfig() || isSyncPaused(state) || !state.autoSync || !runtime.online) return;
+    if (pendingQueueCount() === 0) return;
+    window.clearTimeout(runtime.debounceTimer);
+    runtime.debounceTimer = 0;
+    if (runtime.syncing) runtime.again = true;
+    else syncNow({ full: false, silent: true });
+}
+
 function schedulePoll() {
     window.clearInterval(runtime.pollTimer);
     runtime.pollTimer = 0;
@@ -1036,21 +1063,28 @@ export function startSyncEngine() {
     const onVisible = safe(SOURCE, () => {
         if (document.visibilityState === 'visible') {
             checkAndSync();
+            return;
         }
+        // Leaving the app (switching to the other device): what is still waiting goes up now, not after the
+        // pause, because a phone soon stops the timers of a page in the background.
+        flushPending();
     });
     const onFocus = safe(SOURCE, () => {
         if (document.visibilityState === 'visible') {
             checkAndSync();
         }
     });
+    const onPageHide = safe(SOURCE, () => flushPending());
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     window.addEventListener('focus', onFocus);
+    window.addEventListener('pagehide', onPageHide);
     document.addEventListener('visibilitychange', onVisible);
     runtime.winHandlers.push(
         [window, 'online', onOnline],
         [window, 'offline', onOffline],
         [window, 'focus', onFocus],
+        [window, 'pagehide', onPageHide],
         [document, 'visibilitychange', onVisible],
     );
     schedulePoll();

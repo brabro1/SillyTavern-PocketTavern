@@ -8,9 +8,11 @@ import { safe } from '../../core/lifecycle.js';
 import { CHAT_COMPLETION_PRESET, MESSAGE_BOX, SEND_BUTTON, STOP_BUTTON } from '../../st/selectors.js';
 import { draftBar } from '../../views/draft-bar.js';
 import {
-    DEFAULTS, FIELDS, REFINES, assemble, buildCleanPrompt, buildNote, chatKey, clamp, clean, cleanPartial, currentSubject,
-    isBlockPartial, isThinkingPartial, looksLikeRefusal, num, parseSubject, prepareChatPrompt, roles, storyLore, subjectChoices, trimUnfinished, useContext, words,
+    DEFAULTS, FIELDS, REFINES, assemble, buildCleanPrompt, buildNote, chatKey, clamp, clean, cleanPartial, currentSubject, echoesChat,
+    isBlockPartial, isThinkingPartial, looksLikeRefusal, markedDone, num, parseSubject, roles, storyLore, subjectChoices,
+    trimUnfinished, useContext, words, wrongSpeaker,
 } from './engine.js';
+import { prepareChatPrompt } from './chat-prompt.js';
 
 const TITLE = 'Draft helper';
 const NOTE_KEY = 'pt_draft_note';
@@ -36,6 +38,7 @@ const state = {
     history: [], // results of the current Regenerate / Refine chain
     hIdx: 0,
     lastPrompt: '',
+    ownStop: false, // the Draft helper itself stopped the reply (the message was complete): not a cancel
 };
 
 class Cancelled extends Error {}
@@ -73,13 +76,19 @@ export function resetDraftSettings() {
     deps.save();
 }
 
+/**
+ * Whether putting a result in the box may also focus it. On a phone, focusing pops the keyboard up over the result
+ * you want to read, so the box is focused only when it already was (you were typing); on desktop, always.
+ */
+const mayFocusBox = field => document.activeElement === field || document.documentElement.classList.contains('pt-desktop');
+
 function setBox(text, focus = true) {
     const field = box();
     if (!field) return;
     field.value = text;
     field.dispatchEvent(new Event('input', { bubbles: true }));
-    if (focus) {
-        field.focus();
+    if (focus && mayFocusBox(field)) {
+        field.focus({ preventScroll: true });
         field.setSelectionRange(text.length, text.length);
     }
 }
@@ -206,7 +215,7 @@ async function generatePreset(note, r, s, display, label) {
     const onReady = safe('the Draft helper', data => {
         if (data?.dryRun || !Array.isArray(data?.chat)) return;
         const trimmed = prepareChatPrompt(data.chat, note, r, s);
-        if (s.debug && trimmed?.dropped) console.log('[Pocket Tavern]', `Draft helper: left out ${trimmed.dropped} preset block(s) after the chat (${trimmed.chars} characters).`);
+        if (s.debug && trimmed?.removed) console.log('[Pocket Tavern]', `Draft helper: fitted the preset to the draft (${trimmed.removed} part(s) taken out, ${trimmed.dropped} message(s) left out).`);
     });
 
     let raw = '';
@@ -215,6 +224,12 @@ async function generatePreset(note, r, s, display, label) {
     const onInput = safe('the Draft helper', () => {
         if (rewriting) return;
         raw = field.value;
+        // The message between the markers is complete: what a big preset streams after it (trackers, panels) is
+        // not needed, so the reply stops here, sooner and with fewer tokens.
+        if (chatCompletion && !state.ownStop && markedDone(raw)) {
+            state.ownStop = true;
+            c.stopGeneration();
+        }
         if (!s.liveClean) return;
         const cleaned = cleanPartial(raw, s, r);
         const thinking = !cleaned && ((s.cleanReasoning && isThinkingPartial(raw)) || (s.cleanPanels && isBlockPartial(raw)));
@@ -242,6 +257,7 @@ async function generatePreset(note, r, s, display, label) {
         raw ||= field.value; // no input event: the box holds the reply as SillyTavern wrote it
         return raw.trim() ? raw : String(ret ?? '');
     } finally {
+        state.ownStop = false;
         field.removeEventListener('input', onInput);
         field.placeholder = placeholder;
         if (chatCompletion) c.eventSource.removeListener(event, onReady);
@@ -346,59 +362,60 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
 
     try {
         let result = '';
+        let offTarget = false;
         const extra = { subject, selection, instruction: opts.instruction };
-        const note = buildNote(kind, text, s, extra);
+        // With Chat Completion the message is asked for between markers, so whatever a preset adds around it goes.
+        const note = buildNote(kind, text, s, { ...extra, marker: c.mainApi === 'openai' });
         const display = partial => (partial && chatKey() === startChat ? assemble(runInfo, partial) : '');
         const hasRaw = typeof c.generateRaw === 'function';
         const mode = s.promptMode === 'clean' && hasRaw ? 'clean' : s.promptMode === 'preset' ? 'preset' : 'smart';
+        const canSwitch = mode === 'smart' && hasRaw;
+        const check = () => {
+            if (state.cancelled || chatKey() !== startChat) throw new Cancelled();
+        };
         await withProfile(s.profile, async () => {
-            const attempts = 1 + clamp(num(s.retries, 1), 0, 3);
+            let budget = 1 + clamp(num(s.retries, 1), 0, 3);
             let useClean = mode === 'clean';
             let lastError = null;
-            for (let i = 0; i < attempts && !result; i++) {
-                if (state.cancelled || chatKey() !== startChat) throw new Cancelled();
+            let lastOff = ''; // a reply written for the wrong side, or one that repeats the chat: the last resort
+            // Smart mode switches to Clean mode once, on an error, a refusal, nothing usable or the wrong voice;
+            // the switch always gets its own try.
+            const toClean = () => {
+                if (!canSwitch || useClean) return false;
+                useClean = true;
+                budget = Math.max(budget, 1);
+                return true;
+            };
+            for (let i = 0; budget > 0 && !result; i++) {
+                budget--;
+                check();
                 if (i > 0) bar?.working(true, useClean && mode === 'smart' ? t('Trying clean mode…') : t('Retrying…'));
                 let raw = '';
                 try {
-                    raw = useClean
-                        ? await generateClean(kind, text, s, extra)
-                        : await generatePreset(note, r, s, display, label);
+                    raw = useClean ? await generateClean(kind, text, s, extra) : await generatePreset(note, r, s, display, label);
                     lastError = null;
                 } catch (err) {
-                    if (state.cancelled || chatKey() !== startChat) throw new Cancelled();
-                    // In Smart mode, if the preset threw (strict alternation, prefill conflict, etc.), fall back to Clean mode.
-                    if (mode === 'smart' && hasRaw && !useClean) {
-                        useClean = true;
+                    check();
+                    // A preset that makes the request fail (strict alternation, a prefill conflict): Clean mode.
+                    if (toClean()) {
                         lastError = err;
-                        if (i === attempts - 1) {
-                            bar?.working(true, t('Trying clean mode…'));
-                            raw = await generateClean(kind, text, s, extra);
-                            lastError = null;
-                        } else {
-                            continue;
-                        }
-                    } else {
-                        throw err;
+                        continue;
                     }
-                } finally {
-                    if (state.cancelled || chatKey() !== startChat) throw new Cancelled(); // eslint-disable-line no-unsafe-finally
+                    throw err;
                 }
+                check();
                 if (s.debug) console.log('[Pocket Tavern]', `Draft helper: ${kind}, mode=${useClean ? 'clean' : 'preset'}, as ${subject}, attempt ${i + 1}\n--- note ---\n${state.lastPrompt}\n--- raw reply ---\n${String(raw ?? '')}`);
                 const cleaned = clean(raw, s, r);
-                const refused = mode === 'smart' && hasRaw && !useClean && looksLikeRefusal(cleaned);
-                if (refused || (!cleaned && mode === 'smart' && hasRaw && !useClean)) {
-                    useClean = true;
-                    if (i === attempts - 1) {
-                        bar?.working(true, t('Trying clean mode…'));
-                        const fallbackRaw = await generateClean(kind, text, s, extra);
-                        if (state.cancelled || chatKey() !== startChat) throw new Cancelled();
-                        result = clean(fallbackRaw, s, r);
-                    }
-                } else {
-                    result = cleaned;
-                }
-                if (result && s.trimUnfinished) result = trimUnfinished(result);
+                const wrong = !!cleaned && (wrongSpeaker(raw, r) || echoesChat(cleaned, text));
+                if (wrong) lastOff = cleaned;
+                if (cleaned && !wrong && !(looksLikeRefusal(cleaned) && toClean())) result = cleaned;
+                else if (!cleaned || wrong) toClean(); // nothing usable or the wrong voice: Smart mode tries Clean next
             }
+            if (!result && lastOff) {
+                result = lastOff;
+                offTarget = true;
+            }
+            if (result && s.trimUnfinished) result = trimUnfinished(result);
             if (!result && lastError) throw lastError;
         });
         if (state.cancelled || chatKey() !== startChat) throw new Cancelled();
@@ -410,7 +427,8 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
         state.lastRun = runInfo;
         state.history = [...(opts.fromBar ? state.history : []), full].slice(-8);
         state.hIdx = state.history.length - 1;
-        if (s.autoSend) {
+        if (offTarget) toast('warning', 'This may be written for the wrong side. Try Regenerate, or Clean in Prompt mode (Draft helper settings).', 7000);
+        if (s.autoSend && !offTarget) {
             bar?.hide();
             document.querySelector(SEND_BUTTON)?.click();
         } else if (s.actionBar) {
@@ -472,7 +490,8 @@ function barAction(action) {
     if (action === 'cancel') return cancelDraft();
     if (action === 'keep') {
         bar?.hide();
-        box()?.focus();
+        const field = box();
+        if (field && mayFocusBox(field)) field.focus({ preventScroll: true });
         return undefined;
     }
     if (action === 'prev' || action === 'next') {
@@ -548,7 +567,7 @@ export function previewNote() {
         const { systemPrompt, prompt } = buildCleanPrompt(kind, text, s, extra);
         return `[System]\n${systemPrompt}\n\n[Prompt]\n${prompt}`;
     }
-    return buildNote(kind, text, s, extra);
+    return buildNote(kind, text, s, { ...extra, marker: c.mainApi === 'openai' });
 }
 
 /** The built-in instruction for a custom-instruction field to start from. */
@@ -641,7 +660,7 @@ export function startDraft() {
     }
     if (c.eventTypes.GENERATION_STOPPED) {
         const onStopped = safe('the Draft helper', () => {
-            if (state.busy) state.cancelled = true;
+            if (state.busy && !state.ownStop) state.cancelled = true;
         });
         c.eventSource.on(c.eventTypes.GENERATION_STOPPED, onStopped);
         listeners.push(() => c.eventSource.removeListener(c.eventTypes.GENERATION_STOPPED, onStopped));

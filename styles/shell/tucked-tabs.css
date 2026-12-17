@@ -57,8 +57,9 @@ html.pt-chat.pt-tabs-tuckable .pt-tabs-btn {
     -webkit-tap-highlight-color: transparent;
 }
 
-/* With the keyboard up the tabs cannot show, so the arrow steps aside and the tools get the room. */
-html.pt-chat.pt-keyboard .pt-tabs-btn {
+/* With the keyboard up the tabs cannot show, so the arrow steps aside and the tools get the room. Focus mode
+   keeps the tabs away, so it steps aside then too. */
+html.pt-chat:is(.pt-keyboard, .pt-focus-mode) .pt-tabs-btn {
     display: none !important;
 }
 

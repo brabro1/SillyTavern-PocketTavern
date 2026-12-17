@@ -51,7 +51,7 @@ export function syncPersonaTabs() {
     if (!want) {
         bar?.remove();
         document.querySelectorAll('#user_avatar_block .pt-persona-edit-btn').forEach(node => node.remove());
-        document.querySelector('#persona_controls .pt-persona-face')?.remove();
+        document.querySelectorAll('#persona_controls :is(.pt-persona-face, .pt-persona-edit-title)').forEach(node => node.remove());
         block?.classList.remove('pt-persona-split', 'pt-persona-edit');
         persona.observer?.disconnect();
         persona.observer = null;
@@ -225,6 +225,18 @@ function updatePersonaTabs() {
         const img = face.querySelector('img');
         face.hidden = !src;
         if (src && img.getAttribute('src') !== src) img.setAttribute('src', src);
+        // Its optional title (Rename → Persona Title) under the name, in full.
+        const avatarId = document.querySelector('#user_avatar_block .avatar-container.selected')?.dataset.avatarId || fallbackAvatar;
+        const title = String(deps.context().powerUserSettings?.persona_descriptions?.[avatarId]?.title ?? '').trim();
+        const nameEl = document.getElementById('your_name');
+        let titleEl = controls.querySelector('.pt-persona-edit-title');
+        if (title && nameEl) {
+            if (!titleEl) titleEl = h('div', { class: 'pt-persona-edit-title', dir: 'auto' });
+            if (titleEl.previousElementSibling !== nameEl) nameEl.after(titleEl);
+            if (titleEl.textContent !== title) titleEl.textContent = title;
+        } else {
+            titleEl?.remove();
+        }
     }
     deps.updatePersonaButton?.();
 }

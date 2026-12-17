@@ -304,31 +304,6 @@ html.pt-rtl .pt-news {
     padding-left: 0;
 }
 
-.pt-search-field {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    box-sizing: border-box;
-    width: calc(100% - 8px);
-    height: 48px;
-    margin: 0 4px 12px;
-    padding: 0 16px;
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius-sm);
-    background: var(--pt-surface);
-    color: var(--pt-text-secondary);
-    font: inherit;
-    font-size: 16px;
-    text-align: start;
-    cursor: pointer;
-}
-
-.pt-search-field span {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
 /* SillyTavern's number boxes beside sliders: no browser spin arrows (Firefox always showed them, and they
    covered the number: 32768 read as "327"). Typing the value is one tap. */
 html.pt-touch :is(.range-block-counter, .drawer-content) input[type='number'] {
@@ -475,8 +450,24 @@ html.pt-setnav #settingsSearch {
     order: 0;
 }
 
-.pt-set-home .pt-search-field {
-    width: 100%;
+/* Search settings (src/st/setting-search.js): its results take the place of the rows below it while there is text. */
+.pt-setting-search {
+    margin: 0 4px 12px;
+}
+
+.pt-setting-search .pt-menu-list {
+    margin-top: 8px;
+}
+
+.pt-setting-search .pt-menu-foot {
+    margin: 12px 4px 0;
+}
+
+html.pt-on [data-pt-searching] > :not(.pt-setting-search) {
+    display: none;
+}
+
+.pt-set-home .pt-setting-search {
     margin: 0;
 }
 

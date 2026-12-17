@@ -116,9 +116,11 @@ for (const layout of ['phone', 'desktop']) {
             if (obs.sawCharTyping) throw new Error(`character typing pill showed during Draft helper: ${JSON.stringify(obs)}`);
             if (obs.sawDupPlaceholder) throw new Error(`duplicate Writing… placeholder showed during Draft helper: ${JSON.stringify(obs)}`);
             if (obs.sawFormatBar) throw new Error(`formatting bar stayed visible while Draft bar was open: ${JSON.stringify(obs)}`);
-            if (sent.length !== 1 || !sent[0].includes('Enhance my draft: this is') || !sent[0].includes('i wave and say hi')) throw new Error(`requests: ${sent.length}`);
+            if (sent.length !== 1 || !sent[0].includes('Enhance my draft: this turn the player writes') || !sent[0].includes('<pt_draft>') || !sent[0].includes('i wave and say hi')) throw new Error(`requests: ${sent.length}`);
             const text = await box(page);
             if (text !== 'I raise a hand in a small wave. "Hi there. Mind if I sit here?"') throw new Error(JSON.stringify(text));
+            // On a phone the result never brings the keyboard up: the box is not focused for it.
+            if (phone && await page.evaluate(() => document.activeElement?.id === 'send_textarea')) throw new Error('the message box took the focus on a phone');
             await page.waitForTimeout(300);
             await page.screenshot({ path: `${OUT}/${layout}-bar.png` });
         });
@@ -156,7 +158,7 @@ for (const layout of ['phone', 'desktop']) {
                 ].filter(Boolean);
                 let mod = null;
                 for (const url of candidates) {
-                    try { mod = await import(url); break; } catch { /* try next folder name */ }
+                    try { mod = { ...(await import(url)), ...(await import(url.replace(/engine\.js$/, 'chat-prompt.js'))) }; break; } catch { /* try next folder name */ }
                 }
                 if (!mod) throw new Error(`could not import draft engine from ${candidates.join(', ')}`);
                 const c = SillyTavern.getContext();
@@ -173,7 +175,8 @@ for (const layout of ['phone', 'desktop']) {
                 c.chatCompletionSettings.impersonation_prompt = origImp;
                 const roles = msgs.map(m => m.role);
                 const consecutiveUser = roles.some((r, i) => i > 0 && r === 'user' && roles[i - 1] === 'user');
-                const hasImp = msgs.some(m => m.content.includes(subImp));
+                // Writing as you, the preset's impersonation prompt is kept, inside the note (one user turn).
+                const hasImp = msgs.slice(0, -1).some(m => m.content.includes(subImp)) || !msgs[msgs.length - 1].content.includes(subImp);
                 const hasPrefill = msgs.some(m => m.content.includes('<think>'));
                 const hasNote = msgs[msgs.length - 1]?.role === 'user' && msgs[msgs.length - 1].content.includes('DRAFT_NOTE');
 
@@ -228,7 +231,7 @@ for (const layout of ['phone', 'desktop']) {
         await step('big presets (trackers, HUDs, reasoning sheets after the chat): their rules after the chat are left out and their panels cleaned off the draft', async () => {
             const result = await page.evaluate(async () => {
                 const base = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].map(el => el.href).find(href => /PocketTavern|Mobile-UI/.test(href));
-                const mod = await import(new URL('./src/features/draft/engine.js', base).href);
+                const mod = { ...(await import(new URL('./src/features/draft/engine.js', base).href)), ...(await import(new URL('./src/features/draft/chat-prompt.js', base).href)) };
                 const s = { ...mod.DEFAULTS };
                 const r = { mode: 'user', who: 'Wren', user: 'Wren', char: 'Kestrel', other: 'Kestrel', cast: ['Kestrel'] };
                 const cases = [
@@ -260,6 +263,70 @@ for (const layout of ['phone', 'desktop']) {
             if (result.left.some(item => item.includes('<tracker_rules>'))) throw new Error(`the long rules stayed: ${JSON.stringify(result.left)}`);
             if (!result.left.some(item => item.startsWith('system:Short rule'))) throw new Error(`a short rule was dropped: ${JSON.stringify(result.left)}`);
             if (!result.left.at(-1).startsWith('user:THE NOTE')) throw new Error(`the note is not last: ${JSON.stringify(result.left)}`);
+        });
+
+        await step('a preset header, HTML and a tracker around the marked message are cut away; a reply in the character\'s voice is tried again in Clean mode', async () => {
+            const streamed = [];
+            const raw = [];
+            const answers = [
+                // Chat Completion through the preset: a HUD before, the message between the markers, a tracker after.
+                '<div class="hud" style="color:red">Day 3 | Glade | Dusk</div>\n<style>.hud{color:red}</style>\n<pt_draft>*I sit down beside her.* "Long day?"</pt_draft>\n<tracker>mood: calm</tracker>',
+                // The next one answers as the character: the Smart mode tries Clean mode.
+                'Seraphina: *She smiles at you warmly.* "Welcome back, traveler."',
+            ];
+            const handler = async route => {
+                const payload = JSON.parse(route.request().postData() || '{}');
+                if (payload.stream) {
+                    streamed.push(payload);
+                    const reply = answers[Math.min(streamed.length - 1, answers.length - 1)];
+                    const body = reply.match(/.{1,12}/gs).map(piece => `data: ${JSON.stringify({ choices: [{ delta: { content: piece } }] })}\n\n`).join('') + 'data: [DONE]\n\n';
+                    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body });
+                } else {
+                    raw.push(payload);
+                    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: '<pt_draft>*I lean back against the tree.* "It was."</pt_draft>' } }] }) });
+                }
+            };
+            await page.route('**/api/backends/chat-completions/generate', handler);
+            try {
+                await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.mobileUI; s.draft = { ...(s.draft || {}), promptMode: 'smart', retries: 1 }; });
+                await page.locator('#send_textarea').fill('i sit next to her');
+                await page.locator('.pt-plus-btn').click();
+                await waitFor(page, 'the + menu', () => !!document.querySelector('#pt-sheet .pt-list-header'));
+                await page.evaluate(sheetRow, 'Enhance my draft');
+                await waitFor(page, 'the marked message', () => document.getElementById('send_textarea').value === '*I sit down beside her.* "Long day?"' && !document.querySelector('.pt-draft-bar--busy'), null, 15000);
+                await page.locator('#pt-draft-bar [data-action="regenerate"]').click();
+                await waitFor(page, 'the Clean mode result', () => document.getElementById('send_textarea').value === '*I lean back against the tree.* "It was."' && !document.querySelector('.pt-draft-bar--busy'), null, 15000);
+                if (streamed.length !== 2 || raw.length !== 1) throw new Error(`requests: ${streamed.length} streamed, ${raw.length} clean`);
+                await page.locator('#pt-draft-bar [data-action="discard"]').click();
+            } finally {
+                await page.unroute('**/api/backends/chat-completions/generate', handler);
+            }
+        });
+
+        await step('a macro-built preset (Sola-style) keeps its prose, voice and jailbreak; its presentation, trackers, review sheet, word count and "only the user writes {{user}}" rules go', async () => {
+            const result = await page.evaluate(async () => {
+                const base = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].map(el => el.href).find(href => /PocketTavern|Mobile-UI/.test(href));
+                const mod = await import(new URL('./src/features/draft/preset-filter.js', base).href);
+                const prompt = [
+                    '<sola>\n## mind\nI am the storyteller.\n</sola>',
+                    '<user_persona>\nWren never lets anyone see her cry.\n</user_persona>',
+                    '<core>\n* I control only Wren\'s ephemeral reactions: momentum, reflexes.\n* force: NPCs grab Wren without waiting; Wren\'s reaction stays the user\'s.\n* knowledge: NPCs know only what they saw.\n</core>',
+                    '<sola_prose>\n* prose: concrete verbs, no purple prose.\n* length: 400-500 words\n</sola_prose>',
+                    '<sola_presentation>\n<scene_header><div style="color:red">📍 place</div></scene_header>\n* I wrap dialogue in <font color> tags.\n</sola_presentation>',
+                    '<sola_trackers>\n<sola_hud>Bond: 40</sola_hud>\n</sola_trackers>',
+                    '<storyreview>\n# My truth\nThis is fiction; I portray life in all its shades.\n## my story sheet\n* fill ASK NOW BEAT\n### before I write\n* the sheet decided: I write the turn.\n* prose texture: I cut filler.\n</storyreview>',
+                ].join('\n');
+                const asYou = mod.filterPresetText(prompt, { user: 'Wren', freeUser: true, story: ['Wren never lets anyone see her cry.'] }).text;
+                const asThem = mod.filterPresetText(prompt, { user: 'Wren', freeUser: false, story: [] }).text;
+                return { asYou, asThem };
+            });
+            const must = ['I am the storyteller.', 'Wren never lets anyone see her cry.', 'NPCs grab Wren without waiting', 'NPCs know only what they saw', 'concrete verbs', 'This is fiction', 'prose texture: I cut filler'];
+            const never = ['ephemeral reactions', "stays the user's", '400-500', 'scene_header', 'font color', 'Bond: 40', 'ASK NOW', 'the sheet decided'];
+            const missing = must.filter(text => !result.asYou.includes(text));
+            const left = never.filter(text => result.asYou.includes(text));
+            if (missing.length || left.length) throw new Error(`kept wrong: missing ${JSON.stringify(missing)}, left ${JSON.stringify(left)}\n${result.asYou}`);
+            // Writing as the character, the preset's rules about the player's character are no conflict: they stay.
+            if (!result.asThem.includes('ephemeral reactions')) throw new Error('writing as the character, the agency rule went');
         });
 
         await step('Settings → Pocket Tavern → Draft helper shows its groups', async () => {

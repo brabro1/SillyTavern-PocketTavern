@@ -2,6 +2,7 @@
 // each defined once with what it reads from SillyTavern and what its buttons do.
 import { findTheme, isBuiltInTheme, themeFromSillyTavern } from '../themes/themes.js';
 import { t } from './i18n.js';
+import { h } from './dom.js';
 import { VERSION } from '../../changelog.js';
 import { definePage, onPageChange, refreshOwnPage } from '../shell/page.js';
 import { aiPage } from '../views/ai.js';
@@ -55,7 +56,7 @@ import { listGroup, listRow } from '../ui/list.js';
 import { START_NEW_CHAT } from '../st/selectors.js';
 import { ggPresent } from '../compat/guided-generations.js';
 import { lorebookList, openLorebook, openLorebookSettings, pickActiveLorebooks } from '../st/lorebooks.js';
-import { installApp, isStandalone, openSettingSearch, openSillyTavernSection, openSillyTavernUpdates, openWhatsNew, pickTheme, SETTINGS_SECTIONS, setSwitch, statusText, syncSettingsInputs, updatePocketTavern, updateStatusLine, yourThemeColors } from '../st/settings.js';
+import { installApp, isStandalone, openSillyTavernSection, openSillyTavernUpdates, openWhatsNew, pickTheme, SETTINGS_SECTIONS, setSwitch, SEARCH_PAGES, settingSearchField, statusText, syncSettingsInputs, updatePocketTavern, updateStatusLine, yourThemeColors } from '../st/settings.js';
 import { $j, ctx, isWide, lorebookUiOn, readMode, saveSettings, settings, ui, writeMode } from './state.js';
 import { applyState } from './activation.js';
 import { safe } from './lifecycle.js';
@@ -171,14 +172,9 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         isOpen: fileId => isCurrentCharacter(characterTarget.chid) && ctx().getCurrentChatId?.() === fileId,
         chat: fileId => openCharacterChatFor(characterTarget.chid, { fileId }),
         newChat: () => openCharacterChatFor(characterTarget.chid, { then: () => document.getElementById('option_start_new_chat')?.click() }),
-        // SillyTavern's Characters page opens first, then its form is filled for this character: the other
-        // way round, the page change ended the card-only view before the form was even showing.
-        edit: async () => {
-            const chid = characterTarget.chid;
-            openPage('rightNavHolder');
-            await new Promise(resolve => requestAnimationFrame(safe(SOURCE, () => setTimeout(resolve, 60))));
-            await editCharacter(chid, { fromPage: true });
-        },
+        // SillyTavern's form is filled for this character first, then its Characters page opens straight on
+        // it (before the card-only view is checked), so the list never shows for a moment before the editor.
+        edit: () => editCharacter(characterTarget.chid, { fromPage: true, open: () => openPage('rightNavHolder') }),
         favorite: () => favoriteCharacter(characterTarget.chid),
         menu: anchor => openCharacterMenu(anchor),
         openLorebook: name => openLorebook(name),
@@ -207,7 +203,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
     definePage('pt-settings', settingsPage({
         openPage,
         openSection: section => openSillyTavernSection(section, 'pt-settings'),
-        searchSettings: () => openSettingSearch('user-settings-button'),
+        searchField: () => settingSearchField(SEARCH_PAGES),
         sillyTavernSections: SETTINGS_SECTIONS,
         desktop: isWide,
         extensionPages: extensionDrawers,
@@ -351,6 +347,11 @@ export function registerOwnPages({ useSillyTavernForNow }) {
             }
         },
         openLink: url => window.open(url, '_blank', 'noopener'),
+        confirm: async text => {
+            const context = ctx();
+            const answer = await context.callGenericPopup(h('div', { raw: text }), context.POPUP_TYPE.CONFIRM);
+            return answer === context.POPUP_RESULT.AFFIRMATIVE || answer === true;
+        },
     }));
     setupDraft({ context: ctx, settings: () => settings, save: saveSettings, openRefine: openDraftRefine, onBusyChange: () => syncTypingIndicator(), onVoiceCancel: onVoiceChatReset });
     definePage('pt-draft', draftSettingsPage({
@@ -406,6 +407,11 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         openSillyTavernUpdates: () => openSillyTavernUpdates(),
         installApp: () => isStandalone() ? null : () => installApp(),
         openLink: url => window.open(url, '_blank', 'noopener'),
+        confirm: async text => {
+            const context = ctx();
+            const answer = await context.callGenericPopup(h('div', { raw: text }), context.POPUP_TYPE.CONFIRM);
+            return answer === context.POPUP_RESULT.AFFIRMATIVE || answer === true;
+        },
     }));
     onPageChange(() => {
         currentShell()?.update();

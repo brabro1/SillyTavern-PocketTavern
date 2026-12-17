@@ -155,7 +155,7 @@ export function syncPage(actions) {
                         const s = res.syncResult?.stats;
                         const msg = s && (s.pushed || s.pulled)
                             ? t('Switched back to Sync (↑ {pushed}, ↓ {pulled})', { pushed: s.pushed, pulled: s.pulled })
-                            : t('Switched back to Sync!');
+                            : t('Switched back to Sync.');
                         actions.notify('success', msg);
                     } else if (res?.reason === 'error') {
                         actions.notify('error', res.error || t('Could not switch back to Sync.'));
@@ -277,19 +277,24 @@ export function syncPage(actions) {
                             checked: snap.autoSync !== false,
                             onToggle: on => actions.setPref({ autoSync: on }),
                         }),
-                        listRow({
-                            title: 'Disconnect this device',
-                            subtitle: 'Stops syncing on this device. Your encrypted vault and other devices are untouched.',
-                            icon: 'unlink',
-                            end: 'none',
-                            onClick: safe('sync: disconnect', () => {
-                                actions.disconnect();
-                                pairingOpen = false;
-                                actions.notify('info', t('Sync vault disconnected on this device.'));
-                            }),
-                        }),
                     ],
                 });
+
+                // Destructive, so last, on its own and in red, after a question (DESIGN.md → Menus, Feedback).
+                const disconnectRow = listRow({
+                    title: 'Disconnect this device',
+                    subtitle: 'Stops syncing on this device. Your encrypted vault and other devices are untouched.',
+                    icon: 'unlink',
+                    end: 'none',
+                    onClick: safe('sync: disconnect', async () => {
+                        if (!await actions.confirm(t('Disconnect this device from sync? Your vault and your other devices stay as they are. To sync again, pair this device again.'))) return;
+                        actions.disconnect();
+                        pairingOpen = false;
+                        actions.notify('info', t('Sync vault disconnected on this device.'));
+                    }),
+                });
+                disconnectRow.classList.add('pt-list-row--danger');
+                const disconnectGroup = listGroup({ rows: [disconnectRow] });
 
                 const categoryGroup = listGroup({
                     header: 'What to sync',
@@ -304,7 +309,7 @@ export function syncPage(actions) {
 
                 liveRefs = { dot, titleEl, detailEl, progressWrap, syncBtn, resumeSyncBtn, syncedModeTab, localModeTab, badgeEl, reloadBox, reloadDescEl };
                 updateLiveConnected(snap);
-                return [card, behaviorGroup, categoryGroup];
+                return [card, behaviorGroup, categoryGroup, disconnectGroup];
             }
 
             function updateLiveConnected(snap) {
@@ -402,8 +407,8 @@ export function syncPage(actions) {
                         try {
                             const res = await actions.connectGitHub({ token, repo });
                             actions.notify('success', res.created
-                                ? t('Private sync vault created and synced!')
-                                : t('Connected to your encrypted sync vault!'));
+                                ? t('Private sync vault created and synced.')
+                                : t('Connected to your encrypted sync vault.'));
                         } catch (err) {
                             showError(String(err?.message ?? err ?? t('Could not connect to GitHub.')));
                         } finally {
@@ -432,7 +437,7 @@ export function syncPage(actions) {
                                 password: davPass.value,
                                 passphrase: davKey.value,
                             });
-                            actions.notify('success', t('Connected to your WebDAV sync vault!'));
+                            actions.notify('success', t('Connected to your WebDAV sync vault.'));
                         } catch (err) {
                             showError(String(err?.message ?? err ?? t('Could not connect to WebDAV.')));
                         } finally {
@@ -515,8 +520,8 @@ export function syncPage(actions) {
                             const res = await actions.connectCode(code);
                             const s = res?.result?.stats;
                             actions.notify('success', s && (s.pulled || s.pushed)
-                                ? t('Device paired! Synced (↓ {pulled}, ↑ {pushed})', { pulled: s.pulled, pushed: s.pushed })
-                                : t('Device paired and synced!'));
+                                ? t('Device paired and synced (↓ {pulled}, ↑ {pushed})', { pulled: s.pulled, pushed: s.pushed })
+                                : t('Device paired and synced.'));
                         } catch (err) {
                             showError(String(err?.message ?? err ?? t('Could not pair with that code.')));
                         } finally {

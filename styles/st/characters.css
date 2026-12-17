@@ -9,6 +9,14 @@ html.pt-on :is(#rm_print_characters_block, #chat, #user_avatar_block) .avatar {
     transition: none;
 }
 
+/* SillyTavern fades the list, the editor and a group's page in from nothing each time it swaps them (an inline
+   opacity: 0 it then animates). Pocket Tavern's pages already move, so the swap shows at once: no blank
+   moment between the list and the editor. !important beats that inline opacity and transition. */
+html.pt-on #right-nav-panel > .right_menu {
+    opacity: 1 !important;
+    transition: none !important;
+}
+
 /* -- Characters page ------------------------------------------------------ */
 
 html.pt-touch #right-nav-panel {

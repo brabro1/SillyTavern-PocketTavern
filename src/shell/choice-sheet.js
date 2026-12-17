@@ -31,7 +31,7 @@ export function openChoiceSheet({ title, subtitle = '', options, current, onPick
                 return h('button', {
                     type: 'button',
                     class: `pt-menu-row pt-choice ${on ? 'pt-choice-on' : ''}`,
-                    'data-search': deps.normalizeText(`${option.label} ${option.note ?? ''}`),
+                    'data-search': deps.normalizeText(`${option.label} ${option.title} ${option.note ?? ''}`),
                     'aria-pressed': String(on),
                     onclick: () => {
                         deps.closeSheet(true);
@@ -92,9 +92,18 @@ function personaChoices() {
     return Object.entries(names).map(([avatar, name]) => ({
         value: avatar,
         label: name || avatar,
+        title: String(descriptions[avatar]?.title ?? '').trim(),
         note: (descriptions[avatar]?.description ?? '').replace(/\s+/g, ' ').slice(0, 70),
         image: `/thumbnail?type=persona&file=${encodeURIComponent(avatar)}`,
     })).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** A persona's name with its optional title beside it (SillyTavern's Rename → Persona Title), both in full. */
+function personaNameLine(name, title, nameClass) {
+    return h('span', { class: 'pt-persona-name-line' }, [
+        h('span', { class: nameClass, raw: name }),
+        title ? h('span', { class: 'pt-persona-title', raw: title }) : null,
+    ]);
 }
 
 export function currentPersona() {
@@ -133,9 +142,9 @@ export async function openPersonaChooser() {
             // Read fresh each time: after switching, the sheet redraws with the new persona.
             const current = module?.user_avatar || currentPersona();
             const all = personaChoices();
-            const description = deps.context().powerUserSettings?.persona_descriptions?.[current]?.description ?? '';
-            const name = h('b', { class: 'pt-persona-card-name' });
-            name.textContent = deps.personaName(current) || t('No name');
+            const descriptor = deps.context().powerUserSettings?.persona_descriptions?.[current];
+            const description = descriptor?.description ?? '';
+            const name = personaNameLine(deps.personaName(current) || t('No name'), String(descriptor?.title ?? '').trim(), 'pt-persona-card-name');
             const note = h('small', { class: 'pt-persona-card-desc' });
             note.textContent = description.replace(/\s+/g, ' ').trim() || t('No description yet.');
             body.append(h('div', { class: 'pt-persona-card' }, [
@@ -156,7 +165,7 @@ export async function openPersonaChooser() {
                 const rows = others.map(option => h('button', {
                     type: 'button',
                     class: 'pt-menu-row pt-choice',
-                    'data-search': deps.normalizeText(`${option.label} ${option.note ?? ''}`),
+                    'data-search': deps.normalizeText(`${option.label} ${option.title} ${option.note ?? ''}`),
                     onclick: async () => {
                         // Stay open: you see the switch and can switch again.
                         deps.buzz(8);
@@ -165,7 +174,7 @@ export async function openPersonaChooser() {
                     },
                 }, [
                     h('img', { class: 'pt-choice-img', src: option.image, alt: '', loading: 'lazy' }),
-                    h('span', { class: 'pt-row-text' }, [h('span', { raw: option.label }), option.note ? h('small', { raw: option.note }) : null]),
+                    h('span', { class: 'pt-row-text' }, [personaNameLine(option.label, option.title, 'pt-persona-row-name'), option.note ? h('small', { raw: option.note }) : null]),
                 ]));
                 const empty = h('p', { class: 'pt-empty', text: 'Nothing matches that.', hidden: true });
                 if (others.length > 8) {

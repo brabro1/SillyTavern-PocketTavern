@@ -76,11 +76,11 @@ for (const layout of ['phone', 'desktop']) {
 
         await step('flat depth-1 Settings hub: Search settings, Pocket Tavern group, and every SillyTavern section directly', async () => {
             const info = await page.evaluate(() => ({
-                searchBtn: !!document.querySelector('#pt-page .pt-search-field'),
-                searchHeight: document.querySelector('#pt-page .pt-search-field')?.getBoundingClientRect().height ?? 0,
+                searchBtn: !!document.querySelector('#pt-page .pt-setting-search input[type="search"]'),
+                searchHeight: document.querySelector('#pt-page .pt-setting-search .pt-search-box')?.getBoundingClientRect().height ?? 0,
                 titles: [...document.querySelectorAll('#pt-page .pt-list-row')].filter(r => !r.hidden).map(r => r.querySelector('.pt-list-row-title')?.textContent),
             }));
-            if (!info.searchBtn) throw new Error('missing Search settings button');
+            if (!info.searchBtn) throw new Error('missing the Search settings field');
             // It once shrank to 24px: the page body is a flex column and nothing stopped it shrinking.
             if (info.searchHeight < 44) throw new Error(`Search settings is ${info.searchHeight}px tall`);
             const expected = phone
@@ -98,6 +98,28 @@ for (const layout of ['phone', 'desktop']) {
             if (!phone && (info.titles.includes('Personas') || info.titles.includes('Extensions'))) {
                 throw new Error(`Desktop Settings should not duplicate rail routes: ${JSON.stringify(info.titles)}`);
             }
+        });
+
+        await step('Search settings searches as you type: results take the place of the rows, a result jumps to its setting', async () => {
+            const field = page.locator('#pt-page .pt-setting-search input');
+            await field.click();
+            await field.fill('font scale');
+            await waitFor(page, 'results in place', () => document.querySelectorAll('#pt-page .pt-setting-search-hits .pt-menu-row').length > 0);
+            const shown = await page.evaluate(() => ({
+                sheet: !!document.getElementById('pt-sheet'),
+                rows: [...document.querySelectorAll('#pt-page .pt-list-section')].filter(section => section.getClientRects().length).length,
+            }));
+            if (shown.sheet || shown.rows) throw new Error(`the results did not take the rows' place: ${JSON.stringify(shown)}`);
+            await page.screenshot({ path: `${OUT}/${layout}-search.png` });
+            await field.fill('');
+            await waitFor(page, 'the rows again', () => [...document.querySelectorAll('#pt-page .pt-list-section')].some(section => section.getClientRects().length) && !document.querySelector('#pt-page .pt-setting-search-hits .pt-menu-row'));
+            await field.fill('font scale');
+            await waitFor(page, 'results again', () => !!document.querySelector('#pt-page .pt-setting-search-hits .pt-menu-row'));
+            await page.locator('#pt-page .pt-setting-search-hits .pt-menu-row').first().click();
+            await waitFor(page, 'the setting', () => document.documentElement.dataset.ptPage === 'user-settings-button' && !!document.querySelector('.pt-flash'));
+            await page.evaluate(() => document.querySelector('#pt-appbar .pt-ab-back')?.click());
+            await waitFor(page, 'back on Settings', () => document.getElementById('pt-page')?.dataset.page === 'pt-settings');
+            if (await page.evaluate(() => document.querySelector('#pt-page .pt-setting-search input')?.value)) throw new Error('the field kept its text');
         });
 
         await step('SillyTavern Settings sections render as modern cards with 1-tap quick section pills, and Back returns straight to Settings', async () => {
@@ -267,10 +289,13 @@ for (const layout of ['phone', 'desktop']) {
         await step('Persona button switch hides and restores the composer persona chip cleanly', async () => {
             await filter(page, 'persona button');
             const toggle = page.locator('#pt-page .pt-list-row--toggle:not([hidden]) .pt-toggle');
+            // From either state (a test copy may have it off): off hides the chip, on brings it back.
+            const shown = want => !!document.querySelector('.pt-persona-chip') === want && SillyTavern.getContext().extensionSettings.mobileUI.personaButton === want;
+            const start = await page.evaluate(() => SillyTavern.getContext().extensionSettings.mobileUI.personaButton !== false);
             await toggle.click();
-            await waitFor(page, 'persona chip hidden', () => !document.querySelector('.pt-persona-chip') && SillyTavern.getContext().extensionSettings.mobileUI.personaButton === false);
+            await waitFor(page, `persona chip ${start ? 'hidden' : 'shown'}`, shown, !start);
             await toggle.click();
-            await waitFor(page, 'persona chip restored', () => !!document.querySelector('.pt-persona-chip') && SillyTavern.getContext().extensionSettings.mobileUI.personaButton === true);
+            await waitFor(page, `persona chip ${start ? 'restored' : 'hidden again'}`, shown, start);
         });
 
         await step('a switch saves at once and the Extensions panel follows', async () => {

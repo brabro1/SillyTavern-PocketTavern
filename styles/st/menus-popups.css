@@ -217,6 +217,30 @@ html.pt-on .popup-content {
     overflow-wrap: anywhere;
 }
 
+/* A popup's own field and its extra text fields (Rename Persona's name and optional title) look the same: a
+   full-width box with its label above it, the text from the start. */
+html.pt-on .popup .popup-inputs .text_label {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--pt-space-1);
+    margin-top: var(--pt-space-3);
+    font-size: var(--pt-text-sm);
+}
+
+html.pt-on .popup :is(.popup-input, .popup-inputs .text_label > .text_pole) {
+    box-sizing: border-box;
+    width: 100%;
+    margin-inline: 0;
+    padding: var(--pt-space-2) var(--pt-space-3);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-body);
+    text-align: start;
+}
+
 html.pt-touch .popup .popup-content {
     font-size: 1.02em;
     line-height: 1.45;

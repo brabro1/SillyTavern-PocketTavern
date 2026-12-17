@@ -1,8 +1,6 @@
 // The Settings place (DESIGN.md → Key screens → Settings): flat depth-1 overview with Search settings,
 // Pocket Tavern's own settings, and every SillyTavern settings section directly one click away.
 // On phones, Personas and Extensions (and extension menus) live here too; desktop puts them on the rail.
-import { h } from '../core/dom.js';
-import { svgIcon } from '../ui/icons.js';
 import { listGroup, listRow } from '../ui/list.js';
 
 /** SillyTavern pages that belong to Settings (and any page another extension adds). */
@@ -24,7 +22,7 @@ export const SUB_PAGES = {
  * @param {object} actions supplied by the shell
  * @param {(id: string) => void} actions.openPage opens one of SillyTavern's pages by its drawer id, or one of Pocket Tavern's
  * @param {(section: string) => void} [actions.openSection] opens one SillyTavern settings section directly at depth 1
- * @param {() => void} [actions.searchSettings] opens Find a setting for SillyTavern settings
+ * @param {() => HTMLElement} [actions.searchField] Search settings: a field whose results show in place
  * @param {{ id: string, icon: string, title: string, note: string }[]} [actions.sillyTavernSections]
  * @param {() => boolean} [actions.desktop] true while the desktop direct rail is shown
  * @param {() => { id: string, title: string, icon: string }[]} actions.extensionPages pages other extensions added
@@ -45,13 +43,8 @@ export function settingsPage(actions) {
             const others = separate ? [] : actions.extensionPages();
             const sections = actions.sillyTavernSections ?? [];
 
-            if (actions.searchSettings) {
-                body.append(h('button', {
-                    type: 'button',
-                    class: 'pt-search-field',
-                    onclick: () => actions.searchSettings(),
-                }, [svgIcon('search'), h('span', { text: 'Search settings' })]));
-            }
+            // Typing searches at once: the results take the place of the rows below (no page or sheet opens first).
+            if (actions.searchField) body.append(actions.searchField());
 
             const pocketRows = [
                 listRow({ title: 'Appearance', subtitle: 'Themes, your own themes, accent and background', icon: 'palette', end: 'picker', value: actions.themeName(), onClick: () => actions.openPage('pt-appearance') }),

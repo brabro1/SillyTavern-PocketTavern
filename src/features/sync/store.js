@@ -119,13 +119,19 @@ export function enqueueOfflineChange(kind, id = 'all', meta = null) {
     return queue;
 }
 
-export function clearOfflineQueue(keys = null) {
-    if (!keys) {
+/**
+ * Clears the whole queue, or the entries a sync has handled: `handled` maps each key to the `queuedAt` it had when
+ * the sync read the queue. An entry queued again since (a change made while that sync ran) stays for the next one.
+ */
+export function clearOfflineQueue(handled = null) {
+    if (!handled) {
         saveOfflineQueue({});
         return {};
     }
     const queue = loadOfflineQueue();
-    for (const key of keys) delete queue[key];
+    for (const [key, queuedAt] of Object.entries(handled)) {
+        if (queue[key] && queue[key].queuedAt === queuedAt) delete queue[key];
+    }
     saveOfflineQueue(queue);
     return queue;
 }

@@ -227,7 +227,7 @@ function afterChatChange(then) {
  * Personas, tags, Ext. Media, More…) open their chat first, then do their job: only those, and
  * Chat, open it.
  */
-export async function editCharacter(chid, { fromPage = false } = {}) {
+export async function editCharacter(chid, { fromPage = false, open = null } = {}) {
     closeSheet(true);
     if (deps.shell()) deps.shell().jumpAt = 0;
     const context = ctx();
@@ -242,12 +242,14 @@ export async function editCharacter(chid, { fromPage = false } = {}) {
                 st.select_selected_character(chid);
                 const tags = await import('/scripts/tags.js').catch(() => null);
                 tags?.applyTagsOnCharacterSelect?.(chid);
+                open?.();
                 syncCharacterPage();
                 deps.shell()?.update();
                 return;
             }
         } catch { /* fall through */ }
         await context.selectCharacterById(String(chid));
+        open?.();
         return;
     }
     try {
@@ -282,6 +284,8 @@ export async function editCharacter(chid, { fromPage = false } = {}) {
         }
         const fav = document.getElementById('favorite_button');
         if (fav) wireOnce(fav, 'click', () => { if (chars.peek) chars.peekDirty = true; });
+        // The form is ready: only now does the page show, so it never shows the list first.
+        open?.();
         syncCharacterPage();
         deps.shell()?.update();
     } catch (error) {
@@ -289,6 +293,7 @@ export async function editCharacter(chid, { fromPage = false } = {}) {
         console.warn(LOG, 'Could not open the card on its own', error);
         endCardPeek();
         await context.selectCharacterById(String(chid));
+        open?.();
     }
 }
 
@@ -636,13 +641,20 @@ function openCardChats() {
 export function aboutCharacter(character) {
     const context = ctx();
     const raw = character.data?.creator_notes || character.creatorcomment || character.description || '';
-    let text = String(raw).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    // Keep its line breaks (the page shows each paragraph on its own line), drop markup.
+    let text = String(raw)
+        .replace(/<br\s*\/?>|<\/(?:p|div|li|h\d)>/gi, '\n')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/[^\S\n]+/g, ' ')
+        .replace(/ *\n */g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
     try {
         if (text && typeof context.substituteParams === 'function') text = context.substituteParams(text, undefined, character.name);
     } catch {
         // Keep the text as written.
     }
-    return text.length > 280 ? `${text.slice(0, 280).trimEnd()}…` : text;
+    return text;
 }
 
 /** The character the character page shows (src/views/character.js), plus where Back returns. */

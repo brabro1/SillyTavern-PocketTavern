@@ -78,7 +78,10 @@ export function characterPage(actions) {
             body.append(hero);
             if (who.about) {
                 const about = h('p', { class: 'pt-character-about', dir: 'auto' });
-                about.append(formatPreview(who.about));
+                who.about.split('\n').forEach((line, i) => {
+                    if (i) about.append(h('br'));
+                    if (line) about.append(formatPreview(line));
+                });
                 const toggle = h('button', { type: 'button', class: 'pt-character-more pt-focus', text: 'More' });
                 toggle.addEventListener('click', () => {
                     const open = about.classList.toggle('pt-character-about--open');

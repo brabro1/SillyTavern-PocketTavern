@@ -10,7 +10,7 @@ import { syncCharAccent } from '../features/char-accent.js';
 import { reconcilePinsOnDelete, syncPinnedMarks } from '../features/message-pins.js';
 import { refreshAiPage, syncPresetTabs } from '../st/ai.js';
 import { clearCharacterChatsCache, onCardPeekPress, onCharacterTap, onExportClick } from '../st/characters.js';
-import { chatsHome, endStartWindow, fadeInChat, refreshChatsHome, syncChatsHome } from '../shell/chats-home.js';
+import { chatClosed, chatsHome, endStartWindow, fadeInChat, refreshChatsHome, syncChatsHome } from '../shell/chats-home.js';
 import { currentShell } from '../shell/app-shell.js';
 import { closePages, currentPageId } from '../shell/pages.js';
 import { onPopState } from '../shell/history.js';
@@ -175,7 +175,10 @@ function init() {
     // CHAT_CHANGED can fire more than once for the same chat (AGENTS.md → Known traps): only fade on a real switch.
     let lastChatKey = null;
     if (event_types.CHAT_CHANGED) eventSource?.on?.(event_types.CHAT_CHANGED, safe(SOURCE, () => {
-        if (ctx().getCurrentChatId?.() === undefined) chatsHome.recentLoaded = false;
+        if (ctx().getCurrentChatId?.() === undefined) {
+            chatsHome.recentLoaded = false;
+            chatClosed();
+        }
         setTimeout(safe(SOURCE, syncChatsHome), 0);
         chatLoading?.done();
         const context = ctx();

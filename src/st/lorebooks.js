@@ -329,11 +329,13 @@ class Sheet {
             type: 'button',
             class: 'pt-search-clear',
             'aria-label': 'Clear search',
+            // Keeps the field's focus as it was (on a phone a closed keyboard stays closed).
+            onpointerdown: event => event.preventDefault(),
             onclick: () => {
                 this.input.value = '';
                 this.query = '';
                 this.renderList(true);
-                this.input.focus();
+                if (!document.documentElement.classList.contains('pt-phone')) this.input.focus();
             },
         }, [icon('fa-xmark')]);
         this.searchBox = h('div', { class: 'pt-search' }, [icon('fa-magnifying-glass pt-search-icon'), this.input, this.clearSearch]);

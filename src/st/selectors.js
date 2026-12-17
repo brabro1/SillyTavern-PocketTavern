@@ -49,6 +49,10 @@ export const EDITOR_MAXIMIZE = '.editor_maximize';
  *  elsewhere keeps the keyboard down (src/shell/focus-guard.js). */
 export const EDIT_AREAS = '#chat, #WorldInfo, #world_popup, #completion_prompt_manager_popup, #persona-management-block, #rm_ch_create_block, #pt-sheet, #pt-fs-editor';
 
+/** Search fields SillyTavern focuses by itself when their screen opens (Chat files): on a phone that pops the
+ *  keyboard up over the list, so they take focus only when tapped (src/shell/focus-guard.js). */
+export const SELF_FOCUSING_SEARCHES = '#select_chat_search';
+
 /** The wand menu's Translate chat (SillyTavern's translation extension). */
 export const TRANSLATE_CHAT = '#translate_chat';
 

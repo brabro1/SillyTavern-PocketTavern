@@ -6,7 +6,7 @@ import { safe } from '../core/lifecycle.js';
 
 const SOURCE = 'char-accent';
 
-/** @type {{ active: () => boolean, settings: () => object, context: () => any, onAccentChanged: () => void } | null} */
+/** @type {{ active: () => boolean, settings: () => object, context: () => any, leaving: () => boolean, onAccentChanged: () => void } | null} */
 let deps = null;
 /** @type {Map<string, string|null>} */
 const cache = new Map();
@@ -27,7 +27,8 @@ export function activeCharAccent() {
 
 function activeAvatarUrl() {
     const context = deps?.context?.();
-    if (!context || context.groupId || context.characterId === undefined) return '';
+    // Leaving the chat for the Chats home: the home already wears the plain accent.
+    if (!context || deps.leaving() || context.groupId || context.characterId === undefined) return '';
     const char = context.characters?.[context.characterId];
     if (!char?.avatar) return '';
     return `/thumbnail?type=avatar&file=${encodeURIComponent(char.avatar)}`;

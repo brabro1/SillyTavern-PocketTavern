@@ -122,10 +122,12 @@ export function searchBox({ placeholder, onSearch }) {
             run();
         } else input.blur();
     });
+    // ✕ keeps the field's focus as it was: typing on stays possible, and on a phone a closed keyboard stays closed.
+    clear.addEventListener('pointerdown', event => event.preventDefault());
     clear.addEventListener('click', () => {
         input.value = '';
         run();
-        input.focus();
+        if (!document.documentElement.classList.contains('pt-phone')) input.focus();
     });
     return h('div', { class: 'pt-search-box' }, [svgIcon('search', 'pt-search-box-icon'), input, clear]);
 }

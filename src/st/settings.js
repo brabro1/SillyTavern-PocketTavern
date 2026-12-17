@@ -16,6 +16,7 @@ import { presetTabOf, presetTabs, setPresetTab } from '../st/ai.js';
 import { addFormattingRows, refreshFormattingRows, removeFormattingRows } from './formatting.js';
 import { showChatCompletionTabOf } from '../compat/chat-completion-tabs.js';
 import { safe } from '../core/lifecycle.js';
+import { settingSearch } from './setting-search.js';
 
 const SOURCE = 'settings';
 
@@ -268,6 +269,30 @@ export function revealSetting(row, targetPageId = null, returnPage = null) {
         row.classList.add('pt-flash');
         setTimeout(safe(SOURCE, () => row.classList.remove('pt-flash')), 2000);
     }), 260);
+}
+
+/**
+ * Search settings as a field that searches right away (DESIGN.md → Key screens → Settings), for SillyTavern's
+ * User Settings: on the Settings hub, and at the top of SillyTavern's own list of sections.
+ */
+export function settingSearchField(pageIds = ['user-settings-button']) {
+    const several = pageIds.length > 1;
+    return settingSearch({
+        normalize: normalizeText,
+        items: () => {
+            if (pageIds.includes('user-settings-button')) setnav.sync();
+            return pageIds.flatMap(pageId => {
+                const root = document.querySelector(`#${pageId} > .drawer-content`);
+                if (!root) return [];
+                // From the hub, each result also names its page (AI's Presets, Formatting, …), and the page's name finds it.
+                const page = several ? t(pageInfo(drawerById(pageId)).title) : '';
+                return settingItems(root).map(item => (page ? {
+                    ...item, pageId, section: [page, item.section].filter(Boolean).join(' › '), search: `${item.search} ${normalizeText(page)}`,
+                } : { ...item, pageId }));
+            });
+        },
+        open: item => revealSetting(item.row, item.pageId, currentPageId() === 'pt-settings' ? 'pt-settings' : null),
+    });
 }
 
 export function openSettingSearch(targetPageId = null) {
@@ -537,7 +562,7 @@ const setnav = new PageSections({
     },
     place: (nav, block, list) => {
         list.append(
-            h('button', { type: 'button', class: 'pt-search-field', onclick: () => openSettingSearch() }, [ui('search'), h('span', { text: 'Search settings' })]),
+            settingSearchField(),
             nav.sectionList(),
             h('div', { class: 'pt-menu-list' }, [nav.row('pocket', 'Pocket Tavern', 'Where it runs and how it behaves', () => openPage('pt-pocket'))]),
         );

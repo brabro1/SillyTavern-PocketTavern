@@ -212,6 +212,27 @@ for (const layout of ['phone', 'desktop']) {
             if (links.lorebook !== (links.world || 'None')) throw new Error(`the Lorebook row: ${JSON.stringify(links)}`);
         });
 
+        await step('a long description shows three lines, and More shows all of it with its line breaks', async () => {
+            const about = await page.evaluate(async () => {
+                const el = document.querySelector('#pt-page .pt-character-about');
+                const more = document.querySelector('#pt-page .pt-character-more');
+                if (!el || !more) return { missing: true };
+                const closed = { height: el.clientHeight, cut: el.scrollHeight > el.clientHeight + 1 };
+                if (more.hidden) return { closed, hidden: true, length: el.textContent.length };
+                more.click();
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                const open = { height: el.clientHeight, cut: el.scrollHeight > el.clientHeight + 1, length: el.textContent.length, breaks: el.querySelectorAll('br').length };
+                more.click();
+                return { closed, open };
+            });
+            if (about.missing) throw new Error('no description');
+            if (about.hidden) {
+                if (about.closed.cut) throw new Error(`cut without More: ${JSON.stringify(about)}`);
+                return;
+            }
+            if (about.open.cut || about.open.height <= about.closed.height || about.open.length <= 300) throw new Error(JSON.stringify(about));
+        });
+
         await step("the page's ⋯ has Export, Duplicate, Lorebooks, Pictures from the web, then Delete in red; Export offers PNG and JSON", async () => {
             await page.locator('#pt-page .pt-character-title .pt-icon-button').last().click();
             await waitFor(page, 'the menu', () => !!document.querySelector('#pt-sheet .pt-list-row'));

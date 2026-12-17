@@ -97,6 +97,8 @@
 
 .pt-character-about--open {
     display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
 }
 
 .pt-character-about em {

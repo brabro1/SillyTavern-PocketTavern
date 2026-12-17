@@ -1,6 +1,6 @@
 // Keeping the phone's keyboard down when you did not ask for it: right after a chat opens, SillyTavern focuses the
 // message box, and right after a tap elsewhere (✎ Edit) another box can take the focus. Desktop is left alone.
-import { EDIT_AREAS, MESSAGE_BOX, SEND_FORM } from '../st/selectors.js';
+import { EDIT_AREAS, MESSAGE_BOX, SELF_FOCUSING_SEARCHES, SEND_FORM } from '../st/selectors.js';
 
 /** @type {{ active: () => boolean, isWide: () => boolean } | null} */
 let deps = null;
@@ -32,9 +32,18 @@ export function onFocusGuardPointer(event) {
     else if (target.closest('.pt-chat-row-main, .character_select, .group_select, .select_chat_block, .pt-choice, .pt-search-hit')) guardKeyboard(3500);
 }
 
+/** True when the last tap, a moment ago, was on this field (or inside it). */
+const tappedOn = (field, now) => !!focusGuard.target && now - focusGuard.at < 1500 && field.contains(focusGuard.target);
+
 export function onFocusGuardFocus(event) {
     const box = event.target;
-    if (!deps.active() || deps.isWide() || !(box instanceof HTMLTextAreaElement)) return;
+    if (!deps.active() || deps.isWide()) return;
+    // A search SillyTavern focuses by itself as its screen opens (Chat files): the keyboard waits for a tap on it.
+    if (box instanceof HTMLInputElement && box.matches(SELF_FOCUSING_SEARCHES)) {
+        if (!tappedOn(box, Date.now())) box.blur();
+        return;
+    }
+    if (!(box instanceof HTMLTextAreaElement)) return;
     if (box.dataset.ptCopy) return;
     const now = Date.now();
     if (box.matches(MESSAGE_BOX)) {
