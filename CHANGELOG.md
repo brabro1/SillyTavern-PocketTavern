@@ -46,184 +46,173 @@ Make Pocket Tavern your own with your own themes and CSS, in a clearer Settings 
 
 ## 3.4.0
 
-**Desktop Multitasking Floating Windows**, an overhauled **Presets selector card**, unified **Sliders & Value Pills**, full plain-language **descriptions on every setting**, **animated hover-expanding desktop scrollbars**, an overhauled **README**, and fixes for GitHub issues **#41** and **#42**.
+Floating windows on a computer, a tidier presets card, clearer sliders, a line under every setting saying what it does, and fixes for scrollbars (#41) and the message editor (#42).
 
 ### Both
 
-- **Redesigned Presets selector card across all APIs.** Replaced scattered rows of unlabeled icon buttons inside `#respective-presets-block` (Chat Completion, Text Completion, NovelAI, KoboldAI, Horde) with a structured header (title, active *Linked* badge, and a single `⋯` menu for Link/Unlink, Import, Export, Restore, and Delete), a full-width preset dropdown, and one balanced row of labelled **Save**, **Save as**, and **Rename** pill buttons — built purely with zero SillyTavern DOM moves.
-- **Unified Sliders & Value Pills redesign.** Overhauled `.pt-slider`, `.pt-width-range`, and SillyTavern's `input[type="range"]` + `.neo-range-input` controls onto clean `6px` rounded tracks drawn directly on the range track (fixing tapered-needle clipping and invisible right tracks), `22px` `--pt-accent` thumbs with `--pt-surface` halo and elevation, and compact `36px` rounded value pills (`tabular-nums`) that auto-select on focus and live-sync slider fills when typed into.
-- **Clear plain-language descriptions on every setting.** Audited every Pocket Tavern and SillyTavern setting so every toggle, picker, slider, and number field explains what it does: added subtitles/notes to Appearance, About, Voice input, Quick samplers, and all 24 Draft helper fields, enhanced `describeSettings()` to extract tooltips from `<input>`, `<select>`, `<small>`, and range containers, and added localized fallback descriptions (`ST_SETTING_NOTES`) for 25 tooltip-less SillyTavern settings across all 6 translations.
+- **One presets card for every API.** Chat Completion, Text Completion, NovelAI, KoboldAI and Horde share one card: the preset's name with a *Linked* badge, one ⋯ menu (Link, Import, Export, Restore, Delete), the preset picker, and labelled **Save**, **Save as** and **Rename** buttons instead of rows of unlabelled icons.
+- **Clearer sliders.** Every slider has a solid track and a raised handle, with its value in a small box beside it. Tap the value to type a new one.
+- **Every setting explained.** Each switch, picker, slider and number in Pocket Tavern and in SillyTavern's settings has a short line saying what it does, in all seven languages.
 
 ### Phone
 
-- **No scrollbars & zero generation flicker (#41).** Hidden scrollbars completely under `html.pt-on.pt-phone` / `html.pt-on.pt-phone *`, removed unconditional `scrollbar-width: thin` on `.pt-list`, clamped horizontal overflow on `#chat`, and added `contain: layout style` on `.pt-typing-pill` so Chromium/Edge on Android and foldable devices no longer flash or reflow layout-taking scrollbars during AI generation.
+- **No scrollbars (#41).** Scrollbars no longer flash on Android and foldable phones while a reply is written.
 
 ### Desktop
 
-- **Multitasking Floating Windows.** Drag any left-rail tab or open sidebar header out over the chat — or click **Pop out** in the top bar — to float multiple movable, resizable, collapsible windows alongside the chat and docked sidebar:
-  - Supports multi-edge and corner resizing, right-edge snap and dock-back drop guides, collapse-to-pill (`44px`), layout persistence (`pt_win_layout`), rail `.pt-tab--floated` indicator dots, and `Esc` closing.
-  - **Universal in-window navigation & editing:** navigate between Pocket Tavern views and SillyTavern drawers right inside any floating window without moving any SillyTavern DOM nodes — including Lorebooks + 4-tab entry editor, Settings + SillyTavern sections, Characters + Character editor, Presets + Prompt editor, Formatting, Extensions, and Chats.
-  - Properly tears down the sidebar top bar immediately when popping out an open tab.
-- **Animated hover-expanding slim scrollbars.** Desktop scroll containers stay unobtrusive with a whisper-thin `2px` hairline (`10%` ink) inside a `10px` hit lane that smoothly animates wider on container hover (`4px`, `28%` ink) via non-inherited `@property` transitions and expands to an easy-to-grab `8px` pill (`50%` ink / accent active) when hovering or dragging the thumb directly.
-- **Message editor bounded inside chat column (#42).** Constrained `html.pt-desktop.pt-chat.pt-editing #chat .mes:has(#curEditTextarea)` to `left: var(--pt-left); right: var(--pt-right, 0px);` so editing a message is never covered by the left rail or an open sidebar.
+- **Floating windows.** Drag a rail icon or a panel's header out over the chat, or click **Pop out**, to open a place in its own window. Keep several open at once, resize them from any edge, snap them to the right, fold them to a small title, and dock them back. Lorebooks, characters, presets, prompts, settings, extensions and chats all work inside a window.
+- **Slim scrollbars** stay thin until you point at a list, then grow into an easy handle to drag.
+- **The message editor (#42)** stays inside the chat, so the rail and an open panel never cover it.
 
 ## 3.3.0
 
-Context-aware **Voice speech-to-text mic**, major performance & lightweight optimizations for scrolling, long chats and navigation, a full UX & UX-logic overhaul across every screen, and fixes for GitHub issues **#40**, **#39**, **#38**, **#20**, and **#17**.
+Voice input in the message box, smoother scrolling in long chats, a polish pass across every screen, an extra small text size (#38), full timestamps (#39), and fixes for slash commands (#40) and two lorebook extensions (#17, #20).
 
 ### Both
 
-- **Context-aware Voice speech-to-text mic.** Talk directly into the message box with a lazy-loaded dictation engine (zero startup cost until first pressed) configured under **Settings → Pocket Tavern → Voice input**:
-  - **Dual engines:** instant free **Browser voice** (`SpeechRecognition`) with continuous/interim streaming and mobile auto-restart, or **Whisper API** (`MediaRecorder` + live audio level meter + OpenAI, Groq, and local server presets, keeping API keys strictly local on the device).
-  - **Chat-context accuracy:** reads the active character(s), group members, persona, linked lorebook keys, recent turns, and `*asterisk*` style to fix misheard proper nouns offline, feed a focused context prompt to Whisper, handle spoken punctuation and roleplay cues, and offer optional **Polish with context** via SillyTavern's `generateRaw` — with safe cursor-aware insertion and Undo.
-  - **Tap-to-talk & Hold-to-talk:** full 44×44px touch target (moving gracefully into `+` on 320px phones when Guided Generations is also active), pointer capture on touch, keyboard Enter/Space support, and mutual exclusion with the Format bar and Draft bar.
-- **Performance & lightweight optimizations:**
-  - Cut long-chat scroll script work by ~34% (`0ms` blocked frames, `35ms` worst frame at 4× CPU slowdown) by caching animated-picture lookups in an O(1) index, unwatching processed avatars, skipping `IntersectionObserver` on small non-animated chat avatars, and attaching long-press `scroll`/`pointermove` listeners only while a long-press is active.
-  - Cached `Intl.DateTimeFormat` instances, avoided redundant `.timestamp` and `#curEditTextarea` queries per message, stamped processed timestamps/folds, and cached `updateJump` state without calling `getContext()` on every scroll frame.
-  - Replaced hot CSS `:has()` invalidations (`:has(> .neo-range-slider)`, `:has(> .pt-setrow)`, `:has(> .pt-ext-note)`, `:has(#curEditTextarea)`, `.pt-list-group:has(...)`) with explicit classes cleanly removed on teardown, skipped redundant `selectCharacterById` when switching chats of the same character or editing the active character, fast-pathed `isShown()` to avoid forced `getComputedStyle` flushes, and added `content-visibility: auto` to character cards.
-- **Extra small (`XS`) chat text size (#38).** Added `XS` (`0.84` scale) to **Settings → Chat and layout** with compact `XS / S / M / L / XL` segments and a live localized description underneath so all 5 options fit cleanly even at 320px.
-- **Optional full message timestamps (#39).** Added a **Short timestamps** switch under **Settings → Pocket Tavern → Chat** (`compactTimestamps`, on by default); turning it off immediately restores SillyTavern's full timestamps (`yyyy-mm-dd HH:MM:SS` / your SillyTavern format) on every message.
-- **Slash commands & All But This Swipe typing-indicator fix (#40).** Switched the live typing pill trigger from `GENERATION_STARTED` (which SillyTavern emits even when a slash command like `/cleanallswipes` aborts generation before it starts and never emits `GENERATION_ENDED`) to `GENERATION_AFTER_COMMANDS`, and cleared stale generation state on chat switch.
-- **World Info Drawer (#20) & WorldInfo Info (#17) compatibility.** Added `src/compat/world-info-drawer.js` + `styles/compat/world-info-drawer.css` so vanilla World Info expands cleanly beside the desktop rail with proper splitter sizing and horizontal layout, and `styles/compat/world-info-info.css` so `.stwii--trigger` and `.stwii--panel` sit fixed above Pocket Tavern's bars with `touch-action: none` for smooth dragging.
-- **UX & UX-logic overhaul across all screens:**
-  - **Navigation & Back:** tapping the chat header opens the active character's page (`pt-character`, or group card) with accurate Back origin tracking (`characters` / `chats` / `chat`); leaving a Lorebook entry editor via a tab switch cleanly closes `.pt-entry-open` so Back/Escape and Activation settings never break; Back counts true nested page depth and respects SillyTavern modal popups first; vertical resizes across the 560px Phone⇄Desktop breakpoint rebuild tabs cleanly; sheet focus restoration works on immediate selection and chained sheets.
-  - **Chat, Composer, Draft & Pins:** Format bar shifts Jump to latest and Typing indicator upward instead of overlapping; editing a folded long message no longer clips to `50vh` or shows "Show more" inside the editor; cancelling Delete from the message menu exits edit mode cleanly; long-press and drag-swipe don't conflict or fire in Delete mode; Jump to latest ignores Draft/Impersonate/quiet generations; Draft Helper cancels safely on `CHAT_CHANGED`, respects Stop without retrying, and preserves manual edits across `‹`/`›` history; pinned messages reconcile indices when earlier messages are deleted.
-  - **Chats Home & Search everything:** Welcome cards refresh previews and timestamps immediately; `afterOpening()` awaits chat open without racing; fast `Ctrl+K` → type → `Enter` flushes before opening the first hit; background refreshes preserve active search queries; setting hits pass `returnPage` for clean Back.
-  - **Characters, Personas, Lorebooks, AI & Settings:** `Filter lorebooks` filters only lorebook names (typing `"lore"`/`"book"` works); missing character lorebooks warn instead of opening an unrelated book; clicking `✎` Edit on an unselected persona no longer locks it to the chat; persona chip syncs immediately and `"In use"` displays cleanly in Grid view; AI Connection profile picker allows `<None>`; opening Prompts no longer flashes Parameters; `"SillyTavern's look"` Back returns to **Chat and layout**; picking a manual accent turns off Match character colour; `#pt_font`, `#pt_mode`, `"Use SillyTavern for now"` paused status/Back pill, `charPage` → `charPreview`, Settings Search hidden-control filtering, and pre-expanded extension drawers all stay in sync.
+- **Voice input.** Speak into the message box with your browser's voice typing or a Whisper service (OpenAI, Groq or your own server; your key stays on your device). It knows your characters', persona's and lorebook names so it spells them right, understands spoken punctuation and roleplay cues, can tidy the text using the chat for context, and has Undo. Choose tap to talk or hold to talk under **Settings → Pocket Tavern → Voice input**.
+- **Smoother and lighter.** Long chats scroll with less work, switching chats and opening pages are quicker, and character cards draw only when you reach them.
+- **Extra small text (#38).** Text size now has XS, S, M, L and XL, and all five fit on a 320px phone.
+- **Full timestamps (#39).** Turn off **Short timestamps** to see SillyTavern's full date and time on every message.
+- **Slash commands (#40).** A slash command such as /cleanallswipes no longer leaves "is writing…" on screen.
+- **World Info Drawer (#20) and WorldInfo Info (#17)** fit beside the rail and above Pocket Tavern's bars.
+- **Polish across every screen:**
+  - Tapping the chat's header opens the character's page, and Back returns to the chat.
+  - The formatting bar no longer covers Jump to latest.
+  - Editing a folded long message shows all of it.
+  - The Draft helper stops cleanly when you switch chats or press Stop, and keeps your edits as you step through its versions.
+  - Pinned messages stay right when earlier messages are deleted.
+  - Filter lorebooks matches only names.
+  - Editing a persona no longer locks it to the chat.
+  - Picking your own accent turns off Match character colour.
 
 ### Phone
 
-- **320px message-box fit with Guided Generations + Voice:** tightened gaps at `<= 395px` so all 7 buttons stay 44×44px at 360px/412px, and moved Voice input into `+` at `<= 355px` with Guided Generations active so every button stays `>= 44px`.
-- **Android Back & touch polish:** Android Back exits Focus mode cleanly, long-press on character cards no longer double-opens with native `contextmenu`, and tapping an already-open chat in `pt-chats` closes `pt-chats`.
+- **All tools fit.** With Guided Generations and Voice input both on, every message box button stays 44px. On the narrowest phones Voice input moves into **+**.
+- **Back and touch.** Android's Back leaves Focus mode, and a long-press on a character card no longer opens two menus.
 
 ### Desktop
 
-- **Focus mode & side-panel alignment:** opening any panel exits Focus mode cleanly (no 88px misalignment) and exiting Focus mode restores the rail indicator pill; Format bar, Jump to latest, and Typing indicator remain visible beside open side panels; Chat Finder respects right-side tool panels.
-- **Prompt Editor & Chat `⋯` popover:** Desktop Prompt Editor shows the top-bar Back (`‹`) button and prompt subtitle; Chat `⋯` opens as a popover beside `⋯` even when the Chats sidebar is open; `Ctrl+K` won't fire behind overlays or discard unsaved prompt edits.
+- **Focus mode** ends when you open a panel and puts the rail back as it was.
+- **The prompt editor** shows Back and the prompt's name, and the chat's ⋯ opens beside its button even with Chats open.
 
 ## 3.2.3
 
-Live zero-reload incremental **Pocket Sync**, full character editing without opening a chat, crisp 2:3 character cards, Welcome screen first-load and scroll fixes, Connection Profile switching fix, and GitHub issue #37.
+Sync that keeps devices up to date by itself, editing any character without opening their chat, sharper character cards, and a fix for extension menus (#37).
 
 ### Both
 
-- **Live zero-reload incremental Pocket Sync.** Connected devices now pick up and push changes automatically without opening Settings or reloading:
-  - 8-second conditional `ETag` (`304 Not Modified`) heartbeat detects remote updates with near-zero bandwidth and triggers remote-only fast pulls.
-  - 1.5-second debounced dirty-only pushes scan and upload only what changed, and large initial uploads checkpoint their manifest and baseline after every chunk so they never start over.
-  - Applied changes refresh the live UI automatically (active chat reload, character & chat list refresh, lorebook list/editor refresh, diffed preset bundles).
-- **Edit any character without opening their chat.** Editing a character's description, name, Advanced definitions, or favourites and tapping Back immediately flushes the save to that character without touching your open chat; replacing pictures/GIFs targets the edited character and busts avatar caches immediately; tapping Tags opens a direct tag picker; Duplicate, Lorebook, Export, and Delete all act directly on the character.
-- **Extensions menus stay open (#37).** Fixed a double-enter race in `extnav` that closed extension drawers 80 ms after opening them.
-- **Connection Profile switching & re-applying.** `pickFromSelect()` now dispatches native `change` events so SillyTavern's Connection Manager applies selected profiles reliably, and re-picking the active profile triggers `#reload_connection_profile`.
-- **Full-bleed 2:3 Character cards with zero first-open shrink.** Removed `content-visibility: auto` intrinsic-height shrinkage on character cards and unified Characters grid and Favorites cards on SillyTavern's native `2 / 3` full-bleed framing.
-- **Welcome screen "Pick up where you left off" on first load.** Waits for SillyTavern's characters/groups to finish loading and refreshes on `APP_READY` and when returning home, so recent chats appear right away on first load.
-- **Per-chat Persona persistence.** Choosing a persona in a chat (from the quick Persona sheet or the Personas page) now locks and saves it to that chat's metadata (`setPersonaLockState(true, 'chat')` + `saveMetadata()`), so changing your persona in another chat never overwrites it when you return.
+- **Live sync.** Connected devices pick up and send changes on their own within seconds, without opening Settings or reloading. Only what changed is sent, a large first upload picks up where it stopped, and the open chat, lists and lorebooks refresh by themselves.
+- **Edit any character without opening their chat.** Changes save to that character when you tap Back, a new picture shows at once, and Tags, Duplicate, Lorebook, Export and Delete all act on them while your chat stays open.
+- **Extension menus stay open (#37)** when you tap them.
+- **Connection profiles** apply when you pick one, and picking the one in use reloads it.
+- **Character cards** fill a clean portrait frame from the first time you open Characters.
+- **The Welcome screen** shows your recent chats on the first load.
+- **Your persona stays with the chat.** Choosing a persona in a chat keeps it for that chat, so changing persona in another chat doesn't change it here.
 
 ### Phone
 
-- **Scrollable Welcome home screen above the tab bar.** Added `#pt-no-chat` to the non-inherited `--pt-bottom` layout rules with smooth touch scrolling and tighter welcome spacing so all three recent chat cards sit cleanly above the bottom tab bar and scroll smoothly on shorter screens.
+- **The Welcome screen** scrolls above the tab bar, so the last recent chat is never cut off.
 
 ## 3.2.2
 
-A major speed, reliability, and usability upgrade for **Pocket Sync** — making uploads ~50× faster, fixing pairing transfers and re-upload loops, and adding a 1-tap **Synced copy ⇄ Normal local copy** switcher for every device.
+Much faster sync, reliable pairing between devices, and a way to switch any device back to its own local copy.
 
 ### Both
 
-- **Fast atomic GitHub uploads (~2 seconds instead of minutes).** Rebuilt the GitHub sync provider on the **Git Data API** (`GET /git/trees/{branch}?recursive=1` + inline `POST /git/trees` atomic commits) with native `CompressionStream('gzip')` compression before AES-256-GCM encryption (~80–90% smaller payloads) and bundled presets, themes, and quick replies into a single compressed item (`presets:bundle`). Eliminates 200+ sequential Contents API commits and GitHub secondary rate-limit errors.
-- **Reliable Phone ↔ Desktop transfer & zero re-upload loops.** Pairing a second device via `PTSYNC1:` now pulls remote vault data (`preferRemote: true`) instead of letting empty local defaults win, downloads items in parallel (concurrency 6), suppresses event echo while applying remote items, strips volatile per-device timestamps/session fields from content hashes so returning to your first device never re-uploads everything, and shows a prominent **Reload now** callout banner whenever synced data needs a reload.
-- **1-tap `Synced copy` ⇄ `Normal local copy` switcher.** Before the first sync pull changes anything on a device, Pocket Tavern automatically saves a fast gzipped snapshot of that device's normal local copy in IndexedDB. At any time on any device, tap **Normal local copy** to pause sync and restore your device's local copy fast—waiting cleanly for any active upload to finish so nothing is lost and leaving your encrypted vault and uploads untouched—then tap **Switch back to Sync** to resume and catch up in one tap.
+- **Faster sync.** Uploads to GitHub take seconds instead of minutes, and data is compressed before it is encrypted, so there is much less to send. GitHub's rate-limit errors are gone.
+- **Reliable pairing.** Pairing a second device now brings your data to it instead of overwriting the vault with the new device's empty defaults, and returning to your first device no longer uploads everything again. A banner says when synced changes need a reload.
+- **Synced copy or Normal local copy.** Before sync first changes a device, Pocket Tavern saves that device's own copy. Tap **Normal local copy** at any time to pause sync and get it back, and **Switch back to Sync** to catch up again. Your vault and uploads stay as they are.
 
 ## 3.2.1
 
-Built-in zero-terminal automatic cross-device sync (**Pocket Sync**), mobile responsiveness and speed optimizations, multi-scope Lorebooks quick access, and fixes for GitHub issues #35 and #36 plus community bug reports.
+Encrypted sync between devices built in, all your lorebooks from the message box, faster phones, and fixes for disabled updates (#35) and Focus mode (#36).
 
 ### Both
 
-- **Built-in Automatic Encrypted Sync (Pocket Sync).** Replaced terminal-based syncing under **Settings → Pocket Tavern → Sync across devices** with a built-in, button-driven sync tool:
-  - **Encrypted Sync Vault (GitHub Private Repo & WebDAV):** auto-creates a private `pocket-tavern-sync` GitHub repository in one click (or connects to WebDAV/Nextcloud), encrypts every payload locally with Web Crypto `AES-256-GCM` before upload, and transfers only changed items via SHA-256 delta sync.
-  - **1-Tap Pairing Code (`PTSYNC1:`):** tap **Pair another device**, paste the code on your second device, and everything syncs immediately.
-  - **Offline-first & conflict-safe:** watches SillyTavern events, persists offline edits in a local queue when internet drops, and automatically resumes when internet returns. Syncs Chats & Group Chats, Characters & Avatars, Groups, Lorebooks, Presets (all 8 APIs) + Themes + Quick Replies, Personas & Avatars, Settings & Preferences, and optional Backgrounds — strictly through SillyTavern's official REST APIs, never auto-deleting user data and preserving conflict copies if the same chat diverged offline. API secrets (`secrets.json`) are never synced.
-  - **1-Tap Offline Full Backup (`.ptsync`):** pack or restore all selected SillyTavern data into a single file with no account required, alongside the existing Pocket Tavern settings JSON export/import.
-- **Multi-scope Lorebooks quick access in `+`.** The **Lorebooks** chip in **`+` (Reply and tools)** now reflects active lorebooks across all four SillyTavern scopes (**Global**, **Character primary & additional**, **Chat**, and **Persona**) instead of only Global, and opens a quick sheet to view and switch every scope directly from the chat.
-- **Context ring double `%%` fix.** Removed the duplicate percent sign on the Context sheet's large ring (`46%%` → `46%`).
-- **Safe disabled updates & fresh installs (#35).** Guarded start-up against hook-only module imports when SillyTavern updates a disabled extension (where `style.css` is not loaded) and waited for `style.css` to load on fresh mid-session installs, so vanilla SillyTavern is never disrupted.
+- **Sync across devices.** Under **Settings → Pocket Tavern → Sync across devices**, create a private GitHub vault in one tap (or use WebDAV or Nextcloud), then pair another device with a code. Everything is encrypted on your device before upload, only changes are sent, and edits made offline wait until you are back online. It syncs chats, characters, groups, lorebooks, presets, themes, quick replies, personas, settings and, if you like, backgrounds, always through SillyTavern itself. Your API keys are never synced, nothing is deleted on its own, and two different edits of the same chat are both kept.
+- **Full backup.** Save everything to a single `.ptsync` file, or restore from one, without any account.
+- **Every lorebook from the message box.** The Lorebooks chip in **+** shows the lorebooks on from all four places (global, the character's, the chat's and the persona's) and switches any of them.
+- **Context ring.** The Context sheet no longer shows "46%%".
+- **Updates while turned off (#35).** When SillyTavern updates Pocket Tavern while it is disabled, or installs it while a page is open, SillyTavern keeps working normally.
 
 ### Phone
 
-- **Faster chat loading, character transitions & scrolling.** Coalesced per-message render work into a single frame with incremental timestamp/code-copy marking, stopped forcing offscreen layout on long chats (`> 24` messages) during chat open, eliminated forced `getBoundingClientRect()` calls on small chat avatars during scroll, removed the artificial 150ms delay when entering a character's chat, cached character chat lists briefly, deferred non-critical page decorations and avatar colour sampling off the opening frame, added `content-visibility: auto` to Chats rows and phone Character cards, and lightened the Character hero backdrop blur (`contain: strict`).
+- **Faster.** Chats open sooner, moving between a character and their chat has no extra wait, and long chats scroll with less work.
 
 ### Desktop
 
-- **Focus mode top bar fix (#36).** Fixed CSS source order so desktop Focus mode extends the top app bar edge-to-edge (`left: 0; right: 0`) when the left rail hides.
+- **Focus mode (#36)** stretches the top bar across the whole window when the rail hides.
 
 ## 3.2.0
 
-A major navigation, Presets, Settings, Chats, Draft Helper and cross-device workflow release — incorporating community feedback (including Kahvana's desktop UX review) and fixing GitHub issues #21–#33.
+Easier navigation on a computer, one presets layout for every API, SillyTavern's settings in clear sections, a better Chats list, a new Draft helper, and fixes for issues #21 to #33.
 
 ### Both
 
-- **Redesigned Presets Studio across ALL APIs.** Unified elevated preset selector card across **Chat Completion**, **Text Completion**, **NovelAI**, **KoboldAI** and **Kobold Horde** (single-line header, accented Save action, high-contrast danger Delete, noisy slider tips hidden), paired with sticky API-specific segmented tabs (**Parameters | Prompts | Advanced** for Chat Completion; **Core | Advanced** for Text Completion, KoboldAI and Horde; **Core | Order & Bias** for NovelAI), carded sliders/drawers, and clean tactile Sampler Order lists.
-- **Redesigned SillyTavern Settings & 1-tap quick section pills.** **Look**, **Display**, **Chat**, **Characters**, **Sounds and more**, **Custom CSS** and **STscript** open directly at depth 1 inside grouped surface cards, with a sticky horizontal quick-section pill strip at the top (also added to **Formatting**) to jump between sibling sections in one tap while **Back** returns straight to Settings. Audited every SillyTavern setting: hid redundant controls replaced by Pocket Tavern (**Blur Strength**, **Shadow Width**, **No Blur Effect**, **No Text Shadows**, **Compact Input Area**, **Expand Message Actions**, **MovingUI** #30, deprecated **Extras API** #23) and added a 1-tap **Enable Custom CSS** banner in Custom CSS when paused by a Pocket Tavern theme.
-- **Chats menu fix & redesign.** Fixed `Yesterday` appearing above `Today` by sorting strictly by timestamp and rendering date buckets in canonical chronological order. Reworked the top strip into clearly labeled **Most chatted** mini-cards ranked by real usage across all chats (including pinned), added a 1-tap **Recent | By character** switcher (A–Z grouped by character), and added a quick **+** **New chat** button beside Search.
-- **Draft Helper 2.0.** Rebuilt Draft Helper for broad model and preset compatibility with three modes (**Smart** with preset-safe hygiene and automatic fallback, **Follow preset**, and **Clean** via `generateRaw`), fixed duplicate "Writing…" labels and typing pills so the character never appears to write while the user is drafting, and added an inline word counter.
-- **Phone ↔ Desktop Sync.** Added **Settings → Pocket Tavern → Sync across devices** with live LAN/Tailscale sync guidance, one-tap settings/drafts export & import, and Termux sync helpers.
-- **Universal Full-Screen Editor (`⛶`).** Clicking any expand button (`.editor_maximize`) across SillyTavern (Descriptions, Greetings, Lorebook entries, Prompts, Custom CSS) opens a distraction-free full-screen editor with live word/character counter, Tab indentation and instant live sync back to SillyTavern's field.
-- **Delete messages overhaul & subtle glow accents.** Replaced SillyTavern's overlapping delete bar with a crisp elevated selection pill bar (`Select messages`, live `{count} selected` counter, high-contrast Confirm/Cancel) and refined subtle accent glows across active controls.
-- **Welcome home screen default (#21) & issue fixes (#22–#33).** Clean Welcome home screen with no chat open (no Characters panel flash), Prompts & Connection settings styling (#24, #32), `+` quick-switch chip wrapping (#25), Lorebook entry layout & header cleanup (#26, #28), `Quick picks in Chats` & Hotswap sync (#27), Reduce motion parity (#29), nested settings switches (#31), auto-expanded Formatting `<details>`, crisp Prompt Manager cards with neutral high-contrast Unlink icons, tighter Lorebook cards with inline drag handles, third-party Extensions wrapper stripping with live `MutationObserver`, Personas Global Settings switches + direct `✎` card Edit button, optional **Persona button in message box** switch, and softer Character hero scrims.
+- **Presets for every API.** Chat Completion, Text Completion, NovelAI, KoboldAI and Horde share one preset card and tabs that stay at the top as you scroll (Parameters, Prompts and Advanced for Chat Completion), with sliders in cards and a tidy sampler order list.
+- **SillyTavern's settings in sections.** Look, Display, Chat, Characters, Sounds and more, Custom CSS and STscript each open on their own, with a row of buttons at the top to jump between them (Formatting has one too) and Back straight to Settings. Settings that mean nothing with Pocket Tavern are hidden (#23, #30), and Custom CSS shows a one-tap **Enable** when a Pocket Tavern theme has set it aside.
+- **A better Chats list.** Today is always above Yesterday, **Most chatted** ranks the characters you talk to most, **Recent** and **By character** switch the list, and **+** beside Search starts a new chat.
+- **Draft helper 2.0.** Three modes (Smart, Follow preset and Clean) work with more models and presets. The character no longer looks like they are writing while you draft, and a word count shows as you go.
+- **Phone and computer together.** **Settings → Pocket Tavern → Sync across devices** explains how to use one SillyTavern from both, and exports and imports your settings and drafts.
+- **A full-screen editor.** Every ⛶ button (descriptions, greetings, lorebook entries, prompts, Custom CSS) opens a calm full-screen editor with a word count, which saves into SillyTavern's own field as you type.
+- **Deleting messages** uses a clear bar with how many are selected, Confirm and Cancel.
+- **The Welcome screen (#21)** shows when no chat is open, and fixes for #22 to #33 cover Prompts and connection settings, the **+** chips, lorebook entries, Quick picks, Reduce motion, nested switches, persona settings and a **Persona button in message box** switch.
 
 ### Phone
 
-- **Cleaner Chats & full-screen overlays.** Tighter card rhythm with section count pills in Chats, and the `"Not connected to an AI"` banner automatically steps aside while full-screen pages (Characters, Settings, AI) are open.
+- **Chats** has tighter cards with a count beside each section, and the "Not connected to an AI" banner steps aside while a full-screen page is open.
 
 ### Desktop
 
-- **Direct 10-icon rail.** Replaced nested AI/More detours with ten direct icons on the left rail (**Chats, Characters, Lorebooks, Presets, API, Personas, Formatting, Backgrounds, Extensions, Settings**) with zero clipping and the amber disconnected dot on **API**.
-- **Sidebar-integrated sheets.** Sheets opened from inside the sidebar panel (lorebook pickers, character filters/sort, settings search, persona tools, quick New chat) dock cleanly inside the sidebar column without dimming or blocking the live chat.
-- **Flat Settings without duplicate rail routes.** Desktop Settings omits duplicate Personas/Extensions rows that already live on the rail, and desktop Lorebook Entry & Prompt Editors frame cleanly beside the chat.
+- **Ten icons on the rail:** Chats, Characters, Lorebooks, Presets, API, Personas, Formatting, Backgrounds, Extensions and Settings, one click each. A dot on API says it is not connected.
+- **Sheets open inside the panel** they came from, without dimming the chat.
+- **Settings** leaves out Personas and Extensions, which are on the rail.
 
 ## 3.1.0
 
-A major visual polish, productivity, lorebook redesign and performance update.
+Lorebook entries redesigned, three new themes with accent colours, an Editorial chat look, a formatting bar, pinned messages, and a faster app.
 
 ### Both
 
-- **Redesigned Lorebook entries and 4-tab editor.** Lorebook entries are now scannable cards with a coloured left status strip, a clickable strategy pill (**Triggered** / **Constant** / **Vectorized**) that cycles SillyTavern's selector directly, a 2-line content preview, keyword chips, compact metadata and quick filter pills (**All**, **Enabled**, **Constant**, **Disabled**) with an approximate token count. Opening an entry organizes all controls into four clean tabs (**Content**, **Triggers**, **Placement** and **Advanced**) while keeping SillyTavern's underlying inputs intact.
-- **New themes, custom accents and adaptive character tinting.** Added three contrast-checked themes — **Obsidian Gold**, **Velvet** and **Sepia Book** (17 themes total) — alongside eight custom **Accent colour** swatches (automatically tuned for WCAG AA contrast), subtle ambient portrait tinting in the chat header, and an optional **Match character colour** toggle in **Settings → Appearance**.
-- **Editorial chat look, curated reading fonts and wallpaper dimmer.** Added **Editorial** as a fourth chat look (comfortable 680px reading measure, generous line height and accent edge), curated **Reading font** choices (**System**, **Serif**, **Mono**, or **SillyTavern's**) under **Settings → Chat and layout**, and a **Background dim** slider (`0–80%`) in **Settings → Appearance** so messages stay readable over bright wallpapers.
-- **One-tap RP formatting bar, live typing indicator and calendar day dividers.** Focusing the message box reveals a floating formatting strip (`*Italic*`, `"Quote"`, `**Bold**`, `(OOC)`) above the composer without shifting layout. Added a live `{name} is writing…` status pill while waiting for a reply to start streaming, plus quiet calendar **Day dividers** (`Today`, `Yesterday`, date) between days (configurable under **Settings → Pocket Tavern**).
-- **Story Moments (pinned messages) and Chat insights.** Pin memorable messages from any message's **⋯** menu and jump back to them anytime from **⋯ → Pinned messages** (saved in SillyTavern's chat metadata). **⋯ → Chat insights** shows instant local stats for the open chat (messages, words, approximate tokens, swipes and top terms).
-- **Live AI Quick samplers, `+` quick-switch chips and Character quick filters.** The **AI** page now includes live **Quick samplers** sliders (Temperature, Top P, Top K, Repetition penalty, Max response) bound directly to SillyTavern's controls; **`+`** opens with one-tap **Model**, **Preset** and **Persona** quick-switch chips; and **Characters** shows one-tap quick filter pills (**Favorites**, **Groups** and top tags) below the search bar.
-- **Editorial chat & Chats polish.** Refined Markdown typography (headings, blockquotes, code blocks with a one-tap **Copy** button), shortened verbose message timestamps (full date preserved on hover), made Quick Replies a clean single-row scrollable strip, quieted the context ring, refreshed the Welcome screen with recent chats, and fixed Chats rows and timestamps.
-- **Performance and anti-flash boost.** Eliminated full-document `:has()` invalidations and inherited `--pt-form-h` restyles across long chats, cached SVG icon templates, skipped no-op Chats list refreshes and redundant drawer re-scans, neutralized SillyTavern's expensive `transition: all` on `.avatar`, removed transparent drawer fades that let the chat bleed through during tab switches, reused `#pt-page` in place between Pocket Tavern pages, and stopped `Escape` inside sheets from leaking to SillyTavern's background drawer hotkeys.
-- **Character Library compatibility.** Kept Character Library's closed launcher dropdown out of layout so it never extends the root page below the screen on phones.
+- **Lorebook entries as cards.** Each entry shows a coloured strip for its state, a pill for Triggered, Constant or Vectorized (tap to change it), a short preview and its keywords, with filters for All, Enabled, Constant and Disabled. Opening an entry shows four tabs: Content, Triggers, Placement and Advanced.
+- **New themes and accent colours.** Obsidian Gold, Velvet and Sepia Book bring the total to 17 themes. Pick one of eight accent colours, or let **Match character colour** take it from the character's picture.
+- **Editorial look and reading fonts.** A fourth chat look, Editorial, has a comfortable reading width. Choose a reading font (System, Serif, Mono or SillyTavern's), and dim a bright chat background with **Background dim**.
+- **A formatting bar.** Focusing the message box shows buttons for *italic*, "quote", **bold** and (OOC). An "is writing…" pill shows while a reply starts, and day dividers (Today, Yesterday, a date) separate the days.
+- **Pinned messages and Chat insights.** Pin a message from its ⋯ and find it again under the chat's **⋯ → Pinned messages**. **⋯ → Chat insights** counts the chat's messages, words and swipes.
+- **Quick changes.** The AI page has quick sliders (Temperature, Top P, Top K, Repetition penalty, Max response), **+** has chips to switch the model, preset and persona, and Characters has quick filters for favorites, groups and your top tags.
+- **The chat reads better.** Headings, quotes and code blocks (with a **Copy** button) look cleaner, timestamps are shorter (the full date shows on hover), and Quick Replies sit in one scrolling row.
+- **Faster, without flashes.** Long chats restyle less, and switching tabs no longer lets the chat show through for a moment.
+- **Character Library** no longer makes the page scroll on phones.
 
 ### Phone
 
-- **Focus mode & chat-row gestures.** Toggle **Focus mode** from the chat's **⋯** menu to hide the top bar while reading (a subtle corner pill exits), and swipe a chat row on **Chats** to open its quick menu.
-- **Zero-jank tab switching.** Toggling tabs out of the way when opening a full-screen page no longer forces synchronous full-chat layouts, and closing Pocket Tavern pages updates the header immediately.
+- **Focus mode.** Hide the top bar while reading from the chat's ⋯; a small button in the corner brings it back. Swipe a chat row on Chats to open its menu.
+- **Switching tabs** is smoother.
 
 ### Desktop
 
-- **Per-column split headers and Focus mode.** The top app bar aligns cleanly over each column (full-height left rail, panel header over the open panel, and the active chat's header beside it), with a one-click **Focus mode** button in the chat header (<kbd>Esc</kbd> exits) and a fixed Welcome screen resize grip.
+- **The top bar** lines up over each column, and **Focus mode** is a button in the chat's header (<kbd>Esc</kbd> leaves it).
 
 ## 3.0.1
 
-Fixes and improvements answering GitHub issues #15, #16, #18 and #19.
+Fixes and improvements for issues #15, #16, #18 and #19.
 
 ### Both
 
-- **Lorebook interface option** (#16). **Settings → Pocket Tavern → Characters and lorebooks → Lorebook interface** lets you choose where Pocket Tavern's lorebooks page and entry cards are used: **Phone and desktop**, **Phone only**, **Desktop only**, or **Off** (SillyTavern's own World Info). Turning it off leaves World Info, its pickers and its entries untouched so lorebook extensions like World Info Drawer and World Info Workspace work cleanly.
-- **Extensions button and easier extension access** (#18). **Settings → Pocket Tavern → Navigation → Extensions button** adds a dedicated **Extensions** button to the tab bar and rail that groups third-party extension menus above **All extensions**. Even with the button off, third-party extension menus now appear in their own **Extension menus** group in Settings with their own icons and are indexed in **Search everything** (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd>) alongside key places (`API`, `Appearance`, `Personas`, `Extensions`, `Pocket Tavern`).
-- **Consistent Settings navigation** (#19). Leaving Settings back to Chats/the chat (on a phone) or toggling the Settings button off (on a computer) now resets Settings to its main menu consistently for every sub-menu — both Pocket Tavern's own pages (`Appearance`, `Chat and layout`, `Pocket Tavern`, `About`) and SillyTavern's (`Extensions`, `Personas`, `SillyTavern`). Switching directly between places now remembers both kinds of sub-pages consistently.
-- **Visual and reliability polish.** Short picker values in list rows (like "Automatic") no longer truncate prematurely on phones; chat fade-in ignores duplicate `CHAT_CHANGED` events for the same chat; timer and animation callbacks are wrapped in `safe()` and cleaned up on teardown; and a stale "Settings → Themes" toast now points to "Settings → Appearance".
+- **Lorebook interface (#16).** Under **Settings → Pocket Tavern → Characters and lorebooks**, choose where Pocket Tavern's lorebook pages are used: phone and desktop, phone only, desktop only, or off. Off leaves SillyTavern's World Info as it is, so lorebook extensions such as World Info Drawer work.
+- **An Extensions button (#18).** **Settings → Pocket Tavern → Navigation → Extensions button** adds Extensions to the tab bar and rail. Other extensions' menus also have their own group in Settings and show up in Search everything.
+- **Settings starts at its list (#19)** each time you come back to it, from every page inside it.
+- **Polish.** Short values such as "Automatic" no longer get cut off on phones, and a note that pointed to "Settings → Themes" now points to Settings → Appearance.
 
 ### Desktop
 
-- **Panel edge resizing** (#15). Dragging the desktop panel edge no longer snaps back to the default width on click when a Pocket Tavern page (Chats, Settings, AI, Lorebooks, Appearance, Character page) is open. Resizing the browser window also keeps the full-width panel state in sync.
-- **Theme cards in Appearance.** Theme cards now adapt to the desktop panel's width (`repeat(auto-fill, minmax(156px, 1fr))`) instead of squeezing three narrow columns into the default 400px panel, with card elevation and subtle hover lift matching `DESIGN.md`.
+- **Resizing the panel (#15)** no longer snaps back to its default width when you click.
+- **Theme cards** fit the panel's width instead of three narrow columns.
 
 ## 3.0.0
 
-Pocket Tavern 3.0: a rebuild with one map of five places, one set of components, and a safer start. It answers GitHub issues #9 (one design language), #10 (panel locks), #11 (repeated navigation buttons), #12 (− and + beside sliders), #13 (a wider panel on a computer) and #14 (swipe buttons with Moonlit Echoes). It follows 3.0.0-beta.1, which was published on the `3.0` branch the same day; everything below is in this release.
+Pocket Tavern 3.0: a rebuild with one map of five places, one set of components, and a safer start. It answers GitHub issues #9 (one design language), #10 (panel locks), #11 (repeated navigation buttons), #12 (− and + beside sliders), #13 (a wider panel on a computer) and #14 (swipe buttons with Moonlit Echoes). It follows 3.0.0-beta.1, and everything below is in this release.
 
 ### Both
 
@@ -252,7 +241,7 @@ Pocket Tavern 3.0: a rebuild with one map of five places, one set of components,
 
 - **The rail** on the left has the five places. A place opens in the **panel** beside the chat; click the place you're on to hide the panel. The panel can now be dragged wide enough to leave the chat only about 420px (#13).
 - **The docked message box** runs along the whole chat area as one bar.
-- **Leaving Characters** no longer flashes its cards at the right edge: SillyTavern's closing animation showed them there for a moment while they slid away (the panel itself was hidden in the beta, its pictures were not). Every SillyTavern page now disappears at once when you leave it.
+- **Leaving Characters** no longer flashes its cards at the right edge for a moment. Every SillyTavern page now disappears at once when you leave it.
 - <kbd>Esc</kbd> goes back one step at a time: the top menu, the chat search, an open lorebook entry, a tool panel, then the page.
 
 ### For theme and extension authors
@@ -287,7 +276,7 @@ Fixes for GitHub issues #6, #7 and #8.
 
 ## 2.28.0
 
-The second step of the redesign (type, radius, spacing and motion), new chat lists, a character sheet, calmer notifications, a new A–Z strip, and fixes for GitHub issues #3, #4 and #5.
+Calmer type, corners, spacing and motion, new chat lists, a character sheet, calmer notifications, a new A–Z strip, and fixes for issues #3, #4 and #5.
 
 ### Both
 
@@ -306,7 +295,7 @@ The second step of the redesign (type, radius, spacing and motion), new chat lis
 - **The start screen's buttons** each do one thing: the eye hides the message box, the gear opens Recent chats settings (how many chats to show), and one arrow folds the list away or brings it back. Pocket Tavern's sizing showed SillyTavern's show and hide buttons both at once, so the down arrow did nothing and the cross hid the whole list.
 - **A character's sheet.** Choosing a character in the list no longer jumps into their chat. Their sheet opens (a dialog on a computer): picture, a few words about them, **Chat**, **New chat**, **Edit**, and their five newest chats with the last message of each; tap one to open it. Groups and bulk select work as before. **More → Phone features → Character preview** (or the Pocket Tavern settings) turns it off.
 - **Edit a card without opening the chat.** Edit on a character's sheet opens their card and leaves the chat you are in as it is, the way SillyTavern shows a group member's card. Everything on the card that belongs to the card saves to that character: the fields, the picture, Favorite, Advanced, alternate greetings, and Export downloads their file. The buttons that in SillyTavern act on the character whose chat is open (Delete, Duplicate, Lore, Chat lore, Personas, tags, Ext. Media, More…) say so and open their chat first, then do their job. The card has **Chat** (their latest chat) and **Recent chats** (pick one) under the name; leaving the card changes nothing.
-- **Swipe arrows** are two round buttons with the count between them: ‹ 2/3 ›. Pocket Tavern used to join SillyTavern's two arrows into one pill, and on some messages the halves no longer met (a half pill beside a circle). Each arrow now stands on its own, so every state reads right, and the rules for it are a third as long.
+- **Swipe arrows** are two round buttons with the count between them: ‹ 2/3 ›. Pocket Tavern used to join SillyTavern's two arrows into one pill, and on some messages the halves no longer met (a half pill beside a circle). Each arrow now stands on its own, so every state reads right.
 - **The A–Z strip** is slimmer and quieter. Touch it (or press it with a mouse) and a soft light glides to the letter under your finger, the letters around it lean out like a lens, and a bubble with the letter rides beside your finger. With a mouse the lens follows the pointer before you press.
 - **Notifications** are calm cards on the page's solid surface: a small icon in their colour, the words, and a thin line for the time left, instead of blocks filled with green, blue, amber or red.
 - **Notes inside pages and popups** (SillyTavern's hint, info, warning and error notes, its plain "Hint:" paragraphs, and Pocket Tavern's own notes and status line, such as "Grayed-out options have no effect when Chat Completion API is used." in Formatting, and the ones in extensions' popups) look the same way: a quiet card with a small icon in their colour and a hairline edge, instead of a thick coloured bar on a tinted block.
@@ -323,7 +312,7 @@ The second step of the redesign (type, radius, spacing and motion), new chat lis
 
 ## 2.27.0
 
-Feedback from Kahvana on Reddit (thank you for the detailed screenshots), a full code audit, and fixes for Moonlit Echoes and Chat Completion Tabs.
+Formatting and Extensions as clear lists, readable SillyTavern themes over a chat background, and fixes for Moonlit Echoes and Chat Completion Tabs. Thank you to Kahvana on Reddit for the detailed feedback.
 
 ### Both
 
@@ -332,13 +321,12 @@ Feedback from Kahvana on Reddit (thank you for the detailed screenshots), a full
 - **Extensions as a list.** The fold-out cards are a grouped list like Settings, one row per extension with its description and a chevron. An extension opens as its own page: the others and the page's own controls step aside, and the top bar shows the extension's name. It still opens and closes through SillyTavern's own fold-out, so nothing else changes.
 - **No repeated page names.** Lorebooks, Formatting and Extensions showed their name again under the top bar. The words are gone; the docs "?" links stay.
 - **Missing pictures.** A message whose picture fails to load (a removed group member, a missing file) showed SillyTavern's 50px "no picture" icon spilling out of the smaller picture slot. It is a circle with the name's initials now, tinted with a colour made from the name.
-- **Lorebook keyword chips** kept showing the old keywords after you edited an entry (a regression in this release's audit work). They are read again when the entry closes, from the right field on phones and on computers.
 - **Backgrounds.** The Global and Chat tabs only reacted to clicks on their words, not near their top and bottom edges (reported in Firefox at 1920 × 1080; it was every browser). The whole tab works now.
-- **Moonlit Echoes.** Its round, borderless checkboxes (all `!important`) turned Pocket Tavern's switches into squashed ovals; the switches are pinned to their pill shape and colours. On Personas, the hidden title still took half the row and pushed Usage Stats, Backup and Restore to the end; the three buttons share the row again. Its heading bars and drawer cards no longer show in the places above.
+- **Moonlit Echoes.** Its round, borderless checkboxes turned Pocket Tavern's switches into squashed ovals; the switches are pinned to their pill shape and colours. On Personas, the hidden title still took half the row and pushed Usage Stats, Backup and Restore to the end; the three buttons share the row again. Its heading bars and drawer cards no longer show in the places above.
 - **Chat Completion Tabs.** Its Parameters / Prompts bar stuck a few pixels below the top of Presets, so settings scrolled past in a strip above it (on phones it was clipped instead). It sits flush at the top now, and its rounded corners no longer show text behind them.
 - **Parameters and Prompts tabs without Chat Completion Tabs.** With the Chat Completion API, Presets has two tabs of its own under the preset picker: Parameters (the samplers) and Prompts (the prompt list, which was far down the page). They stick to the top as you scroll, Find a setting switches to the right one, and with Chat Completion Tabs installed its own tabs are used instead.
 - **Readable SillyTavern themes over a chat background.** SillyTavern darkens a chat background twice (the chat tint, then each message's tint); Pocket Tavern draws only the cards, with one tint, so Cappuccino's cards were 85% dark and went pale over a bright picture, and its brown quotes dropped to about 3.4:1. Cards from a SillyTavern theme now take the strength of both layers (94% for Cappuccino), and quote, italic and body text are checked against a card over a bright picture as well as a mid-grey one.
-- **Moonlit Echoes and message cards.** Moonlit Echoes unsets every message's background with `!important` and paints an inner box that Pocket Tavern's card layout flattens, so with it on the cards had no colour at all and the text vanished over a light picture. The cards keep their colour.
+- **Moonlit Echoes and message cards.** With Moonlit Echoes on, message cards had no colour at all and the text vanished over a light picture. The cards keep their colour.
 - **Moonlit Echoes and the character card.** Its own layout for the picture area squeezed the card's tools (Favorite, Advanced, Export…) into a sliver at the left and grew the picture into a large square. The tools are a four-column grid again and the picture is Pocket Tavern's circle.
 - **Swipe arrow with SillyTavern's Bubbles.** A SillyTavern theme can switch its Chat Style to Bubbles (Cappuccino does); then SillyTavern draws the messages and places ‹ itself, but a Pocket Tavern rule pulled ‹ into the message's row, a column of its own beside the text. It stays where SillyTavern puts it.
 - **Export.** SillyTavern's tiny PNG / JSON list opened over the card's other buttons. It is a sheet now (a dialog on a computer), with a line on what each format is.
@@ -347,8 +335,7 @@ Feedback from Kahvana on Reddit (thank you for the detailed screenshots), a full
 - **Find a setting.** The search box is the sheet's header (beside Close), with the page in its placeholder ("Find a setting in Settings"), instead of a title that repeated it.
 - **Backgrounds** has no scroll-to-top button any more; no other page has one.
 - **Character Library** (GitHub issue #1). Its Embedded Panel is a fixed layer from SillyTavern's top bar to the bottom of the screen, so Pocket Tavern's tab bar (phone) and rail (computer) covered parts of it. It now takes a page's place, between the top bar and the tab bar or beside the rail, and works like one: Back, the back gesture and Escape close it, and any tab leaves it. It opens from **More → Open Character Library**.
-- **From the code audit:** user text (names, chat text, keywords) never goes through the translator, and a word like "constructor" no longer breaks it; an imported card can only point its animated picture at your own server; chat translation stops cleanly when you switch chats and keeps code blocks intact; search highlights clean up after themselves; watchers, timers and frame callbacks stop when Pocket Tavern is switched off; the picture cache has a size limit; the picture viewer no longer jumps when you lift one finger of a pinch; warning, success and info colours are contrast-checked on every theme; reduced motion covers decorative animations; more controls show a keyboard focus ring; right-to-left layouts use start and end in more places; `app.webmanifest` matches the Pocket theme.
-- **Docs and checks:** DESIGN.md keeps the redesign's agreed targets (the one-tap SillyTavern toggle, the 760px desktop column, the 35% message box and the `+` menu, keyboard rules) marked as targets, plus a layer table and iPhone/iPad rules. `tests/check.mjs` checks translations, placeholders, icons, the manifest and CSS more thoroughly, and GitHub's check also runs `ios.mjs` and shellcheck.
+- **Safer and steadier:** names and chat text are never mistaken for words to translate; an imported card can only load its animated picture from your own server; chat translation stops cleanly when you switch chats and keeps code blocks intact; search highlights clean up after themselves; turning Pocket Tavern off stops everything it was doing; the picture viewer no longer jumps when you lift one finger of a pinch; warning, success and info colours read well on every theme; Reduce motion covers decorative animations; more controls show a keyboard focus ring; Arabic lays out correctly in more places; and the installed app's colours match the Pocket theme.
 
 ### Phone
 
