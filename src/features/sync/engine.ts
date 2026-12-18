@@ -623,6 +623,9 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
                 baseline[key] = { hash: local.hash, updatedAt: remote.updatedAt, path: remote.path, sha: remote.sha || '' };
                 continue;
             }
+            // Deleted on this device since the last sync, and unchanged in the vault since then: it stays deleted here.
+            // The vault keeps its copy (sync never deletes), and a change made on another device still comes down.
+            if (!local && remote && base && !remoteChanged && !preferRemote) continue;
             if (local && (!remote || (localChanged && !remoteChanged))) {
                 toPush.push({ key, local, remote });
                 continue;

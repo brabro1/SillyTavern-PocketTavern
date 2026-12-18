@@ -295,6 +295,32 @@ for (const layout of ['phone', 'desktop']) {
                 }
             });
 
+            await step('a lorebook deleted on this device stays deleted after Sync now (it is not downloaded again)', async () => {
+                const name = 'PT_Sync_Deleted_Here_Test_Book';
+                const api = (path, body) => page.evaluate(async ([path, body]) => {
+                    const ctx = SillyTavern.getContext();
+                    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...ctx.getRequestHeaders() }, body: JSON.stringify(body) });
+                    return res.ok ? res.json().catch(() => ({})) : null;
+                }, [path, body]);
+                const exists = async () => (await api('/api/worldinfo/list', {}) ?? []).some(entry => (entry?.file_id || entry?.name) === name);
+                const syncNow = async () => {
+                    await page.locator('#pt-page button:has-text("Sync now")').click();
+                    await page.waitForTimeout(800);
+                    await waitFor(page, 'idle after Sync now', () => document.querySelector('#pt-page .pt-sync-card-title')?.textContent === 'Connected & up to date', null, 20000);
+                };
+                await api('/api/worldinfo/edit', { name, data: { entries: { '0': { uid: 0, key: ['gone'], content: 'Deleted on this device.', disable: false } } } });
+                try {
+                    await syncNow();
+                    if (![...mockGh.stats().files.keys()].length) throw new Error('nothing in the vault');
+                    await api('/api/worldinfo/delete', { name });
+                    if (await exists()) throw new Error('the test could not delete its lorebook');
+                    await syncNow();
+                    if (await exists()) throw new Error('the deleted lorebook came back after Sync now');
+                } finally {
+                    if (await exists()) await api('/api/worldinfo/delete', { name });
+                }
+            });
+
             await step('Pair another device generates PTSYNC1 code and pairs cleanly', async () => {
                 await page.locator('#pt-page button:has-text("Pair another device")').click();
                 await waitFor(page, 'pairing code shown', () =>
