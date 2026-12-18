@@ -89,7 +89,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         chooseCharacter: () => currentShell()?.onTab('rightNavHolder'),
         showQuickPicks: () => settings.quickPicks !== false && ctx().powerUserSettings?.hotswap_enabled !== false,
         chatsView: () => settings.chatsView || 'recent',
-        setChatsView: (mode: string): string => {
+        setChatsView: (mode: string) => {
             settings.chatsView = mode;
             saveSettings();
         },
@@ -104,7 +104,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
                 title: t('New chat'),
                 anchor,
                 fill: body => {
-                    const rows = [];
+                    const rows: (HTMLButtonElement | HTMLDivElement)[] = [];
                     if (open && currentName) {
                         rows.push(listRow({
                             rawTitle: t('New chat with {name}', { name: currentName }),
@@ -195,7 +195,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         openSamplers: () => openPresetsOn('params'),
         openPrompts: () => openPresetsOn('prompts'),
     }));
-    const drawerIcon = (name: string): string => {
+    const drawerIcon = (name: string) => {
         if (!name) return undefined;
         const mapped = name.startsWith('fa-') ? FA_MAP[name] : name;
         return mapped ? svgIcon(mapped, 'pt-list-row-icon') : ui(name, 'pt-list-row-icon pt-fa-icon');
@@ -226,8 +226,8 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         openBook: openLorebook,
     }));
     const appearanceActions = {
-        get: (key: string): string => (key in LOOK_DEFAULTS ? lookValue(settings, key) : settings[key]),
-        set: (key: string, value: unknown, origin: undefined) => setAppearance(key, value, origin),
+        get: (key: string) => (key in LOOK_DEFAULTS ? lookValue(settings, key) : settings[key]),
+        set: (key: string, value: unknown, origin?: Element | null) => setAppearance(key, value, origin),
         theme: () => (findTheme(settings.theme) || String(settings.theme).startsWith('st:')) ? String(settings.theme) : 'st',
         yourColors: yourThemeColors,
         stThemes: () => stThemes.list ? stThemes.list.map(raw => ({ raw, theme: themeFromSillyTavern(raw) })).filter(item => item.theme).map(item => ({ ...item, id: `st:${item.raw.name}` })) : null,
@@ -238,12 +238,12 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         pickChatLook,
         desktop: isWide,
         chatWidth: () => {
-            const source = document.getElementById('chat_width_slider');
+            const source = document.getElementById<HTMLInputElement>('chat_width_slider');
             return source ? { min: Number(source.min || 25), max: Number(source.max || 100), value: Number(source.value) } : null;
         },
         setChatWidth: value => { const source = document.getElementById('chat_width_slider'); if (source) $j()(source).val(value).trigger('input', { forced: true }); },
         avatarShape: () => document.getElementById('avatar_style')?.value ?? '',
-        setAvatarShape: value => { const select = document.getElementById('avatar_style'); if (select && select.value !== value) $j()(select).val(value).trigger('change'); },
+        setAvatarShape: value => { const select = document.getElementById<HTMLSelectElement>('avatar_style'); if (select && select.value !== value) $j()(select).val(value).trigger('change'); },
         openBackgrounds: () => openPage('backgrounds-button'),
         ...lookActions,
         messageSwitches: () => SWITCH_GROUPS.find(group => group.page === 'messages')?.switches ?? [],
@@ -346,7 +346,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
                 return false;
             }
         },
-        openLink: (url: string | URL | undefined): string | URL | undefined => window.open(url, '_blank', 'noopener'),
+        openLink: (url: string | URL | undefined) => window.open(url, '_blank', 'noopener'),
         confirm: async text => {
             const context = ctx();
             const answer = await context.callGenericPopup(h('div', { raw: text }), context.POPUP_TYPE.CONFIRM);

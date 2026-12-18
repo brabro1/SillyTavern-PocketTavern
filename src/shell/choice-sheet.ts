@@ -11,12 +11,7 @@ const SOURCE = 'choice sheet';
 
 const LOG = '[Pocket Tavern]';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'buzz' | 'closeSheet' | 'context' | 'normalizeText' | 'openPage' | 'settings' | 'sheet' | 'showSheet' | 'ui'> & {
-    loadPersonasModule: TODO_TYPE;
-    personaName: TODO_TYPE;
-    personaPicture: TODO_TYPE;
-    updatePersonaButton: TODO_TYPE;
-} = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'buzz' | 'closeSheet' | 'context' | 'normalizeText' | 'openPage' | 'settings' | 'sheet' | 'showSheet' | 'ui' | 'loadPersonasModule' | 'personaName' | 'personaPicture' | 'updatePersonaButton'> = null!;
 
 export function setupChoiceSheet(supplied: typeof deps) {
     deps = supplied;
@@ -25,7 +20,7 @@ export function setupChoiceSheet(supplied: typeof deps) {
 /**
  * A sheet that lists choices with a search box when the list is long.
  */
-export function openChoiceSheet({ title, subtitle = '', options, current, onPick, allowRepick = false }: { title: string; subtitle?: string; options: { value: string; label: string; note?: string; image?: string; }[]; current?: string; onPick: (value: string) => void; }) {
+export function openChoiceSheet({ title, subtitle = '', options, current, onPick, allowRepick = false }: { title: string; subtitle?: string; options: { value: string; label: string; title?: string; note?: string; image?: string; }[]; current?: string; onPick: (value: string) => void; allowRepick?: boolean; }) {
     deps.showSheet(new deps.MenuSheet({
         title,
         subtitle,
@@ -57,7 +52,7 @@ export function openChoiceSheet({ title, subtitle = '', options, current, onPick
                     const words = deps.normalizeText(search.value).split(/\s+/).filter(Boolean);
                     let shown = 0;
                     for (const row of rows) {
-                        const ok = words.every(word => row.dataset.search.includes(word));
+                        const ok = words.every(word => row.dataset.search!.includes(word));
                         row.hidden = !ok;
                         if (ok) shown++;
                     }
@@ -73,15 +68,15 @@ export function openChoiceSheet({ title, subtitle = '', options, current, onPick
 }
 
 /** Is this control on screen in its page, i.e. not inside a section SillyTavern has hidden? */
-export function inActiveSection(element, root, allowCollapsedDrawers = false) {
-    for (let node = element; node && node !== root; node = node.parentElement) {
+export function inActiveSection(element: Element, root: Element | null, allowCollapsedDrawers = false) {
+    for (let node: HTMLElement | null = element as HTMLElement; node && node !== root; node = node.parentElement) {
         if (allowCollapsedDrawers && node.classList?.contains('inline-drawer-content')) continue;
         if (node.classList?.contains('displayNone') || node.style?.display === 'none') return false;
     }
     return true;
 }
 
-export function pickFromSelect(select, value) {
+export function pickFromSelect(select: HTMLSelectElement, value: string) {
     select.value = value;
     // Native Event('change') fires BOTH addEventListener('change') (e.g. Connection Manager #connection_profiles)
     // AND jQuery .on('change') handlers once; jQuery .trigger('change') missed native addEventListener listeners.
@@ -91,7 +86,7 @@ export function pickFromSelect(select, value) {
 
 function personaChoices() {
     const power = deps.context().powerUserSettings ?? {};
-    const names = power.personas ?? {};
+    const names: Record<string, string> = power.personas ?? {};
     const descriptions = power.persona_descriptions ?? {};
     return Object.entries(names).map(([avatar, name]) => ({
         value: avatar,
@@ -103,7 +98,7 @@ function personaChoices() {
 }
 
 /** A persona's name with its optional title beside it (SillyTavern's Rename → Persona Title), both in full. */
-function personaNameLine(name, title, nameClass) {
+function personaNameLine(name: string, title: string, nameClass: string) {
     return h('span', { class: 'pt-persona-name-line' }, [
         h('span', { class: nameClass, raw: name }),
         title ? h('span', { class: 'pt-persona-title', raw: title }) : null,
@@ -187,7 +182,7 @@ export async function openPersonaChooser() {
                         const words = deps.normalizeText(search.value).split(/\s+/).filter(Boolean);
                         let shown = 0;
                         for (const row of rows) {
-                            const ok = words.every(word => row.dataset.search.includes(word));
+                            const ok = words.every(word => row.dataset.search!.includes(word));
                             row.hidden = !ok;
                             if (ok) shown++;
                         }
@@ -282,7 +277,7 @@ function openPersonaEditor(avatar: string) {
 }
 
 /** Writes the edits the same way SillyTavern's Personas page does. */
-async function savePersonaEdits(avatar, { name, nameChanged, text, textChanged }) {
+async function savePersonaEdits(avatar: string, { name, nameChanged, text, textChanged }: { name: string; nameChanged: boolean; text: string; textChanged: boolean }) {
     const context = deps.context();
     const power = context.powerUserSettings;
     const personas = await deps.loadPersonasModule();
@@ -290,7 +285,7 @@ async function savePersonaEdits(avatar, { name, nameChanged, text, textChanged }
     if (textChanged) {
         if (isCurrent) {
             // SillyTavern's own description box saves it (and its token count) on input.
-            const box = document.getElementById('persona_description');
+            const box = document.getElementById<HTMLTextAreaElement>('persona_description');
             if (!box) throw new Error('No persona description box');
             box.value = text;
             box.dispatchEvent(new Event('input', { bubbles: true }));

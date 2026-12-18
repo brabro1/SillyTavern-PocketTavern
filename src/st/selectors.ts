@@ -5,8 +5,8 @@
 // ---- Popups ----------------------------------------------------------------------------------
 
 /** SillyTavern's popups: a <dialog class="popup"> while it is open or opening. */
-export const POPUP_DIALOG_OPEN = 'dialog.popup[open], dialog.popup[opening]';
-export const POPUP_DIALOG = 'dialog.popup';
+export const POPUP_DIALOG_OPEN = 'dialog.popup[open], dialog.popup[opening]' as Selector<HTMLDialogElement>;
+export const POPUP_DIALOG = 'dialog.popup' as Selector<HTMLDialogElement>;
 /** Older popups that SillyTavern shows and hides with a style instead of a <dialog>. */
 export const POPUP_LEGACY_IDS = ['shadow_popup', 'shadow_select_chat_popup'];
 
@@ -36,13 +36,13 @@ export const CHARACTER_POPUP_CLOSE = '#character_cross';
 /** The chat's scroll container; SillyTavern empties it when a chat loads. */
 export const CHAT = '#chat';
 /** The text box SillyTavern puts in a message while you edit it. */
-export const MESSAGE_EDITOR = '#curEditTextarea';
+export const MESSAGE_EDITOR = '#curEditTextarea' as Selector<HTMLTextAreaElement>;
 /** SillyTavern's Delete messages confirmation bar and its buttons inside #form_sheld. */
 export const DELETE_MES_BAR = '#dialogue_del_mes';
 export const DELETE_MES_OK = '#dialogue_del_mes_ok';
 export const DELETE_MES_CANCEL = '#dialogue_del_mes_cancel';
 /** SillyTavern's Characters Hotswap toggle in User Settings (issue #27). */
-export const HOTSWAP_ENABLED = '#hotswapEnabled';
+export const HOTSWAP_ENABLED = '#hotswapEnabled' as Selector<HTMLInputElement>;
 
 /** SillyTavern's expand-textarea button (⛶) on descriptions, prompts, lorebooks and Custom CSS. */
 export const EDITOR_MAXIMIZE = '.editor_maximize';
@@ -53,7 +53,7 @@ export const EDIT_AREAS = '#chat, #WorldInfo, #world_popup, #completion_prompt_m
 
 /** Search fields SillyTavern focuses by itself when their screen opens (Chat files): on a phone that pops the
  *  keyboard up over the list, so they take focus only when tapped (src/shell/focus-guard.js). */
-export const SELF_FOCUSING_SEARCHES = '#select_chat_search';
+export const SELF_FOCUSING_SEARCHES = '#select_chat_search' as Selector<HTMLInputElement>;
 
 /** The wand menu's Translate chat (SillyTavern's translation extension). */
 export const TRANSLATE_CHAT = '#translate_chat';
@@ -65,7 +65,7 @@ export const MESSAGE_FORM = '#form_sheld';
 /** The row holding the text field (extensions such as Input History add their buttons to it). */
 export const MESSAGE_ROW = '#nonQRFormItems';
 /** The message box's text field. */
-export const MESSAGE_BOX = '#send_textarea';
+export const MESSAGE_BOX = '#send_textarea' as Selector<HTMLTextAreaElement>;
 /** The row with the text field and its buttons (the Draft helper's result bar sits right above it). */
 export const SEND_FORM = '#send_form';
 /** The buttons at the end of the message box (Send, and what extensions add beside it). */
@@ -77,12 +77,12 @@ export const STOP_BUTTON = '#mes_stop';
 // ---- AI --------------------------------------------------------------------------------------
 
 /** The API picker (Connection settings); "openai" is Chat Completion. */
-export const MAIN_API = '#main_api';
+export const MAIN_API = '#main_api' as Selector<HTMLSelectElement>;
 
 /** The Chat Completion preset picker; its chosen option names the preset a connection profile saves. */
-export const CHAT_COMPLETION_PRESET = '#settings_preset_openai';
+export const CHAT_COMPLETION_PRESET = '#settings_preset_openai' as Selector<HTMLSelectElement>;
 /** Response length (tokens) for the APIs other than Chat Completion (that one is in chatCompletionSettings). */
-export const RESPONSE_LENGTH_TEXT = '#amount_gen';
+export const RESPONSE_LENGTH_TEXT = '#amount_gen' as Selector<HTMLInputElement>;
 
 // ---- Chat options (SillyTavern's ☰ menu) ------------------------------------------------------
 
@@ -102,7 +102,7 @@ export const CHARACTER_LIST_TOP = '#charListFixedTop';
 /** SillyTavern's favourites row above the list (hidden while the Characters pages are on). */
 export const FAVORITES_ROW = '#HotSwapWrapper';
 /** The search field SillyTavern filters the list with. */
-export const CHARACTER_SEARCH = '#character_search_bar';
+export const CHARACTER_SEARCH = '#character_search_bar' as Selector<HTMLInputElement>;
 /** Bulk edit (select several), and the class SillyTavern puts on the list while it is on. */
 export const BULK_EDIT_BUTTON = '#bulkEditButton';
 export const BULK_MODE_CLASS = 'group_overlay_mode_select';
@@ -118,8 +118,8 @@ export const PERSONA_LIST = '#user_avatar_block';
 // ---- Formatting (Advanced Formatting) ----------------------------------------------------------
 
 /** Each one's own on switch (a hidden checkbox behind a ⏻ button in the heading). */
-export const INSTRUCT_ENABLED = '#instruct_enabled';
-export const SYSPROMPT_ENABLED = '#sysprompt_enabled';
+export const INSTRUCT_ENABLED = '#instruct_enabled' as Selector<HTMLInputElement>;
+export const SYSPROMPT_ENABLED = '#sysprompt_enabled' as Selector<HTMLInputElement>;
 /** The three sections' boxes: Pocket Tavern's own rows go first in each. */
 export const CONTEXT_SETTINGS = '#ContextSettings';
 export const INSTRUCT_COLUMN = '#InstructSettingsColumn';
@@ -128,8 +128,8 @@ export const SYSPROMPT_BLOCK = '#SystemPromptBlock';
 // ---- Looks (User Settings → UI Theme, Backgrounds) --------------------------------------------
 
 /** The UI theme picker and the avatar shape picker. */
-export const UI_THEME_PICKER = '#themes';
-export const AVATAR_STYLE = '#avatar_style';
+export const UI_THEME_PICKER = '#themes' as Selector<HTMLSelectElement>;
+export const AVATAR_STYLE = '#avatar_style' as Selector<HTMLSelectElement>;
 /** A background's thumbnail in the Backgrounds drawer. */
 export const BACKGROUND_THUMB = '#bg_menu_content .bg_example';
 
@@ -138,7 +138,7 @@ export const BACKGROUND_THUMB = '#bg_menu_content .bg_example';
 /** The World Info / Lorebooks drawer content. */
 export const WORLD_INFO_DRAWER = '#WorldInfo';
 /** The lorebook picker in World Info (its options name every lorebook). */
-export const LOREBOOK_PICKER = '#world_editor_select';
+export const LOREBOOK_PICKER = '#world_editor_select' as Selector<HTMLSelectElement>;
 /** SillyTavern's buttons that open Character, Chat and Persona lorebook dialogs. */
 export const CHARACTER_LORE_BUTTON = '#world_button';
 export const CHAT_LORE_BUTTON = '.chat_lorebook_button';

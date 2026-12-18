@@ -106,8 +106,8 @@ export function extractChatContext(context) {
         return { userName: '', charNames: [], loreTerms: [], lexicon: [], recentTurns: [], usesAsterisks: false };
     }
     const userName = String(context.name1 || '').trim();
-    const charNames = [];
-    const loreTerms = [];
+    const charNames: string[] = [];
+    const loreTerms: string[] = [];
     const primaryNames = new Set();
     const secondaryNames = new Set();
 
@@ -157,7 +157,7 @@ export function extractChatContext(context) {
 
     const story = (context.chat || []).filter(m => m && !m.is_system && String(m.mes || '').trim());
     const recent = story.slice(-10);
-    const recentTurns = [];
+    const recentTurns: { speaker: string; isUser: boolean; text: string; }[] = [];
     let asteriskCount = 0;
 
     for (const msg of recent) {
@@ -175,7 +175,7 @@ export function extractChatContext(context) {
 
     // Deduplicate ranked lexicon: primary names (character, persona, lorebook keys) first, then scene nouns.
     const seenLower = new Set();
-    const lexicon = [];
+    const lexicon: { term: string; lower: string; key: string; priority: number; words: number; }[] = [];
     const addLex = (term: unknown, priority: number) => {
         const t = String(term || '').trim();
         const low = t.toLowerCase();
@@ -202,7 +202,7 @@ export function extractChatContext(context) {
  * inside Whisper's 224-token prompt window) containing character names, lore terms, and recent context.
  */
 export function buildWhisperPrompt(chatCtx, currentDraft = '') {
-    const parts = [];
+    const parts: string[] = [];
     const names = [...new Set([chatCtx.userName, ...(chatCtx.charNames || []), ...(chatCtx.loreTerms || []).slice(0, 10)].filter(Boolean))];
     if (names.length) parts.push(`Names and terms: ${names.join(', ')}.`);
     const lastTurn = chatCtx.recentTurns?.at(-1);
@@ -286,7 +286,7 @@ export function applyLocalContextCorrection(transcript, chatCtx, options = {}) {
     if (options.fixNames !== false && lexicon.length) {
         // Split into tokens preserving whitespace/newlines.
         const parts = text.split(/([ \t\n]+)/);
-        const out = [];
+        const out: string[] = [];
         for (let i = 0; i < parts.length; i++) {
             const token = parts[i];
             if (!token || /^[ \t\n]+$/.test(token)) {
@@ -360,7 +360,7 @@ export async function polishTranscriptWithAI(rawText, chatCtx, currentDraft, con
         throw new Error('AI polish requires an active SillyTavern connection.');
     }
 
-    const lines = [];
+    const lines: string[] = [];
     if (chatCtx.userName) lines.push(`Speaker (user persona): ${chatCtx.userName}`);
     if (chatCtx.charNames?.length) lines.push(`Character(s): ${chatCtx.charNames.join(', ')}`);
     if (chatCtx.loreTerms?.length) lines.push(`Key lore/world terms: ${chatCtx.loreTerms.slice(0, 14).join(', ')}`);

@@ -1,7 +1,11 @@
 {
     "compilerOptions": {
         "target": "es2022",
-        "lib": ["es2023", "dom", "dom.iterable"],
+        "lib": [
+            "es2023",
+            "dom",
+            "dom.iterable"
+        ],
         "module": "esnext",
         "moduleResolution": "bundler",
         "allowImportingTsExtensions": true,
@@ -12,7 +16,23 @@
         "allowJs": true,
         "checkJs": false,
         "skipLibCheck": true,
-        "types": ["jquery", "toastr"]
+        "types": [
+            "jquery",
+            "toastr"
+        ],
+        "paths": {
+            "/script.js": [
+                "./types/st/script.d.ts"
+            ],
+            "/scripts/*": [
+                "./types/st/scripts/*"
+            ]
+        }
     },
-    "include": ["src", "locales", "changelog.ts", "types"]
+    "include": [
+        "src",
+        "locales",
+        "changelog.ts",
+        "types"
+    ]
 }

@@ -21,6 +21,15 @@ import type { leavePromptEditor, promptEditorMode, promptEditorOpen } from '../s
 import type { editingCharacterName } from '../st/characters.ts';
 import type { pageSections } from '../st/settings.ts';
 import type { listGroup, listRow } from '../ui/list.ts';
+import type { primeChatSizes } from '../features/chat-scroll.ts';
+import type { buildMicButton, teardownVoice } from '../features/voice/voice.ts';
+import type { buildPlusButton, openChatMenu, renameCurrentChat } from '../shell/menus.ts';
+import type { chatsHome, endStartWindow, ensurePhoneHome, showHomeNow } from '../shell/chats-home.ts';
+import type { currentPersona, openPersonaChooser } from '../shell/choice-sheet.ts';
+import type { syncTabsButton } from '../shell/app-shell.ts';
+import type { syncThemeNotes } from '../themes/appearance.ts';
+import type { syncExtras } from './activation.ts';
+import type { composer, loadPersonasModule, personaName, personaPicture, updatePersonaButton } from '../views/message-box.ts';
 
 export interface AppDeps {
     /** Whether Pocket Tavern is on. */
@@ -103,4 +112,24 @@ export interface AppDeps {
     listGroup: typeof listGroup;
     /** Whether a reply is being written. */
     generating: () => boolean;
+    primeChatSizes: typeof primeChatSizes;
+    buildMicButton: typeof buildMicButton;
+    teardownVoice: typeof teardownVoice;
+    buildPlusButton: typeof buildPlusButton;
+    openChatMenu: typeof openChatMenu;
+    renameCurrentChat: typeof renameCurrentChat;
+    chatsHome: () => typeof chatsHome;
+    endStartWindow: typeof endStartWindow;
+    ensurePhoneHome: typeof ensurePhoneHome;
+    showHomeNow: typeof showHomeNow;
+    currentPersona: typeof currentPersona;
+    openPersonaChooser: typeof openPersonaChooser;
+    syncTabsButton: typeof syncTabsButton;
+    syncThemeNotes: typeof syncThemeNotes;
+    syncExtras: typeof syncExtras;
+    composer: () => typeof composer;
+    loadPersonasModule: typeof loadPersonasModule;
+    personaName: typeof personaName;
+    personaPicture: typeof personaPicture;
+    updatePersonaButton: typeof updatePersonaButton;
 }

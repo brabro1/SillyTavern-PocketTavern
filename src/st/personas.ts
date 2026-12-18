@@ -7,23 +7,17 @@ import { safe } from '../core/lifecycle.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import type { AppDeps } from '../core/deps.ts';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'closeSheet' | 'context' | 'settings' | 'showSheet' | 'ui'> & {
-    updatePersonaButton: TODO_TYPE;
-} = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'closeSheet' | 'context' | 'settings' | 'showSheet' | 'ui' | 'updatePersonaButton'> = null!;
 
 export function setupPersonas(supplied: typeof deps) {
     deps = supplied;
 }
 
-const ui = (...args: string[]) => deps.ui(...args);
-const showSheet = instance => deps.showSheet(instance);
-const closeSheet = (immediate: boolean | undefined): boolean | undefined => deps.closeSheet(immediate);
-function MenuSheet(options) {
-    return new deps.MenuSheet(options);
-}
-
+const ui = (...args: Parameters<typeof deps.ui>) => deps.ui(...args);
+const showSheet = (...args: Parameters<typeof deps.showSheet>) => deps.showSheet(...args);
+const closeSheet = (immediate: boolean | undefined) => deps.closeSheet(immediate);
 /** The observer that follows the list and the name. */
-const persona = { observer: null, onCardPick: null, listEl: null, skipLock: false };
+const persona = { observer: null as MutationObserver | null, onCardPick: null as ((event: Event) => void) | null, listEl: null as HTMLElement | null, skipLock: false };
 
 /** The current persona's tools get a short label under their icon, like a character card's. */
 const PERSONA_TOOLS = [
@@ -93,8 +87,8 @@ export function syncPersonaTabs() {
                     persona.skipLock = false;
                     return;
                 }
-                if (!deps.active() || event.target.closest('.pt-persona-edit-btn')) return;
-                const card = event.target.closest('.avatar-container[data-avatar-id]');
+                if (!deps.active() || (event.target as Element).closest('.pt-persona-edit-btn')) return;
+                const card = (event.target as Element).closest('.avatar-container[data-avatar-id]');
                 if (!card) return;
                 const context = deps.context();
                 if (context.getCurrentChatId?.() === undefined) return;
@@ -143,12 +137,12 @@ function markPersonaPages() {
 }
 
 function openPersonaTools(anchor: HTMLElement | null) {
-    const press = (selector: string): string => () => {
+    const press = (selector: string) => () => {
         closeSheet(true);
         document.querySelector(selector)?.click();
     };
     const gridOn = !!document.querySelector('#user_avatar_block.gridView');
-    showSheet(new MenuSheet({
+    showSheet(new deps.MenuSheet({
         title: t('Personas'),
         anchor,
         fill: body => body.append(listGroup({ rows: [
@@ -173,7 +167,7 @@ function updatePersonaTabs() {
         button.setAttribute('aria-selected', String(on));
         if (button.dataset.mode === 'edit') {
             const label = name && name !== '[Persona Name]' ? t('Edit {name}', { name }) : t('Edit current');
-            const text = button.querySelector('.pt-seg-text');
+            const text = button.querySelector('.pt-seg-text')!;
             if (text.textContent !== label) text.textContent = label;
         }
     }
@@ -224,12 +218,12 @@ function updatePersonaTabs() {
             face = h('span', { class: 'pt-persona-face', 'aria-hidden': 'true' }, [h('img', { alt: '' })]);
             controls.prepend(face);
         }
-        const img = face.querySelector('img');
+        const img = face.querySelector('img')!;
         face.hidden = !src;
         if (src && img.getAttribute('src') !== src) img.setAttribute('src', src);
         // Its optional title (Rename → Persona Title) under the name, in full.
         const avatarId = document.querySelector('#user_avatar_block .avatar-container.selected')?.dataset.avatarId || fallbackAvatar;
-        const title = String(deps.context().powerUserSettings?.persona_descriptions?.[avatarId]?.title ?? '').trim();
+        const title = String(deps.context().powerUserSettings?.persona_descriptions?.[avatarId as string]?.title ?? '').trim();
         const nameEl = document.getElementById('your_name');
         let titleEl = controls.querySelector('.pt-persona-edit-title');
         if (title && nameEl) {

@@ -7,7 +7,10 @@ import { h } from '../core/dom.ts';
 
 let next = 0;
 
-const decimals = (step: number): number => (String(step).split('.')[1] ?? '').length;
+/** A number row, which can show a value that changed elsewhere. */
+export type NumberRow = HTMLDivElement & { setValue(value: number): void };
+
+const decimals = (step: number) => (String(step).split('.')[1] ?? '').length;
 
 /**
  * @param options.label (translated)
@@ -15,13 +18,14 @@ const decimals = (step: number): number => (String(step).split('.')[1] ?? '').le
  * @param [options.min] without min and max it is just the value pill
  * @param [options.unit] shown after the number in secondary text (translated)
  * @param [options.onChange] after a commit or while the slider moves
- * @returns */
-export function numberRow({ label, hint, value, min, max, step = 1, unit, onChange }: { label: string; hint?: string; value: number; min?: number; max?: number; step?: number; unit?: string; onChange?: (value: number) => void; }): HTMLElement & { setValue(value: number): void; } {
+ */
+export function numberRow({ label, hint, value, min, max, step = 1, unit, onChange }: { label: string; hint?: string; value: number; min?: number; max?: number; step?: number; unit?: string; onChange?: (value: number) => void }): NumberRow {
     const id = `pt-number-${++next}`;
     const ranged = Number.isFinite(min) && Number.isFinite(max);
     const places = decimals(step);
-    const clamp = (n: number): number => (ranged ? Math.min(max, Math.max(min, n)) : n);
-    const show = (n: unknown): unknown => (Number.isFinite(n) ? n.toFixed(places) : '');
+    // min and max are both numbers whenever `ranged` is true.
+    const clamp = (n: number) => (ranged ? Math.min(max!, Math.max(min!, n)) : n);
+    const show = (n: number) => (Number.isFinite(n) ? n.toFixed(places) : '');
     let current = clamp(Number(value));
 
     const input = h('input', { id, class: 'pt-value-input pt-focus', type: 'text', inputmode: places ? 'decimal' : 'numeric', autocomplete: 'off', spellcheck: 'false' });
@@ -36,9 +40,9 @@ export function numberRow({ label, hint, value, min, max, step = 1, unit, onChan
         input.value = show(current);
         if (!slider) return;
         slider.value = String(current);
-        slider.style.setProperty('--pt-fill', `${((current - min) / (max - min || 1)) * 100}%`);
+        slider.style.setProperty('--pt-fill', `${((current - min!) / (max! - min! || 1)) * 100}%`);
     };
-    const set = (n: number, notify: boolean) => {
+    const set = (n: number | string, notify: boolean) => {
         const parsed = Number(String(n).replace(',', '.'));
         if (!Number.isFinite(parsed)) return paint();
         current = clamp(Number(parsed.toFixed(places)));
@@ -66,14 +70,15 @@ export function numberRow({ label, hint, value, min, max, step = 1, unit, onChan
     });
     slider?.addEventListener('input', () => set(slider.value, true));
 
+    // setValue is added below, before the row is handed out.
     const row = h('div', { class: `pt-number-row${ranged ? '' : ' pt-number-row--plain'}` }, [
         h('label', { class: 'pt-number-label', id: `${id}-label`, for: id, text: label }),
         pill,
         hint ? h('p', { class: 'pt-number-hint', text: hint }) : null,
         slider,
-    ]);
+    ]) as NumberRow;
     paint();
     /** Shows a value that changed elsewhere (SillyTavern), without calling onChange. */
-    row.setValue = (n: number): number => set(n, false);
+    row.setValue = (n: number) => set(n, false);
     return row;
 }

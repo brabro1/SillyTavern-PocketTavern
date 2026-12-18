@@ -65,7 +65,7 @@ interface StCharacter {
         tags?: string[];
         creator?: string;
         character_version?: string;
-        character_book?: unknown;
+        character_book?: { name?: string; [key: string]: unknown };
         extensions?: Record<string, unknown> & { world?: string; fav?: boolean; talkativeness?: string | number; depth_prompt?: { prompt?: string; depth?: number; role?: string } };
         [key: string]: unknown;
     };
@@ -126,6 +126,33 @@ interface StSlashCommandParser {
     [key: string]: unknown;
 }
 
+/** A persona's own settings in power_user.persona_descriptions. */
+interface StPersonaDescription {
+    description?: string;
+    title?: string;
+    position?: number;
+    depth?: number;
+    role?: number;
+    lorebook?: string;
+    /** The characters and chats it is chosen for. */
+    connections?: { type: string; id: string }[];
+    [key: string]: unknown;
+}
+
+/** SillyTavern's power_user settings: the members Pocket Tavern reads by name are typed. */
+interface StPowerUserSettings {
+    personas: Record<string, string>;
+    persona_descriptions: Record<string, StPersonaDescription>;
+    persona_description?: string;
+    persona_description_lorebook?: string;
+    hotswap_enabled?: boolean;
+    auto_scroll_chat_to_bottom?: boolean;
+    forbid_external_media?: boolean;
+    external_media_allowed_overrides?: string[];
+    external_media_forbidden_overrides?: string[];
+    [key: string]: any; // reason: SillyTavern's own settings object, hundreds of keys
+}
+
 /** What `SillyTavern.getContext()` returns, as far as Pocket Tavern uses it. */
 interface SillyTavernContext {
     chat: StMessage[];
@@ -144,11 +171,13 @@ interface SillyTavernContext {
     extensionSettings: Record<string, any> & { // reason: every extension keeps its own settings shape here
         disabledExtensions?: string[];
         mobileUI?: Record<string, unknown>;
+        /** The Author's Note extension's per-character notes. */
+        note?: { chara?: { name: string; prompt?: string; [key: string]: unknown }[]; [key: string]: unknown };
     };
     extensionPrompts: Record<string, { value?: string; position?: number; depth?: number; role?: number; [key: string]: unknown }>;
     chatCompletionSettings: Record<string, any>; // reason: SillyTavern's own settings object, hundreds of keys
     textCompletionSettings: Record<string, any>; // reason: as above
-    powerUserSettings: Record<string, any>; // reason: as above
+    powerUserSettings: StPowerUserSettings;
     tags: StTag[];
     tagMap: Record<string, string[]>;
     eventSource: StEventSource;

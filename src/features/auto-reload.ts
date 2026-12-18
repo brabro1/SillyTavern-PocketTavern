@@ -12,7 +12,7 @@ const SOURCE = 'auto reload';
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'context' | 'editorOpen' | 'generating' | 'settings'> & {
-    sheetOpen: TODO_TYPE;
+    sheetOpen: () => boolean;
 } = null!;
 
 export function setupAutoReload(supplied: typeof deps) {

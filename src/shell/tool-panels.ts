@@ -13,7 +13,7 @@ export function setupToolPanels(supplied: typeof deps) {
     deps = supplied;
 }
 
-const tools = { observer: null, frame: 0, watched: new WeakSet() };
+const tools = { observer: null as MutationObserver | null, frame: 0, watched: new WeakSet<Element>() };
 
 function dockedToolPanels() {
     if (document.body.classList.contains('movingUI')) return [];
@@ -39,10 +39,10 @@ function layoutToolPanels() {
     });
 }
 
-function watchToolPanel(panel) {
+function watchToolPanel(panel: Element) {
     if (tools.watched.has(panel)) return;
     tools.watched.add(panel);
-    tools.observer.observe(panel, { attributes: true, attributeFilter: ['style', 'class'] });
+    tools.observer!.observe(panel, { attributes: true, attributeFilter: ['style', 'class'] });
 }
 
 export function syncToolPanels() {
@@ -63,7 +63,7 @@ export function syncToolPanels() {
     if (!tools.observer) {
         tools.observer = new MutationObserver(safe(SOURCE, records => {
             for (const record of records) {
-                for (const node of record.addedNodes ?? []) if (node.parentElement === holder && node.nodeType === 1) watchToolPanel(node);
+                for (const node of (record.addedNodes ?? []) as NodeListOf<Element>) if (node.parentElement === holder && node.nodeType === 1) watchToolPanel(node as Element);
             }
             if (!tools.frame) tools.frame = requestAnimationFrame(safe(SOURCE, layoutToolPanels));
         }));

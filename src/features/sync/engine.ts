@@ -49,8 +49,8 @@ const SNAPSHOT_CATEGORIES = Object.freeze({
 });
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'active' | 'ctx' | 'editorOpen' | 'generating'> & {
-    onDataChanged: TODO_TYPE;
-    onSettingsRestored: TODO_TYPE;
+    onDataChanged: () => void;
+    onSettingsRestored: (incoming: unknown) => void;
 } = null!;
 
 /** Live runtime state (observed by the Sync page UI). */
@@ -145,7 +145,7 @@ async function captureDeviceSnapshot(ctx, slot, onProgress) {
 async function restoreDeviceSnapshot(ctx, slot, currentByKey, onProgress) {
     const snap = await loadDeviceSnapshot(slot);
     if (!snap?.items?.length) return { restored: 0, needsReload: false };
-    const rank = (k: string): string => (k.startsWith('wi:') ? 0 : k.startsWith('group:') ? 1 : k.startsWith('chat:') || k.startsWith('gchat:') ? 2 : k.startsWith('presets:') ? 3 : 4);
+    const rank = (k: string) => (k.startsWith('wi:') ? 0 : k.startsWith('group:') ? 1 : k.startsWith('chat:') || k.startsWith('gchat:') ? 2 : k.startsWith('presets:') ? 3 : 4);
     const diff = snap.items
         .filter(item => !currentByKey || currentByKey.get(item.key) !== item.hash)
         .sort((a, b) => rank(a.key || '') - rank(b.key || ''));
@@ -338,7 +338,7 @@ export async function switchToLocalCopy() {
         // 1. Preserve current synced state into 'synced' snapshot so offline/pending synced work is never lost.
         runtime.progress = 'Saving synced copy…';
         emitStatus();
-        const syncedSnap = await captureDeviceSnapshot(ctx, 'synced', (label: string): string => {
+        const syncedSnap = await captureDeviceSnapshot(ctx, 'synced', (label: string) => {
             runtime.progress = label;
             emitStatus();
         });
@@ -354,7 +354,7 @@ export async function switchToLocalCopy() {
         } else {
             runtime.progress = 'Restoring normal local copy…';
             emitStatus();
-            const res = await restoreDeviceSnapshot(ctx, 'local', syncedSnap.byKey, (label: string): string => {
+            const res = await restoreDeviceSnapshot(ctx, 'local', syncedSnap.byKey, (label: string) => {
                 runtime.progress = label;
                 emitStatus();
             });
@@ -399,7 +399,7 @@ export async function switchToSyncedCopy() {
         // 1. Save any edits made while using the normal local copy.
         runtime.progress = 'Saving normal local copy…';
         emitStatus();
-        const localSnap = await captureDeviceSnapshot(ctx, 'local', (label: string): string => {
+        const localSnap = await captureDeviceSnapshot(ctx, 'local', (label: string) => {
             runtime.progress = label;
             emitStatus();
         });
@@ -407,7 +407,7 @@ export async function switchToSyncedCopy() {
         // 2. Restore the saved synced snapshot before contacting the vault so local copy never overwrites synced data.
         runtime.progress = 'Restoring synced copy…';
         emitStatus();
-        const { restored, needsReload } = await restoreDeviceSnapshot(ctx, 'synced', localSnap.byKey, (label: string): string => {
+        const { restored, needsReload } = await restoreDeviceSnapshot(ctx, 'synced', localSnap.byKey, (label: string) => {
             runtime.progress = label;
             emitStatus();
         });
@@ -477,7 +477,7 @@ async function refreshLiveUi(ctx, live) {
             const curGroupChat = cleanChatName(ctx.getCurrentChatId?.() || ctx.chatId);
             if (curGroupChat && live.groupChats.has(curGroupChat)) shouldReloadChat = true;
         } else if (ctx.characterId !== undefined && ctx.characterId !== null && live.chats.size) {
-            const activeChar = ctx.characters?.[ctx.characterId];
+            const activeChar = ctx.characters?.[ctx.characterId as number];
             const curAvatar = String(activeChar?.avatar ?? '').trim();
             const curChat = cleanChatName(ctx.getCurrentChatId?.() || ctx.chatId || activeChar?.chat);
             if (curAvatar && curChat && live.chats.has(`${curAvatar}::${curChat}`)) {
@@ -557,12 +557,12 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         //    - Full sync: full parallel scan.
         let localItems = new Map();
         if (useTargeted) {
-            localItems = await scanTargetedItems(ctx, categories, queueEntries, (label: string): string => {
+            localItems = await scanTargetedItems(ctx, categories, queueEntries, (label: string) => {
                 runtime.progress = label;
                 emitStatus();
             });
         } else if (!useRemoteOnly) {
-            localItems = await scanLocalItems(ctx, categories, (label: string): string => {
+            localItems = await scanLocalItems(ctx, categories, (label: string) => {
                 runtime.progress = label;
                 emitStatus();
             });
@@ -572,7 +572,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         const allKeys = new Set([...localItems.keys(), ...Object.keys(nextManifestItems)]);
         stats.total = allKeys.size;
 
-        const orderRank = (k: string): string => (k.startsWith('char:') ? 0 : k.startsWith('group:') ? 1 : k.startsWith('wi:') ? 2 : k.startsWith('chat:') || k.startsWith('gchat:') ? 3 : 4);
+        const orderRank = (k: string) => (k.startsWith('char:') ? 0 : k.startsWith('group:') ? 1 : k.startsWith('wi:') ? 2 : k.startsWith('chat:') || k.startsWith('gchat:') ? 3 : 4);
         const orderedKeys = [...allKeys].sort((a, b) => orderRank(a) - orderRank(b));
 
         const toPush = [];
@@ -861,7 +861,7 @@ export async function importFullBundle(rawText, onProgress) {
         throw new Error('Not a valid Pocket Tavern full backup (.ptsync) file.');
     }
     const ordered = [...parsed.items].sort((a, b) => {
-        const rank = (k: string): string => (k.startsWith('char:') ? 0 : k.startsWith('group:') ? 1 : k.startsWith('wi:') ? 2 : 3);
+        const rank = (k: string) => (k.startsWith('char:') ? 0 : k.startsWith('group:') ? 1 : k.startsWith('wi:') ? 2 : 3);
         return rank(a.key || '') - rank(b.key || '');
     });
     const deviceId = getDeviceId();
@@ -894,7 +894,7 @@ export function markLocalChange(kind: string, id = 'all', explicitMeta = null) {
                     targetId = `group:${ctx.groupId}`;
                     meta = { groupId: String(ctx.groupId) };
                 } else if (ctx.characterId !== undefined && ctx.characterId !== null) {
-                    const ch = ctx.characters?.[ctx.characterId];
+                    const ch = ctx.characters?.[ctx.characterId as number];
                     const avatar = String(ch?.avatar ?? '').trim();
                     const fileName = cleanChatName(ctx.getCurrentChatId?.() || ctx.chatId || ch?.chat);
                     if (avatar && fileName) {
@@ -903,7 +903,7 @@ export function markLocalChange(kind: string, id = 'all', explicitMeta = null) {
                     }
                 }
             } else if (kind === 'characters' && ctx.characterId !== undefined && ctx.characterId !== null) {
-                const avatar = String(ctx.characters?.[ctx.characterId]?.avatar ?? '').trim();
+                const avatar = String(ctx.characters?.[ctx.characterId as number]?.avatar ?? '').trim();
                 if (avatar) {
                     targetId = avatar;
                     meta = { avatar };

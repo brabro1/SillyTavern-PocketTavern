@@ -37,7 +37,7 @@ export function applyLayout(on: boolean, preference: string): 'phone' | 'desktop
 }
 
 /** Calls `onChange` when a window resize or rotation could change the layout. Returns the stop function. */
-export function watchLayout(onChange) {
+export function watchLayout(onChange: () => void) {
     const queries = [AUTO_DESKTOP, FORCED_DESKTOP].map(query => matchMedia(query));
     const handler = safe('the layout watch', onChange);
     for (const query of queries) query.addEventListener?.('change', handler);
@@ -48,8 +48,8 @@ export function watchLayout(onChange) {
 
 /** A focused field you can type into: a text input, a text area or editable text, not disabled or read-only. */
 export function isTypingField(element: Element | null) {
-    if (!element || element.disabled || element.readOnly) return false;
-    if (element.isContentEditable) return true;
+    if (!element || (element as HTMLInputElement).disabled || (element as HTMLInputElement).readOnly) return false;
+    if ((element as HTMLElement).isContentEditable) return true;
     if (element.tagName === 'TEXTAREA') return true;
     if (element.tagName !== 'INPUT') return false;
     return ['', 'text', 'search', 'email', 'url', 'tel', 'password', 'number', 'date', 'datetime-local', 'month', 'time', 'week']

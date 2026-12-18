@@ -13,6 +13,8 @@ import { stLogo } from '../ui/st-logo.ts';
 import { pick, pickRow } from '../ui/picks.ts';
 import { searchBox } from '../ui/field.ts';
 import { listGroup, listRow } from '../ui/list.ts';
+import type { PageSpec } from '../shell/page.ts';
+import type { RecentChat } from '../ui/chat-row.ts';
 
 /** Characters (or groups) shown before "Show all chats". */
 const FIRST_GROUPS = 30;
@@ -20,53 +22,67 @@ const FIRST_GROUPS = 30;
 const QUICK_PICKS = 10;
 /** Canonical date bucket order: newest day first, never Map insertion order. */
 const DAY_ORDER = ['Today', 'Yesterday', 'Earlier this week', 'Older'];
-const LIMITS = { place: 5, character: 12, chat: 12, lorebook: 8, setting: 12 };
-const KIND_TITLES = { place: 'Places', character: 'Characters', chat: 'Chats', lorebook: 'Lorebooks', setting: 'Settings' };
+const LIMITS: Record<string, number> = { place: 5, character: 12, chat: 12, lorebook: 8, setting: 12 };
+const KIND_TITLES: Record<string, string> = { place: 'Places', character: 'Characters', chat: 'Chats', lorebook: 'Lorebooks', setting: 'Settings' };
 
-const normalize = (text: string): string => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const chatTime = chat => parseChatTime(chat?.last_mes) || 0;
+const normalize = (text: string) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const chatTime = (chat: RecentChat) => parseChatTime(chat?.last_mes) || 0;
 
 
-/**
- * @typedef {object} RecentChat one entry of SillyTavern's /api/chats/recent
- * @property file_name
- * @property [avatar] the character's avatar file, for a character chat
- * @property [group] the group's id, for a group chat
- * @property [mes] the last message
- * @property [chat_items] how many messages
- * @property [last_mes] when it was last written to
- *
- * @typedef {object} SearchItem
- * @property kind
- * @property [title] Pocket Tavern's own words (translated)
- * @property [rawTitle] a name (user data, or SillyTavern's own label)
- * @property [subtitle] where it is (translated)
- * @property [icon]
- * @property [picture] an avatar's URL (characters)
- * @property text what the search matches against
- * @property run
- */
+/** One thing Search everything finds. */
+export type SearchItem = {
+    kind: string;
+    /** Pocket Tavern's own words (translated). */
+    title?: string;
+    /** A name (user data, or SillyTavern's own label). */
+    rawTitle?: string;
+    /** Where it is (translated). */
+    subtitle?: string;
+    icon?: string;
+    /** An avatar's URL (characters). */
+    picture?: string;
+    /** What the search matches against. */
+    text: string;
+    run: () => void;
+};
 
-/**
- * @param actions supplied by the shell
- * @param actions.recentChats pinned first, then newest first
- * @param actions.owner who the chat is with
- * @param actions.isOpen it is the chat open right now
- * @param actions.showCharacter the character's page, without opening the chat
- * @param actions.searchIndex everything else Search everything finds
- * @param actions.assistant SillyTavern's Assistant, when it has one
- *        what to do with the character (or group) of a chat
- * @returns */
-export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; owner: (chat: RecentChat) => { name: string; picture?: string; }; isOpen: (chat: RecentChat) => boolean; isPinned: (chat: RecentChat) => boolean; openChat: (chat: RecentChat) => void; showCharacter: (chat: RecentChat) => void; chatMenu: (chat: RecentChat, button: HTMLElement) => void; searchIndex: () => Promise<SearchItem[]>; chooseCharacter: () => void; assistant: { picture: string; open: () => void; } | null; withOwner: { newChat: (chat: RecentChat) => void; allChats: (chat: RecentChat) => void; character: ((chat: RecentChat) => void) | null; }; }): import('../shell/page.ts').PageSpec {
+/** The Chats page; every action is supplied by the shell. */
+export function chatsPage(actions: {
+    /** Pinned first, then newest first. */
+    recentChats: () => Promise<RecentChat[]>;
+    /** Who the chat is with. */
+    owner: (chat: RecentChat) => { name: string; picture?: string };
+    /** It is the chat open right now. */
+    isOpen: (chat: RecentChat) => boolean;
+    isPinned: (chat: RecentChat) => boolean;
+    openChat: (chat: RecentChat) => void;
+    /** The character's page, without opening the chat. */
+    showCharacter: (chat: RecentChat) => void;
+    chatMenu: (chat: RecentChat, button: HTMLElement) => void;
+    /** Everything else Search everything finds. */
+    searchIndex: () => Promise<SearchItem[]>;
+    chooseCharacter: () => void;
+    /** Whether Most chatted shows. */
+    showQuickPicks?: () => boolean;
+    /** 'recent' or 'character'. */
+    chatsView?: () => string;
+    setChatsView?: (mode: string) => void;
+    /** The + beside the search field. */
+    newChat?: (anchor: HTMLElement) => void;
+    /** SillyTavern's Assistant, when it has one. */
+    assistant: { picture: string; open: () => void } | null;
+    /** What to do with the character (or group) of a chat. */
+    withOwner: { newChat: (chat: RecentChat) => void; allChats: (chat: RecentChat) => void; character: ((chat: RecentChat) => void) | null };
+}): PageSpec {
     // Kept while the page is drawn again (a chat opened beside it on desktop), so the search stays.
     let query = '';
     let showAll = false;
     /** Whose list of chats is open, by owner key; remembered while the app stays open. */
-    const openGroups = new Set();
+    const openGroups = new Set<string>();
     // The last list, shown at once while a fresh one loads (no flash of "Loading" when it is drawn again).
     let cached: RecentChat[] | null = null;
     /** Cached search index (10 s TTL so typing or reopening search stays instant). */
-    let cachedIndex = null;
+    let cachedIndex: SearchItem[] | null = null;
     let cachedIndexAt = 0;
 
     return {
@@ -86,9 +102,9 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
                     draw();
                 },
             });
-            const input = search.querySelector('input');
+            const input = search.querySelector('input')!;
             input.value = query;
-            search.querySelector('.pt-search-box-clear').hidden = !query;
+            search.querySelector('.pt-search-box-clear')!.hidden = !query;
             // Enter opens the first result, so Ctrl+K, a few letters and Enter gets you there.
             input.addEventListener('keydown', event => {
                 if (event.key !== 'Enter' || event.isComposing) return;
@@ -106,11 +122,11 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
                 class: 'pt-chats-new pt-focus pt-press',
                 'aria-label': 'New chat',
                 title: 'New chat',
-                onclick: event => actions.newChat(event.currentTarget),
+                onclick: event => actions.newChat!(event.currentTarget as HTMLElement),
             }, [svgIcon('plus')]) : null;
             body.append(h('div', { class: 'pt-chats-search' }, [search, newBtn]), results);
 
-            const row = chat => {
+            const row = (chat: RecentChat) => {
                 const who = actions.owner(chat);
                 return chatRow({
                     who: who.name,
@@ -127,26 +143,26 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
                     onPicture: chat.group ? null : () => actions.showCharacter(chat),
                 });
             };
-            const section = (title, rows) => h('section', { class: 'pt-chats-section' }, [
+            const section = (title: string, rows: HTMLElement[]) => h('section', { class: 'pt-chats-section' }, [
                 h('div', { class: 'pt-chats-section-head' }, [
                     h('div', { class: 'pt-list-header', text: title }),
                     h('span', { class: 'pt-chats-section-count', raw: String(rows.length), 'aria-hidden': 'true' }),
                 ]),
                 h('div', { class: 'pt-chats-rows' }, rows),
             ]);
-            const ownerKey = chat => (chat.group ? `g:${chat.group}` : `c:${chat.avatar}`);
+            const ownerKey = (chat: RecentChat) => (chat.group ? `g:${chat.group}` : `c:${chat.avatar}`);
 
             /**
              * One character's (or group's) recent chats: the latest as a row, and when there are more, a
              * dropdown with New chat, All chats and the character, then every other recent chat with them.
              */
-            const groupCard = chats => {
+            const groupCard = (chats: RecentChat[]) => {
                 const latest = chats[0];
                 // Only one chat with them: just the row (its ⋯ has New chat and All chats).
                 if (chats.length === 1) return row(latest);
                 const key = ownerKey(latest);
                 const card = h('div', { class: 'pt-chat-group-card' }, [row(latest)]);
-                const action = (icon, label, run) => h('button', { type: 'button', class: 'pt-chat-group-action pt-focus pt-press', onclick: () => run(latest) }, [svgIcon(icon), h('span', { text: label })]);
+                const action = (icon: string, label: string, run: (chat: RecentChat) => void) => h('button', { type: 'button', class: 'pt-chat-group-action pt-focus pt-press', onclick: () => run(latest) }, [svgIcon(icon), h('span', { text: label })]);
                 const panel = h('div', { class: 'pt-chat-group-panel' }, [
                     h('div', { class: 'pt-chat-group-actions' }, [
                         action('plus', 'New chat', actions.withOwner.newChat),
@@ -161,7 +177,7 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
                     svgIcon('chevron-down', 'pt-chat-group-chevron'),
                 ]);
                 toggle.setAttribute('aria-label', `${toggle.textContent} · ${name}`);
-                const setOpen = (open: boolean | undefined): boolean | undefined => {
+                const setOpen = (open: boolean | undefined) => {
                     card.classList.toggle('pt-chat-group-card--open', open);
                     toggle.setAttribute('aria-expanded', String(open));
                     if (open) openGroups.add(key);
@@ -178,9 +194,9 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
              * (total messages and chat count across all chats, including pinned, with recency as tie-breaker),
              * followed by SillyTavern's Assistant when not already ranked among your active chats.
              */
-            const quickPicks = allChats => {
+            const quickPicks = (allChats: RecentChat[]) => {
                 if (actions.showQuickPicks && !actions.showQuickPicks()) return null;
-                const usage = new Map();
+                const usage = new Map<string, { chats: RecentChat[]; messages: number; latest: number }>();
                 for (const chat of allChats) {
                     const key = ownerKey(chat);
                     let entry = usage.get(key);
@@ -200,7 +216,7 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
                     const scoreB = b.messages + Math.max(0, b.chats.length - 1) * 10;
                     return scoreB - scoreA || b.chats.length - a.chats.length || b.latest - a.latest;
                 });
-                const picks = [];
+                const picks: HTMLButtonElement[] = [];
                 let assistantIncluded = false;
                 for (const entry of ranked.slice(0, QUICK_PICKS)) {
                     const latest = entry.chats[0];
@@ -214,10 +230,10 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
                     if (isAssistant) {
                         picks.push(pick({
                             name: t('Assistant'),
-                            picture: actions.assistant.picture,
+                            picture: actions.assistant!.picture,
                             label: t('Ask the Assistant'),
                             meta: meta || t('Quick chat'),
-                            onClick: actions.assistant.open,
+                            onClick: actions.assistant!.open,
                             open: entry.chats.some(actions.isOpen),
                             top,
                         }));
@@ -260,7 +276,7 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
             };
 
             /** Today, Yesterday, Earlier this week or Older, from when a chat was last written to. */
-            const dayBucket = (time: string | number | null | undefined): string | number | null | undefined => {
+            const dayBucket = (time: string | number | null | undefined) => {
                 const at = parseChatTime(time);
                 if (!at) return 'Older';
                 const now = new Date();
@@ -299,11 +315,11 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
                 const mode = viewMode();
                 const pinned = chats.filter(actions.isPinned).sort((a, b) => chatTime(b) - chatTime(a));
                 // The rest grouped by character (or group chat), newest chat first inside each group.
-                const groups = new Map();
+                const groups = new Map<string, RecentChat[]>();
                 for (const chat of chats.filter(item => !actions.isPinned(item))) {
                     const key = ownerKey(chat);
                     if (!groups.has(key)) groups.set(key, []);
-                    groups.get(key).push(chat);
+                    groups.get(key)!.push(chat);
                 }
                 for (const list of groups.values()) list.sort((a, b) => chatTime(b) - chatTime(a));
                 const all = [...groups.values()];
@@ -329,11 +345,11 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
                 all.sort((a, b) => chatTime(b[0]) - chatTime(a[0]));
                 const shown = showAll ? all : all.slice(0, FIRST_GROUPS);
                 // Recent, under date headers in strict chronological order (Today always above Yesterday).
-                const buckets = new Map();
+                const buckets = new Map<string, RecentChat[][]>();
                 for (const group of shown) {
                     const bucket = dayBucket(group[0].last_mes);
                     if (!buckets.has(bucket)) buckets.set(bucket, []);
-                    buckets.get(bucket).push(group);
+                    buckets.get(bucket)!.push(group);
                 }
                 for (const bucket of DAY_ORDER) {
                     const list = buckets.get(bucket);
@@ -354,7 +370,7 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
 
             const searchResults = () => {
                 const words = normalize(query).split(/\s+/).filter(Boolean);
-                const hit = (text: string): string => {
+                const hit = (text: string) => {
                     const haystack = normalize(text);
                     return words.every(word => haystack.includes(word));
                 };
@@ -367,12 +383,12 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
                         if (results.isConnected && query) draw();
                     });
                 }
-                const found = { place: [], character: [], lorebook: [], setting: [] };
+                const found: Record<string, SearchItem[]> = { place: [], character: [], lorebook: [], setting: [] };
                 for (const item of index ?? []) {
                     if (found[item.kind].length < LIMITS[item.kind] && hit(item.text)) found[item.kind].push(item);
                 }
                 const chatHits = (chats ?? []).filter(chat => hit(`${actions.owner(chat).name} ${chat.file_name} ${chat.mes ?? ''}`)).slice(0, LIMITS.chat);
-                const listRows = items => items.map(item => listRow({
+                const listRows = (items: SearchItem[]) => items.map(item => listRow({
                     title: item.title,
                     rawTitle: item.rawTitle,
                     subtitle: item.subtitle,
@@ -381,7 +397,7 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
                     end: 'nav',
                     onClick: item.run,
                 }));
-                const out = [];
+                const out: HTMLElement[] = [];
                 for (const kind of ['place', 'character']) if (found[kind].length) out.push(listGroup({ header: KIND_TITLES[kind], rows: listRows(found[kind]) }));
                 if (chatHits.length) out.push(section(KIND_TITLES.chat, chatHits.map(row)));
                 for (const kind of ['lorebook', 'setting']) if (found[kind].length) out.push(listGroup({ header: KIND_TITLES[kind], rows: listRows(found[kind]) }));
@@ -390,7 +406,7 @@ export function chatsPage(actions: { recentChats: () => Promise<RecentChat[]>; o
                 return [emptyState({ icon: 'search', text: 'Nothing matches that.' })];
             };
 
-            const listSig = list => {
+            const listSig = (list: RecentChat[] | null) => {
                 if (!Array.isArray(list)) return 'null';
                 return `${viewMode()}|${showAll ? 1 : 0}|${list.length}|${list.map(c => `${c.group ?? c.avatar ?? ''}:${c.file_name}:${c.last_mes ?? ''}:${c.chat_items ?? ''}:${actions.isOpen(c) ? 1 : 0}:${actions.isPinned(c) ? 1 : 0}:${String(c.mes ?? '').slice(0, 40)}`).join('\u0001')}`;
             };

@@ -12,14 +12,7 @@ import { safe } from '../core/lifecycle.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'message box';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'buzz' | 'context' | 'settings' | 'shell' | 'ui'> & {
-    buildMicButton: TODO_TYPE;
-    buildPlusButton: TODO_TYPE;
-    currentPersona: TODO_TYPE;
-    openPersonaChooser: TODO_TYPE;
-    syncTabsButton: TODO_TYPE;
-    teardownVoice: TODO_TYPE;
-} = null!;
+let deps: Pick<AppDeps, 'active' | 'buzz' | 'context' | 'settings' | 'shell' | 'ui' | 'buildMicButton' | 'buildPlusButton' | 'currentPersona' | 'openPersonaChooser' | 'syncTabsButton' | 'teardownVoice'> = null!;
 
 export function setupMessageBox(supplied: typeof deps) {
     deps = supplied;
@@ -31,7 +24,20 @@ export function setupMessageBox(supplied: typeof deps) {
  * persona (picture and name, tap to switch) and a ring that fills as the
  * context fills (tap it for what is in there).
  */
-export const composer = { persona: null, ring: null, plus: null, mic: null, tabs: null, personas: null, formObserver: null, dockBar: null, formStyle: null };
+/** SillyTavern's personas module, or null when it could not load. */
+type PersonasModule = typeof import('/scripts/personas.js');
+
+export const composer = {
+    persona: null as HTMLButtonElement | null,
+    ring: null as HTMLElement | null,
+    plus: null as HTMLElement | null,
+    mic: null as HTMLElement | null,
+    tabs: null as HTMLButtonElement | null,
+    personas: null as Promise<PersonasModule | null> | null,
+    formObserver: null as ResizeObserver | null,
+    dockBar: null as HTMLElement | null,
+    formStyle: null as HTMLStyleElement | null,
+};
 
 /** Elements that read --pt-form-h (non-inheriting @property so typing never restyles #chat's messages). */
 const FORM_HEIGHT_TARGETS = `${CHAT}, .pt-jump, .pt-typing-pill, #pt-format-bar`;
@@ -48,7 +54,7 @@ function setFormHeightVar(height: number | null) {
         composer.formStyle.textContent = `html.pt-chat :is(${FORM_HEIGHT_TARGETS}) { --pt-form-h: 84px; }`;
         document.head.append(composer.formStyle);
     }
-    const rule = composer.formStyle.sheet?.cssRules[0];
+    const rule = composer.formStyle.sheet?.cssRules[0] as CSSStyleRule | undefined;
     const next = `${height}px`;
     if (rule && rule.style.getPropertyValue('--pt-form-h') !== next) rule.style.setProperty('--pt-form-h', next);
 }
@@ -73,11 +79,11 @@ export async function updatePersonaButton() {
     const module = await loadPersonasModule();
     const avatar = module?.user_avatar || deps.currentPersona();
     const name = personaName(avatar);
-    const img = button.querySelector('img');
+    const img = button.querySelector('img')!;
     const src = personaPicture(avatar);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
     // Set as plain text: a persona's name is never translated.
-    button.querySelector('.pt-persona-name').textContent = name;
+    button.querySelector('.pt-persona-name')!.textContent = name;
     button.setAttribute('aria-label', name ? t('You are {name}. Tap to switch persona.', { name }) : t('Switch persona'));
 }
 

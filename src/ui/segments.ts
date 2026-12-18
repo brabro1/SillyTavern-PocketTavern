@@ -4,13 +4,16 @@ import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 
 /** A soft hyphen where a joined name changes case ("Silly­Tavern's"), so a narrow segment breaks it there. */
-const softHyphens = (text: string): string => String(text).replace(/(\p{Ll})(\p{Lu})/gu, '$1­$2');
+const softHyphens = (text: string) => String(text).replace(/(\p{Ll})(\p{Lu})/gu, '$1­$2');
+
+/** One choice: Pocket Tavern's own `label` (translated), or a `rawLabel` shown as it is. */
+export type SegmentOption = { value: string; ariaLabel?: string; title?: string } & ({ label: string; rawLabel?: undefined } | { rawLabel: string; label?: string });
 
 /**
  * @param options.label what it chooses, for screen readers (translated)
  * @param options.options 2–4 options (labels translated)
  */
-export function segments({ label, options, value, onChange }: { label: string; options: { value: string; label: string; }[]; value: string; onChange?: (value: string) => void; }) {
+export function segments({ label, options, value, onChange }: { label: string; options: SegmentOption[]; value: string; onChange?: (value: string) => void; }) {
     const buttons = options.map(option => h('button', {
         type: 'button',
         role: 'radio',
@@ -22,22 +25,23 @@ export function segments({ label, options, value, onChange }: { label: string; o
     }));
     const group = h('div', { class: options.length >= 4 ? 'pt-segments pt-segments--many' : 'pt-segments', role: 'radiogroup', 'aria-label': label }, buttons);
     const select = (next: string | undefined, notify: boolean) => {
+        // Every segment has a data-value, so `next` is always one of the options' values.
         for (const button of buttons) {
             const on = button.dataset.value === next;
             button.setAttribute('aria-checked', String(on));
             button.tabIndex = on ? 0 : -1;
         }
-        if (notify) onChange?.(next);
+        if (notify) onChange?.(next!);
     };
     group.addEventListener('click', event => {
-        const button = event.target.closest('.pt-segment');
+        const button = (event.target as Element).closest('.pt-segment');
         if (button && button.getAttribute('aria-checked') !== 'true') select(button.dataset.value, true);
     });
     group.addEventListener('keydown', event => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
         event.preventDefault();
         const rtl = getComputedStyle(group).direction === 'rtl';
-        const at = buttons.indexOf(document.activeElement);
+        const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
         const forward = (event.key === 'ArrowRight') !== rtl;
         const to = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (at + (forward ? 1 : -1) + buttons.length) % buttons.length;
         buttons[to].focus();
@@ -53,9 +57,9 @@ export function segments({ label, options, value, onChange }: { label: string; o
  * @param options.title (translated)
  * @param [options.note] one line (translated), or one per choice
  */
-export function choiceSetting({ title, options, value, note, onChange }: { title: string; options: { value: string; label: string; }[]; value: string; note?: string | ((value: string) => string); onChange: (value: string) => void; }) {
+export function choiceSetting({ title, options, value, note, onChange }: { title: string; options: SegmentOption[]; value: string; note?: string | ((value: string) => string); onChange: (value: string) => void; }) {
     const line = h('p', { class: 'pt-choice-note' });
-    const show = (current: string): string => {
+    const show = (current: string) => {
         const text = typeof note === 'function' ? note(current) : note;
         line.textContent = text ? t(text) : '';
         line.hidden = !text;

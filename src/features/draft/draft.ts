@@ -29,13 +29,13 @@ const COMMANDS = [
 /** What start-up hands over (src/core/wiring.js): context(), settings() (Pocket Tavern's), save(). */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'context' | 'settings'> & {
-    onBusyChange: TODO_TYPE;
-    onVoiceCancel: TODO_TYPE;
-    openRefine: TODO_TYPE;
-    save: TODO_TYPE;
+    onBusyChange: () => void;
+    onVoiceCancel: () => void;
+    openRefine: () => void;
+    save: () => void;
 } = null!;
 let running = false;
-let bar = null;
+let bar: { show: (at: { index: number; count: number; }) => void; hide: () => void; working: (on: boolean) => void; destroy: () => void; } | null = null;
 const listeners = [];
 const state = {
     busy: false,
@@ -87,7 +87,7 @@ export function resetDraftSettings() {
  * Whether putting a result in the box may also focus it. On a phone, focusing pops the keyboard up over the result
  * you want to read, so the box is focused only when it already was (you were typing); on desktop, always.
  */
-const mayFocusBox = (field: Element | null): Element | null => document.activeElement === field || document.documentElement.classList.contains('pt-desktop');
+const mayFocusBox = (field: Element | null) => document.activeElement === field || document.documentElement.classList.contains('pt-desktop');
 
 function setBox(text, focus = true) {
     const field = box();
@@ -121,7 +121,7 @@ async function slash(command: string) {
     return String(result?.pipe ?? '');
 }
 
-const quoteArg = (value: string): string => `"${String(value).replace(/"/g, '\\"')}"`;
+const quoteArg = (value: string) => `"${String(value).replace(/"/g, '\\"')}"`;
 
 async function profileInfo(name: string) {
     try {
@@ -172,7 +172,7 @@ async function withProfile(name, fn) {
     if (!name || !c.SlashCommandParser?.commands?.profile) return fn();
     const current = await slash('/profile').catch(() => '');
     if (current === name) return fn();
-    const warn = (why: string): string => {
+    const warn = (why: string) => {
         toast('warning', why, 7000);
         return fn();
     };
@@ -204,7 +204,7 @@ function responseTokens() {
 }
 
 /** Tokens a reply of `maxWords` needs, with room for formatting. */
-const tokensFor = (maxWords: number): number => Math.ceil(maxWords * 1.6) + 120;
+const tokensFor = (maxWords: number) => Math.ceil(maxWords * 1.6) + 120;
 
 /** Warned once per visit that the Response length is too short for the Length picked. */
 let warnedLength = false;
@@ -342,7 +342,7 @@ function boxSelection() {
  * opts.selection      for Enhance: the selected part of the box and the text around it
  * opts.instruction    for Refine: the change to make
  */
-export async function runDraft(kind: string, overrideText: string | undefined, overrideSubject: string | undefined, opts = {}) {
+export async function runDraft(kind: string, overrideText?: string, overrideSubject?: string, opts: { restoreOnError?: string; fromBar?: boolean; selection?: { start: number; end: number; before: string; text: string; after: string }; instruction?: string } = {}) {
     if (!running) return null;
     const s = draftSettings();
     if (state.busy) {
@@ -405,7 +405,7 @@ export async function runDraft(kind: string, overrideText: string | undefined, o
         await withProfile(s.profile, async () => {
             let budget = 1 + clamp(num(s.retries, 1), 0, 3);
             let useClean = mode === 'clean';
-            let lastError = null;
+            let lastError: unknown | null = null;
             let lastOff = ''; // a reply written for the wrong side, or one that repeats the chat: the last resort
             // Smart mode switches to Clean mode once, on an error, a refusal, nothing usable or the wrong voice;
             // the switch always gets its own try.
@@ -602,7 +602,7 @@ export async function previewNote() {
 }
 
 /** The built-in instruction for a custom-instruction field to start from, with macros instead of this chat's text. */
-export const builtInInstruction = (kind: string): string => noteTemplate(kind);
+export const builtInInstruction = (kind: string) => noteTemplate(kind);
 
 export { FIELDS };
 
@@ -658,13 +658,13 @@ export function startDraft() {
     bar = draftBar({ onAction: safe('the Draft helper bar', barAction) });
     // Keep the focus, the selection and the phone keyboard in the message box when a bar button is pressed.
     listen(window, 'mousedown', safe('the Draft helper', event => {
-        if (event.target instanceof Element && event.target.closest('#pt-draft-bar button')) event.preventDefault();
+        if (event.target instanceof Element && (event.target as Element).closest('#pt-draft-bar button')) event.preventDefault();
     }), true);
     listen(window, 'click', safe('the Draft helper', event => {
-        if (event.target instanceof Element && event.target.closest(SEND_BUTTON)) bar?.hide(); // the message is on its way
+        if (event.target instanceof Element && (event.target as Element).closest(SEND_BUTTON)) bar?.hide(); // the message is on its way
     }), true);
     listen(document, 'keydown', safe('the Draft helper', event => {
-        if (!(event.target instanceof Element) || !event.target.matches(MESSAGE_BOX)) return;
+        if (!(event.target instanceof Element) || !(event.target as Element).matches(MESSAGE_BOX)) return;
         if (!draftSettings().shortcuts || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         // By physical key position, so any keyboard layout works.
         const fn = { KeyE: () => runDraft('enhance'), KeyW: () => runDraft('write'), KeyC: () => runDraft('continue'), KeyZ: undoDraft }[event.code];

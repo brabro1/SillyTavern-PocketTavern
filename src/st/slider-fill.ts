@@ -1,7 +1,9 @@
 // SillyTavern's sliders show how far they are filled (the track up to the knob in the accent), since a phone's
 // native range input shows nothing of that. Kept up to date as they move.
+import type { AppDeps } from '../core/deps.ts';
+
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Record<string, never> = null!;
+let deps: Pick<AppDeps, '$j'> = null!;
 
 export function setupSliderFill(supplied: typeof deps) {
     deps = supplied;
@@ -10,7 +12,7 @@ export function setupSliderFill(supplied: typeof deps) {
 // ------------------------------------------------------------ slider fill
 
 /** SillyTavern leaves the slider's filled part at a fixed width; make it follow the value. */
-function updateRangeFill(input: HTMLElement) {
+function updateRangeFill(input: HTMLInputElement) {
     const min = input.min === '' ? 0 : Number(input.min);
     const max = input.max === '' ? 100 : Number(input.max);
     const value = Number(input.value);
@@ -37,8 +39,8 @@ function markSliderHost(input: HTMLElement) {
     }
 }
 
-export function fillRanges(root = document) {
-    for (const input of root.querySelectorAll('input[type="range"]')) {
+export function fillRanges(root: ParentNode = document) {
+    for (const input of root.querySelectorAll<HTMLInputElement>('input[type="range"]')) {
         updateRangeFill(input);
         markSliderHost(input);
     }
@@ -54,7 +56,7 @@ export function watchRanges(on: boolean) {
         });
         // Keep the slider fill in sync when a user types into a paired number pill.
         $(document).on('input.ptRange change.ptRange', 'input.neo-range-input[data-for]', function () {
-            const master = this.dataset.for ? document.getElementById(this.dataset.for) : null;
+            const master = this.dataset.for ? document.getElementById<HTMLInputElement>(this.dataset.for) : null;
             if (master && master.type === 'range') updateRangeFill(master);
         });
         // Tapping or clicking a slider's value pill selects the number for quick replacement.

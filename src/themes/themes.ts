@@ -7,25 +7,54 @@
  * SillyTavern theme" removes the overrides again.
  */
 
-/**
- * @typedef {object} Theme
- * @property id
- * @property name
- * @property note
- * @property mode
- * @property bg        page / panel surface (opaque)
- * @property raised    cards and fields
- * @property text
- * @property muted     narration (em) text
- * @property accent    buttons, active tab, selection
- * @property onAccent  text on accent
- * @property quote     dialogue text in chat
- * @property user      user message tint
- * @property bot       character message tint
- * @property border
- * @property [elevated] hover and popover surface (default: mixed from raised)
- * @property backdrop  flat colour behind the chat (no gradients, DESIGN.md)
- */
+/** A Pocket Tavern theme. Colours are CSS colour strings. */
+export interface Theme {
+    id: string;
+    name: string;
+    note: string;
+    mode: 'dark' | 'light';
+    /** Page and panel surface (opaque). */
+    bg: string;
+    /** Cards and fields. */
+    raised: string;
+    text: string;
+    /** Narration (em) text. */
+    muted: string;
+    /** Buttons, the active tab, selection. */
+    accent: string;
+    /** Text on the accent. */
+    onAccent: string;
+    /** Dialogue text in the chat. */
+    quote: string;
+    /** The user's message tint. */
+    user: string;
+    /** The character's message tint. */
+    bot: string;
+    border: string;
+    /** Hover and popover surface (default: mixed from raised). */
+    elevated?: string;
+    /** Flat colour behind the chat (no gradients, DESIGN.md). */
+    backdrop: string;
+    /** Message cards over a chat background (a SillyTavern theme's own tints). */
+    glass?: Glass;
+    /** Your own CSS kept with one of your themes. */
+    css?: string;
+    [key: string]: unknown;
+}
+
+/** How message cards look over a chat background. */
+export interface Glass {
+    card: number;
+    shadow: number;
+    shadowColor: string;
+    botCard: string;
+    userCard: string;
+    [key: string]: unknown;
+}
+
+/** A colour as numbers: red, green and blue 0–255, alpha 0–1. */
+export type Rgba = { r: number; g: number; b: number; a: number };
+
 export const THEMES: Theme[] = [
     // Pocket and Pocket Light are the design system's own palette (DESIGN.md, Tokens).
     // The others differ in structure, not only in hue: how light the surface is and an
@@ -148,9 +177,8 @@ export const ACCENT_PRESETS = [
 ];
 
 /** Your themes (Settings → Customize), set from the settings each time the look is applied (src/themes/custom-themes.js). */
-let customThemes = [];
+let customThemes: Theme[] = [];
 
-/** @param {Theme[]} list */
 export function setCustomThemes(list: Theme[]) {
     customThemes = Array.isArray(list) ? list : [];
 }
@@ -161,7 +189,7 @@ export function findTheme(id: string) {
 }
 
 /** True for Pocket Tavern's own themes, whose names are translated (yours are shown as you wrote them). */
-export function isBuiltInTheme(id) {
+export function isBuiltInTheme(id: string) {
     return THEMES.some(theme => theme.id === id);
 }
 
@@ -198,7 +226,7 @@ export const ST_THEME_COLORS = [
     'shadow_color', 'shadow_width', 'blur_strength',
 ];
 
-const parseColor = (value: string): string => {
+const parseColor = (value: unknown): Rgba | null => {
     const text = String(value ?? '').trim();
     const rgb = text.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)$/i);
     if (rgb) {
@@ -218,27 +246,27 @@ const parseColor = (value: string): string => {
     return null;
 };
 /** `top` laid over the solid color `base`. */
-const over = (top, base) => ({ r: top.r * top.a + base.r * (1 - top.a), g: top.g * top.a + base.g * (1 - top.a), b: top.b * top.a + base.b * (1 - top.a), a: 1 });
+const over = (top: Rgba, base: Rgba): Rgba => ({ r: top.r * top.a + base.r * (1 - top.a), g: top.g * top.a + base.g * (1 - top.a), b: top.b * top.a + base.b * (1 - top.a), a: 1 });
 /** `amount` (0–1) of `b` mixed into `a`. */
-const mixRgb = (a: string, b: string, amount: number) => ({ r: a.r + (b.r - a.r) * amount, g: a.g + (b.g - a.g) * amount, b: a.b + (b.b - a.b) * amount, a: 1 });
-const luminance = (c: string): string => {
+const mixRgb = (a: Rgba, b: Rgba, amount: number): Rgba => ({ r: a.r + (b.r - a.r) * amount, g: a.g + (b.g - a.g) * amount, b: a.b + (b.b - a.b) * amount, a: 1 });
+const luminance = (c: Rgba): number => {
     const ch = (v: number): number => {
         const s = v / 255;
         return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
     };
     return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
 };
-const contrast = (a: string, b: string) => {
+const contrast = (a: Rgba, b: Rgba): number => {
     const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
     return (hi + 0.05) / (lo + 0.05);
 };
-const chroma = c => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b);
-const hex = (c: string): string => `#${[c.r, c.g, c.b].map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;
-const rgba = (c: string, alpha: number) => `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, ${alpha})`;
-const BLACK = { r: 0, g: 0, b: 0, a: 1 };
-const WHITE = { r: 255, g: 255, b: 255, a: 1 };
+const chroma = (c: Rgba): number => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b);
+const hex = (c: Rgba): string => `#${[c.r, c.g, c.b].map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;
+const rgba = (c: Rgba, alpha: number): string => `rgba(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)}, ${alpha})`;
+const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
 /** Moves `fg` away from `bg` (toward white on dark, black on light) until it reaches `min` contrast. */
-const readable = (fg: string, bg: string, min: number) => {
+const readable = (fg: Rgba, bg: Rgba, min: number): Rgba => {
     const target = luminance(bg) < 0.4 ? WHITE : BLACK;
     let color = fg;
     for (let i = 0; i < 24 && contrast(color, bg) < min; i++) color = mixRgb(color, target, 0.08);
@@ -259,8 +287,8 @@ export const colorMath = { parseColor, over, mixRgb, luminance, contrast, hex, r
  * Panels stay solid and nothing is blurred (DESIGN.md, Themes). The most colorful of its text colors becomes
  * the accent.
  * @param st A SillyTavern theme (its saved JSON).
- * @returns */
-export function themeFromSillyTavern(st: Record<string, any>): Theme | null {
+ */
+export function themeFromSillyTavern(st: Record<string, unknown>): Theme | null {
     if (!st?.name) return null;
     const text0 = parseColor(st.main_text_color) ?? { r: 220, g: 220, b: 210, a: 1 };
     const rawPanel = parseColor(st.blur_tint_color);
@@ -272,7 +300,7 @@ export function themeFromSillyTavern(st: Record<string, any>): Theme | null {
     let bg = over(panel, base);
     for (let i = 0; i < 24 && contrast(over(text0, bg), bg) < 7; i++) bg = mixRgb(bg, base, 0.12);
     const text = readable(over(text0, bg), bg, 7);
-    const pick = (name: string): string => {
+    const pick = (name: string): Rgba | null => {
         const color = parseColor(st[name]);
         return color ? over(color, bg) : null;
     };
@@ -286,7 +314,7 @@ export function themeFromSillyTavern(st: Record<string, any>): Theme | null {
     const floor = mixRgb(bg, base, 0.35);
     // Message cards in the theme's own tints (Azure: navy for the character, blue for you),
     // kept dark (or light) enough that the text reads on them.
-    const cardFrom = (tint: string): string => {
+    const cardFrom = (tint: Rgba | null): Rgba => {
         if (!tint || tint.a < 0.05) return bg;
         let color = mixRgb(bg, { ...tint, a: 1 }, 0.6);
         for (let i = 0; i < 24 && contrast(text, color) < 7; i++) color = mixRgb(color, bg, 0.15);
@@ -300,7 +328,7 @@ export function themeFromSillyTavern(st: Record<string, any>): Theme | null {
     const userCard = cardFrom(userTint);
     // Without a chat background: the tint as SillyTavern draws it over the page, made solid and kept
     // readable. A theme with no (or an invisible) tint gets Pocket Tavern's faint card instead.
-    const solidCard = (tint: string, fallback: string) => {
+    const solidCard = (tint: Rgba | null, fallback: string): string => {
         if (!tint || tint.a < 0.05) return fallback;
         let color = over(tint, bg);
         for (let i = 0; i < 24 && contrast(text, color) < 7; i++) color = mixRgb(color, base, 0.15);
@@ -316,7 +344,7 @@ export function themeFromSillyTavern(st: Record<string, any>): Theme | null {
     const shadow = parseColor(st.shadow_color);
     return {
         id: `st:${st.name}`,
-        name: st.name,
+        name: st.name as string,
         note: 'From SillyTavern',
         mode: dark ? 'dark' : 'light',
         bg: hex(bg),
@@ -346,7 +374,7 @@ export function themeFromSillyTavern(st: Record<string, any>): Theme | null {
  * Pocket Tavern's themes get cards in their surface colour. Only the cards are
  * see-through: bars, pages, sheets and the composer stay solid, and nothing is blurred.
  */
-function glassOf(t) {
+function glassOf(t: Theme): Glass {
     if (t.glass) return t.glass;
     const light = t.mode === 'light';
     return {
@@ -359,9 +387,9 @@ function glassOf(t) {
     };
 }
 
-const see = (color, alpha) => `color-mix(in srgb, ${color} ${Math.round(alpha * 100)}%, transparent)`;
+const see = (color: string, alpha: number): string => `color-mix(in srgb, ${color} ${Math.round(alpha * 100)}%, transparent)`;
 
-function readableOnBoth(fg: string, a: string, b: string, min: number) {
+function readableOnBoth(fg: Rgba, a: Rgba, b: Rgba | null, min: number): Rgba {
     let color = readable(fg, a, min);
     if (b) color = readable(color, b, min);
     return color;
@@ -372,7 +400,7 @@ function readableOnBoth(fg: string, a: string, b: string, min: number) {
  * mid-tone picture (each card's color at its see-through amount over grey), and
  * lifted where they would fade. Returns only the colors that changed.
  */
-function glassInk(t, g) {
+function glassInk(t: Theme, g: Glass): Record<string, string> {
     // A card over a mid-grey picture, and over a bright one (dark cards) or a dark one (light cards):
     // bright pictures made dark cards pale enough to lose their quote colour (Kahvana's report).
     const backdrops = [{ r: 128, g: 128, b: 128, a: 1 }, t.mode === 'light' ? { r: 24, g: 24, b: 24, a: 1 } : { r: 232, g: 232, b: 232, a: 1 }];
@@ -383,8 +411,8 @@ function glassInk(t, g) {
         cards = [bg];
     }
     const surfaces = cards.flatMap(card => backdrops.map(backdrop => over({ ...card, a: g.card }, backdrop)));
-    const out = {};
-    for (const [key, min] of [['text', 7], ['muted', 4.5], ['quote', 4.5]]) {
+    const out: Record<string, string> = {};
+    for (const [key, min] of [['text', 7], ['muted', 4.5], ['quote', 4.5]] as const) {
         const color = parseColor(t[key]);
         if (!color) continue;
         let fixed = color;
@@ -395,7 +423,7 @@ function glassInk(t, g) {
 }
 
 /** The stylesheet for one theme. `scope` is the selector the overrides hang off. */
-export function themeCss(theme, scope) {
+export function themeCss(theme: Theme | null | undefined, scope: string): string {
     if (!theme) return '';
     const t = theme;
     const g = glassOf(t);

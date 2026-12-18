@@ -18,7 +18,7 @@ const PANEL_WIDTH_KEY = 'pt_panel_w';
 const PANEL_MIN = 360;
 /** How far past the widest width the edge must be dragged before the panel snaps to the full width. */
 const PANEL_SNAP = 60;
-let panelEdge: string | Node | null = null;
+let panelEdge: HTMLElement | null = null;
 let panelEdgeFrame = 0;
 
 function savedPanelWidth() {
@@ -64,7 +64,7 @@ function panelWidthNow() {
     return panel ? panel.getBoundingClientRect().width : 0;
 }
 
-let onResize = null;
+let onResize: (() => void) | null = null;
 
 export function syncPanelEdge() {
     const want = deps.active() && deps.settings().appShell;
@@ -107,7 +107,7 @@ export function syncPanelEdge() {
     let moved = false;
     const railRight = () => document.getElementById('pt-tabbar')?.getBoundingClientRect().right ?? 88;
     const dragged = () => Math.max(PANEL_MIN, dragX - grab - railRight());
-    const onMove = event => {
+    const onMove = (event: PointerEvent) => {
         dragX = event.clientX;
         moved = true;
         if (panelEdgeFrame) return;
@@ -116,7 +116,7 @@ export function syncPanelEdge() {
             if (deps.active() && panelEdge) applyPanelWidth(dragged());
         }));
     };
-    const onUp = event => {
+    const onUp = (event: PointerEvent) => {
         try {
             panelEdge?.releasePointerCapture?.(event.pointerId);
         } catch {
@@ -143,14 +143,14 @@ export function syncPanelEdge() {
         moved = false;
         grab = event.clientX - railRight() - (panelWidthNow() || PANEL_MIN);
         try {
-            panelEdge.setPointerCapture?.(event.pointerId);
+            panelEdge!.setPointerCapture?.(event.pointerId);
         } catch {
             // Carry on without capture.
         }
         document.documentElement.classList.add('pt-resizing');
-        panelEdge.addEventListener('pointermove', onMove);
-        panelEdge.addEventListener('pointerup', onUp);
-        panelEdge.addEventListener('pointercancel', onUp);
+        panelEdge!.addEventListener('pointermove', onMove);
+        panelEdge!.addEventListener('pointerup', onUp);
+        panelEdge!.addEventListener('pointercancel', onUp);
     }));
     panelEdge.addEventListener('dblclick', safe(SOURCE, () => {
         applyPanelWidth(0);

@@ -7,9 +7,11 @@ import { listGroup, listRow } from '../ui/list.ts';
 import { segments } from '../ui/segments.ts';
 import { emptyState } from '../ui/feedback.ts';
 import { svgIcon } from '../ui/icons.ts';
+import type { PageSpec } from '../shell/page.ts';
+import type { Theme } from '../themes/themes.ts';
 
 /** The colour roles, in the order shown: [key, name, what it colours]. */
-const ROLES = [
+const ROLES: [string, string, string][] = [
     ['bg', 'Background', 'Bars, pages and sheets'],
     ['raised', 'Cards', 'Cards, groups and menus'],
     ['elevated', 'Raised', 'Buttons, selected rows and hover'],
@@ -20,7 +22,7 @@ const ROLES = [
     ['backdrop', 'Chat backdrop', 'Behind the chat when no picture is set'],
 ];
 /** What each colour is checked against, and the least it should reach (DESIGN.md → Colour roles → Contrast). */
-const CHECKS = {
+const CHECKS: Record<string, [string, string, number]> = {
     raised: ['text', 'raised', 4.5],
     elevated: ['text', 'elevated', 4.5],
     text: ['text', 'bg', 4.5],
@@ -28,32 +30,42 @@ const CHECKS = {
     quote: ['quote', 'bg', 4.5],
     accent: ['accent', 'bg', 3],
 };
-const TINTS = [
+const TINTS: [string, string][] = [
     ['user', 'Your messages'],
     ['bot', "The character's messages"],
 ];
 const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 /** A #rgb or #rrggbb you typed as #rrggbb, or null. */
-function typedHex(value) {
+function typedHex(value: string) {
     const match = String(value).trim().match(HEX);
     if (!match) return null;
     const digits = match[1].length === 3 ? [...match[1]].map(ch => ch + ch).join('') : match[1];
     return `#${digits.toLowerCase()}`;
 }
 
-/**
- * @param actions supplied by src/core/customize-pages.js
- * @param actions.theme the theme being edited (the one in use), or null
- * @param actions.update `done` false while dragging: show it, save later
- * @param actions.setMode Dark or Light, the colours made again around the accent
- * @param actions.fromColor make every colour from one
- * @param actions.editCss this theme's CSS
- * @param actions.editJson the whole theme as JSON
- * @param actions.menu Duplicate, Export, Delete
- * @param actions.back to Appearance
- * @returns */
-export function themeEditorPage(actions: { theme: () => (object | null); update: (patch: object, done: boolean) => void; setMode: (mode: string) => void; fromColor: (anchor: HTMLElement) => void; contrast: (fg: string, bg: string) => number; splitTint: (value: string) => { color: string; strength: number; }; joinTint: (color: string, strength: number) => string; editCss: () => void; editJson: () => void; menu: (anchor: HTMLElement) => void; back: () => void; }): import('../shell/page.ts').PageSpec {
+/** The theme editor; every action is supplied by src/core/customize-pages.ts. */
+export function themeEditorPage(actions: {
+    /** The theme being edited (the one in use), or null. */
+    theme: () => Theme | null;
+    /** `done` false while dragging: show it, save later. */
+    update: (patch: Partial<Theme>, done: boolean) => void;
+    /** Dark or Light, the colours made again around the accent. */
+    setMode: (mode: string) => void;
+    /** Make every colour from one. */
+    fromColor: (anchor: HTMLElement) => void;
+    contrast: (fg: string, bg: string) => number;
+    splitTint: (value: string) => { color: string; strength: number };
+    joinTint: (color: string, strength: number) => string;
+    /** This theme's CSS. */
+    editCss: () => void;
+    /** The whole theme as JSON. */
+    editJson: () => void;
+    /** Duplicate, Export, Delete. */
+    menu: (anchor: HTMLElement) => void;
+    /** To Appearance. */
+    back: () => void;
+}): PageSpec {
     return {
         title: 'Edit theme',
         long: 'Appearance',
@@ -73,7 +85,7 @@ export function themeEditorPage(actions: { theme: () => (object | null); update:
                 h('div', { class: 'pt-list-header', text: 'Name' }),
                 h('div', { class: 'pt-theme-name-row' }, [
                     name,
-                    h('button', { type: 'button', class: 'pt-icon-button pt-focus pt-press', 'aria-label': 'More actions', title: 'More actions', onclick: event => actions.menu(event.currentTarget) }, [svgIcon('ellipsis', 'pt-icon-button-icon')]),
+                    h('button', { type: 'button', class: 'pt-icon-button pt-focus pt-press', 'aria-label': 'More actions', title: 'More actions', onclick: event => actions.menu(event.currentTarget as HTMLElement) }, [svgIcon('ellipsis', 'pt-icon-button-icon')]),
                 ]),
             ]));
             body.append(h('section', { class: 'pt-list-section pt-choice-setting' }, [
@@ -86,13 +98,13 @@ export function themeEditorPage(actions: { theme: () => (object | null); update:
             ] }));
 
             // Colours.
-            const checks = new Map();
+            const checks = new Map<string, HTMLSpanElement>();
             const refreshChecks = () => {
                 const now = actions.theme();
                 if (!now) return;
                 for (const [key, pill] of checks) {
                     const [fg, bg, min] = CHECKS[key];
-                    const ratio = actions.contrast(now[fg], now[bg]);
+                    const ratio = actions.contrast(now[fg] as string, now[bg] as string);
                     pill.textContent = `${ratio.toFixed(1)}:1`;
                     pill.classList.toggle('pt-contrast--low', ratio < min);
                     pill.title = ratio < min ? t('Hard to read: {ratio}:1. Aim for {min}:1 or more.', { ratio: ratio.toFixed(1), min }) : t('Reads well: {ratio}:1', { ratio: ratio.toFixed(1) });
@@ -101,8 +113,8 @@ export function themeEditorPage(actions: { theme: () => (object | null); update:
             const colorRows = ROLES.map(([key, title, note]) => {
                 const picker = h('input', { type: 'color', class: 'pt-color-input pt-focus', 'aria-label': title });
                 const typed = h('input', { type: 'text', class: 'pt-text-field pt-hex-field', 'aria-label': t('{name} as hex', { name: t(title) }), maxlength: '7', spellcheck: 'false', autocomplete: 'off', dir: 'ltr' });
-                picker.value = theme[key];
-                typed.value = theme[key];
+                picker.value = theme[key] as string;
+                typed.value = theme[key] as string;
                 picker.addEventListener('input', () => {
                     typed.value = picker.value;
                     actions.update({ [key]: picker.value }, false);
@@ -120,7 +132,7 @@ export function themeEditorPage(actions: { theme: () => (object | null); update:
                     actions.update({ [key]: value }, true);
                     refreshChecks();
                 });
-                let pill = null;
+                let pill: HTMLSpanElement | null = null;
                 if (CHECKS[key]) {
                     pill = h('span', { class: 'pt-contrast' });
                     checks.set(key, pill);
@@ -140,7 +152,7 @@ export function themeEditorPage(actions: { theme: () => (object | null); update:
 
             // Message colours: a colour and how strongly it shows.
             const tintRows = TINTS.map(([key, title]) => {
-                const { color, strength } = actions.splitTint(theme[key]);
+                const { color, strength } = actions.splitTint(theme[key] as string);
                 const picker = h('input', { type: 'color', class: 'pt-color-input pt-focus', 'aria-label': title });
                 picker.value = color;
                 const range = h('input', { type: 'range', class: 'pt-width-range pt-focus', min: '0', max: '60', step: '1', 'aria-label': t('{name}: strength', { name: t(title) }) });
@@ -151,7 +163,7 @@ export function themeEditorPage(actions: { theme: () => (object | null); update:
                     shown.textContent = `${range.value}%`;
                 };
                 show();
-                const push = (done: boolean): boolean => actions.update({ [key]: actions.joinTint(picker.value, Number(range.value)) }, done);
+                const push = (done: boolean) => actions.update({ [key]: actions.joinTint(picker.value, Number(range.value)) }, done);
                 picker.addEventListener('input', () => push(false));
                 picker.addEventListener('change', () => push(true));
                 range.addEventListener('input', () => { show(); push(false); });

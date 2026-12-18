@@ -6,11 +6,11 @@ import { h } from '../core/dom.ts';
 /** A hue from the name, so the same name always gets the same colour. */
 export function nameHue(name: string) {
     let hash = 0;
-    for (const char of String(name)) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+    for (const char of String(name)) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
     return hash % 360;
 }
 
-const initialOf = (name: string): string => [...String(name).trim()][0]?.toLocaleUpperCase() ?? '?';
+const initialOf = (name: string) => [...String(name).trim()][0]?.toLocaleUpperCase() ?? '?';
 
 /**
  * @param options.name the character's or persona's name (user data; used for the initial and alt text)

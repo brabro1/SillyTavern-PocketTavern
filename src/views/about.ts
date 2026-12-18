@@ -3,6 +3,7 @@
 import { h } from '../core/dom.ts';
 import { filterField } from '../ui/filter.ts';
 import { listGroup, listRow } from '../ui/list.ts';
+import type { PageSpec } from '../shell/page.ts';
 
 const REPO = 'https://github.com/brabro1/SillyTavern-PocketTavern';
 
@@ -12,12 +13,12 @@ const REPO = 'https://github.com/brabro1/SillyTavern-PocketTavern';
  * @param actions.installApp null once it is installed
  * @param actions.openLink opens a page in a new tab
  * @returns */
-export function aboutPage(actions: { version: string; openWhatsNew: () => void; updatePocketTavern: (row: HTMLElement) => void; openSillyTavernUpdates: () => void; installApp: () => ((() => void) | null); openLink: (url: string) => void; }): import('../shell/page.ts').PageSpec {
+export function aboutPage(actions: { version: string; openWhatsNew: () => void; updatePocketTavern: (row: HTMLElement) => void; openSillyTavernUpdates: () => void; installApp: () => ((() => void) | null); openLink: (url: string) => void; }): PageSpec {
     return {
         title: 'About',
         long: 'Version, updates and help',
         icon: 'info',
-        render: (body: HTMLElement): HTMLElement => {
+        render: (body: HTMLElement) => {
             body.append(filterField(body));
             body.append(h('div', { class: 'pt-about-head' }, [
                 h('div', { class: 'pt-about-name', role: 'heading', 'aria-level': '2', text: 'Pocket Tavern' }),

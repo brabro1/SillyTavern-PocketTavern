@@ -46,7 +46,7 @@ export function migrateSettings(saved: unknown): Record<string, unknown> {
 export function migrateStorageKeys(storage = globalThis.localStorage) {
     try {
         if (!storage || storage.getItem('pt_storage_v') === '1') return;
-        const old = [];
+        const old: string[] = [];
         for (let i = 0; i < storage.length; i++) {
             const key = storage.key(i);
             if (key?.startsWith('stmui_')) old.push(key);

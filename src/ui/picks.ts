@@ -36,7 +36,7 @@ export function scrollRow(track: HTMLElement): HTMLElement {
         if (track.scrollLeft !== before) event.preventDefault();
     }), { passive: false });
     // Dragged with the mouse, like a list on a phone.
-    let drag = null;
+    let drag: { x: number; left: number; moved: boolean; id: number; } | null = null;
     track.addEventListener('pointerdown', safe('quick picks', event => {
         if (event.pointerType !== 'mouse' || event.button !== 0) return;
         drag = { x: event.clientX, left: track.scrollLeft, moved: false, id: event.pointerId };

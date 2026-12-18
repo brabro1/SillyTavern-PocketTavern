@@ -16,13 +16,16 @@ const FRESH_MS = 5000;
  * @returns the field with its results; while there are results, its parent gets `data-pt-searching`
  *   and hides everything else in it (styles/st/settings.css)
  */
-export function settingSearch({ items, open, normalize }: { items: () => { row: Element; label: string; section: string; search: string; }[]; open: (item: { row: Element; }) => void; normalize: (text: string) => string; }): HTMLElement {
-    let cache = null;
+/** A setting Find a setting can show: its row on the page, its label and section, and the text it matches. */
+export type SettingItem = { row: HTMLElement; label: string; section: string; search: string; pageId?: string };
+
+export function settingSearch<T extends SettingItem>({ items, open, normalize }: { items: () => T[]; open: (item: T) => void; normalize: (text: string) => string; }): HTMLElement {
+    let cache: T[] | null = null;
     let readAt = 0;
     const hits = h('div', { class: 'pt-menu-list pt-setting-search-hits', hidden: true });
     const none = h('p', { class: 'pt-menu-foot', text: 'No setting matches that.', hidden: true });
     let wrap: HTMLElement | null = null;
-    const searching = (on: boolean | undefined): boolean | undefined => wrap?.parentElement?.toggleAttribute('data-pt-searching', on);
+    const searching = (on: boolean | undefined) => wrap?.parentElement?.toggleAttribute('data-pt-searching', on);
     const field = searchBox({
         placeholder: t('Search settings'),
         onSearch: query => {
@@ -55,7 +58,7 @@ export function settingSearch({ items, open, normalize }: { items: () => { row: 
             searching(true);
         },
     });
-    const input = field.querySelector('input');
+    const input = field.querySelector('input')!;
     // Enter opens the first result.
     input.addEventListener('keydown', event => {
         if (event.key !== 'Enter' || event.isComposing) return;

@@ -11,6 +11,7 @@ import { AVATAR_STYLE, BACKGROUND_THUMB, UI_THEME_PICKER } from '../st/selectors
 import { syncSettingsInputs } from '../st/settings.ts';
 import { currentTheme, stThemes } from './st-themes.ts';
 import { ACCENT_PRESETS, findTheme, setCustomThemes, themeCss, withAccent } from './themes.ts';
+import type { Theme } from './themes.ts';
 import { applyCustomize, applyUserCss, themesOf } from './customize.ts';
 import { activeCharAccent } from '../features/char-accent.ts';
 import { iconCss, iconUrl } from '../ui/icons.ts';
@@ -24,9 +25,7 @@ const SOURCE = 'appearance';
 /** Phones narrower than this (most 360px Androids, foldable cover screens) get the compact size on Automatic. */
 const SMALL_PHONE_BELOW = 380;
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'EASE' | 'MOTION_LABELS' | 'active' | 'applyState' | 'isWide' | 'saveSettings' | 'settings'> & {
-    syncExtras: TODO_TYPE;
-} = null!;
+let deps: Pick<AppDeps, '$j' | 'EASE' | 'MOTION_LABELS' | 'active' | 'applyState' | 'isWide' | 'saveSettings' | 'settings' | 'syncExtras'> = null!;
 
 export function setupAppearance(supplied: typeof deps) {
     deps = supplied;
@@ -46,12 +45,12 @@ let originalThemeColor: string | null | undefined;
 let themeColorCall = 0;
 
 /** Android's status bar follows <meta name="theme-color">; match it to the app bar. */
-function syncThemeColor(theme) {
+function syncThemeColor(theme: Theme | null) {
     let meta = document.querySelector('meta[name="theme-color"]');
     if (originalThemeColor === undefined) originalThemeColor = meta ? meta.getAttribute('content') : null;
     if (!deps.active()) {
         if (meta && originalThemeColor === null) meta.remove();
-        else if (meta) meta.setAttribute('content', originalThemeColor);
+        else if (meta) meta.setAttribute('content', originalThemeColor!);
         return;
     }
     if (!meta) {
@@ -121,7 +120,7 @@ function syncGlass() {
     }
 }
 
-const glassWatch = { observer: null, frame: 0 };
+const glassWatch = { observer: null as MutationObserver | null, frame: 0 };
 
 /** SillyTavern changes the background by restyling #bg1 (or #bg_custom for a chat's own). */
 function watchBackground() {
@@ -135,7 +134,7 @@ function watchBackground() {
         return;
     }
     if (glassWatch.observer) return;
-    const targets = ['bg1', 'bg_custom'].map(id => document.getElementById(id)).filter(Boolean);
+    const targets = ['bg1', 'bg_custom'].map(id => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     if (!targets.length) return;
     glassWatch.observer = new MutationObserver(safe(SOURCE, () => {
         if (glassWatch.frame) return;
@@ -144,10 +143,10 @@ function watchBackground() {
             if (deps.active()) syncGlass();
         }));
     }));
-    for (const target of targets) glassWatch.observer.observe(target, { attributes: true, attributeFilter: ['style', 'class'] });
+    for (const target of targets) glassWatch.observer!.observe(target, { attributes: true, attributeFilter: ['style', 'class'] });
 }
 
-function resolveEffectiveTheme(base) {
+function resolveEffectiveTheme(base: Theme | null) {
     if (!base) return null;
     const adaptive = activeCharAccent();
     const preset = ACCENT_PRESETS.find(item => item.id === deps.settings().accentColor)?.color ?? '';
@@ -193,7 +192,7 @@ export function applyAppearance() {
 }
 
 /** Runs `change` behind a circular reveal that grows from `origin` (View Transitions). */
-function revealChange(origin, change) {
+function revealChange(origin: Element | null | undefined, change: () => void) {
     const root = document.documentElement;
     const canAnimate = typeof document.startViewTransition === 'function'
         && deps.settings().motion === 'full'
@@ -226,7 +225,7 @@ function revealChange(origin, change) {
     transition.finished.catch(() => {}).finally(() => root.classList.remove('pt-vt'));
 }
 
-export function setAppearance(key: string, value: unknown, origin: undefined) {
+export function setAppearance(key: string, value: unknown, origin?: Element | null) {
     if (deps.settings()[key] === value) return;
     const change = () => {
         deps.settings()[key] = value;
@@ -240,12 +239,12 @@ export function setAppearance(key: string, value: unknown, origin: undefined) {
         syncSettingsInputs();
         currentShell()?.update();
         // Switches already show their new state; re-render only what depends on the choice.
-        if (currentSheet() && !currentSheet().picker && ['theme', 'accentColor', 'adaptiveAccent', 'motion', 'textSize', 'readingFont', 'chatLook', 'uiSize', 'composerStyle', 'layout'].includes(key)) currentSheet().refresh();
+        if (currentSheet() && !currentSheet()!.picker && ['theme', 'accentColor', 'adaptiveAccent', 'motion', 'textSize', 'readingFont', 'chatLook', 'uiSize', 'composerStyle', 'layout'].includes(key)) currentSheet()!.refresh();
         // The layout changes the whole interface.
         if (key === 'layout') deps.applyState();
         // Switches and segments on a settings page already show their new state (and keep the filter).
         const page = currentPageId();
-        if (!SETTINGS_OWN_PAGES.includes(page) || ['theme', 'accentColor', 'layout', 'chatLook', 'charPage', 'chatAvatars', 'uiFont'].includes(key)) refreshOwnPage();
+        if (!SETTINGS_OWN_PAGES.includes(page!) || ['theme', 'accentColor', 'layout', 'chatLook', 'charPage', 'chatAvatars', 'uiFont'].includes(key)) refreshOwnPage();
     };
     if (key === 'theme') revealChange(origin, change);
     else change();
@@ -262,7 +261,7 @@ export function pickChatLook(look: unknown) {
     if (switched) globalThis.toastr?.info(t("SillyTavern's Chat Style is now Flat, so Pocket Tavern's chat look shows."), '', { timeOut: 4000 });
     if ((deps.settings().chatLook || 'cards') !== look) setAppearance('chatLook', look);
     else if (switched) {
-        if (currentSheet() && !currentSheet().picker) currentSheet().refresh();
+        if (currentSheet() && !currentSheet()!.picker) currentSheet()!.refresh();
         refreshOwnPage();
     }
 }
@@ -277,7 +276,7 @@ export function pickChatLook(look: unknown) {
  */
 export function syncChatStyleForTheme() {
     syncStCustomCss();
-    const select = document.getElementById('chat_display');
+    const select = document.getElementById<HTMLSelectElement>('chat_display');
     if (!select) return;
     const own = deps.active() && deps.settings().chatStyle && ownThemeOn() ? String(deps.settings().theme) : '';
     if (own) {
@@ -326,7 +325,7 @@ function syncStCustomCss() {
 /** When a SillyTavern theme was last picked: the avatar shape it sets right after is the theme's, not yours. */
 let stThemePickedAt = 0;
 /** The SillyTavern theme Pocket Tavern last saw picked (its own handler runs after SillyTavern's). */
-let lastStTheme: null = null;
+let lastStTheme: string | null = null;
 /** When (ms after a SillyTavern theme is picked) Pocket Tavern puts your avatar shape and Chat Style back. */
 const THEME_SETTLE_CHECKS = [400, 1000, 1800];
 
@@ -341,7 +340,7 @@ export function watchStThemePicks() {
     // Your shape is SillyTavern's own setting as it is now: read again each time Pocket Tavern starts, so a shape
     // changed while Pocket Tavern was off (or by another way) is never undone by an old remembered one.
     // (Not just after a SillyTavern theme was picked: the shape on screen is the theme's then.)
-    const shape = document.getElementById('avatar_style');
+    const shape = document.getElementById<HTMLSelectElement>('avatar_style');
     const themeSettled = Date.now() - stThemePickedAt > THEME_SETTLE_CHECKS[THEME_SETTLE_CHECKS.length - 1] + 200
         && (lastStTheme === null || (document.querySelector(UI_THEME_PICKER)?.value ?? null) === lastStTheme);
     if (themeSettled && shape?.value && deps.settings().avatarShape !== shape.value) {
@@ -355,10 +354,10 @@ export function watchStThemePicks() {
         const restore = safe(SOURCE, () => {
             if (!deps.active()) return;
             syncChatStyleForTheme();
-            const select = document.getElementById('avatar_style');
+            const select = document.getElementById<HTMLSelectElement>('avatar_style');
             if (ownThemeOn() && select && typeof deps.settings().avatarShape === 'string' && select.value !== deps.settings().avatarShape
-                && select.querySelector(`option[value="${CSS.escape(deps.settings().avatarShape)}"]`)) {
-                $(select).val(deps.settings().avatarShape).trigger('change');
+                && select.querySelector(`option[value="${CSS.escape(deps.settings().avatarShape!)}"]`)) {
+                $(select).val(deps.settings().avatarShape!).trigger('change');
             }
         });
         // SillyTavern applies a theme a little at a time (and later on a busy device): check again a few times,
@@ -380,20 +379,20 @@ export function watchStThemePicks() {
 
 /** SillyTavern's Chat Style when it is not Flat (Pocket Tavern's message cards only draw over Flat), else ''. */
 export function stChatStyleName() {
-    const select = document.getElementById('chat_display');
+    const select = document.getElementById<HTMLSelectElement>('chat_display');
     if (!select || select.value === '0') return '';
     return select.selectedOptions[0]?.textContent?.trim() || select.value;
 }
 
 /** Puts SillyTavern's Chat Style on Flat (it saves it); true when it changed. */
 export function useFlatChatStyle() {
-    const select = document.getElementById('chat_display');
+    const select = document.getElementById<HTMLSelectElement>('chat_display');
     if (!select || select.value === '0') return false;
     deps.$j()(select).val('0').trigger('change');
     return true;
 }
 
-function themeNote(id: string, key: string, text: string, actions = []) {
+function themeNote(id: string, key: string, text: string, actions: [string, () => void][] = []) {
     return h('div', { id, class: 'pt-inline-note', 'data-pt': '1', 'data-key': key }, [
         h('p', { text }),
         actions.length ? h('div', { class: 'pt-inline-note-actions' }, actions.map(([label, onclick]) => h('button', { type: 'button', class: 'pt-inline-note-btn', onclick }, [label]))) : null,
@@ -412,7 +411,7 @@ function syncBackgroundNote() {
     }
     if (note?.dataset.key === key) return;
     note?.remove();
-    note = themeNote('pt_bg_note', key, t('The {theme} theme shows its own background, so chat backgrounds are hidden.', { theme: t(theme.name) }), [
+    note = themeNote('pt_bg_note', key, t('The {theme} theme shows its own background, so chat backgrounds are hidden.', { theme: t(theme!.name) }), [
         ['Show chat backgrounds', () => setAppearance('themeBackdrop', false)],
     ]);
     header.prepend(note);
@@ -466,10 +465,10 @@ export function syncThemeNotes() {
  * Picking a background while a Pocket Tavern theme shows its own: the pick is what
  * you want to see, so the theme's background turns off.
  */
-export function onBackgroundPick(event) {
+export function onBackgroundPick(event: Event) {
     if (!deps.active() || !deps.settings().themeBackdrop || !ownThemeOn()) return;
-    const thumb = event.target.closest?.(BACKGROUND_THUMB);
-    if (!thumb || event.target.closest('.jg-menu, .mobile-only-menu-toggle') || thumb.closest('.bg-selection-mode')) return;
+    const thumb = (event.target as Element).closest?.(BACKGROUND_THUMB);
+    if (!thumb || (event.target as Element).closest('.jg-menu, .mobile-only-menu-toggle') || thumb.closest('.bg-selection-mode')) return;
     setAppearance('themeBackdrop', false);
     globalThis.toastr?.info(t("The theme's own background is off now. Turn it back on in Settings → Appearance."), t('Showing your background'), { timeOut: 4000 });
 }

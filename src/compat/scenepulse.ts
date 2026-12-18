@@ -7,10 +7,10 @@ const BUTTON = '#sp-st-restore';
 /**
  * Its row for + → Tools: its own picture and name, and a press on its own (hidden) button.
  */
-export function scenePulseRow({ ui, press }: { ui: (name: string, className?: string) => Element; press: (element: Element) => void; }) {
+export function scenePulseRow({ ui, press }: { ui: (name: string, className?: string) => Element; press: (element: HTMLElement) => void; }) {
     const button = document.querySelector(BUTTON);
     if (!button || button.style.display === 'none') return null;
-    const art = button.querySelector('svg')?.cloneNode(true);
+    const art = button.querySelector('svg')?.cloneNode(true) as SVGSVGElement | undefined;
     if (art) {
         art.querySelectorAll('[class]').forEach(node => node.removeAttribute('class'));
         art.setAttribute('class', 'pt-menu-row-icon pt-list-row-icon');

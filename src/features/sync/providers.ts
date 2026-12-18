@@ -297,8 +297,8 @@ export class GitHubVault {
         const others = files.filter(f => f.path !== 'manifest.enc');
         const ordered = manifest ? [...others, manifest] : others;
 
-        const chunks = [];
-        let current = [];
+        const chunks: { path: string; text: string; }[][] = [];
+        let current: { path: string; text: string; }[] = [];
         let bytes = 0;
         for (const file of ordered) {
             const size = file.text.length;
@@ -326,7 +326,7 @@ export class GitHubVault {
     /** Single-file write fallback (Contents API). */
     async putFile(filePath: string, text: string | undefined, sha = '', message = 'Pocket Sync update') {
         const encoded = bytesToBase64(encoder.encode(text));
-        const attempt = async (currentSha: string): string => {
+        const attempt = async (currentSha: string) => {
             const body = { message, content: encoded, branch: this.branch };
             if (currentSha) body.sha = currentSha;
             return this.api(`${this.repoBase()}/contents/${encodePathSegments(filePath)}`, {

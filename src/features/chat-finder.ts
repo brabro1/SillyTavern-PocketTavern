@@ -16,7 +16,7 @@ export function setupChatFinder(supplied: typeof deps) {
     deps = supplied;
 }
 
-const finder = { bar: null, hits: [], index: -1, marks: [], seq: 0, timer: 0 };
+const finder = { bar: null as HTMLDivElement | null, hits: [], index: -1, marks: [], seq: 0, timer: 0 };
 
 export function chatFinderOpen() {
     return !!finder.bar;
@@ -56,9 +56,9 @@ function markInMessage(mes, words) {
     const text = mes.querySelector('.mes_text');
     if (!text) return;
     const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
-    const nodes = [];
+    const nodes: Node[] = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
-    const pattern = new RegExp(words.map((word: string): string => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
+    const pattern = new RegExp(words.map((word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
     for (const node of nodes) {
         const value = node.nodeValue;
         const norm = deps.normalizeText(value);

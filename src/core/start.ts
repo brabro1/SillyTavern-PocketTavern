@@ -50,13 +50,13 @@ function ownExtensionId() {
 
 function ownStylesheetLink() {
     const want = new URL('dist/style.css', EXTENSION_ROOT).pathname;
-    return [...document.querySelectorAll('link[rel="stylesheet"]')].find(link => {
+    return [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].find(link => {
         try { return new URL(link.href, location.href).pathname === want; } catch { return false; }
     }) ?? null;
 }
 
 function init() {
-    if (!globalThis.SillyTavern?.getContext || !globalThis.jQuery) {
+    if (!globalThis.SillyTavern?.getContext || !(globalThis as { jQuery?: unknown }).jQuery) {
         console.warn(LOG, 'SillyTavern context is not available; extension not started.');
         return;
     }

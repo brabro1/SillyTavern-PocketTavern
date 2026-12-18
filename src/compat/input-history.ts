@@ -15,13 +15,13 @@ export function setupInputHistory(supplied: typeof deps) {
 /** A press on its arrows: browsing earlier messages, so the arrows stay. */
 export const onInputHistoryClick = safe('input history', event => {
     if (!deps?.active() || !deps.settings().chatStyle) return;
-    if (event.target.closest?.(`${MESSAGE_ROW} .stih--arrows`)) document.querySelector(MESSAGE_ROW)?.classList.add('pt-ih-browse');
+    if ((event.target as Element).closest?.(`${MESSAGE_ROW} .stih--arrows`)) document.querySelector(MESSAGE_ROW)?.classList.add('pt-ih-browse');
 });
 
 /** Your own typing ends the browsing. */
 export const onComposerInput = safe('input history', event => {
     if (!deps?.active()) return;
-    if (event.isTrusted && event.target?.matches?.(MESSAGE_BOX)) endInputHistoryBrowse();
+    if (event.isTrusted && (event.target as Element | null)?.matches?.(MESSAGE_BOX)) endInputHistoryBrowse();
 });
 
 export function endInputHistoryBrowse() {

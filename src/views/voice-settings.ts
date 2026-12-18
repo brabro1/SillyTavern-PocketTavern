@@ -8,13 +8,14 @@ import { button as uiButton } from '../ui/button.ts';
 import { filterField } from '../ui/filter.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { choiceSetting } from '../ui/segments.ts';
+import type { PageSpec } from '../shell/page.ts';
 
 const ENGINES = [
     { value: 'browser', label: 'Browser voice' },
     { value: 'whisper', label: 'Whisper API' },
 ];
 
-const ENGINE_NOTES = {
+const ENGINE_NOTES: Record<string, string> = {
     browser: 'Instant live words using your browser. Free and needs no API key.',
     whisper: 'Records audio and sends it with chat context to OpenAI, Groq, or a local Whisper server.',
 };
@@ -24,7 +25,7 @@ const PRESS_MODES = [
     { value: 'hold', label: 'Hold to talk' },
 ];
 
-const PRESS_NOTES = {
+const PRESS_NOTES: Record<string, string> = {
     tap: 'Tap once to start listening, then tap again when done.',
     hold: 'Press and hold while speaking, then release to finish.',
 };
@@ -34,7 +35,7 @@ const POLISH_MODES = [
     { value: 'auto', label: 'Auto after speaking' },
 ];
 
-const POLISH_NOTES = {
+const POLISH_NOTES: Record<string, string> = {
     manual: 'Inserts text right away with a one-tap Polish with context button.',
     auto: 'Runs your active AI connection after speaking to fix names, homophones and RP formatting.',
 };
@@ -46,12 +47,12 @@ const POLISH_NOTES = {
  * @param actions.reset resets voice config to defaults
  * @param actions.refresh re-renders the page
  * @returns */
-export function voiceSettingsPage(actions: { enabled: () => boolean; setEnabled: (on: boolean) => void; get: () => object; set: (key: string, value: any) => void; setMany: (patch: object) => void; reset: () => void; pick: (opts: { title: string; options: { value: string; label: string; }[]; current: string; onPick: (value: string) => void; }) => void; refresh: () => void; }): import('../shell/page.ts').PageSpec {
+export function voiceSettingsPage(actions: { enabled: () => boolean; setEnabled: (on: boolean) => void; get: () => object; set: (key: string, value: any) => void; setMany: (patch: object) => void; reset: () => void; pick: (opts: { title: string; options: { value: string; label: string; }[]; current: string; onPick: (value: string) => void; }) => void; refresh: () => void; }): PageSpec {
     return {
         title: 'Voice input',
         long: 'Speak to type with chat context',
         icon: 'mic',
-        render: (body: HTMLElement): HTMLElement => {
+        render: (body: HTMLElement) => {
             const cfg = { ...VOICE_DEFAULTS, ...(actions.get() || {}) };
             body.append(filterField(body));
 
@@ -188,8 +189,8 @@ export function voiceSettingsPage(actions: { enabled: () => boolean; setEnabled:
                 body.append(h('section', { class: 'pt-list-section pt-voice-api' }, [
                     h('div', { class: 'pt-list-header', text: 'Whisper API' }),
                     presetChips,
-                    makeField('Endpoint URL', 'url', cfg.whisperUrl, 'https://api.openai.com/v1/audio/transcriptions', (v: string): string => actions.set('whisperUrl', v.trim())),
-                    makeField('Model', 'text', cfg.whisperModel, 'whisper-1', (v: string): string => actions.set('whisperModel', v.trim())),
+                    makeField('Endpoint URL', 'url', cfg.whisperUrl, 'https://api.openai.com/v1/audio/transcriptions', (v: string) => actions.set('whisperUrl', v.trim())),
+                    makeField('Model', 'text', cfg.whisperModel, 'whisper-1', (v: string) => actions.set('whisperModel', v.trim())),
                     makeField('API key', 'password', getVoiceApiKey(), 'Optional for local Whisper servers', v => setVoiceApiKey(v)),
                     h('p', { class: 'pt-choice-note', text: 'Your API key stays only on this device and is never synced. Active character names and recent chat lines are sent as the Whisper context prompt.' }),
                 ]));

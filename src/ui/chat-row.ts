@@ -7,6 +7,23 @@ import { t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
 import { svgIcon } from './icons.ts';
 
+/** One entry of SillyTavern's /api/chats/recent. */
+export type RecentChat = {
+    file_name: string;
+    /** The file's name without .jsonl, in some lists. */
+    file_id?: string;
+    /** The character's avatar file, for a character chat. */
+    avatar?: string;
+    /** The group's id, for a group chat. */
+    group?: string;
+    /** The last message. */
+    mes?: string;
+    /** How many messages. */
+    chat_items?: number;
+    /** When it was last written to. */
+    last_mes?: string | number;
+};
+
 /**
  * A message preview the way a chat message reads: *narration* and _narration_ in the narration
  * colour, "dialogue" in the quote colour, **bold**. A preview cut at its start ("…she smiles.* Then")
@@ -85,7 +102,7 @@ export function chatTitleNode(tag: string, className: string, fileName: string) 
 }
 
 /** ⋯ on a row: small to look at, a full 44px to tap, and it never opens the row. */
-export function rowMenuButton(onOpen, label = 'Chat options') {
+export function rowMenuButton(onOpen: (button: HTMLElement) => void, label = 'Chat options') {
     const button = h('button', {
         type: 'button',
         class: 'pt-rc-more pt-focus',
@@ -130,7 +147,7 @@ export function parseChatTime(value: number | string | null | undefined): number
  * When a chat was last written to: the time today, the weekday this week, the date before that.
  * @param time ms since 1970 or a date string
  */
-export function chatWhen(time: number | string) {
+export function chatWhen(time: number | string | undefined) {
     const ms = parseChatTime(time);
     if (!ms) return '';
     const date = new Date(ms);
@@ -167,7 +184,7 @@ export function chatRow({ who, picture, fileName, preview, count, time, open = f
     }
     if (Number.isFinite(count)) meta.append(h('span', { text: messageCount(count) }));
     const main = h('button', { type: 'button', class: 'pt-chat-row-main pt-focus pt-press', onclick: event => {
-        if (onPicture && event.target instanceof Element && event.target.closest('.pt-chat-row-picture')) onPicture();
+        if (onPicture && event.target instanceof Element && (event.target as Element).closest('.pt-chat-row-picture')) onPicture();
         else onOpen();
     } }, [
         h('span', { class: `pt-chat-row-picture${onPicture ? ' pt-chat-row-picture--link' : ''}`, title: onPicture ? 'Character page' : undefined }, [picture, pinned ? h('span', { class: 'pt-chat-row-pin', title: 'Pinned' }, [svgIcon('bookmark')]) : null]),

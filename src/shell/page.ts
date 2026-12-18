@@ -7,29 +7,29 @@ import { safe } from '../core/lifecycle.ts';
 import { currentLang, isRtl } from '../core/i18n.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 
-/** @typedef {{ title: string, long?: string, icon: string, render: (body: HTMLElement) => void }} PageSpec */
+/** One of Pocket Tavern's own pages: its title, its longer name and icon in lists, and what fills its body. */
+export type PageSpec = { title: string; long?: string; icon: string; render: (body: HTMLElement) => void; rawTitle?: () => string };
 const pages: Map<string, PageSpec> = new Map();
 let open: { id: string; el: HTMLElement; body: HTMLElement; } | null = null;
 let listener = () => {};
-let refreshHook = null;
+let refreshHook: (() => void) | null = null;
 
 /** Registers an optional hook run alongside refreshOwnPage() (e.g. desktop floating own-page windows). */
-export function onOwnPageRefresh(fn) {
+export function onOwnPageRefresh(fn: () => void) {
     refreshHook = fn;
 }
 
 /** Registers a page. Its `render` fills the page's body; it runs every time the page opens. */
-export function definePage(id, spec) {
+export function definePage(id: string, spec: PageSpec) {
     pages.set(id, spec);
 }
 
-export function isOwnPage(id: string | boolean | null) {
-    return pages.has(id);
+export function isOwnPage(id: string | null | undefined) {
+    return pages.has(id as string);
 }
 
-/** @returns {PageSpec | null} */
-export function pageSpec(id: string | boolean): PageSpec | null {
-    return pages.get(id) ?? null;
+export function pageSpec(id: string | null | undefined): PageSpec | null {
+    return pages.get(id as string) ?? null;
 }
 
 export function currentOwnPage() {
@@ -37,23 +37,23 @@ export function currentOwnPage() {
 }
 
 /** Called after a page opens or closes (the shell updates its header, tabs and history). */
-export function onPageChange(callback) {
+export function onPageChange(callback: () => void) {
     listener = callback;
 }
 
 /** How long a fresh page's quick fade runs. */
 const ENTER_MS = 180;
 
-export function openOwnPage(id: string | undefined) {
-    const spec = pages.get(id);
+export function openOwnPage(id: string | null | undefined) {
+    const spec = pages.get(id!);
     if (!spec || open?.id === id) return;
     const lang = currentLang();
     const dir = isRtl() ? 'rtl' : 'ltr';
     // Reuse the mounted #pt-page in place when navigating between Pocket Tavern pages:
     // zero document.body churn and zero background flash between screens.
     if (open?.el?.isConnected) {
-        open.id = id;
-        open.el.dataset.page = id;
+        open.id = id!;
+        open.el.dataset.page = id!;
         open.el.setAttribute('aria-label', spec.title);
         open.el.setAttribute('lang', lang);
         open.el.setAttribute('dir', dir);
@@ -71,7 +71,7 @@ export function openOwnPage(id: string | undefined) {
     spec.render(body);
     window.setTimeout(safe('a page', () => el.classList.remove('pt-page--fresh')), ENTER_MS);
     document.body.append(el);
-    open = { id, el, body };
+    open = { id: id!, el, body };
     listener();
 }
 
@@ -89,7 +89,7 @@ export function refreshOwnPage() {
     if (!open) return;
     const top = open.body.scrollTop;
     open.body.replaceChildren();
-    pages.get(open.id).render(open.body);
+    pages.get(open.id)!.render(open.body);
     open.body.scrollTop = top;
 }
 

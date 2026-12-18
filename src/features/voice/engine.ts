@@ -101,7 +101,7 @@ export function createVoiceSession({ config, context, currentDraft, onInterim, o
     let stopFn = () => {};
     let cancelFn = () => {};
 
-    const finalizeText = async (rawTranscript: string): string => {
+    const finalizeText = async (rawTranscript: string) => {
         if (closed) return;
         const localFixed = applyLocalContextCorrection(rawTranscript, chatCtx, {
             fixNames: config.fixNames,
@@ -284,12 +284,12 @@ export function createVoiceSession({ config, context, currentDraft, onInterim, o
         return { stop: () => {}, cancel: () => {} };
     }
 
-    let stream = null;
-    let recorder = null;
-    let audioCtx = null;
+    let stream: MediaStream | null = null;
+    let recorder: MediaRecorder | null = null;
+    let audioCtx: AudioContext | null = null;
     let meterFrame = 0;
-    let abortCtrl = null;
-    let chunks = [];
+    let abortCtrl: AbortController | null = null;
+    let chunks: Blob[] = [];
     let stopping = false;
     let heardVoice = false;
     let quietSince = 0;

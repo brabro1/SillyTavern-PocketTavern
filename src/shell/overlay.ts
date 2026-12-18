@@ -68,22 +68,22 @@ export function wireOverlay({ dialog, panel, dragAreas, onClose }: { dialog: HTM
         frame = 0;
         panel.style.transform = `translate3d(0, ${dy}px, 0)`;
     });
-    const begin = event => {
+    const begin = (event: TouchEvent) => {
         // Only bottom sheets on phones drag to close; centred desktop dialogs stay put.
         if (document.documentElement.classList.contains('pt-desktop') || event.touches.length !== 1
-            || event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+            || (event.target as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
         startY = lastY = event.touches[0].clientY;
         lastT = event.timeStamp;
         speed = 0;
         dy = 0;
         dragging = false;
     };
-    const move = event => {
+    const move = (event: TouchEvent) => {
         if (startY === null) return;
         const y = event.touches[0].clientY;
         if (!dragging) {
             // From the contents, only a downward pull at the very top drags; anything else scrolls.
-            const body = dragAreas[0] === event.currentTarget ? null : event.currentTarget;
+            const body = dragAreas[0] === event.currentTarget ? null : event.currentTarget as HTMLElement;
             if (y - startY < 6 || (body && body.scrollTop > 0)) {
                 if (body && (y - startY < -6 || body.scrollTop > 0)) startY = null;
                 return;
@@ -97,7 +97,7 @@ export function wireOverlay({ dialog, panel, dragAreas, onClose }: { dialog: HTM
         speed = (y - lastY) / dt;
         lastY = y;
         lastT = event.timeStamp;
-        dy = Math.max(0, y - startY);
+        dy = Math.max(0, y - startY!);
         if (!frame) frame = requestAnimationFrame(paint);
     };
     const end = () => {
@@ -109,7 +109,7 @@ export function wireOverlay({ dialog, panel, dragAreas, onClose }: { dialog: HTM
         frame = 0;
         // A drag that started on a row must not also press it, but a short cancelled drag must not
         // swallow the next real tap.
-        const swallow = click => {
+        const swallow = (click: Event) => {
             click.preventDefault();
             click.stopPropagation();
         };
@@ -184,7 +184,7 @@ export function placePopover(dialog: HTMLDialogElement, anchor: Element, width: 
 }
 
 /** Keeps the open sheet fitted while the visible screen changes. Returns the stop function. */
-export function followViewport(getDialog, compactBelow) {
+export function followViewport(getDialog: () => HTMLDialogElement | null | undefined, compactBelow: number) {
     const vv = window.visualViewport;
     if (!vv) return null;
     let frame = 0;
@@ -211,7 +211,7 @@ export function followViewport(getDialog, compactBelow) {
  * dialog and back once none is open. Loaded lazily, so a missing or renamed helper leaves toasts as
  * they were instead of breaking anything.
  */
-let fixToasts = null;
+let fixToasts: (() => void) | null = null;
 import(new URL('../../../popup.js', EXTENSION_ROOT).href)
     .then(module => { fixToasts = typeof module.fixToastrForDialogs === 'function' ? module.fixToastrForDialogs : null; })
     .catch(() => { fixToasts = null; });

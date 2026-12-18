@@ -8,6 +8,7 @@ import { safe } from '../core/lifecycle.ts';
 import { button, setBusy } from '../ui/button.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { listGroup, listRow } from '../ui/list.ts';
+import type { PageSpec } from '../shell/page.ts';
 
 const GITHUB_TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=repo&description=Pocket+Tavern+Sync';
 const DEFAULT_REPO_NAME = 'pocket-tavern-sync';
@@ -109,7 +110,7 @@ function downloadBlob(text, filename, mime = 'application/json') {
 
 /**
  * @returns */
-export function syncPage(actions: object): import('../shell/page.ts').PageSpec {
+export function syncPage(actions: object): PageSpec {
     return {
         title: 'Sync across devices',
         long: 'Automatic encrypted sync & full backups',
@@ -345,7 +346,7 @@ export function syncPage(actions: object): import('../shell/page.ts').PageSpec {
             function buildDisconnectedView(snap) {
                 liveRefs = null;
                 const errorBanner = h('p', { class: 'pt-sync-error', hidden: true });
-                const showError = (msg: string | null): string | null => {
+                const showError = (msg: string | null) => {
                     errorBanner.textContent = msg;
                     errorBanner.hidden = !msg;
                 };
@@ -618,7 +619,7 @@ export function syncPage(actions: object): import('../shell/page.ts').PageSpec {
                     bundleStatus.textContent = t('Reading backup file…');
                     try {
                         const text = await file.text();
-                        const res = await actions.importFullBundle(text, (label: string | null): string | null => {
+                        const res = await actions.importFullBundle(text, (label: string | null) => {
                             bundleStatus.textContent = label;
                         });
                         bundleStatus.textContent = t('Restored {count} items safely.', { count: res.imported });
@@ -643,7 +644,7 @@ export function syncPage(actions: object): import('../shell/page.ts').PageSpec {
                             bundleStatus.hidden = false;
                             bundleStatus.textContent = t('Preparing full backup…');
                             try {
-                                const json = await actions.exportFullBundle((label: string | null): string | null => {
+                                const json = await actions.exportFullBundle((label: string | null) => {
                                     bundleStatus.textContent = label;
                                 });
                                 const stamp = new Date().toISOString().slice(0, 10);

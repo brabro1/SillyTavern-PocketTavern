@@ -19,8 +19,8 @@ export function setupPictureViewer(supplied: typeof deps) {
     deps = supplied;
 }
 
-const ui = (...args: string[]) => deps.ui(...args);
-const icon = (...args) => deps.icon(...args);
+const ui = (...args: Parameters<typeof deps.ui>) => deps.ui(...args);
+const icon = (...args: Parameters<typeof deps.icon>) => deps.icon(...args);
 
 /** A viewer is open (Back closes it first). */
 export function viewerOpen() {
@@ -47,7 +47,7 @@ function fullImageUrl(thumb: string | URL) {
 
 export function onAvatarClick(event) {
     if (!deps.active() || !deps.settings().imageViewer) return;
-    const avatar = event.target.closest?.(`${CHAT} .mes .avatar`);
+    const avatar = (event.target as Element).closest?.(`${CHAT} .mes .avatar`);
     const img = avatar?.querySelector('img');
     if (!img?.getAttribute('src')) return;
     // Stop SillyTavern's small floating window from opening as well.
@@ -183,7 +183,7 @@ class Viewer {
         this.apply(animate);
     }
 
-    toggleZoom(px: undefined, py: undefined) {
+    toggleZoom(px?: number, py?: number) {
         const { cx, cy } = this.center();
         if (this.state.scale > 1.01) this.zoomAt(1, cx, cy, true);
         else this.zoomAt(2.5, px ?? cx, py ?? cy, true);

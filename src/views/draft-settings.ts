@@ -8,6 +8,7 @@ import { formField, textField } from '../ui/field.ts';
 import { filterField } from '../ui/filter.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { numberRow } from '../ui/number.ts';
+import type { PageSpec } from '../shell/page.ts';
 
 /**
  * @param actions supplied by the shell
@@ -21,12 +22,12 @@ import { numberRow } from '../ui/number.ts';
  * @param actions.standalone the Draft Enhancer extension itself is on
  * @param actions.enabled the Draft helper switch
  * @returns */
-export function draftSettingsPage(actions: { sections: [string, object[]][]; settings: () => Record<string, any>; set: (key: string, value: any) => void; pick: (o: { title: string; options: { value: string; label: string; }[]; current: string; onPick: (value: string) => void; }) => void; profiles: () => Promise<string[]>; builtIn: (kind: string) => string; preview: () => void; reset: () => void; standalone: () => boolean; enabled: () => boolean; setEnabled: (on: boolean) => void; }): import('../shell/page.ts').PageSpec {
+export function draftSettingsPage(actions: { sections: [string, object[]][]; settings: () => Record<string, any>; set: (key: string, value: any) => void; pick: (o: { title: string; options: { value: string; label: string; }[]; current: string; onPick: (value: string) => void; }) => void; profiles: () => Promise<string[]>; builtIn: (kind: string) => string; preview: () => void; reset: () => void; standalone: () => boolean; enabled: () => boolean; setEnabled: (on: boolean) => void; }): PageSpec {
     return {
         title: 'Draft helper',
         long: 'Enhance, write or continue your message',
         icon: 'wand',
-        render: (body: HTMLElement): HTMLElement => {
+        render: (body: HTMLElement) => {
             body.append(filterField(body));
             if (actions.standalone()) {
                 body.append(h('p', { class: 'pt-choice-note pt-draft-note', text: "The Draft Enhancer extension is on, so Pocket Tavern's own Draft helper stays off. Turn that extension off in Extensions to use this one." }));
@@ -36,7 +37,7 @@ export function draftSettingsPage(actions: { sections: [string, object[]][]; set
             ] }));
 
             const s = actions.settings();
-            const shown = [];
+            const shown: object[][] = [];
             const syncShown = () => {
                 for (const [field, node] of shown) node.hidden = !field.showIf(actions.settings());
             };

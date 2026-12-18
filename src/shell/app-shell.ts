@@ -25,13 +25,7 @@ import { safe } from '../core/lifecycle.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'app shell';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'EASE' | 'active' | 'buzz' | 'context' | 'isConnected' | 'isWide' | 'lorebookUiOn' | 'motionAllowed' | 'settings' | 'ui'> & {
-    chatsHome: TODO_TYPE;
-    endStartWindow: TODO_TYPE;
-    ensurePhoneHome: TODO_TYPE;
-    openChatMenu: TODO_TYPE;
-    syncThemeNotes: TODO_TYPE;
-} = null!;
+let deps: Pick<AppDeps, 'EASE' | 'active' | 'buzz' | 'context' | 'isConnected' | 'isWide' | 'lorebookUiOn' | 'motionAllowed' | 'settings' | 'ui' | 'chatsHome' | 'endStartWindow' | 'ensurePhoneHome' | 'openChatMenu' | 'syncThemeNotes'> = null!;
 
 export function setupAppShell(supplied: typeof deps) {
     deps = supplied;
@@ -104,22 +98,22 @@ export function toggleFocusMode() {
 }
 
 class Shell {
-    declare lastHeadIcon: any;
+    declare lastHeadIcon: string | null;
     declare aiConnected: boolean;
-    declare lastDecoratedPage: any;
-    declare lastRenderedPage: boolean;
+    declare lastDecoratedPage: string | null;
+    declare lastRenderedPage: string | null | undefined;
     declare swapFlip: boolean;
-    declare lastPage: boolean;
-    declare glideLand: () => void;
-    declare glide: Animation;
+    declare lastPage: string | null;
+    declare glideLand: (() => void) | null;
+    declare glide: Animation | null;
     declare lastFocusOn: boolean;
     declare onFullscreenChange: () => void;
-    declare onPanelClick: (this: any, event: any) => void;
+    declare onPanelClick: (event: MouseEvent) => void;
     declare jumpAt: number;
     declare tabCount: number;
     declare tabbar: HTMLElement;
     declare indicator: HTMLElement;
-    declare tabs: Map<any, any>;
+    declare tabs: Map<string, HTMLButtonElement>;
     declare focusExit: HTMLElement;
     declare appbar: HTMLElement;
     declare deskChat: HTMLElement;
@@ -138,27 +132,31 @@ class Shell {
     declare focusBtn: HTMLElement;
     declare home: HTMLElement;
     declare search: HTMLElement;
-    declare who: HTMLElement;
+    declare who: HTMLButtonElement;
     declare subEl: HTMLElement;
     declare titleEl: HTMLElement;
     declare avatar: HTMLElement;
     declare back: HTMLElement;
     declare onFocusOut: () => number;
     declare onChatWheel: () => void;
-    declare onChatTouchMove: (this: any, event: any) => void;
-    declare onChatTouchStart: (this: any, event: any) => void;
-    declare touchY: null;
+    declare onChatTouchMove: (event: TouchEvent) => void;
+    declare onChatTouchStart: (event: TouchEvent) => void;
+    declare touchY: number | null;
     declare inChat: boolean;
     declare tuckPending: boolean;
     declare tabsOut: boolean;
-    declare onFocusIn: (this: any, event: any) => void;
+    declare onFocusIn: (event: FocusEvent) => void;
     declare lastHeight: number;
     declare onResize: () => void;
-    declare timers: Set<unknown>;
-    declare lastInPlace: {};
+    declare timers: Set<number>;
+    /** The page each place was last on (AI → Presets…), so coming back opens it again. */
+    declare lastInPlace: Record<string, string>;
     declare destroyed: boolean;
-    declare watchedDrawers: WeakSet<WeakKey>;
-    declare drawerObserver: null;
+    declare watchedDrawers: WeakSet<Element>;
+    declare drawerObserver: MutationObserver | null;
+    declare railFrame: number;
+    declare railTab: string;
+    declare settleTimer: number;
     constructor() {
         this.drawerObserver = null;
         this.watchedDrawers = new WeakSet();
@@ -176,13 +174,13 @@ class Shell {
             if (deps.isWide()) this.placeRailPill();
         });
         this.lastHeight = window.innerHeight;
-        this.onFocusIn = safe(SOURCE, event => {
+        this.onFocusIn = safe(SOURCE, (event: FocusEvent) => {
             if (this.destroyed) return;
-            if (isTypingField(event.target)) this.after(400, () => this.checkKeyboard());
+            if (isTypingField(event.target as Element)) this.after(400, () => this.checkKeyboard());
             // Writing a message: the tabs go away again. With the on-screen
             // keyboard they go when it opens (one move, not two); with a
             // hardware keyboard there is no keyboard to wait for.
-            if (event.target?.id === 'send_textarea' && this.tabsOut) {
+            if ((event.target as Element)?.id === 'send_textarea' && this.tabsOut) {
                 this.tabsOut = false;
                 this.tuckPending = true;
                 this.after(500, () => {
@@ -197,10 +195,10 @@ class Shell {
         this.touchY = null;
         // Scrolling the chat with a finger or the wheel tucks the tabs away again
         // (not the chat moving by itself while a reply streams in).
-        this.onChatTouchStart = safe(SOURCE, event => {
+        this.onChatTouchStart = safe(SOURCE, (event: TouchEvent) => {
             this.touchY = event.touches[0]?.clientY ?? null;
         });
-        this.onChatTouchMove = safe(SOURCE, event => {
+        this.onChatTouchMove = safe(SOURCE, (event: TouchEvent) => {
             if (this.touchY === null || !this.tabsOut) return;
             if (Math.abs((event.touches[0]?.clientY ?? this.touchY) - this.touchY) > 24) this.tuckAgain();
         });
@@ -209,7 +207,7 @@ class Shell {
         this.build();
     }
 
-    after(ms, fn) {
+    after(ms: number, fn: () => void) {
         const id = window.setTimeout(safe(SOURCE, () => {
             this.timers.delete(id);
             if (!this.destroyed) fn();
@@ -386,9 +384,9 @@ class Shell {
         // On a computer the chat is already beside the page, so the page stays and shows their card.
         this.jumpAt = 0;
         this.onPanelClick = safe(SOURCE, event => {
-            const entry = event.target.closest?.(`${CHARACTER_LIST} .character_select, ${CHARACTER_LIST} .group_select`);
+            const entry = (event.target as Element).closest?.(`${CHARACTER_LIST} .character_select, ${CHARACTER_LIST} .group_select`);
             const bulk = document.querySelector(`${CHARACTER_LIST}.${BULK_MODE_CLASS}`);
-            if (entry && !bulk && !deps.isWide() && !event.target.closest('.ch_fav_icon, .tag, .bulk_select_checkbox')) {
+            if (entry && !bulk && !deps.isWide() && !(event.target as Element).closest('.ch_fav_icon, .tag, .bulk_select_checkbox')) {
                 this.jumpAt = Date.now();
                 // Tapping the character or group you are already chatting with does not change chats.
                 const context = deps.context();
@@ -410,8 +408,8 @@ class Shell {
             let relevant = false;
             for (const record of records) {
                 if (record.type === 'childList') {
-                    if (record.target.matches?.(TOP_SETTINGS_HOLDER)) {
-                        for (const node of record.addedNodes ?? []) {
+                    if ((record.target as Element).matches?.(TOP_SETTINGS_HOLDER)) {
+                        for (const node of (record.addedNodes ?? []) as NodeListOf<Element>) {
                             if (node.nodeType === 1 && node.classList?.contains('drawer')) {
                                 this.watchDrawer(node);
                                 drawersChanged = true;
@@ -421,21 +419,21 @@ class Shell {
                                 }
                             }
                         }
-                        for (const node of record.removedNodes ?? []) {
+                        for (const node of (record.removedNodes ?? []) as NodeListOf<Element>) {
                             if (node.nodeType === 1 && node.classList?.contains('drawer')) {
                                 drawersChanged = true;
                                 relevant = true;
                             }
                         }
-                    } else if (record.target.classList?.contains('drawer')) {
-                        for (const node of record.addedNodes ?? []) {
+                    } else if ((record.target as Element).classList?.contains('drawer')) {
+                        for (const node of (record.addedNodes ?? []) as NodeListOf<Element>) {
                             if (node.nodeType === 1 && node.classList?.contains('drawer-content')) {
                                 this.watchDrawerContent(node);
                                 relevant = true;
                                 if (node.classList.contains('openDrawer')) opened = true;
                             }
                         }
-                        for (const node of record.removedNodes ?? []) {
+                        for (const node of (record.removedNodes ?? []) as NodeListOf<Element>) {
                             if (node.nodeType === 1 && node.classList?.contains('drawer-content')) {
                                 relevant = true;
                             }
@@ -444,7 +442,7 @@ class Shell {
                     continue;
                 }
                 relevant = true;
-                if (record.target.classList.contains('openDrawer') && !String(record.oldValue ?? '').split(/\s+/).includes('openDrawer')) {
+                if ((record.target as Element).classList.contains('openDrawer') && !String(record.oldValue ?? '').split(/\s+/).includes('openDrawer')) {
                     opened = true;
                 }
             }
@@ -453,15 +451,15 @@ class Shell {
             // While starting with no chat, SillyTavern reopens its locked Characters panel; the Chats page
             // stays instead. This runs before the browser draws, so the panel never shows.
             const reopened = opened && Date.now() < deps.chatsHome().startUntil && deps.context().getCurrentChatId?.() === undefined
-                && records.some(record => record.target.id === 'right-nav-panel' && record.target.classList.contains('openDrawer'));
+                && records.some(record => (record.target as Element).id === 'right-nav-panel' && (record.target as Element).classList.contains('openDrawer'));
             if (reopened && currentOwnPage() === 'pt-chats') {
                 closeDrawers();
                 return;
             }
             // If SillyTavern itself opens a drawer that is currently floated, close its floating frame cleanly.
             for (const record of records) {
-                if (record.type === 'attributes' && record.target.classList.contains('openDrawer') && record.target.classList.contains('pt-win-drawer')) {
-                    const drawerId = record.target.closest('.drawer')?.id;
+                if (record.type === 'attributes' && (record.target as Element).classList.contains('openDrawer') && (record.target as Element).classList.contains('pt-win-drawer')) {
+                    const drawerId = (record.target as Element).closest('.drawer')?.id;
                     if (drawerId) closeFloatingWindow(drawerId);
                 }
             }
@@ -471,7 +469,7 @@ class Shell {
             scheduleHistorySync();
         }));
         const topHolder = document.querySelector(TOP_SETTINGS_HOLDER);
-        if (topHolder) this.drawerObserver.observe(topHolder, { childList: true });
+        if (topHolder) this.drawerObserver!.observe(topHolder, { childList: true });
         for (const drawer of document.querySelectorAll(TOP_DRAWERS)) this.watchDrawer(drawer);
         for (const content of document.querySelectorAll(PAGE_DRAWERS)) this.watchDrawerContent(content);
         window.addEventListener('resize', this.onResize);
@@ -492,13 +490,13 @@ class Shell {
         this.update();
     }
 
-    watchDrawerContent(content) {
+    watchDrawerContent(content: Element) {
         if (!content || this.watchedDrawers.has(content)) return;
         this.watchedDrawers.add(content);
         this.drawerObserver?.observe(content, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
     }
 
-    watchDrawer(drawer) {
+    watchDrawer(drawer: Element) {
         if (!drawer || !drawer.classList?.contains('drawer') || this.watchedDrawers.has(drawer)) return;
         this.watchedDrawers.add(drawer);
         this.drawerObserver?.observe(drawer, { childList: true });
@@ -619,9 +617,9 @@ class Shell {
 
     openActiveChatSubject() {
         const context = deps.context();
-        if (!context.groupId && context.characterId !== undefined && context.characters?.[context.characterId]) {
+        if (!context.groupId && context.characterId !== undefined && context.characters?.[context.characterId as number]) {
             if (deps.settings().charPage && deps.settings().charPreview) {
-                openCharacterPage(context.characterId, { from: 'chat' });
+                openCharacterPage(context.characterId as number, { from: 'chat' });
             } else {
                 characterTarget.chid = String(context.characterId);
                 characterTarget.from = 'chat';
@@ -654,14 +652,14 @@ class Shell {
         let name = t('Chats');
         // Leaving the chat: the header already says Chats while SillyTavern closes it.
         if (deps.chatsHome().leaving) return { name, image: null, hasChat: false, isGroup: false };
-        let image = null;
+        let image: string | null = null;
         let hasChat = false;
         if (context.groupId) {
             const group = context.groups?.find(g => String(g.id) === String(context.groupId));
             name = group?.name ?? t('Group chat');
             hasChat = true;
-        } else if (context.characterId !== undefined && context.characters?.[context.characterId]) {
-            const character = context.characters[context.characterId];
+        } else if (context.characterId !== undefined && context.characters?.[context.characterId as number]) {
+            const character = context.characters[context.characterId as number];
             name = character.name;
             image = character.avatar && character.avatar !== 'none'
                 ? (context.getThumbnailUrl?.('avatar', character.avatar) ?? `/thumbnail?type=avatar&file=${encodeURIComponent(character.avatar)}`)
@@ -671,7 +669,7 @@ class Shell {
         return { name, image, hasChat, isGroup: !!context.groupId };
     }
 
-    paintAvatar(target, { image, hasChat, isGroup }) {
+    paintAvatar(target: HTMLElement, { image, hasChat, isGroup }: { image: string | null; hasChat: boolean; isGroup: boolean }) {
         if (image) {
             delete target.dataset.ptIcon;
             const existingImg = target.firstElementChild;
@@ -898,7 +896,7 @@ class Shell {
                 openPage(id);
                 return;
             }
-            const last = this.lastInPlace[id];
+            const last = this.lastInPlace[id!];
             const validLast = last
                 && last !== id
                 && (isOwnPage(last) || drawerById(last))
@@ -934,8 +932,8 @@ class Shell {
             if (this.destroyed) return;
             const button = this.tabs.get(this.railTab);
             const iconBox = button?.querySelector('.pt-tab-icon');
-            if (!iconBox || !button.offsetParent) return;
-            const next = `${button.offsetTop + iconBox.offsetTop}px`;
+            if (!iconBox || !button!.offsetParent) return;
+            const next = `${button!.offsetTop + iconBox.offsetTop}px`;
             if (this.tabbar.style.getPropertyValue('--pt-tab-y') !== next) {
                 this.tabbar.style.setProperty('--pt-tab-y', next);
             }
@@ -981,7 +979,7 @@ class Shell {
         this.render(pageId);
     }
 
-    render(pageId: string | boolean | null) {
+    render(pageId: string | null) {
         const before = this.titleEl.textContent;
         this.renderContent(pageId);
         // A short slide when the title changes, so moving between pages feels connected.
@@ -993,7 +991,7 @@ class Shell {
         }
     }
 
-    renderContent(pageId: string | boolean | null | undefined) {
+    renderContent(pageId: string | null | undefined) {
         syncFloatingWindowHeaders();
         const root = document.documentElement;
         // Settings and Formatting open on their list of sections again next time (unless open in a floating window).
@@ -1063,7 +1061,7 @@ class Shell {
                 this.lastDecoratedPage = null;
             }
             if (pageId === 'backgrounds-button' || pageId === 'user-settings-button') deps.syncThemeNotes();
-            const info = drawer ? pageInfo(drawer) : (pageSpec(pageId) ?? { title: '', icon: 'fa-gear' });
+            const info: { title: string; long?: string; icon: string; rawTitle?: () => string } = drawer ? pageInfo(drawer) : (pageSpec(pageId) ?? { title: '', icon: 'fa-gear' });
             // The AI page shows a banner while there is no connection: draw it again when that changes.
             if (pageId === 'pt-ai' && this.aiConnected !== deps.isConnected()) {
                 this.aiConnected = deps.isConnected();
@@ -1071,7 +1069,7 @@ class Shell {
             }
             syncLorebookMode(pageId);
             if (openEntry) {
-                const entryName = openEntry.querySelector('textarea[name="comment"]')?.value?.trim();
+                const entryName = openEntry.querySelector<HTMLTextAreaElement>('textarea[name="comment"]')?.value?.trim();
                 this.titleEl.textContent = entryName || t('Edit entry');
                 this.subEl.textContent = editedLorebook();
             } else if (pageId === LOREBOOK_PAGE && loreUi && wiPage.mode === 'settings') {
@@ -1090,7 +1088,7 @@ class Shell {
             // Switch back to "Presets" as soon as the editor starts sliding away.
             root.classList.toggle('pt-prompt-editor', !!editorMode);
             if (editorMode === 'edit') {
-                const name = document.getElementById('completion_prompt_manager_popup_entry_form_name')?.value?.trim();
+                const name = document.getElementById<HTMLInputElement>('completion_prompt_manager_popup_entry_form_name')?.value?.trim();
                 this.titleEl.textContent = t('Edit prompt');
                 this.subEl.textContent = name || t('New prompt');
             } else if (editorMode === 'inspect') {
@@ -1100,7 +1098,7 @@ class Shell {
             if (pageId === 'rightNavHolder') {
                 syncCharacterPage();
                 const editing = isShown(document.getElementById('rm_ch_create_block'));
-                const name = document.getElementById('character_name_pole')?.value?.trim();
+                const name = document.getElementById<HTMLInputElement>('character_name_pole')?.value?.trim();
                 if (editing) this.subEl.textContent = name ? t('Editing {name}', { name }) : t('New character');
                 else if (isShown(document.getElementById('rm_group_chats_block'))) this.subEl.textContent = t('Group chat');
             }
@@ -1109,7 +1107,7 @@ class Shell {
             const section = sections?.current();
             if (section) {
                 this.titleEl.textContent = section.raw ? section.title : t(section.title);
-                this.subEl.textContent = t(sections.pageTitle);
+                this.subEl.textContent = t(sections!.pageTitle);
                 headIcon = section.icon;
             }
             this.search.hidden = !SEARCH_PAGES.includes(pageId) || !!editorMode;
@@ -1131,7 +1129,7 @@ class Shell {
             const chat = this.chatHeaderInfo();
             const hideDesk = !(wide && chat.hasChat);
             this.deskChat.hidden = hideDesk;
-            for (const child of this.deskChat.children) child.hidden = hideDesk;
+            for (const child of this.deskChat.children as HTMLCollectionOf<HTMLElement>) child.hidden = hideDesk;
             if (!hideDesk) {
                 this.deskTitle.textContent = chat.name;
                 this.paintAvatar(this.deskAvatar, chat);
@@ -1146,7 +1144,7 @@ class Shell {
         this.lastDecoratedPage = null;
         this.lastHeadIcon = null;
         this.deskChat.hidden = true;
-        for (const child of this.deskChat.children) child.hidden = true;
+        for (const child of this.deskChat.children as HTMLCollectionOf<HTMLElement>) child.hidden = true;
         root.classList.remove('pt-prompt-editor');
         // Phone: Character Library's embedded panel sits between the bars, so the top bar shows ‹ and its name (issue #45).
         // html.pt-charlib-open is kept by src/compat/character-library.js (no style read here).

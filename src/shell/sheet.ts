@@ -15,10 +15,28 @@ export function setupSheet(supplied: typeof deps) {
     deps = supplied;
 }
 
-export class MenuSheet {
+/** What showSheet() opens: a MenuSheet, or another sheet built the same way (the lorebook picker's). */
+export interface SheetLike {
+    dialog: HTMLDialogElement;
+    panel: HTMLElement;
+    anchor?: Element | null;
+    closing: boolean;
+    /** Where the focus goes back to when it closes. */
+    returnFocus?: HTMLElement | null;
+    /** The lorebook picker a picker's sheet belongs to; null for a MenuSheet. */
+    picker: unknown;
+    refresh(): void;
+}
+
+export class MenuSheet implements SheetLike {
     declare body: HTMLElement;
+    declare head: HTMLElement;
+    declare title: HTMLElement;
+    declare subtitle: HTMLElement;
+    declare text: HTMLElement;
     declare panel: HTMLElement;
-    declare dialog: HTMLElement;
+    declare dialog: HTMLDialogElement;
+    declare returnFocus?: HTMLElement | null;
     declare fill: (body: HTMLElement) => void;
     declare closing: boolean;
     declare anchor: Element | null;
@@ -26,7 +44,7 @@ export class MenuSheet {
     /**
      *        anchor: the button that opened it; on desktop the sheet is then a popover beside it
      */
-    constructor({ title, subtitle, anchor, fill }: { title: string; subtitle?: string; anchor?: Element; fill: (body: HTMLElement) => void; }) {
+    constructor({ title, subtitle, anchor, fill }: { title: string; subtitle?: string; anchor?: Element | null; fill: (body: HTMLElement) => void; }) {
         this.picker = null;
         this.anchor = anchor ?? null;
         this.closing = false;
@@ -50,7 +68,7 @@ export class MenuSheet {
         const scroll = this.body.scrollTop;
         const focused = this.body.contains(document.activeElement) ? document.activeElement : null;
         const controls = () => [...this.body.querySelectorAll('button, [tabindex]:not([tabindex="-1"]), input, select, textarea')];
-        const index = focused ? controls().indexOf(focused) : -1;
+        const index = focused ? controls().indexOf(focused as HTMLElement) : -1;
         this.body.replaceChildren();
         this.fill(this.body);
         this.body.scrollTop = scroll;
@@ -61,15 +79,15 @@ export class MenuSheet {
 }
 
 /** The sheet open now, or null. */
-let sheet: MenuSheet | null = null;
+let sheet: SheetLike | null = null;
 /** Focus target preserved across a single frame when one sheet closes immediately to open a follow-up sheet. */
 let chainedReturnFocus: HTMLElement | null = null;
 let chainedFocusTimer = 0;
 /** Last clicked element (capture phase), so sidebar sheets dock reliably even on Safari or unanchored clicks. */
-let originTarget = null;
+let originTarget: Element | null = null;
 let originTimer = 0;
 
-export function noteSheetOrigin(event) {
+export function noteSheetOrigin(event: Event) {
     originTarget = event.target instanceof Element ? event.target : null;
     window.clearTimeout(originTimer);
     originTimer = window.setTimeout(safe(SOURCE, () => { originTarget = null; }), 0);
@@ -79,14 +97,14 @@ export function currentSheet() {
     return sheet;
 }
 
-export function showSheet(instance: MenuSheet) {
+export function showSheet(instance: SheetLike) {
     window.clearTimeout(chainedFocusTimer);
     const activeEl = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     const previousFocus = sheet ? sheet.returnFocus : (activeEl ?? (chainedReturnFocus?.isConnected ? chainedReturnFocus : null));
     chainedReturnFocus = null;
     if (sheet) closeSheet(true);
     // Clean up any fading-out sheet so there is never a duplicate #pt-sheet ID.
-    for (const stale of document.querySelectorAll('dialog#pt-sheet')) {
+    for (const stale of document.querySelectorAll<HTMLDialogElement>('dialog#pt-sheet')) {
         if (stale.open) stale.close();
         stale.remove();
     }
@@ -142,7 +160,7 @@ export function closeSheet(immediate = false) {
                     }
                 }), 50);
             } else {
-                current.returnFocus.focus({ preventScroll: true });
+                current.returnFocus!.focus({ preventScroll: true });
             }
         }
     };

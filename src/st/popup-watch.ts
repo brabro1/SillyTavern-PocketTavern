@@ -6,7 +6,7 @@ import { POPUP_DIALOG, POPUP_DIALOG_OPEN, POPUP_LEGACY_IDS } from './selectors.t
 
 const CLASS = 'pt-st-popup';
 
-const shown = (element: Element | null): Element | null => !!element && !element.hidden && getComputedStyle(element).display !== 'none';
+const shown = (element: HTMLElement | null) => !!element && !element.hidden && getComputedStyle(element).display !== 'none';
 
 /** True while one of SillyTavern's popups is open. */
 export function stPopupOpen() {
@@ -20,7 +20,7 @@ const ownLayers = () => [...document.body.children].filter(el => /^pt[-_]/.test(
 export function startPopupWatch() {
     const root = document.documentElement;
     /** Layers this watch made inert, so it only gives back what it took. */
-    let made: Element[] = [];
+    let made: HTMLElement[] = [];
     let frame = 0;
 
     const check = safe('the popup watch', () => {

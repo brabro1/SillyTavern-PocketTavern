@@ -12,11 +12,14 @@ import { IS_IOS, resolveLayout } from '../shell/layout.ts';
 import { refreshOwnPage } from '../shell/page.ts';
 import { isFloatingWindowOpen, syncFloatingWindowHeaders } from '../shell/windows.ts';
 import { LOREBOOK_UI_MODES, SWITCHES } from '../views/pocket-tavern.ts';
+import type { Switch } from '../views/pocket-tavern.ts';
 import { presetTabOf, presetTabs, setPresetTab } from '../st/ai.ts';
 import { addFormattingRows, refreshFormattingRows, removeFormattingRows } from './formatting.ts';
 import { showChatCompletionTabOf } from '../compat/chat-completion-tabs.ts';
 import { safe } from '../core/lifecycle.ts';
 import { settingSearch } from './setting-search.ts';
+import type { SettingItem } from './setting-search.ts';
+import type { StTheme } from '../themes/st-themes.ts';
 
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'settings';
@@ -31,43 +34,38 @@ const TEXT_SIZES = { xs: 'Extra small', small: 'Small', normal: 'Normal', large:
  * What start-up hands over (src/core/wiring.js) (set once by setupSettingsScreens()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'EXTENSION_ROOT' | 'LOG' | 'MOTION_LABELS' | 'MenuSheet' | 'active' | 'applyAppearance' | 'applyState' | 'buzz' | 'closeSheet' | 'copyText' | 'ctx' | 'currentPageId' | 'detectPhone' | 'drawerById' | 'hideBackPill' | 'icon' | 'inActiveSection' | 'isWide' | 'motionAllowed' | 'normalizeText' | 'openPage' | 'pageInfo' | 'paused' | 'readMode' | 'reloadWhenIdle' | 'saveSettings' | 'scheduleHistorySync' | 'setAppearance' | 'setPaused' | 'settings' | 'sheet' | 'shell' | 'showSheet' | 'stThemeColors' | 'ui' | 'updateReload' | 'writeMode'> = null!;
+let deps: Pick<AppDeps, '$j' | 'EXTENSION_ROOT' | 'LOG' | 'MOTION_LABELS' | 'MenuSheet' | 'active' | 'applyAppearance' | 'applyState' | 'buzz' | 'closeSheet' | 'copyText' | 'ctx' | 'currentPageId' | 'detectPhone' | 'drawerById' | 'hideBackPill' | 'icon' | 'inActiveSection' | 'isWide' | 'motionAllowed' | 'normalizeText' | 'openPage' | 'pageInfo' | 'paused' | 'readMode' | 'reloadWhenIdle' | 'saveSettings' | 'scheduleHistorySync' | 'setAppearance' | 'setPaused' | 'settings' | 'sheet' | 'shell' | 'showSheet' | 'stThemeColors' | 'ui' | 'updateReload' | 'writeMode'> = null!;
 
 export function setupSettingsScreens(supplied: typeof deps) {
     deps = supplied;
 }
 
-const $j = (...args: undefined[]) => deps.$j(...args);
-const applyAppearance = (...args: undefined[]) => deps.applyAppearance(...args);
-const applyState = (...args: undefined[]) => deps.applyState(...args);
-const buzz = (...args: number[]) => deps.buzz(...args);
-const closeSheet = (...args) => deps.closeSheet(...args);
-const copyText = (...args: string[]) => deps.copyText(...args);
-const ctx = (...args: undefined[]) => deps.ctx(...args);
-const currentPageId = (...args: undefined[]) => deps.currentPageId(...args);
-const detectPhone = (...args: undefined[]) => deps.detectPhone(...args);
-const drawerById = (...args: string[]) => deps.drawerById(...args);
-const icon = (...args) => deps.icon(...args);
-const inActiveSection = (...args: boolean[]) => deps.inActiveSection(...args);
-const isWide = (...args: undefined[]) => deps.isWide(...args);
-const motionAllowed = (...args: undefined[]) => deps.motionAllowed(...args);
-const normalizeText = (...args: string[]) => deps.normalizeText(...args);
-const openPage = (...args: string[]) => deps.openPage(...args);
-const pageInfo = (...args) => deps.pageInfo(...args);
-const readMode = (...args: undefined[]) => deps.readMode(...args);
-const reloadWhenIdle = (...args: boolean[]) => deps.reloadWhenIdle(...args);
-const saveSettings = (...args: undefined[]) => deps.saveSettings(...args);
-const scheduleHistorySync = (...args: undefined[]) => deps.scheduleHistorySync(...args);
-const setAppearance = (...args: string[]) => deps.setAppearance(...args);
-const showSheet = (...args) => deps.showSheet(...args);
-const stThemeColors = (...args) => deps.stThemeColors(...args);
-const ui = (...args: string[]) => deps.ui(...args);
-const writeMode = (...args: string[]) => deps.writeMode(...args);
-/** The sheet class (src/shell/sheet.js), handed over at start-up. */
-function MenuSheet(...args) {
-    return new deps.MenuSheet(...args);
-}
-
+const $j = (...args: Parameters<typeof deps.$j>) => deps.$j(...args);
+const applyAppearance = (...args: Parameters<typeof deps.applyAppearance>) => deps.applyAppearance(...args);
+const applyState = (...args: Parameters<typeof deps.applyState>) => deps.applyState(...args);
+const buzz = (...args: Parameters<typeof deps.buzz>) => deps.buzz(...args);
+const closeSheet = (...args: Parameters<typeof deps.closeSheet>) => deps.closeSheet(...args);
+const copyText = (...args: Parameters<typeof deps.copyText>) => deps.copyText(...args);
+const ctx = (...args: Parameters<typeof deps.ctx>) => deps.ctx(...args);
+const currentPageId = (...args: Parameters<typeof deps.currentPageId>) => deps.currentPageId(...args);
+const detectPhone = (...args: Parameters<typeof deps.detectPhone>) => deps.detectPhone(...args);
+const drawerById = (...args: Parameters<typeof deps.drawerById>) => deps.drawerById(...args);
+const icon = (...args: Parameters<typeof deps.icon>) => deps.icon(...args);
+const inActiveSection = (...args: Parameters<typeof deps.inActiveSection>) => deps.inActiveSection(...args);
+const isWide = (...args: Parameters<typeof deps.isWide>) => deps.isWide(...args);
+const motionAllowed = (...args: Parameters<typeof deps.motionAllowed>) => deps.motionAllowed(...args);
+const normalizeText = (...args: Parameters<typeof deps.normalizeText>) => deps.normalizeText(...args);
+const openPage = (...args: Parameters<typeof deps.openPage>) => deps.openPage(...args);
+const pageInfo = (...args: Parameters<typeof deps.pageInfo>) => deps.pageInfo(...args);
+const readMode = (...args: Parameters<typeof deps.readMode>) => deps.readMode(...args);
+const reloadWhenIdle = (...args: Parameters<typeof deps.reloadWhenIdle>) => deps.reloadWhenIdle(...args);
+const saveSettings = (...args: Parameters<typeof deps.saveSettings>) => deps.saveSettings(...args);
+const scheduleHistorySync = (...args: Parameters<typeof deps.scheduleHistorySync>) => deps.scheduleHistorySync(...args);
+const setAppearance = (...args: Parameters<typeof deps.setAppearance>) => deps.setAppearance(...args);
+const showSheet = (...args: Parameters<typeof deps.showSheet>) => deps.showSheet(...args);
+const stThemeColors = (...args: Parameters<typeof deps.stThemeColors>) => deps.stThemeColors(...args);
+const ui = (...args: Parameters<typeof deps.ui>) => deps.ui(...args);
+const writeMode = (...args: Parameters<typeof deps.writeMode>) => deps.writeMode(...args);
 /** SillyTavern's own colours, for the "Your theme" card. SillyTavern writes them inline on <html>. */
 export function yourThemeColors() {
     const inline = document.documentElement.style;
@@ -79,10 +77,10 @@ export function yourThemeColors() {
 }
 
 /** Picks a theme on the Appearance page; a SillyTavern theme also brings its avatar shape, as in SillyTavern. */
-export function pickTheme(id, raw, origin) {
+export function pickTheme(id: string, raw: StTheme | null, origin?: Element | null) {
     if (raw) {
         deps.settings().stTheme = stThemeColors(raw);
-        const shape = document.getElementById('avatar_style');
+        const shape = document.getElementById<HTMLSelectElement>('avatar_style');
         const styleVal = raw.avatar_style !== undefined ? String(raw.avatar_style) : '';
         if (shape && styleVal && styleVal !== shape.value && shape.querySelector(`option[value="${CSS.escape(styleVal)}"]`)) {
             $j()(shape).val(styleVal).trigger('change');
@@ -125,7 +123,7 @@ export function openSillyTavernSection(section: string, returnPage = 'pt-setting
 // ---------------------------------------------------------- phone extras
 // -- sliders: − and + beside the number
 
-function stepButton(input: HTMLElement, direction: number) {
+function stepButton(input: HTMLInputElement, direction: number) {
     const onclick = () => {
         const before = input.value;
         try {
@@ -155,18 +153,18 @@ function stepButton(input: HTMLElement, direction: number) {
  * − and + beside sliders' numbers (Settings → Pocket Tavern → "− and + beside sliders", off by default; issue
  * #12). They are added next to SillyTavern's number box, never around it, so its own nodes stay where they are.
  */
-export function addSliderSteppers(root = document) {
+export function addSliderSteppers(root: ParentNode = document) {
     if (!deps.active() || !deps.settings().touchSizing || !deps.settings().sliderSteppers) return;
     // Chat Completion sliders keep their number in a .range-block-counter box.
     for (const counter of root.querySelectorAll('.range-block-counter')) {
-        const input = counter.querySelector('input[type="number"]');
+        const input = counter.querySelector<HTMLInputElement>('input[type="number"]');
         if (!input || counter.querySelector('.pt-step')) continue;
         counter.classList.add('pt-stepper');
         counter.prepend(stepButton(input, -1));
         counter.append(stepButton(input, 1));
     }
     // Text Completion, KoboldAI and NovelAI sliders have a bare number box: the buttons go on either side.
-    for (const input of root.querySelectorAll('input.neo-range-input[type="number"]')) {
+    for (const input of root.querySelectorAll<HTMLInputElement>('input.neo-range-input[type="number"]')) {
         if (input.closest('.range-block-counter') || input.previousElementSibling?.classList.contains('pt-step')) continue;
         input.classList.add('pt-step-input');
         input.parentElement?.classList.add('pt-step-host');
@@ -195,15 +193,15 @@ function ownText(element: Node) {
     return text.replace(/\s+/g, ' ').trim();
 }
 
-function settingSection(row, root, headings) {
-    const parts = [];
+function settingSection(row: HTMLElement, root: HTMLElement, headings: HTMLElement[]) {
+    const parts: string[] = [];
     const drawer = row.closest('.inline-drawer');
     if (drawer && root.contains(drawer)) {
         const header = drawer.querySelector(':scope > .inline-drawer-header, :scope > .inline-drawer-toggle');
         const text = header ? ownText(header) : '';
         if (text) parts.push(text);
     }
-    let heading = null;
+    let heading: HTMLElement | null = null;
     for (const candidate of headings) {
         if (candidate.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) heading = candidate;
         else break;
@@ -216,8 +214,8 @@ function settingSection(row, root, headings) {
 /** Controls Pocket Tavern hides via CSS because it owns or replaces them: keep them out of Find a setting. */
 const HIDDEN_SETTINGS_SEL = '#movingUIModeCheckBlock, #blur_strength, #shadow_width, #fast_ui_mode, #noShadowsmode, #compact_input_area, #expandMessageActions, #themes, #extensions_autoconnect, #extensions_url, #settingsSearch';
 
-export function settingItems(root: boolean | HTMLElement) {
-    const items = [];
+export function settingItems(root: HTMLElement) {
+    const items: SettingItem[] = [];
     const seen = new Set();
     const labels = new Set();
     const headings = Array.from(root.querySelectorAll('h2, h3, h4, h5, .standoutHeader'));
@@ -225,7 +223,7 @@ export function settingItems(root: boolean | HTMLElement) {
         if (control.closest('.template_element, #pt-sheet') || control.closest(HIDDEN_SETTINGS_SEL)) continue;
         // Include controls inside collapsed .inline-drawer-content (revealSetting opens them on tap).
         if (!inActiveSection(control, root, true)) continue;
-        let row = control;
+        let row: HTMLElement | null = control;
         let label = '';
         for (let depth = 0; depth < 5 && row && row !== root; depth++, row = row.parentElement) {
             label = ownText(row) || (row === control ? (control.getAttribute('title') || control.getAttribute('placeholder') || '') : '');
@@ -242,7 +240,7 @@ export function settingItems(root: boolean | HTMLElement) {
     return items;
 }
 
-export function revealSetting(row: Element, targetPageId = null, returnPage = null) {
+export function revealSetting(row: Element, targetPageId: string | null = null, returnPage: string | null = null) {
     // Chat Completion Tabs keeps Parameters and Prompts apart: switch to the tab that holds it.
     showChatCompletionTabOf(row);
     // Pocket Tavern's own all-API preset tabs (Parameters / Core, Prompts, Advanced), the same way.
@@ -252,13 +250,13 @@ export function revealSetting(row: Element, targetPageId = null, returnPage = nu
         openSillyTavernSection(section, returnPage ?? 'pt-settings');
     } else {
         if (targetPageId && currentPageId() !== targetPageId) openPage(targetPageId);
-        const nav = pageSections(targetPageId ?? currentPageId());
+        const nav = pageSections(targetPageId ?? currentPageId()) as PageSections | null;
         if (section && nav?.home && nav.view !== section) nav.open(section);
         else if (!section && nav?.home && nav.view !== 'home') nav.open('home');
     }
     // Open any folded sections around it first.
     for (let node = row.parentElement; node; node = node.parentElement) {
-        if (node.tagName === 'DETAILS' && !node.open) node.open = true;
+        if (node.tagName === 'DETAILS' && !(node as HTMLDetailsElement).open) (node as HTMLDetailsElement).open = true;
         if (node.classList?.contains('inline-drawer-content') && getComputedStyle(node).display === 'none') {
             node.closest('.inline-drawer')?.querySelector(':scope > .inline-drawer-toggle, :scope > .inline-drawer-header')?.click();
         }
@@ -266,7 +264,7 @@ export function revealSetting(row: Element, targetPageId = null, returnPage = nu
     setTimeout(safe(SOURCE, () => {
         row.scrollIntoView({ block: 'center', behavior: motionAllowed() ? 'smooth' : 'auto' });
         row.classList.remove('pt-flash');
-        void row.offsetWidth;
+        void (row as HTMLElement).offsetWidth;
         row.classList.add('pt-flash');
         setTimeout(safe(SOURCE, () => row.classList.remove('pt-flash')), 2000);
     }), 260);
@@ -286,7 +284,7 @@ export function settingSearchField(pageIds = ['user-settings-button']) {
                 const root = document.querySelector(`#${pageId} > .drawer-content`);
                 if (!root) return [];
                 // From the hub, each result also names its page (AI's Presets, Formatting, …), and the page's name finds it.
-                const page = several ? t(pageInfo(drawerById(pageId)).title) : '';
+                const page = several ? t(pageInfo(drawerById(pageId)!).title) : '';
                 return settingItems(root).map(item => (page ? {
                     ...item, pageId, section: [page, item.section].filter(Boolean).join(' › '), search: `${item.search} ${normalizeText(page)}`,
                 } : { ...item, pageId }));
@@ -304,10 +302,10 @@ export function openSettingSearch(targetPageId = null) {
     // Ensure section markers exist when searching SillyTavern settings directly from the Settings hub.
     if (pageId === 'user-settings-button') setnav.sync();
     const items = settingItems(root);
-    const title = pageInfo(drawerById(pageId)).title;
+    const title = pageInfo(drawerById(pageId)!).title;
     // The search box is the header (Kahvana's feedback: a "Find a setting" title above it only repeated it).
     const input = h('input', { type: 'search', class: 'text_pole pt-choice-search pt-head-search', placeholder: t('Find a setting in {page}', { page: t(title) }), 'aria-label': t('Find a setting'), enterkeyhint: 'search' });
-    const finder = new MenuSheet({
+    const finder = new deps.MenuSheet({
         title: t('Find a setting'),
         fill: body => {
             const list = h('div', { class: 'pt-menu-list' });
@@ -353,25 +351,51 @@ export function openSettingSearch(targetPageId = null) {
  * section shows only its own controls; Back returns to the list. Nothing is moved: each
  * block is marked with its section and the others are hidden (`.pt-sec-off`).
  */
+/** One section of a long settings page, as a row on its list and a pill above it. */
+type Section = { id: string; icon: string; title: string; note: string; short?: string };
+
+/** What a long page's list of sections is made from (the parts each page does its own way). */
+type PageSectionsSpec = {
+    /** The page's drawer id. */
+    pageId: string;
+    /** A class on <html> while the list is in use. */
+    rootClass: string;
+    /** The page's name, shown under a section's title. */
+    pageTitle: string;
+    sections: Section[];
+    /** The page's drawer content. */
+    block: () => HTMLElement | null;
+    /** Marks the blocks; false when the page is not laid out as expected. */
+    mark: (nav: PageSections, block: HTMLElement) => boolean;
+    /** Puts the list of sections on the page. */
+    place: (nav: PageSections, block: HTMLElement, list: HTMLElement) => void;
+    /** Reads SillyTavern's values again whenever the view changes. */
+    refresh?: () => void;
+    /** Takes away what mark() or place() added besides the list. */
+    cleanup?: () => void;
+    /** Runs when a section opens. */
+    onOpen?: (id: string, block: HTMLElement | null) => void;
+};
+
 class PageSections {
-    declare pageId: string | null;
-    declare sections: any;
-    declare returnPage: null;
-    declare marked: never[];
-    declare pills: null;
+    declare pageId: string;
+    declare rootClass: string;
+    declare pageTitle: string;
+    declare sections: Section[];
+    declare block: PageSectionsSpec['block'];
+    declare mark: PageSectionsSpec['mark'];
+    declare place: PageSectionsSpec['place'];
+    declare refresh?: PageSectionsSpec['refresh'];
+    declare cleanup?: PageSectionsSpec['cleanup'];
+    declare onOpen?: PageSectionsSpec['onOpen'];
+    /** Where Back goes from a section opened from another page (Settings), or null for this page's list. */
+    declare returnPage: string | null;
+    declare marked: HTMLElement[];
+    declare pills: HTMLElement | null;
+    /** The section shown, or 'home' for the list. */
     declare view: string;
-    declare home: boolean;
-    /**
-     * @param spec.pageId - the page's drawer id
-     * @param spec.rootClass - class on <html> while the list is in use
-     * @param spec.pageTitle - the page's name, shown under a section's title
-     * @param spec.block - the page's drawer content
-     * @param spec.mark - marks the blocks; false when the page is not laid out as expected
-     * @param spec.place - puts the list of sections on the page
-     * @param [spec.refresh] - reads SillyTavern's values again whenever the view changes
-     * @param [spec.cleanup] - takes away what mark() or place() added besides the list
-     */
-    constructor(spec: { pageId: string; rootClass: string; pageTitle: string; sections: { id: string; icon: string; title: string; note: string; }[]; block: () => HTMLElement | null; mark: (nav: PageSections, block: HTMLElement) => boolean; place: (nav: PageSections, block: HTMLElement, list: HTMLElement) => void; refresh?: () => void; cleanup?: () => void; }) {
+    declare home: HTMLElement | null;
+    constructor(spec: PageSectionsSpec) {
         Object.assign(this, spec);
         this.view = 'home';
         this.home = null;
@@ -380,7 +404,7 @@ class PageSections {
         this.returnPage = null;
     }
 
-    markAs(element: Element, id: string) {
+    markAs(element: HTMLElement | null | undefined, id: string) {
         if (!element || element.dataset.ptSec) return;
         element.dataset.ptSec = id;
         this.marked.push(element);
@@ -394,7 +418,7 @@ class PageSections {
         return this.view === 'home' ? null : this.sections.find(section => section.id === this.view) ?? null;
     }
 
-    row(iconName, title, note, onclick) {
+    row(iconName: string, title: string, note: string, onclick: () => void) {
         return h('button', { type: 'button', class: 'pt-menu-row', onclick }, [
             ui(iconName, 'pt-menu-row-icon'),
             h('span', { class: 'pt-row-text' }, [h('span', { text: title }), h('small', { text: note })]),
@@ -424,7 +448,7 @@ class PageSections {
         for (const element of this.marked) element.classList.toggle('pt-sec-off', element.dataset.ptSec !== this.view);
         if (this.pills) {
             let activePill = null;
-            for (const pill of this.pills.children) {
+            for (const pill of this.pills.children as HTMLCollectionOf<HTMLElement>) {
                 const on = pill.dataset.sec === this.view;
                 pill.classList.toggle('pt-sec-pill--on', on);
                 if (on) {
@@ -444,7 +468,7 @@ class PageSections {
         if (block) block.scrollTop = 0;
     }
 
-    open(id: string, returnPage = null) {
+    open(id: string, returnPage: string | null = null) {
         if (!this.home) return;
         this.returnPage = returnPage;
         this.view = id;
@@ -556,7 +580,7 @@ const setnav = new PageSections({
             nav.markAs(group, group.querySelector('[id^="stscript_"]') ? 'stscript' : 'chat');
         }
         // Anything else (a newer SillyTavern, another extension) goes to "Sounds and more", so nothing gets lost.
-        const sweep = (parent: HTMLElement): HTMLElement => {
+        const sweep = (parent: HTMLElement) => {
             for (const child of parent.children) {
                 if (child.dataset.ptSec) continue;
                 if (child.querySelector('[data-pt-sec]')) sweep(child);
@@ -615,7 +639,7 @@ const afnav = new PageSections({
         // A newer SillyTavern's extra column goes to Miscellaneous, so nothing gets lost.
         for (const child of columns.children) if (!child.querySelector('[data-pt-sec]')) nav.markAs(child, 'misc');
         if (!nav.has('context') || !nav.has('reasoning')) return false;
-        addFormattingRows((element, id) => nav.markAs(element, id));
+        addFormattingRows((element, id) => nav.markAs(element as HTMLElement, id));
         return true;
     },
     refresh: refreshFormattingRows,
@@ -623,7 +647,7 @@ const afnav = new PageSections({
     onOpen: (id, block) => {
         if (!block) return;
         // Folded subsections (like Reasoning Formatting) open automatically so their controls are visible right away.
-        for (const details of block.querySelectorAll(`[data-pt-sec="${id}"] details:not([open])`)) {
+        for (const details of block.querySelectorAll<HTMLDetailsElement>(`[data-pt-sec="${id}"] details:not([open])`)) {
             details.open = true;
         }
     },
@@ -640,7 +664,40 @@ const afnav = new PageSections({
  * extensions and the page's own controls step aside while one is open. Opening and closing
  * still go through SillyTavern's own fold-out, so its state stays right.
  */
-export const extnav = {
+/** What the header, Back and the page list need from a page's list of sections (PageSections or extnav). */
+export interface SectionNav {
+    pageId: string;
+    pageTitle: string;
+    rootClass: string;
+    /** The section open now, or null on the list. `raw` titles are shown as they are. */
+    current(): { title: string; icon: string; raw?: boolean } | null;
+    isOpen(): boolean;
+    close(): boolean;
+    reset(): void;
+    sync(): void;
+    teardown(): void;
+}
+
+type ExtNav = SectionNav & {
+    drawer: HTMLElement | null;
+    rows: HTMLElement[];
+    observer: MutationObserver | null;
+    syncTimer: number;
+    /** The extension just closed, and when: it may still be sliding shut. */
+    lastLeft?: HTMLElement;
+    lastLeftAt?: number;
+    block(): HTMLElement | null;
+    lists(): HTMLElement[];
+    headerOf(drawer: HTMLElement): HTMLElement | null;
+    shown(drawer: HTMLElement): boolean;
+    titleOf(drawer: HTMLElement): string;
+    enter(drawer: HTMLElement): void;
+    leave(options?: { fold?: boolean; render?: boolean }): boolean;
+    onClick(event: PointerEvent): void;
+    watchLists(): void;
+};
+
+export const extnav: ExtNav = {
     pageId: 'extensions-settings-button',
     pageTitle: 'Extensions',
     rootClass: 'pt-extnav',
@@ -716,7 +773,7 @@ export const extnav = {
     /** A click on an extension's name: follow SillyTavern's fold-out once it has opened or closed. */
     onClick(event: PointerEvent) {
         if (!deps.active() || !deps.settings().touchSizing || !this.rows.length) return;
-        const drawer = event.target.closest?.('.inline-drawer-toggle, .inline-drawer-header')?.closest('.inline-drawer');
+        const drawer = (event.target as Element).closest?.('.inline-drawer-toggle, .inline-drawer-header')?.closest<HTMLElement>('.inline-drawer');
         if (!drawer || !this.rows.includes(drawer)) return;
         const wasOpen = this.shown(drawer);
         let done = false;
@@ -768,7 +825,7 @@ export const extnav = {
         this.rows = [];
         for (const list of this.lists()) {
             // An extension's fold-outs: the outermost ones in the list (not the ones inside its settings).
-            const rows = [...list.querySelectorAll('.inline-drawer')].filter(drawer => !drawer.parentElement.closest('.inline-drawer'));
+            const rows = [...list.querySelectorAll('.inline-drawer')].filter(drawer => !drawer.parentElement!.closest('.inline-drawer'));
             for (const drawer of rows) drawer.classList.add('pt-ext-row');
             list.classList.toggle('pt-ext-list', rows.length > 0);
             this.rows.push(...rows);
@@ -791,7 +848,7 @@ export const extnav = {
     },
 };
 
-export const PAGE_SECTIONS = [setnav, afnav, extnav];
+export const PAGE_SECTIONS: SectionNav[] = [setnav, afnav, extnav];
 
 export function pageSections(pageId = currentPageId()) {
     return PAGE_SECTIONS.find(nav => nav.pageId === pageId) ?? null;
@@ -813,7 +870,7 @@ export function syncPageSections() {
 // -- settings: descriptions
 
 /** Clear one-line descriptions for SillyTavern settings that do not ship with a built-in tooltip. */
-const ST_SETTING_NOTES = {
+const ST_SETTING_NOTES: Record<string, string> = {
     ui_language_select: 'Language used for SillyTavern and Pocket Tavern menus.',
     chat_display: 'Visual layout of chat messages when using a SillyTavern theme.',
     toastr_position: 'Corner of the screen where notification toasts appear.',
@@ -848,13 +905,13 @@ const ST_SETTING_NOTES = {
  */
 export function describeSettings(root: HTMLElement) {
     if (!deps.active() || !deps.settings().touchSizing || !root) return;
-    const plain = (text: string | null): string | null => String(text ?? '').replace(/\s+/g, ' ').trim();
+    const plain = (text: string | null) => String(text ?? '').replace(/\s+/g, ' ').trim();
     const useful = (tip: string | null, label: string) => {
         const a = plain(tip).toLowerCase();
         const b = plain(label).toLowerCase().replace(/[:：]$/, '');
         return a.length >= 6 && a !== b && !b.includes(a);
     };
-    const help = (text: string | null): string | null => h('small', { class: 'pt-help pt-skip', 'data-pt': '1', text: plain(text) });
+    const help = (text: string | null) => h('small', { class: 'pt-help pt-skip', 'data-pt': '1', text: plain(text) });
     const skip = '.template_element, #pt-sheet, .world_entry, .inline-drawer-header';
     for (const label of root.querySelectorAll('label.checkbox_label:not([data-pt-row])')) {
         if (label.closest(skip)) continue;
@@ -889,7 +946,7 @@ export function describeSettings(root: HTMLElement) {
     }
     // "Avatars: [Circle]", "Enter to Send:" and similar rows on the Settings page.
     for (const select of root.querySelectorAll('#user-settings-block-content .flex-container > select, #UI-language-block > select')) {
-        const row = select.parentElement;
+        const row = select.parentElement!;
         const labelEl = row.querySelector(':scope > span, :scope > label, :scope > small:not(.pt-help)');
         if (row.dataset.ptRow || !labelEl) continue;
         row.dataset.ptRow = '1';
@@ -920,7 +977,7 @@ export function describeSettings(root: HTMLElement) {
     }
     // Standalone number inputs with fallback notes (e.g. Auto-Continue target length).
     for (const [id, note] of Object.entries(ST_SETTING_NOTES)) {
-        const el = root.querySelector?.(`#${CSS.escape(id)}`);
+        const el = root.querySelector?.<HTMLInputElement>(`#${CSS.escape(id)}`);
         if (!el || el.type !== 'number') continue;
         const label = el.closest('label');
         if (!label || label.querySelector('.pt-help')) continue;
@@ -972,7 +1029,10 @@ export function describeExtensions() {
 
 // -- install as an app
 
-export const install = { prompt: null, originalManifest: undefined };
+/** The browser's install offer (Chrome's beforeinstallprompt), kept until Install as an app uses it. */
+type InstallPrompt = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
+
+export const install = { prompt: null as InstallPrompt | null, originalManifest: undefined as string | null | undefined };
 
 export function isStandalone() {
     return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
@@ -998,7 +1058,7 @@ export async function installApp() {
         await event.userChoice.catch(() => null);
         return;
     }
-    showSheet(new MenuSheet({
+    showSheet(new deps.MenuSheet({
         title: t('Install as an app'),
         subtitle: t('Open SillyTavern from your home screen, full screen, without the browser bar.'),
         // Each device installs a site its own way: Safari on iPhone and iPad, Chrome on Android, a computer's browser.
@@ -1040,7 +1100,7 @@ function compareVersions(a: string, b: string) {
 
 export function openWhatsNew(since: string | undefined) {
     const entries = CHANGES.filter(entry => !since || compareVersions(entry.version, since) > 0);
-    showSheet(new MenuSheet({
+    showSheet(new deps.MenuSheet({
         title: t("What's new"),
         subtitle: t('Pocket Tavern {version}', { version: VERSION }),
         fill: body => {
@@ -1063,7 +1123,7 @@ export function maybeShowDesktopNotice() {
     saveSettings();
     setTimeout(safe(SOURCE, () => {
         if (!deps.active() || deps.sheet()) return;
-        showSheet(new MenuSheet({
+        showSheet(new deps.MenuSheet({
         title: 'Pocket Tavern is on here too',
         subtitle: 'It now switches on by itself on computers and tablets. Wide screens get the desktop layout.',
         fill: body => {
@@ -1092,7 +1152,7 @@ export function maybeShowDesktopNotice() {
 }
 
 function syncSettingsMode() {
-    const select = document.getElementById('pt_mode');
+    const select = document.getElementById<HTMLSelectElement>('pt_mode');
     if (select) select.value = readMode();
     updateStatusLine();
 }
@@ -1131,7 +1191,7 @@ async function extensionRequest(endpoint: string, global: boolean) {
  * The same update as Extensions → Manage extensions → update, in one tap: SillyTavern's
  * server pulls the new version, then the page reloads (once nothing is in progress).
  */
-export async function updatePocketTavern(button: HTMLElement) {
+export async function updatePocketTavern(button: HTMLButtonElement) {
     if (button.disabled) return;
     const note = button.querySelector('.pt-menu-row-note, .pt-list-row-value');
     const before = note?.textContent ?? '';
@@ -1166,7 +1226,7 @@ export async function updatePocketTavern(button: HTMLElement) {
         deps.updateReload().timer = window.setTimeout(safe(SOURCE, () => reloadWhenIdle(true)), 1500);
     } catch (error) {
         console.warn(deps.LOG(), 'Update failed', error);
-        globalThis.toastr?.error(String(error?.message ?? error).slice(0, 200), t('Could not update Pocket Tavern'));
+        globalThis.toastr?.error(String((error as Error | null)?.message ?? error).slice(0, 200), t('Could not update Pocket Tavern'));
     } finally {
         button.disabled = false;
         if (note && button.isConnected && note.textContent !== before) note.textContent = before;
@@ -1179,7 +1239,7 @@ export async function updatePocketTavern(button: HTMLElement) {
  * the quickest way for each kind of device.
  */
 export async function openSillyTavernUpdates() {
-    const state = { local: null, latest: null, failed: false };
+    const state = { local: null as string | null, latest: null as string | null, failed: false };
     const commandRow = (label: string, command: string) => h('div', { class: 'pt-command' }, [
         h('code', { raw: command }),
         h('button', {
@@ -1193,7 +1253,7 @@ export async function openSillyTavernUpdates() {
             },
         }, [ui('copy')]),
     ]);
-    const updateSheet = new MenuSheet({
+    const updateSheet = new deps.MenuSheet({
         title: t('SillyTavern updates'),
         subtitle: t('Check for a new version and see how to update'),
         fill: body => {
@@ -1248,7 +1308,7 @@ export function statusText() {
 
 export function updateStatusLine() {
     const line = document.getElementById('pt_status');
-    const modeSelect = document.getElementById('pt_mode');
+    const modeSelect = document.getElementById<HTMLSelectElement>('pt_mode');
     if (modeSelect) modeSelect.value = readMode();
     if (!line) return;
     line.textContent = statusText();
@@ -1256,7 +1316,7 @@ export function updateStatusLine() {
 }
 
 /** Saves and applies one behaviour switch (Settings → Pocket Tavern, or the Extensions panel). */
-export function setSwitch(item, on) {
+export function setSwitch(item: Switch, on: boolean) {
     if (!item.core) {
         setAppearance(item.key, on);
         return;
@@ -1351,7 +1411,7 @@ export function buildSettings() {
     container.append(panel);
 
     const bind = (id: string, key: string, appearance = false) => {
-        const input = document.getElementById(id);
+        const input = document.getElementById<HTMLInputElement>(id)!;
         input.checked = !!deps.settings()[key];
         input.addEventListener('change', safe(SOURCE, () => {
             if (appearance) {
@@ -1373,18 +1433,18 @@ export function buildSettings() {
     bind('pt_font', 'modernFont', true);
     bind('pt_icons', 'customIcons', true);
     for (const item of SWITCHES) {
-        const input = document.getElementById(item.id);
+        const input = document.getElementById<HTMLInputElement>(item.id)!;
         input.checked = !!deps.settings()[item.key];
         input.addEventListener('change', safe(SOURCE, () => setSwitch(item, input.checked)));
     }
     for (const [id, key] of [['pt_theme', 'theme'], ['pt_motion', 'motion'], ['pt_textsize', 'textSize'], ['pt_size', 'uiSize'], ['pt_composer', 'composerStyle'], ['pt_layout', 'layout']]) {
-        const select = document.getElementById(id);
+        const select = document.getElementById<HTMLSelectElement>(id)!;
         if (id === 'pt_theme') syncSettingsThemeOption(select);
-        else select.value = deps.settings()[key];
+        else select.value = deps.settings()[key] as string;
         select.addEventListener('change', safe(SOURCE, () => setAppearance(key, select.value)));
     }
 
-    const loreSelect = document.getElementById('pt_lorebook_ui');
+    const loreSelect = document.getElementById<HTMLSelectElement>('pt_lorebook_ui');
     if (loreSelect) {
         loreSelect.value = deps.settings().lorebookUi ?? 'both';
         loreSelect.addEventListener('change', safe(SOURCE, () => {
@@ -1406,7 +1466,7 @@ export function buildSettings() {
     updateStatusLine();
 }
 
-function syncSettingsThemeOption(select: HTMLElement | null) {
+function syncSettingsThemeOption(select: HTMLSelectElement | null) {
     if (!select) return;
     select.querySelector('option[data-pt-st]')?.remove();
     const id = deps.settings().theme;
@@ -1421,17 +1481,17 @@ function syncSettingsThemeOption(select: HTMLElement | null) {
 
 /** Keeps the Extensions-panel controls in step when settings change from a sheet. */
 export function syncSettingsInputs() {
-    const pairs = { pt_backdrop: 'themeBackdrop', pt_font: 'modernFont', pt_icons: 'customIcons' };
+    const pairs: Record<string, string> = { pt_backdrop: 'themeBackdrop', pt_font: 'modernFont', pt_icons: 'customIcons' };
     for (const item of SWITCHES) pairs[item.id] = item.key;
     for (const [id, key] of Object.entries(pairs)) {
-        const input = document.getElementById(id);
+        const input = document.getElementById<HTMLInputElement>(id);
         if (input) input.checked = !!deps.settings()[key];
     }
-    syncSettingsThemeOption(document.getElementById('pt_theme'));
-    const modeSelect = document.getElementById('pt_mode');
+    syncSettingsThemeOption(document.getElementById<HTMLSelectElement>('pt_theme'));
+    const modeSelect = document.getElementById<HTMLSelectElement>('pt_mode');
     if (modeSelect) modeSelect.value = readMode();
     for (const [id, key] of [['pt_motion', 'motion'], ['pt_textsize', 'textSize'], ['pt_size', 'uiSize'], ['pt_composer', 'composerStyle'], ['pt_layout', 'layout'], ['pt_lorebook_ui', 'lorebookUi']]) {
-        const select = document.getElementById(id);
-        if (select) select.value = deps.settings()[key];
+        const select = document.getElementById<HTMLSelectElement>(id);
+        if (select) select.value = deps.settings()[key] as string;
     }
 }

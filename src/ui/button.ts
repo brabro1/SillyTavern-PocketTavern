@@ -23,7 +23,7 @@ export function button({ label, kind = 'secondary', icon, onClick, disabled = fa
  * Shows that a button's action is running (DESIGN.md → Feedback → Waiting): a spinner replaces its
  * icon and it takes no presses until done.
  */
-export function setBusy(buttonElement: HTMLElement, busy: boolean) {
+export function setBusy(buttonElement: HTMLButtonElement, busy: boolean) {
     buttonElement.classList.toggle('pt-button--busy', busy);
     buttonElement.setAttribute('aria-busy', String(busy));
     buttonElement.disabled = busy;

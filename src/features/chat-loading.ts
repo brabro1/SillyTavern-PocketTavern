@@ -17,7 +17,7 @@ const LONGEST = 15000;
 export function watchChatLoading(inChat: () => boolean) {
     const chat = document.querySelector(CHAT);
     if (!chat) return { done: () => {}, loaded: () => {}, stop: () => {} };
-    let layer: string | Node | null = null;
+    let layer: HTMLElement | null = null;
     let waitTimer = 0;
     let giveUpTimer = 0;
     let fadeTimer = 0;

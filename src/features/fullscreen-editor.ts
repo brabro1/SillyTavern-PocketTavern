@@ -10,7 +10,7 @@ import { safe } from '../core/lifecycle.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'fullscreen-editor';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'buzz' | 'scheduleHistorySync' | 'settings' | 'ui'> = null!;
+let deps: Pick<AppDeps, '$j' | 'active' | 'buzz' | 'scheduleHistorySync' | 'settings' | 'ui'> = null!;
 
 export function setupFullscreenEditor(supplied: typeof deps) {
     deps = supplied;
@@ -31,7 +31,7 @@ export function fullscreenEditorOpen() {
 
 /** Finds a clear human title for the source field from its label, heading or placeholder. */
 function fieldTitle(source, trigger) {
-    const clean = (text: string): string => String(text ?? '').replace(/\s+/g, ' ').trim();
+    const clean = (text: string) => String(text ?? '').replace(/\s+/g, ' ').trim();
     if (source.id) {
         const linked = document.querySelector(`label[for="${CSS.escape(source.id)}"]`);
         if (linked) {
@@ -203,7 +203,7 @@ export function openFullscreenEditor(source: HTMLElement | null, trigger = null)
 /** Capture-phase handler for SillyTavern's .editor_maximize buttons. */
 export function onEditorMaximizeClick(event) {
     if (!deps?.active() || !deps.settings().touchSizing) return;
-    const trigger = event.target.closest?.(EDITOR_MAXIMIZE);
+    const trigger = (event.target as Element).closest?.(EDITOR_MAXIMIZE);
     if (!trigger) return;
     const broId = trigger.getAttribute('data-for');
     const source = broId ? document.getElementById(broId) : null;

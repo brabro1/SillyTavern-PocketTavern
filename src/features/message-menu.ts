@@ -20,7 +20,7 @@ export function setupMessageMenu(supplied: typeof deps) {
 const MESSAGE_ACTION_ORDER = ['mes_copy', 'mes_edit', 'mes_swipe_picker', 'mes_create_branch', 'mes_create_bookmark', 'mes_bookmark', 'mes_hide', 'mes_unhide', 'mes_translate', 'mes_narrate', 'sd_message_gen', 'mes_embed', 'mes_prompt'];
 /** The menu's groups (DESIGN.md → Menus): the message itself, where the story branches, then tools. Delete is last, alone. */
 const MESSAGE_ACTION_GROUPS = [['mes_copy', 'mes_edit', 'mes_swipe_picker'], ['mes_create_branch', 'mes_create_bookmark', 'mes_bookmark']];
-const actionGroup = (button: unknown): unknown => {
+const actionGroup = (button: unknown) => {
     const index = MESSAGE_ACTION_GROUPS.findIndex(names => names.some(name => button.classList.contains(name)));
     return index === -1 ? MESSAGE_ACTION_GROUPS.length : index;
 };
@@ -41,7 +41,7 @@ let passEditCopy = false;
 
 export function onEditCopyClick(event) {
     if (!deps.active() || !deps.settings().messageMenu) return;
-    const button = event.target.closest?.(`${CHAT} .mes_edit_copy`);
+    const button = (event.target as Element).closest?.(`${CHAT} .mes_edit_copy`);
     if (!button) return;
     if (passEditCopy) {
         passEditCopy = false;
@@ -101,7 +101,7 @@ export function onEditCopyClick(event) {
 
 export function onMessageMenuClick(event) {
     if (!deps.active() || !deps.settings().messageMenu) return;
-    const hint = event.target.closest?.(`${CHAT} .extraMesButtonsHint`);
+    const hint = (event.target as Element).closest?.(`${CHAT} .extraMesButtonsHint`);
     if (!hint) return;
     const message = hint.closest('.mes');
     if (!message) return;
@@ -190,7 +190,7 @@ export function unpatchClipboard() {
 export function openMessageMenu(message) {
     const name = message.getAttribute('ch_name') || 'Message';
     const preview = (message.querySelector('.mes_text')?.textContent ?? '').replace(/\s+/g, ' ').trim();
-    const run = (button: unknown): unknown => {
+    const run = (button: unknown) => {
         deps.closeSheet(true);
         if (button.classList.contains('mes_copy')) {
             copyMessage(message);
@@ -213,7 +213,7 @@ export function openMessageMenu(message) {
             // Message Summarize's buttons get a group of their own, with short names (src/compat/message-summarize.js).
             const summary = summaryButtons(shown);
             const buttons = shown.filter(button => !summary.includes(button));
-            const rank = (button: unknown): unknown => {
+            const rank = (button: unknown) => {
                 const index = MESSAGE_ACTION_ORDER.findIndex(name => button.classList.contains(name));
                 return index === -1 ? 50 : index;
             };
@@ -241,7 +241,7 @@ export function openMessageMenu(message) {
                     },
                 }, [deps.ui('bookmark', 'pt-menu-row-icon'), h('span', { text: pinned ? 'Unpin message' : 'Pin message' })]));
             }
-            const danger = [];
+            const danger: HTMLButtonElement[] = [];
             const edit = message.querySelector('.mes_edit');
             if (edit && getComputedStyle(edit).display !== 'none') {
                 danger.push(h('button', {
@@ -321,8 +321,8 @@ export function cancelPress() {
 export function onMessagePressStart(event) {
     if (!deps.active() || !deps.settings().messageMenu || !deps.settings().longPress || event.pointerType === 'mouse') return;
     if (document.documentElement.classList.contains('pt-del-mode')) return;
-    const message = event.target.closest?.(`${CHAT} .mes`);
-    if (!message || event.target.closest('textarea, input, a, button, .mes_button, .menu_button, .avatar, .swipe_left, .swipe_right, .mes_reasoning_summary, #curEditTextarea')) return;
+    const message = (event.target as Element).closest?.(`${CHAT} .mes`);
+    if (!message || (event.target as Element).closest('textarea, input, a, button, .mes_button, .menu_button, .avatar, .swipe_left, .swipe_right, .mes_reasoning_summary, #curEditTextarea')) return;
     if (message.querySelector(MESSAGE_EDITOR)) return;
     window.clearTimeout(press.timer);
     press.x = event.clientX;
@@ -357,7 +357,7 @@ export function onMessagePressEnd() {
 /** After a long-press opened the menu, swallow the stray tap/contextmenu on the chat (never inside the opened sheet). */
 export function onPressAfterEffects(event) {
     if (press.fired && Date.now() - press.fired < 700) {
-        if (event.target instanceof Element && event.target.closest('#pt-sheet')) return;
+        if (event.target instanceof Element && (event.target as Element).closest('#pt-sheet')) return;
         event.preventDefault();
         event.stopImmediatePropagation();
     }

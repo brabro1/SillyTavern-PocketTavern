@@ -14,9 +14,7 @@ const SOURCE = 'translate';
 /**
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'buzz' | 'closeSheet' | 'context' | 'normalizeText' | 'saveSettings' | 'settings' | 'shell' | 'showSheet' | 'ui'> & {
-    primeChatSizes: TODO_TYPE;
-} = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'buzz' | 'closeSheet' | 'context' | 'normalizeText' | 'saveSettings' | 'settings' | 'shell' | 'showSheet' | 'ui' | 'primeChatSizes'> = null!;
 
 export function setupTranslate(supplied: typeof deps) {
     deps = supplied;
@@ -51,7 +49,7 @@ function translateSettings() {
 }
 
 function languageOptions() {
-    const select = document.getElementById('translation_target_language');
+    const select = document.getElementById<HTMLSelectElement>('translation_target_language');
     if (select?.options.length) return Array.from(select.options).map(option => ({ value: option.value, label: option.textContent.trim() }));
     return FALLBACK_LANGUAGES.map(([value, label]) => ({ value, label }));
 }
@@ -99,7 +97,7 @@ const FIRST_BATCH_CHARS = 2500;
 const BATCH_CHARS = 8000;
 const BATCH_PARALLEL = 4;
 
-const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#x27;': "'", '&nbsp;': ' ' };
+const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#x27;': "'", '&nbsp;': ' ' };
 
 /**
  * Markdown and line breaks become HTML tags that Google keeps in place, so the
@@ -209,8 +207,8 @@ async function translateMessages(ids: unknown[], code: unknown, { onProgress = (
         return failed;
     }
     // Pack messages into batches of about BATCH_CHARS, newest first.
-    const batches = [];
-    let current = [];
+    const batches: { id: unknown; prepared: { html: string; kept: string[]; }; }[][] = [];
+    let current: { id: unknown; prepared: { html: string; kept: string[]; }; }[] = [];
     let size = 0;
     for (const id of ids) {
         const message = deps.context().chat?.[id];
@@ -262,7 +260,7 @@ async function translateChat(code: unknown) {
     const context = deps.context();
     const chat = context.chat ?? [];
     const chatId = context.getCurrentChatId?.();
-    const todo = [];
+    const todo: number[] = [];
     // Newest first: the messages on screen change right away.
     for (let id = chat.length - 1; id >= 0; id--) {
         const message = chat[id];
@@ -399,7 +397,7 @@ function quickTranslate() {
  * (or shows the original again), in the last language picked.
  */
 export function onWandTranslateClick(event) {
-    if (!deps.active() || !(event.target instanceof Element) || !event.target.closest(TRANSLATE_CHAT)) return;
+    if (!deps.active() || !(event.target instanceof Element) || !(event.target as Element).closest(TRANSLATE_CHAT)) return;
     event.preventDefault();
     event.stopPropagation();
     // Stopping the click also stops SillyTavern from closing the menu; close it the same way it would.
@@ -419,7 +417,7 @@ export function openTranslateSheet() {
                 body.append(h('p', { class: 'pt-menu-foot', text: t('Open a chat first.') }));
                 return;
             }
-            const top = [];
+            const top: (HTMLButtonElement | HTMLLabelElement)[] = [];
             if (current) {
                 top.push(h('button', {
                     type: 'button',

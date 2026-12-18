@@ -17,12 +17,12 @@ const TOGGLE = '#st-gallery-btn, #charlib-launcher-dropdown [data-action="librar
 export const CHARACTER_LIBRARY_BUTTON = 'st-gallery-btn';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'active'> & {
-    onClose: TODO_TYPE;
-    onOpen: TODO_TYPE;
+    onClose: () => void;
+    onOpen: () => void;
 } = null!;
-const state = { bodyObserver: null, panelObserver: null, watchedPanel: null, wasOpen: false };
+const state = { bodyObserver: null as MutationObserver | null, panelObserver: null as MutationObserver | null, watchedPanel: null as HTMLElement | null, wasOpen: false };
 
-const isShown = (element: Element | null): Element | null => !!element && getComputedStyle(element).display !== 'none';
+const isShown = (element: Element | null) => !!element && getComputedStyle(element).display !== 'none';
 
 export function setupCharacterLibrary(supplied: typeof deps) {
     deps = supplied;
@@ -69,7 +69,7 @@ export function syncCharacterLibrary() {
     if (!state.bodyObserver) {
         state.bodyObserver = new MutationObserver(safe(SOURCE, records => {
             for (const record of records) {
-                for (const node of [...(record.addedNodes ?? []), ...(record.removedNodes ?? [])]) {
+                for (const node of [...(record.addedNodes ?? []) as NodeListOf<Element>, ...(record.removedNodes ?? []) as NodeListOf<Element>] as Element[]) {
                     if (node.nodeType === 1 && node.matches?.(PANEL)) {
                         update();
                         return;
@@ -89,7 +89,7 @@ export function closeCharacterLibrary() {
     const toggle = document.querySelector(TOGGLE);
     if (toggle) toggle.click();
     if (isShown(panel)) {
-        panel.style.display = 'none';
+        panel!.style.display = 'none';
         document.querySelector(TOP_SETTINGS_HOLDER)?.style.removeProperty('display');
     }
     update();

@@ -8,17 +8,17 @@ import { t } from '../core/i18n.ts';
 
 import type { AppDeps } from '../core/deps.ts';
 /** User data in SillyTavern's confirm question, which it reads as HTML (toasts it escapes itself): written as text. */
-const plain = (value: string): string => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+const plain = (value: string) => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[ch]);
 
 const LOG = '[Pocket Tavern]';
 
 /** What src/st/characters.js hands over. @type {Record<string, any> | null} */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'MenuSheet' | 'context' | 'listGroup' | 'listRow' | 'showSheet'> & {
-    pickLorebook: TODO_TYPE;
-    refresh: TODO_TYPE;
-    renamed: TODO_TYPE;
-    savePreview: TODO_TYPE;
+    pickLorebook: (chid: number | string | null) => void;
+    refresh: (chid: number | string) => void;
+    renamed: (chid: number | string) => void;
+    savePreview: () => Promise<void>;
 } = null!;
 
 export function setupCharacterActions(supplied: typeof deps) {
@@ -32,23 +32,23 @@ const toast = () => globalThis.toastr;
  * The More... picker's actions that work on any character, by the option's id. The rest (the chat's settings
  * overrides, extensions' own items such as the Gallery) belong to the open chat, so a previewed card leaves them out.
  */
-export const DIRECT_MORE = {
-    renameCharButton: (chid: string | number): string | number => renameCharacter(chid),
+export const DIRECT_MORE: Record<string, (chid: string | number) => unknown> = {
+    renameCharButton: (chid: string | number) => renameCharacter(chid),
     convert_to_persona: async chid => (await import('/scripts/personas.js')).convertCharacterToPersona(Number(chid)),
     set_character_world: chid => deps.pickLorebook(chid),
-    import_character_info: (chid: string | number): string | number => importCardLore(chid),
+    import_character_info: (chid: string | number) => importCardLore(chid),
     character_source: chid => openSource(chid),
-    replace_update: (chid: string | number): string | number => replaceCharacter(chid),
-    import_tags: async (chid: string | number): string | number => {
+    replace_update: (chid: string | number) => replaceCharacter(chid),
+    import_tags: async (chid: string | number) => {
         const tags = await import('/scripts/tags.js');
-        await tags.importTags(ctx().characters[chid], { importSetting: tags.tag_import_setting.ASK });
+        await tags.importTags(ctx().characters[chid as number], { importSetting: tags.tag_import_setting.ASK });
         tags.applyTagsOnCharacterSelect?.(chid);
     },
     set_as_assistant: async chid => (await import('/scripts/welcome-screen.js')).assignCharacterAsAssistant(Number(chid)),
 };
 
 /** The character's index after SillyTavern reloads its list (indices can move; the file name does not). */
-const indexOf = (avatar: string): string => ctx().characters.findIndex(character => character.avatar === avatar);
+const indexOf = (avatar: string) => ctx().characters.findIndex(character => character.avatar === avatar);
 
 /**
  * Rename, as SillyTavern's renameCharacter does it, minus selecting the character afterwards (which would open
@@ -58,7 +58,7 @@ const indexOf = (avatar: string): string => ctx().characters.findIndex(character
  */
 async function renameCharacter(chid: string | number) {
     const context = ctx();
-    const character = context.characters[chid];
+    const character = context.characters[chid as number];
     if (!character) return;
     // Unsaved edits on the card go to the character under its old name first.
     await deps.savePreview();
@@ -90,9 +90,9 @@ async function renameCharacter(chid: string | number) {
     const newKey = utils.getCharaFilename(null, { manualAvatarKey: newAvatar });
     tags.renameTagKey(oldAvatar, newAvatar);
     const charLore = world.world_info.charLore?.find(entry => entry.name === oldKey);
-    if (charLore) charLore.name = newKey;
+    if (charLore) charLore.name = newKey!;
     const charNote = context.extensionSettings.note?.chara?.find(entry => entry.name === oldKey);
-    if (charNote) charNote.name = newKey;
+    if (charNote) charNote.name = newKey!;
     context.saveSettingsDebounced();
     await context.eventSource.emit(context.eventTypes.CHARACTER_RENAMED, oldAvatar, newAvatar);
     // Reloads the list; SillyTavern keeps the open chat's character by its file name.
@@ -114,7 +114,7 @@ async function renamePastChats(index: number, oldAvatar: unknown, newAvatar: unk
     const context = ctx();
     const headers = context.getRequestHeaders();
     const listed = await fetch('/api/characters/chats', { method: 'POST', headers, body: JSON.stringify({ avatar_url: newAvatar }) });
-    const chats = listed.ok ? Object.values(await listed.json()) : [];
+    const chats: { file_name?: string }[] = listed.ok ? Object.values(await listed.json()) : [];
     let failed = 0;
     for (const { file_name: fileName } of chats.filter(chat => chat?.file_name)) {
         const file = String(fileName).replace(/\.jsonl$/, '');
@@ -148,7 +148,7 @@ async function renamePastChats(index: number, oldAvatar: unknown, newAvatar: unk
 /** The card's embedded lorebook, imported and linked to it (SillyTavern's importEmbeddedWorldInfo, for this card). */
 async function importCardLore(chid: string | number) {
     const context = ctx();
-    const character = context.characters[chid];
+    const character = context.characters[chid as number];
     const world = await import('/scripts/world-info.js');
     if (!character || !world.checkEmbeddedWorld(chid)) {
         toast()?.info(t('This card has no lorebook inside it.'));
@@ -160,7 +160,7 @@ async function importCardLore(chid: string | number) {
         world.world_names.includes(name) ? t('It replaces the lorebook with the same name.') : '',
     );
     if (!sure) return;
-    await world.saveWorldInfo(name, world.convertCharacterBook(character.data.character_book), true);
+    await world.saveWorldInfo(name, world.convertCharacterBook(character.data!.character_book), true);
     await world.updateWorldInfoList();
     await context.writeExtensionField(Number(chid), 'world', name);
     world.setWorldInfoButtonClass(chid, true);
@@ -169,10 +169,10 @@ async function importCardLore(chid: string | number) {
 }
 
 /** The link the card came from, after asking (SillyTavern's Link to Source). */
-async function openSource(chid) {
+async function openSource(chid: string | number) {
     const st = await import('/script.js');
     const source = st.getCharacterSource(Number(chid));
-    let url = null;
+    let url: URL | null = null;
     try {
         url = source ? new URL(source) : null;
     } catch {
@@ -192,7 +192,7 @@ async function openSource(chid) {
  */
 async function replaceCharacter(chid: string | number) {
     const context = ctx();
-    const character = context.characters[chid];
+    const character = context.characters[chid as number];
     if (!character) return;
     await deps.savePreview();
     const avatar = character.avatar;
@@ -263,10 +263,10 @@ async function replaceCharacter(chid: string | number) {
  */
 export function pickPersonaLinks(chid: string | number) {
     const context = ctx();
-    const character = context.characters[chid];
+    const character = context.characters[chid as number];
     const power = context.powerUserSettings;
     if (!character || !power) return;
-    const linked = (pid: string): string => (power.persona_descriptions?.[pid]?.connections ?? []).some(link => link.type === 'character' && link.id === character.avatar);
+    const linked = (pid: string) => (power.persona_descriptions?.[pid]?.connections ?? []).some(link => link.type === 'character' && link.id === character.avatar);
     const sheet = new deps.MenuSheet({
         title: t('Linked personas'),
         subtitle: t('Chosen for you when a chat with {name} opens', { name: character.name }),
@@ -284,7 +284,7 @@ export function pickPersonaLinks(chid: string | number) {
                         icon: on ? 'check' : 'user',
                         end: 'none',
                         onClick: () => {
-                            const entry = power.persona_descriptions[pid];
+                            const entry = power.persona_descriptions![pid];
                             const others = (entry.connections ?? []).filter(link => !(link.type === 'character' && link.id === character.avatar));
                             entry.connections = on ? others : [...others, { type: 'character', id: character.avatar }];
                             context.saveSettingsDebounced();
@@ -301,13 +301,13 @@ export function pickPersonaLinks(chid: string | number) {
 /** External media for this character: the global setting, always allowed or always blocked (SillyTavern's overrides). */
 export function pickExternalMedia(chid: string | number | null) {
     const context = ctx();
-    const character = context.characters[chid];
+    const character = context.characters[chid as number];
     const power = context.powerUserSettings;
     if (!character || !power) return;
     const id = character.avatar;
     const current = () => (power.external_media_allowed_overrides ?? []).includes(id) ? 'allow'
         : (power.external_media_forbidden_overrides ?? []).includes(id) ? 'block' : 'global';
-    const set = (value: string): string => {
+    const set = (value: string) => {
         power.external_media_allowed_overrides = (power.external_media_allowed_overrides ?? []).filter(entry => entry !== id);
         power.external_media_forbidden_overrides = (power.external_media_forbidden_overrides ?? []).filter(entry => entry !== id);
         if (value === 'allow') power.external_media_allowed_overrides.push(id);

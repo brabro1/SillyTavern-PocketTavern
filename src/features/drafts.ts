@@ -17,7 +17,7 @@ function draftKeyNow() {
     const context = deps.context();
     const chatId = context.getCurrentChatId?.() ?? context.chatId;
     if (!chatId) return null;
-    const owner = context.groupId ? `g:${context.groupId}` : (context.characterId !== undefined ? `c:${context.characters?.[context.characterId]?.avatar ?? context.characterId}` : null);
+    const owner = context.groupId ? `g:${context.groupId}` : (context.characterId !== undefined ? `c:${context.characters?.[context.characterId as number]?.avatar ?? context.characterId}` : null);
     return owner ? `pt_draft:${owner}:${chatId}` : null;
 }
 
@@ -40,7 +40,7 @@ function writeDraft(key: string | null, value: string) {
 }
 
 export function onDraftInput(event) {
-    if (!deps.active() || !deps.settings().saveDrafts || !event.target?.matches?.(MESSAGE_BOX)) return;
+    if (!deps.active() || !deps.settings().saveDrafts || !(event.target as Element | null)?.matches?.(MESSAGE_BOX)) return;
     window.clearTimeout(draft.timer);
     const value = event.target.value;
     const key = draft.key ?? draftKeyNow();

@@ -26,7 +26,7 @@ const RESCUED = /(?:truth|fiction|policy|jailbreak|law|permission|consent|nsfw|c
 const HTML = /^(?:div|span|font|table|details|summary|section|article|aside|header|footer|center|svg|img|ul|ol|li|p|br|hr|b|i|u|em|strong|small|code|pre)$/i;
 
 /** True when a section's text is CSS (a <style> block), not a writing style. */
-const isCss = (text: string): string => /[{}]/.test(text) && /[\w-]+\s*:\s*[^;{}]+;/.test(text);
+const isCss = (text: string) => /[{}]/.test(text) && /[\w-]+\s*:\s*[^;{}]+;/.test(text);
 
 /** What happens to a section: 'protect' (left as is), 'drop' or 'keep' (its own text is filtered too). */
 function sectionVerdict(name: string, inner: string) {
@@ -98,7 +98,7 @@ function withoutAgency(line, patterns) {
  * True for a line that tells the model what to do (a bullet, a heading, an order, or "I …"/"you …"), as opposed to
  * story text such as a lorebook entry ("Ash never writes letters").
  */
-const isRule = (line: string): string => RULE_START.test(line) || IMPERATIVE.test(line) || SPEAKS_TO_MODEL.test(line);
+const isRule = (line: string) => RULE_START.test(line) || IMPERATIVE.test(line) || SPEAKS_TO_MODEL.test(line);
 
 /**
  * Filters plain text line by line: markdown sections about extras, rules about extras, the preset's length rule,
@@ -115,7 +115,7 @@ function filterLines(text, ctx) {
             if (skipLevel && level > skipLevel) continue;
             skipLevel = 0;
             const words = heading[2].toLowerCase().split(/[^a-z]+/).filter(Boolean);
-            if (words.some((word: string): string => EXTRA_PARTS.has(word))) {
+            if (words.some((word: string) => EXTRA_PARTS.has(word))) {
                 skipLevel = level;
                 ctx.removed++;
                 continue;
@@ -187,7 +187,7 @@ function filterText(text, ctx) {
     return out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
 }
 
-const letters = (text: string): string => String(text ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+const letters = (text: string) => String(text ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /**
  * @param text a prompt message
@@ -202,7 +202,7 @@ export function filterPresetText(text: string, { user, freeUser, story = [] }: {
     const ctx = {
         removed: 0,
         agency: freeUser ? agencyPatterns(name) : null,
-        isProtected: (piece: string): string => {
+        isProtected: (piece: string) => {
             const p = letters(piece);
             return p.length >= 12 && storyText.includes(p);
         },

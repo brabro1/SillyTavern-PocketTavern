@@ -4,6 +4,7 @@
 import { t } from '../core/i18n.ts';
 import { filterField } from '../ui/filter.ts';
 import { listGroup, listRow } from '../ui/list.ts';
+import type { PageSpec } from '../shell/page.ts';
 
 /**
  * Every behaviour switch, in the order shown. `only` limits a switch to where it means something:
@@ -11,7 +12,10 @@ import { listGroup, listRow } from '../ui/list.ts';
  * installed), `charPage` (while New character pages is on). `core` switches change how Pocket Tavern
  * is put together, so the whole state is applied again. `id` is its checkbox in the Extensions panel.
  */
-export const SWITCH_GROUPS = [
+/** One behaviour switch (see SWITCH_GROUPS). */
+export type Switch = { key: string; id: string; label: string; hint: string; core?: boolean; only?: string };
+
+export const SWITCH_GROUPS: { title: string; page?: string; switches: Switch[] }[] = [
     { title: 'Chat tools', switches: [
         { key: 'messageMenu', id: 'pt_msgmenu', label: 'Message menu', hint: 'Tap ⋯ on a message for a full list of actions with names.' },
         { key: 'longPress', id: 'pt_longpress', label: 'Long-press for message menu', hint: 'Hold a message for its menu. Turn off if you prefer long-press to select text.' },
@@ -74,7 +78,7 @@ export const SWITCHES = SWITCH_GROUPS.flatMap(group => group.switches);
 
 const MODES = { auto: 'Automatic: phones and computers', phone: 'Phones only', never: 'Off on this device' };
 /** The short name shown in the row. */
-const MODE_NAMES = { auto: 'Automatic', phone: 'Phones only', never: 'Off' };
+const MODE_NAMES: Record<string, string> = { auto: 'Automatic', phone: 'Phones only', never: 'Off' };
 
 /** Where Pocket Tavern's Lorebook interface is used (issue #16). */
 export const LOREBOOK_UI_MODES = {
@@ -83,31 +87,46 @@ export const LOREBOOK_UI_MODES = {
     desktop: 'Desktop only',
     off: "Off (SillyTavern's own)",
 };
-const LOREBOOK_UI_NAMES = {
+const LOREBOOK_UI_NAMES: Record<string, string> = {
     both: 'Phone and desktop',
     phone: 'Phone only',
     desktop: 'Desktop only',
     off: 'Off',
 };
 
-/**
- * @param actions supplied by the shell
- * @param actions.get a switch's value
- * @param actions.set saves and applies a switch
- * @param actions.applies whether an `only` condition holds here
- * @param actions.mode 'auto' | 'phone' | 'never'
- * @param actions.pickMode opens the choices for "Use it on this device"
- * @param [actions.lorebookUi] 'both' | 'phone' | 'desktop' | 'off'
- * @param [actions.pickLorebookUi] opens the choices for "Lorebook interface"
- * @param actions.status one line: is Pocket Tavern on here, and with which layout
- * @param actions.openDraft the Draft helper's own settings page
- * @returns */
-export function pocketTavernPage(actions: { get: (key: string) => boolean; set: (item: object, on: boolean) => void; applies: (only: string) => boolean; mode: () => string; pickMode: () => void; lorebookUi?: () => string; pickLorebookUi?: () => void; status: () => string; useSillyTavernForNow: () => void; openDraft: () => void; }): import('../shell/page.ts').PageSpec {
+/** Settings → Pocket Tavern; every action is supplied by the shell. */
+export function pocketTavernPage(actions: {
+    /** A switch's value. */
+    get: (key: string) => boolean;
+    /** Saves and applies a switch. */
+    set: (item: Switch, on: boolean) => void;
+    /** Whether an `only` condition holds here. */
+    applies: (only: string) => boolean;
+    /** 'auto' | 'phone' | 'never'. */
+    mode: () => string;
+    /** Opens the choices for "Use it on this device". */
+    pickMode: () => void;
+    /** 'both' | 'phone' | 'desktop' | 'off'. */
+    lorebookUi?: () => string;
+    /** Opens the choices for "Lorebook interface". */
+    pickLorebookUi?: () => void;
+    /** One line: is Pocket Tavern on here, and with which layout. */
+    status: () => string;
+    useSillyTavernForNow: () => void;
+    /** The Draft helper's own settings page. */
+    openDraft: () => void;
+    /** Voice input's own settings page. */
+    openVoice: () => void;
+    /** Sync's own page. */
+    openSync: () => void;
+    /** One line on sync, or ''. */
+    syncStatus?: () => string;
+}): PageSpec {
     return {
         title: 'Pocket Tavern',
         long: 'Where it runs and how it behaves',
         icon: 'pocket',
-        render: (body: HTMLElement): HTMLElement => {
+        render: (body: HTMLElement) => {
             body.append(filterField(body));
             body.append(listGroup({ rows: [
                 listRow({ title: 'Use it on this device', subtitle: actions.status(), icon: 'phone', end: 'picker', value: t(MODE_NAMES[actions.mode()] ?? MODE_NAMES.auto), onClick: actions.pickMode }),
@@ -137,7 +156,7 @@ export function pocketTavernPage(actions: { get: (key: string) => boolean; set: 
                         subtitle: "Pocket Tavern's lorebooks page and entry cards. Off uses SillyTavern's own.",
                         icon: 'book-open',
                         end: 'picker',
-                        value: t(LOREBOOK_UI_NAMES[actions.lorebookUi?.()] ?? LOREBOOK_UI_NAMES.both),
+                        value: t(LOREBOOK_UI_NAMES[actions.lorebookUi?.() as string] ?? LOREBOOK_UI_NAMES.both),
                         onClick: actions.pickLorebookUi,
                     }));
                 }

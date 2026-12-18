@@ -89,7 +89,7 @@ function characterFingerprint(ch) {
  */
 export async function scanLocalItems(ctx, categories, onProgress) {
     const items = new Map();
-    const step = (label: string): string => onProgress?.(label);
+    const step = (label: string) => onProgress?.(label);
 
     // 1. Settings + Presets/Themes/Quick Replies (single /api/settings/get call!)
     let settingsBundle = null;

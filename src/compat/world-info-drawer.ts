@@ -11,7 +11,7 @@ const BODY_CLASS = 'stwid--';
 const ROOT_CLASS = 'pt-stwid-open';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'active' | 'lorebookUiOn'> = null!;
-const state = { bodyObserver: null, drawerObserver: null, wasOpen: false, resizeFrame: 0 };
+const state = { bodyObserver: null as MutationObserver | null, drawerObserver: null as MutationObserver | null, wasOpen: false, resizeFrame: 0 };
 
 export function setupWorldInfoDrawer(supplied: typeof deps) {
     deps = supplied;

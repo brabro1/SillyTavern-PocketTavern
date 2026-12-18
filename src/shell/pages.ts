@@ -14,9 +14,8 @@ import { SETTINGS_OWN_PAGES, SETTINGS_PAGES, SUB_PAGES } from '../views/settings
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import type { AppDeps } from '../core/deps.ts';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'isWide' | 'lorebookUiOn' | 'settings'> & {
-    refreshShell: TODO_TYPE;
-    showHomeNow: TODO_TYPE;
+let deps: Pick<AppDeps, 'isWide' | 'lorebookUiOn' | 'settings' | 'showHomeNow'> & {
+    refreshShell: () => void;
 } = null!;
 
 export function setupPages(supplied: typeof deps) {
@@ -80,10 +79,10 @@ export function extensionDrawers() {
 }
 
 /** The place a SillyTavern page belongs to: its tab stays lit, and Back from it returns to that place. */
-export function placeOf(pageId: string | boolean | null | undefined) {
+export function placeOf(pageId: string | null | undefined) {
     if (!pageId || pageId === 'pt-chats') return 'chat';
     if (pageId === 'pt-character') return 'rightNavHolder';
-    if (SETTINGS_OWN_PAGES.includes(pageId)) return 'pt-settings';
+    if (SETTINGS_OWN_PAGES.includes(pageId!)) return 'pt-settings';
     if (pageId === LOREBOOK_PAGE) return 'pt-lorebooks';
     if (deps?.isWide?.()) {
         if (DESKTOP_TABS.some(tab => tab.id === pageId)) return pageId;
@@ -95,16 +94,16 @@ export function placeOf(pageId: string | boolean | null | undefined) {
     }
     if (pageId === 'pt-extensions') return deps?.settings().extensionsTab ? 'pt-extensions' : 'pt-settings';
     if (isOwnPage(pageId) || TABS.some(tab => tab.id === pageId)) return pageId;
-    if (AI_PAGES.includes(pageId)) return 'pt-ai';
-    if (deps?.settings().extensionsTab && (pageId === 'extensions-settings-button' || !SETTINGS_PAGES.includes(pageId))) {
+    if (AI_PAGES.includes(pageId!)) return 'pt-ai';
+    if (deps?.settings().extensionsTab && (pageId === 'extensions-settings-button' || !SETTINGS_PAGES.includes(pageId!))) {
         return 'pt-extensions';
     }
     return 'pt-settings';
 }
 
 
-export function drawerById(id: string | boolean) {
-    const drawer = document.getElementById(id);
+export function drawerById(id: string | null | undefined) {
+    const drawer = document.getElementById(id as string);
     return drawer?.classList.contains('drawer') ? drawer : null;
 }
 
@@ -116,8 +115,8 @@ export function currentPageId() {
     return content?.closest('.drawer')?.id || null;
 }
 
-export function pageInfo(drawer: HTMLElement | null) {
-    const known = PAGES[drawer.id];
+export function pageInfo(drawer: HTMLElement): { title: string; long: string; icon: string } {
+    const known = (PAGES as Record<string, { title: string; long: string; icon: string }>)[drawer.id];
     if (known) return known;
     const iconEl = drawer.querySelector('.drawer-icon');
     const faClass = Array.from(iconEl?.classList ?? []).find(name => name.startsWith('fa-') && !['fa-solid', 'fa-fw', 'fa-regular'].includes(name));
@@ -125,7 +124,7 @@ export function pageInfo(drawer: HTMLElement | null) {
     return { title, long: '', icon: faClass ?? 'fa-puzzle-piece' };
 }
 
-export function openPage(id: string | boolean | null | undefined) {
+export function openPage(id: string | null | undefined) {
     if (id !== CHARACTER_LIBRARY_BUTTON) closeCharacterLibrary();
     if (handlePageOpenInWindow(id)) return;
     if (isFloatingWindowOpen(id)) {
@@ -134,7 +133,7 @@ export function openPage(id: string | boolean | null | undefined) {
     }
     if (isOwnPage(id)) {
         closeDrawers();
-        openOwnPage(id);
+        openOwnPage(id as string);
         return;
     }
     const drawer = drawerById(id);
@@ -151,7 +150,7 @@ export function openPage(id: string | boolean | null | undefined) {
     // one opens, so the page you left would stay open under the new one and its tab could not be picked
     // again. Pocket Tavern shows one page beside the chat, so a locked one closes here too.
     for (const open of document.querySelectorAll(OPEN_PAGE)) {
-        if (open.parentElement !== drawer) open.parentElement.querySelector(':scope > .drawer-toggle')?.click();
+        if (open.parentElement !== drawer) open.parentElement!.querySelector(':scope > .drawer-toggle')?.click();
     }
     if (content?.classList.contains('openDrawer')) {
         deps?.refreshShell?.();
@@ -179,7 +178,7 @@ export function closeDrawers() {
     closePromptEditor();
     closeLoreEntry();
     for (const content of document.querySelectorAll(OPEN_PAGE)) {
-        content.parentElement.querySelector(':scope > .drawer-toggle')?.click();
+        content.parentElement!.querySelector(':scope > .drawer-toggle')?.click();
     }
 }
 
@@ -187,8 +186,8 @@ export function closeDrawers() {
 export function backFromPage() {
     const id = currentPageId();
     // Pages opened from another settings page (the Draft helper from Pocket Tavern, the theme editor from Customize).
-    if (SUB_PAGES[id]) {
-        openPage(SUB_PAGES[id]);
+    if (SUB_PAGES[id as string]) {
+        openPage(SUB_PAGES[id as string]);
         return;
     }
     // A character's page opened from Chats goes back to Chats; opened from a chat header goes back to the chat.

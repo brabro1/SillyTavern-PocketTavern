@@ -17,7 +17,7 @@ const ACTIONS = [
 ];
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'active' | 'buzz' | 'settings'> = null!;
-let bar: string | Node | null = null;
+let bar: HTMLElement | null = null;
 let hideTimer = 0;
 let wired = false;
 
@@ -67,12 +67,12 @@ function hideBar(immediate = false) {
 
 function onFocusIn(event) {
     if (!bar) return;
-    if (event.target?.matches?.(MESSAGE_BOX)) showBar();
+    if ((event.target as Element | null)?.matches?.(MESSAGE_BOX)) showBar();
 }
 
 function onFocusOut(event) {
     if (!bar) return;
-    if (event.target?.matches?.(MESSAGE_BOX)) hideBar(false);
+    if ((event.target as Element | null)?.matches?.(MESSAGE_BOX)) hideBar(false);
 }
 
 function ensureWired() {

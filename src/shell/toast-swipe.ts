@@ -6,17 +6,17 @@ import { safe } from '../core/lifecycle.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'toast-swipe';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'settings'> = null!;
+let deps: Pick<AppDeps, '$j' | 'active' | 'settings'> = null!;
 
 export function setupToastSwipe(supplied: typeof deps) {
     deps = supplied;
 }
 
-const toastSwipe = { el: null, x: 0, dx: 0 };
+const toastSwipe = { el: null as HTMLElement | null, x: 0, dx: 0 };
 
-export function onToastTouchStart(event) {
+export function onToastTouchStart(event: TouchEvent) {
     if (!deps.active() || !deps.settings().niceToasts) return;
-    const toast = event.target.closest?.(`${TOASTS} > .toast`);
+    const toast = (event.target as Element).closest?.<HTMLElement>(`${TOASTS} > .toast`);
     if (!toast || event.touches.length !== 1) return;
     toastSwipe.el = toast;
     toastSwipe.x = event.touches[0].clientX;
@@ -24,7 +24,7 @@ export function onToastTouchStart(event) {
     toast.style.transition = 'none';
 }
 
-export function onToastTouchMove(event) {
+export function onToastTouchMove(event: TouchEvent) {
     const toast = toastSwipe.el;
     if (!toast) return;
     toastSwipe.dx = event.touches[0].clientX - toastSwipe.x;

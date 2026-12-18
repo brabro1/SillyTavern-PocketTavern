@@ -14,33 +14,52 @@ import { CHARACTER_LORE_BUTTON, CHAT_LORE_BUTTON, PERSONA_LORE_BUTTON } from './
 import { safe } from '../core/lifecycle.ts';
 
 import type { AppDeps } from '../core/deps.ts';
+import type { SheetLike } from '../shell/sheet.ts';
 const SOURCE = 'lorebooks';
 
 /**
  * What start-up hands over (src/core/wiring.js) (set once by setupLorebookScreens()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'closeSheet' | 'ctx' | 'currentPageId' | 'highlight' | 'icon' | 'lorebookUiOn' | 'normalizeText' | 'openPage' | 'scheduleHistorySync' | 'settings' | 'sheet' | 'shell' | 'showSheet' | 'syncEditorState' | 'wireOnce'> = null!;
+let deps: Pick<AppDeps, '$j' | 'active' | 'closeSheet' | 'ctx' | 'currentPageId' | 'highlight' | 'icon' | 'lorebookUiOn' | 'normalizeText' | 'openPage' | 'scheduleHistorySync' | 'settings' | 'sheet' | 'shell' | 'showSheet' | 'syncEditorState' | 'wireOnce'> = null!;
 
 export function setupLorebookScreens(supplied: typeof deps) {
     deps = supplied;
 }
 
-const $j = (...args: undefined[]) => deps.$j(...args);
-const closeSheet = (...args: undefined[]) => deps.closeSheet(...args);
-const ctx = (...args: undefined[]) => deps.ctx(...args);
-const currentPageId = (...args: undefined[]) => deps.currentPageId(...args);
-const highlight = (...args: string[]) => deps.highlight(...args);
-const icon = (...args: string[]) => deps.icon(...args);
-const normalizeText = (...args: string[]) => deps.normalizeText(...args);
-const openPage = (...args: string[]) => deps.openPage(...args);
-const scheduleHistorySync = (...args: undefined[]) => deps.scheduleHistorySync(...args);
-const showSheet = (...args: Sheet[]) => deps.showSheet(...args);
-const syncEditorState = (...args: undefined[]) => deps.syncEditorState(...args);
-const wireOnce = (...args) => deps.wireOnce(...args);
+const $j = (...args: Parameters<typeof deps.$j>) => deps.$j(...args);
+const closeSheet = (...args: Parameters<typeof deps.closeSheet>) => deps.closeSheet(...args);
+const ctx = (...args: Parameters<typeof deps.ctx>) => deps.ctx(...args);
+const currentPageId = (...args: Parameters<typeof deps.currentPageId>) => deps.currentPageId(...args);
+const highlight = (...args: Parameters<typeof deps.highlight>) => deps.highlight(...args);
+const icon = (...args: Parameters<typeof deps.icon>) => deps.icon(...args);
+const normalizeText = (...args: Parameters<typeof deps.normalizeText>) => deps.normalizeText(...args);
+const openPage = (...args: Parameters<typeof deps.openPage>) => deps.openPage(...args);
+const scheduleHistorySync = (...args: Parameters<typeof deps.scheduleHistorySync>) => deps.scheduleHistorySync(...args);
+const showSheet = (...args: Parameters<typeof deps.showSheet>) => deps.showSheet(...args);
+const syncEditorState = (...args: Parameters<typeof deps.syncEditorState>) => deps.syncEditorState(...args);
+const wireOnce = (...args: Parameters<typeof deps.wireOnce>) => deps.wireOnce(...args);
+
+/** How a picker reads: its select, single or multi, words, and whether it shows badges or a clear button. */
+type PickerConfig = {
+    selector: string;
+    kind: string;
+    title: string;
+    subtitle: string;
+    emptyLabel?: string;
+    buttonLabel?: string;
+    editable?: boolean;
+    badges?: boolean;
+    noneLabel?: string;
+    context?: string;
+    clearable?: boolean;
+    placeholder?: string;
+    searchLabel?: string;
+    noun?: string;
+};
 
 /** Selects that get the lorebook picker. `kind` mirrors the underlying control. */
-const LOREBOOK_TARGETS = [
+const LOREBOOK_TARGETS: PickerConfig[] = [
     {
         selector: '#world_info',
         kind: 'multi',
@@ -99,24 +118,25 @@ const LONG_SELECT_MIN_OPTIONS = 14;
 const LONG_SELECT_EXCLUDE = '.pt-native-hidden, .template_element select, #pt-sheet select, .select2-hidden-accessible, select[multiple]';
 const pickers: Map<HTMLSelectElement, Picker> = new Map();
 let scanTimer = 0;
-let domObserver = null;
+let domObserver: MutationObserver | null = null;
 // ------------------------------------------------------------ picker model
 
-/**
- * @typedef {{ index: number, value: string, text: string, selected: boolean, isNone: boolean }} Item
- */
+/** One option of the select. */
+type Item = { index: number; value: string; text: string; selected: boolean; isNone: boolean };
+/** The books the chat and the character use, for the badges in the global list. */
+type BadgeContext = { chatBook: unknown; charBook: unknown };
 
 class Picker {
     declare onChange: () => void;
-    declare optionObserver: null;
-    declare root: null;
+    declare optionObserver: MutationObserver | null;
+    declare root: HTMLElement | null;
     declare isLong: boolean;
     declare multi: boolean;
-    declare config: { selector: string; kind: string; title: string; subtitle: string; emptyLabel: string; buttonLabel: string; editable: boolean; badges: boolean; noneLabel?: undefined; context?: undefined; clearable?: undefined; placeholder?: undefined; } | { selector: string; kind: string; title: string; subtitle: string; noneLabel: string; context: string; clearable: boolean; emptyLabel?: undefined; buttonLabel?: undefined; editable?: undefined; badges?: undefined; placeholder?: undefined; } | { selector: string; kind: string; title: string; subtitle: string; emptyLabel: string; buttonLabel: string; context: string; editable?: undefined; badges?: undefined; noneLabel?: undefined; clearable?: undefined; placeholder?: undefined; } | { selector: string; kind: string; title: string; subtitle: string; noneLabel: string; clearable: boolean; emptyLabel?: undefined; buttonLabel?: undefined; editable?: undefined; badges?: undefined; context?: undefined; placeholder?: undefined; } | { selector: string; kind: string; title: string; subtitle: string; noneLabel: string; placeholder: string; emptyLabel?: undefined; buttonLabel?: undefined; editable?: undefined; badges?: undefined; context?: undefined; clearable?: undefined; };
+    declare config: PickerConfig;
     declare select: HTMLSelectElement;
     /**
      */
-    constructor(select: HTMLSelectElement, config: typeof LOREBOOK_TARGETS[number]) {
+    constructor(select: HTMLSelectElement, config: PickerConfig) {
         this.select = select;
         this.config = config;
         this.multi = config.kind === 'multi';
@@ -135,7 +155,7 @@ class Picker {
         select.classList.add('pt-native-hidden');
         $j()(select).on('change.pt', safe(SOURCE, this.onChange));
         this.optionObserver = new MutationObserver(safe(SOURCE, () => this.render()));
-        this.optionObserver.observe(select, { childList: true, subtree: true, characterData: true });
+        this.optionObserver!.observe(select, { childList: true, subtree: true, characterData: true });
         this.render();
     }
 
@@ -147,7 +167,6 @@ class Picker {
         if (deps.sheet()?.picker === this) closeSheet();
     }
 
-    /** @returns {Item[]} */
     items(): Item[] {
         return Array.from(this.select.options).map((option, index) => {
             const isNone = option.value === '';
@@ -254,10 +273,10 @@ class Picker {
                 }, [icon('fa-xmark')]));
             }
         }
-        if (deps.sheet()?.picker === this) deps.sheet().refresh();
+        if (deps.sheet()?.picker === this) deps.sheet()!.refresh();
     }
 
-    renderChips(selected) {
+    renderChips(selected: Item[]) {
         const wrap = h('div', { class: 'pt-chips' });
         if (!selected.length) {
             wrap.append(h('span', { class: 'pt-chips-empty', text: this.config.emptyLabel ?? 'Nothing selected' }));
@@ -288,8 +307,9 @@ class Picker {
 }
 
 
-class Sheet {
-    declare title: any;
+class Sheet implements SheetLike {
+    declare head: HTMLElement;
+    declare title: HTMLElement;
     declare controls: HTMLElement;
     declare hint: HTMLElement;
     declare status: HTMLElement;
@@ -297,9 +317,9 @@ class Sheet {
     declare tools: HTMLElement;
     declare searchBox: HTMLElement;
     declare clearSearch: HTMLElement;
-    declare input: HTMLElement;
+    declare input: HTMLInputElement;
     declare panel: HTMLElement;
-    declare dialog: HTMLElement;
+    declare dialog: HTMLDialogElement;
     declare closing: boolean;
     declare filter: string;
     declare query: string;
@@ -373,11 +393,11 @@ class Sheet {
     }
 
     onListClick(event: PointerEvent) {
-        const row = event.target.closest('.pt-row');
+        const row = (event.target as Element).closest('.pt-row');
         if (!row) return;
         const index = Number(row.dataset.index);
         const { picker } = this;
-        if (event.target.closest('.pt-edit')) {
+        if ((event.target as Element).closest('.pt-edit')) {
             this.openInEditor(index);
             return;
         }
@@ -396,7 +416,7 @@ class Sheet {
 
     openInEditor(index: number) {
         const name = this.picker.select.options[index]?.textContent?.trim();
-        const editor = document.querySelector('#world_editor_select');
+        const editor = document.querySelector<HTMLSelectElement>('#world_editor_select');
         if (!editor || !name) return;
         const target = Array.from(editor.options).find(option => option.textContent.trim() === name);
         if (!target) return;
@@ -409,13 +429,13 @@ class Sheet {
         document.querySelector('#WorldInfo')?.scrollTo?.({ top: 0 });
     }
 
-    renderTools(cachedItems = null) {
+    renderTools(cachedItems: Item[] | null = null) {
         const { picker } = this;
         this.tools.replaceChildren();
         if (!picker.multi) return;
         const real = (cachedItems ?? picker.items()).filter(item => !item.isNone);
         const selectedCount = real.filter(item => item.selected).length;
-        const seg = (id: string, label: string | boolean | Node | null | undefined, count: number) => h('button', {
+        const seg = (id: 'all' | 'selected', label: string, count: number) => h('button', {
             type: 'button',
             class: `pt-seg ${this.filter === id ? 'pt-seg-on' : ''}`,
             'aria-pressed': String(this.filter === id),
@@ -449,15 +469,15 @@ class Sheet {
         this.renderList(false, all);
     }
 
-    badgesFor(item, badgeCtx) {
+    badgesFor(item: Item, badgeCtx: BadgeContext | null) {
         if (!this.picker.config.badges || !badgeCtx) return [];
-        const badges = [];
+        const badges: string[] = [];
         if (badgeCtx.charBook && badgeCtx.charBook === item.text) badges.push('Character');
         if (badgeCtx.chatBook && badgeCtx.chatBook === item.text) badges.push('Chat');
         return badges;
     }
 
-    renderList(resetScroll: boolean, cachedItems = null) {
+    renderList(resetScroll: boolean, cachedItems: Item[] | null = null) {
         const { picker } = this;
         const previousScroll = this.list.scrollTop;
         const all = cachedItems ?? picker.items();
@@ -465,11 +485,11 @@ class Sheet {
         let rows = all.filter(item => !q || normalizeText(item.text).includes(q));
         if (picker.multi && this.filter === 'selected') rows = rows.filter(item => item.selected);
 
-        let badgeCtx = null;
+        let badgeCtx: BadgeContext | null = null;
         if (picker.config.badges) {
             try {
                 const context = ctx();
-                const character = context.characters?.[context.characterId];
+                const character = context.characters?.[context.characterId as number];
                 badgeCtx = {
                     chatBook: context.chatMetadata?.world_info ?? null,
                     charBook: character?.data?.extensions?.world ?? null,
@@ -552,12 +572,12 @@ function openSheet(picker: Picker, options = {}) {
  * for short menus and some extensions manage their own selects.
  */
 function labelForSelect(select: HTMLElement) {
-    const clean = (text: string | null | undefined): string | null | undefined => (text ?? '').replace(/\s+/g, ' ').trim();
+    const clean = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
     const explicit = select.id ? document.querySelector(`label[for="${CSS.escape(select.id)}"]`) : null;
     const direct = clean(select.getAttribute('aria-label')) || clean(explicit?.textContent);
     if (direct) return direct;
     // Nearest short heading-like element right before the control, a few levels up.
-    let node = select;
+    let node: HTMLElement | null = select;
     for (let depth = 0; depth < 3 && node && node !== document.body; depth++, node = node.parentElement) {
         const previous = node.previousElementSibling;
         const text = clean(previous?.textContent);
@@ -567,7 +587,7 @@ function labelForSelect(select: HTMLElement) {
     return fromId ? fromId.charAt(0).toUpperCase() + fromId.slice(1) : 'Choose an option';
 }
 
-function longSelectConfig(select: HTMLElement) {
+function longSelectConfig(select: HTMLElement): PickerConfig {
     const label = labelForSelect(select);
     return {
         selector: '*',
@@ -605,7 +625,7 @@ export function scan() {
 
     if (deps.settings().lorebookPicker) {
         const selector = LOREBOOK_TARGETS.map(target => target.selector).join(',');
-        for (const select of document.querySelectorAll(selector)) {
+        for (const select of document.querySelectorAll<HTMLSelectElement>(selector)) {
             if (pickers.has(select) || !(select instanceof HTMLSelectElement)) continue;
             if (!loreUi && select.closest('#WorldInfo')) continue;
             const target = matchTarget(select);
@@ -614,7 +634,7 @@ export function scan() {
     }
 
     if (deps.settings().longSelects) {
-        for (const select of document.querySelectorAll('select:not([multiple])')) {
+        for (const select of document.querySelectorAll<HTMLSelectElement>('select:not([multiple])')) {
             if (pickers.has(select) || select.matches(LONG_SELECT_EXCLUDE)) continue;
             if (select.closest('#pt-sheet, .pt-settings') || select.options.length < LONG_SELECT_MIN_OPTIONS) continue;
             pickers.set(select, new Picker(select, longSelectConfig(select)));
@@ -644,7 +664,7 @@ export function startObserver() {
                 break;
             }
             if (!maybeEditor && record.addedNodes.length) {
-                for (const node of record.addedNodes) {
+                for (const node of record.addedNodes as NodeListOf<Element>) {
                     if (node.nodeType === 1 && (node.id === 'curEditTextarea' || node.classList?.contains('edit_textarea') || node.querySelector?.('#curEditTextarea'))) {
                         maybeEditor = true;
                         break;
@@ -673,7 +693,7 @@ export function startObserver() {
             // Inside the chat (a streaming reply changes it on every token) skip heavy subtree scans.
             const inChat = !!chatEl && chatEl.contains(record.target);
             if (inChat || rescan) continue;
-            for (const node of record.addedNodes) {
+            for (const node of record.addedNodes as NodeListOf<Element>) {
                 if (node.nodeType !== 1 || node.closest?.('#chat')) continue;
                 if (node.matches?.(selector) || node.querySelector?.(selector)) {
                     rescan = true;
@@ -732,7 +752,7 @@ export function syncWandShortcut() {
         role: 'button',
         title: 'Choose which lorebooks are active in all chats',
         onclick: () => {
-            const select = document.querySelector('#world_info');
+            const select = document.querySelector<HTMLSelectElement>('#world_info');
             const picker = select && pickers.get(select);
             // SillyTavern closes the wand menu itself when a menu item is clicked.
             if (picker) openSheet(picker);
@@ -758,7 +778,7 @@ const wandDisplay = { saved: false, value: '' };
 
 /** A lorebook's page: SillyTavern's editor, showing that one lorebook (DESIGN.md → Lorebooks). */
 export function openLorebook(name: string) {
-    const select = document.getElementById('world_editor_select');
+    const select = document.getElementById<HTMLSelectElement>('world_editor_select');
     const option = Array.from(select?.options ?? []).find(item => item.textContent.trim() === name);
     if (name && select && !option) {
         globalThis.toastr?.warning?.(t('That lorebook was not found.'), t('Lorebooks'));
@@ -779,24 +799,24 @@ export function openLorebook(name: string) {
 // -- the Lorebooks place (src/views/lorebooks.js)
 
 /** Which part of SillyTavern's World Info page shows: one lorebook's editor, or the activation settings. */
-export const wiPage = { mode: 'book', observer: null, timer: 0 };
+export const wiPage = { mode: 'book', observer: null as MutationObserver | null, timer: 0 };
 
 /** The lorebook SillyTavern's editor shows, or '' (user data). */
 export function editedLorebook() {
-    const select = document.getElementById('world_editor_select');
+    const select = document.getElementById<HTMLSelectElement>('world_editor_select');
     return select && select.value !== '' ? (select.selectedOptions[0]?.textContent?.trim() ?? '') : '';
 }
 
 /** Cached reference to SillyTavern's world-info module so charLore can be read synchronously. */
-let wiMod = null;
+let wiMod: typeof import('/scripts/world-info.js') | null = null;
 function loadWiModule() {
     if (wiMod) return;
     import('/scripts/world-info.js').then(mod => { wiMod = mod; }).catch(() => {});
 }
 
 export function lorebookList() {
-    const on = new Set(Array.from(document.getElementById('world_info')?.selectedOptions ?? []).map(option => option.textContent.trim()));
-    return Array.from(document.getElementById('world_editor_select')?.options ?? [])
+    const on = new Set(Array.from(document.getElementById<HTMLSelectElement>('world_info')?.selectedOptions ?? []).map(option => option.textContent.trim()));
+    return Array.from(document.getElementById<HTMLSelectElement>('world_editor_select')?.options ?? [])
         .filter(option => option.value !== '')
         .map(option => ({ name: option.textContent.trim(), active: on.has(option.textContent.trim()) }));
 }
@@ -808,14 +828,14 @@ export function lorebookList() {
 export function activeLorebookScopes() {
     loadWiModule();
     const context = ctx();
-    const global = Array.from(document.getElementById('world_info')?.selectedOptions ?? [])
+    const global = Array.from(document.getElementById<HTMLSelectElement>('world_info')?.selectedOptions ?? [])
         .map(option => option.textContent.trim())
         .filter(Boolean);
 
-    const character = [];
-    const hasChar = !context.groupId && context.characterId !== undefined && !!context.characters?.[context.characterId];
+    const character: string[] = [];
+    const hasChar = !context.groupId && context.characterId !== undefined && !!context.characters?.[context.characterId as number];
     if (hasChar) {
-        const charObj = context.characters[context.characterId];
+        const charObj = context.characters[context.characterId as number];
         const primary = String(charObj?.data?.extensions?.world ?? '').trim();
         if (primary) character.push(primary);
         const baseName = String(charObj?.avatar ?? '').replace(/\.[^.]+$/, '');
@@ -854,7 +874,7 @@ export function openLorebookScope(scope: string) {
 }
 
 /** html[data-pt-wi] says which part of World Info shows (styles/st/lorebooks.css); off on every other page or when Pocket Tavern's Lorebook UI is off. */
-export function syncLorebookMode(pageId: string | boolean | null) {
+export function syncLorebookMode(pageId: string | null) {
     const root = document.documentElement;
     const wiVisible = pageId === LOREBOOK_PAGE || isFloatingWindowOpen(LOREBOOK_PAGE);
     if (!wiVisible || !deps.lorebookUiOn()) {
@@ -881,12 +901,12 @@ export function openLorebookSettings() {
     // The settings are folded away in SillyTavern ("Click to expand"): unfold them.
     const fold = document.querySelector('#wiTopBlock .inline-drawer');
     const content = fold?.querySelector('.inline-drawer-content');
-    if (content && getComputedStyle(content).display === 'none') fold.querySelector('.inline-drawer-toggle')?.click();
+    if (content && getComputedStyle(content).display === 'none') fold!.querySelector('.inline-drawer-toggle')?.click();
 }
 
 /** Active lorebooks: the lorebook picker, or SillyTavern's own list when the Easy lorebook picker is off. */
 export function pickActiveLorebooks() {
-    const picker = pickers.get(document.getElementById('world_info'));
+    const picker = pickers.get(document.getElementById<HTMLSelectElement>('world_info')!);
     if (picker) openSheet(picker);
     else openLorebookSettings();
 }
@@ -921,7 +941,7 @@ export function watchLorebooks() {
     window.clearTimeout(wiPage.timer);
     if (!deps.active()) return;
     $(document).on('change.ptLore', '#world_editor_select, #world_info', onLorebooksChanged);
-    const select = document.getElementById('world_editor_select');
+    const select = document.getElementById<HTMLSelectElement>('world_editor_select');
     if (select) {
         wiPage.observer = new MutationObserver(onLorebooksChanged);
         wiPage.observer.observe(select, { childList: true, subtree: true, characterData: true });
@@ -930,14 +950,30 @@ export function watchLorebooks() {
 
 // -- lorebooks: scannable entry cards, quick filters, structured tabbed editor
 
-export const lore = { observer: null, timer: 0, edited: false, filter: 'all', pageKey: '' };
+export const lore = { observer: null as MutationObserver | null, timer: 0, edited: false, filter: 'all', pageKey: '' };
 
 /** Snapshot of every entry in the open lorebook, from its data (closed entries have no form in the DOM). */
-let loreData = { name: '', byUid: new Map() };
+/** What the book's data says about one entry (refreshLoreData). */
+type LoreInfo = {
+    key: string[];
+    content: string;
+    disable: boolean;
+    constant: boolean;
+    vectorized: boolean;
+    position: number;
+    depth: number;
+    order: number;
+    probability: number;
+    sticky: number;
+    group: string;
+};
+/** Entries per filter: all, active, constant, disabled. */
+type LoreCounts = Record<string, number>;
+let loreData = { name: '', byUid: new Map<string, LoreInfo>() };
 
 const STATE_ORDER = ['normal', 'constant', 'vectorized'];
-const STATE_LABELS = { normal: 'Triggered', constant: 'Constant', vectorized: 'Vectorized' };
-const POSITION_LABELS = {
+const STATE_LABELS: Record<string, string> = { normal: 'Triggered', constant: 'Constant', vectorized: 'Vectorized' };
+const POSITION_LABELS: Record<string, string> = {
     '0': '↑Char',
     '1': '↓Char',
     '2': '↑AN',
@@ -955,11 +991,11 @@ const ENTRY_TABS = [
 ];
 
 async function refreshLoreData() {
-    const name = document.getElementById('world_editor_select')?.selectedOptions[0]?.textContent?.trim();
+    const name = document.getElementById<HTMLSelectElement>('world_editor_select')?.selectedOptions[0]?.textContent?.trim();
     if (!name) return;
     try {
         const data = await ctx().loadWorldInfo?.(name);
-        const byUid = new Map();
+        const byUid = new Map<string, LoreInfo>();
         for (const entry of Object.values(data?.entries ?? {})) {
             byUid.set(String(entry.uid), {
                 key: Array.isArray(entry.key) ? entry.key : [],
@@ -981,18 +1017,18 @@ async function refreshLoreData() {
     }
 }
 
-function entryKeys(entry, info) {
+function entryKeys(entry: HTMLElement, info: LoreInfo | null): string[] {
     // An open entry has its form, with both fields: a tag picker (computers) and a plain text box (phones, or
     // SillyTavern's "plain text keys" option). Only the one in use is filled; the other stays hidden and empty.
     const select = entry.querySelector('select[name="key"]');
     if (select?.classList.contains('select2-hidden-accessible')) return Array.from(select.selectedOptions).map(option => option.textContent.trim()).filter(Boolean);
     const field = entry.querySelector('textarea[name="key"]');
-    if (field) return field.value.split(',').map((key: string): string => key.trim()).filter(Boolean);
+    if (field) return field.value.split(',').map((key: string) => key.trim()).filter(Boolean);
     // A closed entry has no form, so use the book's data.
     return (info?.key ?? []).map(key => String(key).trim()).filter(Boolean);
 }
 
-function entryState(entry, info) {
+function entryState(entry: HTMLElement, info: LoreInfo | null) {
     const val = entry.querySelector('select[name="entryStateSelector"]')?.value;
     if (val === 'constant' || val === 'normal' || val === 'vectorized') return val;
     if (info?.constant) return 'constant';
@@ -1000,13 +1036,13 @@ function entryState(entry, info) {
     return 'normal';
 }
 
-function entryDisabled(entry, info) {
+function entryDisabled(entry: HTMLElement, info: LoreInfo | null) {
     const toggle = entry.querySelector('.inline-drawer-header > .world_entry_thin_controls > .killSwitch');
     if (toggle) return toggle.classList.contains('fa-toggle-off');
     return !!info?.disable;
 }
 
-function entryMetaSummary(entry, info, contentText) {
+function entryMetaSummary(entry: HTMLElement, info: LoreInfo | null, contentText: string) {
     const posSelect = entry.querySelector('.WIEnteryHeaderControls select[name="position"]');
     const posVal = posSelect ? posSelect.value : String(info?.position ?? 0);
     const depthInput = entry.querySelector('.WIEnteryHeaderControls input[name="depth"]');
@@ -1021,7 +1057,7 @@ function entryMetaSummary(entry, info, contentText) {
     if (!Number.isNaN(prob) && prob < 100) parts.push(`${prob}%`);
     const trimmed = contentText.trim();
     if (trimmed) parts.push(`~${Math.max(1, Math.round(trimmed.length / 4))} tok`);
-    if (info?.sticky > 0) parts.push(`Sticky ${info.sticky}`);
+    if ((info?.sticky as number) > 0) parts.push(`Sticky ${info!.sticky}`);
     if (info?.group) parts.push(info.group);
     return parts;
 }
@@ -1057,7 +1093,7 @@ function syncEntryTabs(entry: HTMLElement, header: HTMLElement, open: boolean) {
                     event.preventDefault();
                     event.stopPropagation();
                     entry.dataset.ptEtab = id;
-                    for (const btn of tabs.querySelectorAll('.pt-etab')) {
+                    for (const btn of tabs!.querySelectorAll('.pt-etab')) {
                         const on = btn.dataset.etab === id;
                         btn.classList.toggle('pt-etab--on', on);
                         btn.setAttribute('aria-selected', String(on));
@@ -1084,7 +1120,7 @@ function syncEntryTabs(entry: HTMLElement, header: HTMLElement, open: boolean) {
     }
 }
 
-function syncFilterBar(list, counts, totalTokens, pageCounts = counts) {
+function syncFilterBar(list: HTMLElement, counts: LoreCounts, totalTokens: number, pageCounts = counts) {
     const popup = document.getElementById('world_popup');
     if (!popup || !list) return;
     let bar = document.getElementById('pt-lore-filter');
@@ -1097,7 +1133,7 @@ function syncFilterBar(list, counts, totalTokens, pageCounts = counts) {
         bar = h('div', { id: 'pt-lore-filter', class: 'pt-lore-filter', role: 'toolbar', 'aria-label': t('Filter entries') });
         list.before(bar);
     }
-    const items = [
+    const items: [string, string, number][] = [
         ['all', 'All', counts.all],
         ['active', 'Enabled', counts.active],
         ['constant', 'Constant', counts.constant],
@@ -1133,7 +1169,7 @@ async function decorateEntries(forceRefresh = false) {
     if (!deps.active() || !deps.settings().touchSizing || !deps.settings().loreCards || !deps.lorebookUiOn()) return;
     const list = document.getElementById('world_popup_entries_list');
     if (!list) return;
-    const currentBook = document.getElementById('world_editor_select')?.selectedOptions[0]?.textContent?.trim() ?? '';
+    const currentBook = document.getElementById<HTMLSelectElement>('world_editor_select')?.selectedOptions[0]?.textContent?.trim() ?? '';
     // SillyTavern replaces an entry's form when it is edited, and removes the form when the entry closes.
     // So after an entry was open, read the book again once its form is gone, or previews and chips show stale data.
     const closedSinceEdit = lore.edited && !list.querySelector('.world_entry [name="key"]');
@@ -1149,7 +1185,7 @@ async function decorateEntries(forceRefresh = false) {
         await refreshLoreData();
         if (!deps.active() || !deps.settings().touchSizing || !deps.settings().loreCards || !deps.lorebookUiOn()) return;
     }
-    const counts = { all: 0, active: 0, constant: 0, disabled: 0 };
+    const counts: LoreCounts = { all: 0, active: 0, constant: 0, disabled: 0 };
     let totalTokens = 0;
     const onPage = new Set();
     for (const entry of list.querySelectorAll('.world_entry')) {
@@ -1329,11 +1365,11 @@ export function syncLoreEntries() {
     }
     if (list && !lore.observer) {
         lore.observer = new MutationObserver(safe(SOURCE, records => {
-            if (records.every(record => record.target.closest?.('.pt-entry-keys, .pt-entry-preview, .pt-entry-meta, .pt-entry-state, .pt-entry-tabs'))) return;
+            if (records.every(record => (record.target as Element).closest?.('.pt-entry-keys, .pt-entry-preview, .pt-entry-meta, .pt-entry-state, .pt-entry-tabs'))) return;
             // Stop jQuery's 200ms slideToggle() on entry drawers immediately so cards snap cleanly into the editor (issue #29).
             let drawerToggle = false;
             for (const record of records) {
-                const target = record.target;
+                const target = record.target as Element;
                 if (target?.classList?.contains('inline-drawer-content') && target.closest?.('.world_entry')) {
                     $j?.()?.(target)?.stop?.(true, true);
                     drawerToggle = true;
@@ -1350,17 +1386,17 @@ export function syncLoreEntries() {
         wireOnce(list, 'input', event => {
             // Entry cards may have been switched off since (the observer goes with them).
             if (!lore.observer) return;
-            if (event.target.matches?.('textarea[name="comment"]')) {
+            if ((event.target as Element).matches?.('textarea[name="comment"]')) {
                 if (openLoreEntry()) deps.shell()?.render(currentPageId());
                 return;
             }
-            if (event.target.matches?.('textarea[name="key"], textarea[name="content"], input[name="order"], input[name="depth"], input[name="probability"]')) {
+            if ((event.target as Element).matches?.('textarea[name="key"], textarea[name="content"], input[name="order"], input[name="depth"], input[name="probability"]')) {
                 window.clearTimeout(lore.timer);
                 lore.timer = window.setTimeout(safe(SOURCE, () => decorateEntries(false)), 300);
             }
         });
         wireOnce(list, 'change', event => {
-            if (lore.observer && event.target.matches?.('select[name="entryStateSelector"], select[name="position"]')) {
+            if (lore.observer && (event.target as Element).matches?.('select[name="entryStateSelector"], select[name="position"]')) {
                 window.clearTimeout(lore.timer);
                 lore.timer = window.setTimeout(safe(SOURCE, () => decorateEntries(false)), 80);
             }
@@ -1368,9 +1404,9 @@ export function syncLoreEntries() {
         // Tapping anywhere on a closed entry card (outside its toggle, title field or state pill) opens it.
         wireOnce(list, 'click', event => {
             if (!lore.observer) return;
-            const entry = event.target.closest?.('.world_entry:not(.pt-entry-open)');
+            const entry = (event.target as Element).closest?.('.world_entry:not(.pt-entry-open)');
             if (!entry) return;
-            if (event.target.closest?.('.killSwitch, textarea, input, select, button, .inline-drawer-toggle, i.menu_button, .drag-handle')) return;
+            if ((event.target as Element).closest?.('.killSwitch, textarea, input, select, button, .inline-drawer-toggle, i.menu_button, .drag-handle')) return;
             entry.querySelector('.world_entry_thin_controls > .inline-drawer-toggle')?.click();
             finishEntrySlide(entry);
             decorateEntries(false);

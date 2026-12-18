@@ -33,18 +33,14 @@ export function setupGuidedGenerations(supplied: typeof deps) {
     deps = supplied;
 }
 
-const ui = (...args: string[]) => deps.ui(...args);
-const buzz = (pattern: number | number[] | undefined): number | number[] | undefined => deps.buzz(pattern);
+const ui = (...args: Parameters<typeof deps.ui>) => deps.ui(...args);
+const buzz = (pattern: number | number[] | undefined) => deps.buzz(pattern);
 const showSheet = instance => deps.showSheet(instance);
-const closeSheet = (immediate: boolean | undefined): boolean | undefined => deps.closeSheet(immediate);
-const actionRow = (...args) => deps.actionRow(...args);
-const faIcon = (element: Element): Element => deps.faIcon(element);
-const itemLabel = (element: Element): Element => deps.itemLabel(element);
-const openPage = (id: string | boolean | null | undefined): string | boolean | null | undefined => deps.openPage(id);
-function MenuSheet(options) {
-    return new deps.MenuSheet(options);
-}
-
+const closeSheet = (immediate: boolean | undefined) => deps.closeSheet(immediate);
+const actionRow = (...args: Parameters<typeof deps.actionRow>) => deps.actionRow(...args);
+const faIcon = (element: Element) => deps.faIcon(element);
+const itemLabel = (element: Element) => deps.itemLabel(element);
+const openPage = (id: string | null | undefined) => deps.openPage(id);
 /*
  * Guided Generations (another extension) adds a row of icon buttons to the
  * message box and two small pop-up menus that open above them. When it is
@@ -55,7 +51,7 @@ function MenuSheet(options) {
  * settings and logic decide what happens. Without Guided Generations, none of
  * this exists.
  */
-const guided = { button: null, count: null, watch: null, frame: 0, held: false };
+const guided = { button: null as HTMLButtonElement | null, count: null as HTMLSpanElement | null, watch: null as MutationObserver | null, frame: 0, held: false };
 
 const GG_ACTIONS = [
     { id: 'gg_response_button', group: 'reply', icon: 'chat', label: 'Guided response', note: 'Writes the next reply the way your instruction says' },
@@ -201,7 +197,7 @@ function runGuided(element: Element | null, id: string) {
 function openGuidedSheet() {
     const row = ggRow();
     if (!row) return;
-    showSheet(new MenuSheet({
+    showSheet(new deps.MenuSheet({
         title: 'Guided Generations',
         subtitle: '',
         fill: body => {
@@ -219,7 +215,7 @@ function openGuidedSheet() {
                 },
             }, [h('span', { class: 'pt-gg-instruction-label', text: typed ? 'Your instruction' : 'No instruction yet' }), preview]));
 
-            const rowsFor = (group: string): string => GG_ACTIONS
+            const rowsFor = (group: string) => GG_ACTIONS
                 .filter(action => action.group === group)
                 .map(action => ({ action, element: document.getElementById(action.id) }))
                 .filter(({ element }) => element && row.contains(element))
@@ -237,7 +233,7 @@ function openGuidedSheet() {
             if (other.length) body.append(h('p', { class: 'pt-menu-heading', text: 'More actions' }), h('div', { class: 'pt-menu-list' }, other));
 
             const count = guideCount();
-            const more = [];
+            const more: HTMLButtonElement[] = [];
             if (document.getElementById('pg_tools_menu')) {
                 more.push(actionRow(ui('pin', 'pt-menu-row-icon'), t('Persistent guides'), count ? t('{count} active', { count }) : t('None active'), () => openGuidedMenu('pg_tools_menu', 'Persistent guides', 'Notes the AI keeps in mind for this chat')));
             }
@@ -269,11 +265,11 @@ function wrapIcon(button: HTMLElement) {
 function openGuidedMenu(menuId: string, title: string, subtitle: string) {
     const menu = document.getElementById(menuId);
     if (!menu) return;
-    showSheet(new MenuSheet({
+    showSheet(new deps.MenuSheet({
         title,
         subtitle,
         fill: body => {
-            let rows = [];
+            let rows: HTMLButtonElement[] = [];
             const flush = () => {
                 if (rows.length) body.append(h('div', { class: 'pt-menu-list' }, rows));
                 rows = [];

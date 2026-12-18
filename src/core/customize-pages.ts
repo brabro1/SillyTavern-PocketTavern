@@ -13,6 +13,7 @@ import { actionRow } from '../shell/menus.ts';
 import { applyAppearance, refreshUserCss, setAppearance } from '../themes/appearance.ts';
 import { currentTheme } from '../themes/st-themes.ts';
 import { ACCENT_PRESETS, findTheme, isBuiltInTheme, THEMES } from '../themes/themes.ts';
+import type { Theme } from '../themes/themes.ts';
 import { completeTheme, contrastOf, joinTint, newThemeId, splitTint, themeForFile, themeFromColor } from '../themes/custom-themes.ts';
 import { cleanFontName, exportBundle, exportTheme, LOOK_DEFAULTS, lookValue, parseImport, snippetsOf, themesOf } from '../themes/customize.ts';
 import { openSillyTavernSection, yourThemeColors } from '../st/settings.ts';
@@ -25,19 +26,19 @@ import { SUB_PAGES } from '../views/settings.ts';
 const SOURCE = 'customize';
 
 /** What the code editor edits: one of your CSS pieces, a theme's CSS, or a theme as JSON. */
-let codeTarget = null;
+let codeTarget: { kind: 'snippet' | 'theme-css' | 'theme-json'; id: string } | null = null;
 let liveFrame = 0;
 let inputTimer = 0;
 
 const toast = () => globalThis.toastr;
-const menuIcon = (name: string): string => ui(name, 'pt-menu-row-icon');
+const menuIcon = (name: string) => ui(name, 'pt-menu-row-icon');
 
 function save() {
     saveSettings();
 }
 
 /** Downloads text as a file. */
-function download(text, filename) {
+function download(text: string, filename: string) {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     const link = h('a', { href: url, download: filename });
     document.body.append(link);
@@ -47,7 +48,7 @@ function download(text, filename) {
 }
 
 /** A file name from a theme's name: letters, digits and dashes. */
-const fileName = name => `${String(name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'theme'}.json`;
+const fileName = (name: string) => `${String(name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'theme'}.json`;
 
 /** SillyTavern's confirm question, with user data written as text (its popup reads a string as HTML). */
 async function ask(text: string) {
@@ -67,14 +68,14 @@ function themeById(id: string) {
 }
 
 /** Saves the list (a new array, never the default one) and puts the look on the page again. */
-function storeThemes(list) {
+function storeThemes(list: Theme[]) {
     settings.customThemes = list.map(theme => ({ ...theme }));
     save();
     applyAppearance();
 }
 
 /** Adds a theme, uses it and opens the editor. */
-function addTheme(raw) {
+function addTheme(raw: Record<string, unknown>) {
     const theme = completeTheme(raw, { id: newThemeId() });
     if (!theme) return;
     settings.customThemes = [...yourThemes(), theme];
@@ -93,7 +94,7 @@ function useTheme(id: string) {
 }
 
 /** A copy's name: "Pocket copy", without stacking "copy copy". */
-const copyName = (name: string): string => t('{name} copy', { name: String(name).replace(/ copy$/i, '') });
+const copyName = (name: string) => t('{name} copy', { name: String(name).replace(/ copy$/i, '') });
 
 /** The colours of the theme in use (or SillyTavern's, for "Your theme"), to start a new one from. */
 function themeInUseColors() {
@@ -103,12 +104,12 @@ function themeInUseColors() {
 }
 
 /** A sheet of colours to make a theme from: the accent swatches, then any colour. */
-function pickColor(anchor, title, onPick) {
+function pickColor(anchor: HTMLElement | undefined, title: string, onPick: (color: string) => void) {
     showSheet(new MenuSheet({
         title,
         anchor,
         fill: body => {
-            const rows = ACCENT_PRESETS.map(preset => {
+            const rows: HTMLElement[] = ACCENT_PRESETS.map(preset => {
                 const dot = h('span', { class: 'pt-token-swatch', 'aria-hidden': 'true' });
                 dot.style.setProperty('--p-swatch', preset.color);
                 return actionRow(dot, preset.name, '', () => { closeSheet(true); onPick(preset.color); });
@@ -122,7 +123,7 @@ function pickColor(anchor, title, onPick) {
     }));
 }
 
-function newTheme(anchor) {
+function newTheme(anchor?: HTMLElement) {
     showSheet(new MenuSheet({
         title: t('New theme'),
         anchor,
@@ -139,7 +140,7 @@ function newTheme(anchor) {
                 }),
                 actionRow(menuIcon('droplet'), 'From one colour', 'Pick a colour; every other is made from it', () => {
                     closeSheet(true);
-                    pickColor(anchor, t('From one colour'), (color: string): string => addTheme(themeFromColor(color, currentTheme()?.mode === 'light' ? 'light' : 'dark', t('My theme'))));
+                    pickColor(anchor, t('From one colour'), (color: string) => addTheme(themeFromColor(color, currentTheme()?.mode === 'light' ? 'light' : 'dark', t('My theme'))));
                 }),
             ]));
         },
@@ -204,15 +205,15 @@ function importText(text: string) {
     toast()?.success(t('Added {themes} themes and {css} CSS pieces.', { themes: found.themes.length, css: found.css.length }));
 }
 
-function importAny(anchor) {
-    const input = h('input', {
+function importAny(anchor?: HTMLElement) {
+    const input: HTMLInputElement = h('input', {
         type: 'file',
         class: 'pt-import-file',
         accept: 'application/json,.json',
         hidden: true,
         oncancel: () => input.remove(),
         onchange: async event => {
-            const file = event.target.files?.[0];
+            const file = (event.target as HTMLInputElement).files?.[0];
             input.remove();
             if (file) importText(await file.text());
         },
@@ -232,7 +233,7 @@ function importAny(anchor) {
                     closeSheet(true);
                     const context = ctx();
                     const text = await context.callGenericPopup(t('Paste the theme here'), context.POPUP_TYPE.INPUT, '', { rows: 8 });
-                    if (text) importText(text);
+                    if (text) importText(text as string);
                 }),
             ]));
         },
@@ -249,12 +250,12 @@ async function resetLook() {
     refreshOwnPage();
 }
 
-function showTokens(anchor, onPick) {
+function showTokens(anchor?: HTMLElement, onPick?: (text: string) => void) {
     const style = getComputedStyle(document.documentElement);
     showSheet(new MenuSheet({
         title: t('Design tokens'),
         anchor,
-        fill: body => fillTokens(body, name => style.getPropertyValue(name).trim(), onPick ?? (async text => {
+        fill: body => fillTokens(body, name => style.getPropertyValue(name).trim(), onPick ?? (async (text: string) => {
             if (await copyText(text)) toast()?.success(t('Copied {text}', { text }));
         })),
     }));
@@ -268,7 +269,7 @@ function storeSnippets(list: unknown) {
     refreshUserCss();
 }
 
-function editCode(target) {
+function editCode(target: NonNullable<typeof codeTarget>) {
     codeTarget = target;
     SUB_PAGES['pt-code'] = target.kind === 'snippet' ? 'pt-css' : 'pt-theme-edit';
     openPage('pt-code');
@@ -280,7 +281,7 @@ function addSnippet(name: string, css: string) {
     editCode({ kind: 'snippet', id: item.id });
 }
 
-function snippetMenu(id, anchor) {
+function snippetMenu(id: string, anchor: HTMLElement) {
     const item = snippetsOf(settings).find(entry => entry.id === id);
     if (!item) return;
     showSheet(new MenuSheet({
@@ -320,18 +321,18 @@ function snippetMenu(id, anchor) {
 function codeTargetView() {
     if (!codeTarget) return null;
     if (codeTarget.kind === 'snippet') {
-        const item = snippetsOf(settings).find(entry => entry.id === codeTarget.id);
-        return item ? { kind: 'css', rawTitle: item.name || t('Untitled'), text: item.css } : null;
+        const item = snippetsOf(settings).find(entry => entry.id === codeTarget!.id);
+        return item ? { kind: 'css' as const, rawTitle: item.name || t('Untitled'), text: item.css } : null;
     }
     const theme = themeById(codeTarget.id);
     if (!theme) return null;
-    if (codeTarget.kind === 'theme-css') return { kind: 'css', title: "This theme's CSS", text: theme.css };
+    if (codeTarget.kind === 'theme-css') return { kind: 'css' as const, title: "This theme's CSS", text: theme.css };
     const { css, ...colours } = themeForFile(theme);
-    return { kind: 'json', title: 'Edit as code', text: JSON.stringify({ ...colours, css }, null, 2) };
+    return { kind: 'json' as const, title: 'Edit as code', text: JSON.stringify({ ...colours, css }, null, 2) };
 }
 
 /** As you type: your CSS goes on the page a moment later, and is saved. */
-function codeInput(text) {
+function codeInput(text: string) {
     const target = codeTarget;
     window.clearTimeout(inputTimer);
     inputTimer = window.setTimeout(safe(SOURCE, () => {
@@ -355,7 +356,7 @@ function applyJson(text: string) {
         return t("That isn't valid JSON. Check the commas and quotes.");
     }
     if (!data || typeof data !== 'object' || Array.isArray(data)) return t('It should be one theme: { "name": …, "bg": … }.');
-    const theme = completeTheme({ ...data }, { id: codeTarget.id });
+    const theme = completeTheme({ ...data }, { id: codeTarget!.id })!;
     storeThemes(yourThemes().map(item => (item.id === theme.id ? theme : item)));
     return '';
 }
@@ -369,11 +370,11 @@ function editedTheme() {
 }
 
 /** A change from the editor. While dragging (`done` false) it shows once a frame and is saved when you let go. */
-function updateEdited(patch, done) {
+function updateEdited(patch: Partial<Theme>, done: boolean) {
     const theme = editedTheme();
     if (!theme) return;
     const next = completeTheme({ ...theme, ...patch }, { id: theme.id });
-    settings.customThemes = yourThemes().map(item => (item.id === theme.id ? next : item));
+    settings.customThemes = yourThemes().map(item => (item.id === theme.id ? next! : item));
     if (done) {
         cancelAnimationFrame(liveFrame);
         liveFrame = 0;
@@ -389,7 +390,7 @@ function updateEdited(patch, done) {
 }
 
 /** Makes every colour again from the accent, in Dark or Light, keeping the name and the CSS. */
-function remake(color: string, mode: string) {
+function remake(color: string, mode: 'dark' | 'light') {
     const theme = editedTheme();
     if (!theme) return;
     const made = themeFromColor(color, mode, theme.name);
@@ -416,7 +417,7 @@ export function defineCustomizePages() {
         pickFont: () => openChoiceSheet({
             title: t('Interface font'),
             options: UI_FONTS.map(font => ({ value: font.value, label: t(font.label), note: t(font.note) })),
-            current: lookValue(settings, 'uiFont'),
+            current: lookValue(settings, 'uiFont') as string,
             onPick: value => setAppearance('uiFont', value),
         }),
         setFontName: name => setAppearance('uiFontName', cleanFontName(name)),
@@ -427,7 +428,7 @@ export function defineCustomizePages() {
         theme: editedTheme,
         update: updateEdited,
         setMode: mode => { const theme = editedTheme(); if (theme && theme.mode !== mode) remake(theme.accent, mode); },
-        fromColor: anchor => pickColor(anchor, t('Make from one colour'), (color: string): string => remake(color, editedTheme()?.mode ?? 'dark')),
+        fromColor: anchor => pickColor(anchor, t('Make from one colour'), (color: string) => remake(color, editedTheme()?.mode ?? 'dark')),
         contrast: contrastOf,
         splitTint,
         joinTint,
@@ -452,7 +453,7 @@ export function defineCustomizePages() {
         target: codeTargetView,
         input: codeInput,
         apply: applyJson,
-        tokens: (anchor, insert) => showTokens(anchor, (text: string): string => { closeSheet(true); insert(text); }),
+        tokens: (anchor, insert) => showTokens(anchor, (text: string) => { closeSheet(true); insert(text); }),
     }));
 }
 

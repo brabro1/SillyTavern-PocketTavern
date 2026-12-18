@@ -7,12 +7,12 @@ import { safeWhileStopped } from '../core/lifecycle.ts';
 import { MESSAGE_FORM } from '../st/selectors.ts';
 import { button } from '../ui/button.ts';
 
-let pill: string | Node | null = null;
-let place = null;
-let watch = null;
+let pill: HTMLButtonElement | null = null;
+let place: (() => void) | null = null;
+let watch: ResizeObserver | null = null;
 
 /** Shows the "Back to Pocket Tavern" pill; `onBack` runs when it is pressed (the pill goes first). */
-export function showBackPill(onBack) {
+export function showBackPill(onBack: () => void) {
     hideBackPill();
     pill = button({ label: 'Back to Pocket Tavern', kind: 'primary', icon: 'arrow-left', onClick: safeWhileStopped('the Back pill', () => {
         hideBackPill();
@@ -34,16 +34,16 @@ export function showBackPill(onBack) {
         const off = Math.round(pill.getBoundingClientRect().top) - want;
         if (off) pill.style.top = `${want - off}px`;
     });
-    place();
+    place!();
     // SillyTavern lays its message area out again once Pocket Tavern has stepped aside, and whenever it
     // grows (quick replies, a longer message): the pill follows.
     const form = document.querySelector(MESSAGE_FORM);
     if (form && typeof ResizeObserver === 'function') {
-        watch = new ResizeObserver(place);
+        watch = new ResizeObserver(place!);
         watch.observe(form);
     }
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, { passive: true });
+    window.addEventListener('resize', place!);
+    window.addEventListener('scroll', place!, { passive: true });
 }
 
 export function hideBackPill() {

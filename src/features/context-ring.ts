@@ -7,9 +7,7 @@ import { button as uiButton } from '../ui/button.ts';
 import type { AppDeps } from '../core/deps.ts';
 const LOG = '[Pocket Tavern]';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'closeSheet' | 'context' | 'openPage' | 'settings' | 'sheet' | 'showSheet'> & {
-    composer: TODO_TYPE;
-} = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'closeSheet' | 'context' | 'openPage' | 'settings' | 'sheet' | 'showSheet' | 'composer'> = null!;
 
 export function setupContextRing(supplied: typeof deps) {
     deps = supplied;
@@ -219,7 +217,7 @@ function fillContextSheet(body, { inChat, info, loading, failed }) {
         body.append(h('p', { class: 'pt-menu-foot', text: t('Open a chat first.') }));
         return;
     }
-    const fmt = (value: unknown): unknown => Number(value || 0).toLocaleString();
+    const fmt = (value: unknown) => Number(value || 0).toLocaleString();
     const total = info?.total ?? meter.used;
     const available = info?.available ?? (meter.max || contextAvailable());
     const reply = info?.reply ?? replyLength();

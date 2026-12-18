@@ -11,7 +11,7 @@ import type { AppDeps } from '../../core/deps.ts';
 const SOURCE = 'voice';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'active' | 'buzz' | 'context' | 'dismissDraftBar' | 'isDrafting' | 'settings' | 'ui'> & {
-    openVoiceSettings: TODO_TYPE;
+    openVoiceSettings: () => void;
 } = null!;
 let enginePromise: Promise<typeof import('./engine.ts')> | null = null;
 const loadEngine = () => (enginePromise ??= import('./engine.ts'));
@@ -219,7 +219,7 @@ export async function startVoice() {
         const config = engine.voiceConfig(deps.settings());
         const context = deps.context();
         const currentDraft = getBox()?.value ?? '';
-        let sessionRef = null;
+        let sessionRef: { stop: () => void; cancel: () => void; } | null = null;
         const isCurrent = () => sessionRef === null || state.session === sessionRef;
         sessionRef = engine.createVoiceSession({
             config,

@@ -60,12 +60,12 @@ import { characterFromChats } from './own-pages.ts';
 export function setupFeatures() {
     setupKeys({ active: () => active, isWide });
     setupToolPanels({ active: () => active, settings: () => settings });
-    setupMenus({ active: () => active, settings: () => settings, context: ctx, buzz, icon, ui });
-    setupChatsHome({ active: () => active, settings: () => settings, context: ctx, icon, isWide, motionAllowed, renameCurrentChat });
+    setupMenus({ active: () => active, settings: () => settings, context: ctx, buzz, ui });
+    setupChatsHome({ active: () => active, settings: () => settings, context: ctx, isWide, motionAllowed, renameCurrentChat });
     setupAppearance({ active: () => active, settings: () => settings, EASE: () => EASE, MOTION_LABELS: () => MOTION_LABELS, applyState, syncExtras, saveSettings, $j, isWide });
     setupStThemes({ active: () => active, settings: () => settings, context: ctx, applyAppearance, saveSettings });
-    setupAppShell({ active: () => active, settings: () => settings, context: ctx, chatsHome: () => chatsHome, connection: () => connection, EASE: () => EASE, buzz, endStartWindow, ensurePhoneHome, icon, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncChatsHome, syncThemeNotes, ui });
-    setupPages({ settings: () => settings, icon, isWide, lorebookUiOn, characterFromChats: () => characterFromChats, showHomeNow, refreshShell: () => currentShell()?.update() });
+    setupAppShell({ active: () => active, settings: () => settings, context: ctx, chatsHome: () => chatsHome, EASE: () => EASE, buzz, endStartWindow, ensurePhoneHome, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncThemeNotes, ui });
+    setupPages({ settings: () => settings, isWide, lorebookUiOn, showHomeNow, refreshShell: () => currentShell()?.update() });
     setupHistory({
         active: () => active,
         settings: () => settings,
@@ -78,7 +78,7 @@ export function setupFeatures() {
         exitFocusMode: () => setFocusMode(false),
     });
     setupSheet({ isWide, scheduleHistorySync, compactBelow: COMPACT_BELOW });
-    setupChoiceSheet({ settings: () => settings, context: ctx, sheet: currentSheet, $j, buzz, closeSheet, icon, normalizeText, openPage, showSheet, ui, loadPersonasModule, personaName, personaPicture, updatePersonaButton, MenuSheet });
+    setupChoiceSheet({ settings: () => settings, context: ctx, sheet: currentSheet, buzz, closeSheet, normalizeText, openPage, showSheet, ui, loadPersonasModule, personaName, personaPicture, updatePersonaButton, MenuSheet });
     setupSliderFill({ $j });
     setupPanelEdge({ active: () => active, settings: () => settings });
     setupFloatingWindows({
@@ -86,7 +86,6 @@ export function setupFeatures() {
         isWide,
         settings: () => settings,
         ui,
-        $j,
         lorebookUiOn,
         openPage,
         closePages,
@@ -137,8 +136,8 @@ export function setupFeatures() {
     });
     onOwnPageRefresh(refreshFloatingOwnWindows);
     setupToastSwipe({ active: () => active, settings: () => settings, $j });
-    setupMissingAvatars({ active: () => active, settings: () => settings, icon });
-    setupChatHistory({ active: () => active, settings: () => settings, closeSheet, highlight, icon, showSheet, ui, wireOnce, MenuSheet });
+    setupMissingAvatars({ active: () => active, settings: () => settings });
+    setupChatHistory({ active: () => active, settings: () => settings, closeSheet, showSheet, wireOnce, MenuSheet });
     setupMessageBox({ active: () => active, settings: () => settings, context: ctx, shell: currentShell, buildPlusButton, buildMicButton, teardownVoice, buzz, currentPersona, openPersonaChooser, syncTabsButton, ui });
     setupVoice({
         active: () => active,
@@ -151,8 +150,8 @@ export function setupFeatures() {
         dismissDraftBar,
     });
     setupChatScroll({ active: () => active, settings: () => settings, context: ctx });
-    setupMessageMenu({ active: () => active, settings: () => settings, context: ctx, sheet: currentSheet, actionRow, buzz, closeSheet, icon, showSheet, ui, MenuSheet });
-    setupContextRing({ active: () => active, settings: () => settings, context: ctx, composer: () => composer, sheet: currentSheet, closeSheet, icon, openPage, showSheet, MenuSheet });
+    setupMessageMenu({ active: () => active, settings: () => settings, context: ctx, actionRow, buzz, closeSheet, showSheet, ui, MenuSheet });
+    setupContextRing({ active: () => active, settings: () => settings, context: ctx, composer: () => composer, sheet: currentSheet, closeSheet, openPage, showSheet, MenuSheet });
     setupChatFinder({ active: () => active, context: ctx, motionAllowed, normalizeText, scheduleHistorySync, ui });
     setupCharAccent({ active: () => active, settings: () => settings, context: ctx, leaving: () => chatsHome.leaving, onAccentChanged: applyAppearance });
     setupFormatBar({ active: () => active, settings: () => settings, buzz });
@@ -163,8 +162,8 @@ export function setupFeatures() {
     setupDrafts({ active: () => active, settings: () => settings, context: ctx });
     setupPictureViewer({ active: () => active, settings: () => settings, buzz, ui, icon, scheduleHistorySync, motionAllowed });
     setupFullscreenEditor({ active: () => active, settings: () => settings, $j, ui, buzz, scheduleHistorySync });
-    setupPictures({ active: () => active, settings: () => settings, context: ctx, icon, isShown, shell: currentShell });
-    setupTranslate({ active: () => active, settings: () => settings, context: ctx, shell: currentShell, buzz, icon, ui, normalizeText, saveSettings, primeChatSizes, showSheet, closeSheet, MenuSheet });
+    setupPictures({ active: () => active, settings: () => settings, context: ctx, isShown, shell: currentShell });
+    setupTranslate({ active: () => active, settings: () => settings, context: ctx, shell: currentShell, buzz, ui, normalizeText, saveSettings, primeChatSizes, showSheet, closeSheet, MenuSheet });
     setupFocusGuard({ active: () => active, isWide });
     setupAutoReload({ settings: () => settings, context: ctx, sheetOpen: () => !!currentSheet() || viewerOpen(), generating: () => extras.generating, editorOpen });
     setOnSettingsSaved(() => markLocalChange('settings'));
@@ -178,7 +177,7 @@ export function setupFeatures() {
             recentChatsForHome().catch(() => {});
             syncChatsHome();
         },
-        onSettingsRestored: (incoming: unknown): unknown => {
+        onSettingsRestored: (incoming: unknown) => {
             if (!incoming || typeof incoming !== 'object') return;
             const merged = migrateSettings(incoming);
             Object.assign(settings, merged);

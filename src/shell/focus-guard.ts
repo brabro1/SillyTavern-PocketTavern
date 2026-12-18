@@ -14,14 +14,14 @@ export function setupFocusGuard(supplied: typeof deps) {
  * keyboard. For a short while after a chat opens, the box only takes focus
  * when you tapped it yourself.
  */
-const focusGuard = { until: 0, tapped: 0, target: null, at: 0 };
+const focusGuard = { until: 0, tapped: 0, target: null as Element | null, at: 0 };
 
 
 export function guardKeyboard(ms = 2500) {
     focusGuard.until = Date.now() + ms;
 }
 
-export function onFocusGuardPointer(event) {
+export function onFocusGuardPointer(event: Event) {
     if (!deps.active() || deps.isWide()) return;
     const target = event.target;
     if (!(target instanceof Element)) return;
@@ -35,7 +35,7 @@ export function onFocusGuardPointer(event) {
 /** True when the last tap, a moment ago, was on this field (or inside it). */
 const tappedOn = (field: HTMLInputElement, now: number) => !!focusGuard.target && now - focusGuard.at < 1500 && field.contains(focusGuard.target);
 
-export function onFocusGuardFocus(event) {
+export function onFocusGuardFocus(event: Event) {
     const box = event.target;
     if (!deps.active() || deps.isWide()) return;
     // A search SillyTavern focuses by itself as its screen opens (Chat files): the keyboard waits for a tap on it.

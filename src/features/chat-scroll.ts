@@ -91,7 +91,7 @@ function userScrollSince() {
         // The scrollbar: a press on the chat itself, not on a message inside it.
         chat.addEventListener('pointerdown', safe(SOURCE, event => { if (event.target === chat) mark(); }), { passive: true });
         document.addEventListener('keydown', safe(SOURCE, event => {
-            if (deps.active() && ['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key) && !event.target?.closest?.('textarea, input, select, [contenteditable]')) mark();
+            if (deps.active() && ['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key) && !(event.target as Element | null)?.closest?.('textarea, input, select, [contenteditable]')) mark();
         }));
     }
     const since = performance.now();

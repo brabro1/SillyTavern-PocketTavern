@@ -7,7 +7,7 @@ import { safe } from '../core/lifecycle.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { statusBanner } from '../ui/feedback.ts';
 
-let host: string | Node | null = null;
+let host: HTMLElement | null = null;
 const shown: Map<string, { node: HTMLElement; timer: number; }> = new Map();
 
 function ensureHost() {

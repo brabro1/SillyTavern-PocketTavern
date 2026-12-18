@@ -13,7 +13,7 @@ const STATUS_ICON = { info: 'info', ok: 'circle-check', warn: 'alert-triangle', 
  * @param options.text one sentence (translated)
  * @param [options.onDismiss] only for banners that block nothing
  */
-export function statusBanner({ status = 'warn', text, action, onDismiss }: { status?: 'info' | 'warn' | 'danger'; text: string; action?: { label: string; onClick: () => void; }; onDismiss?: () => void; }) {
+export function statusBanner({ status = 'warn', text, action, onDismiss }: { status?: 'info' | 'ok' | 'warn' | 'danger'; text: string; action?: { label: string; onClick: () => void; }; onDismiss?: () => void; }) {
     return h('div', { class: `pt-status-banner pt-status-banner--${status}`, role: status === 'danger' ? 'alert' : 'status' }, [
         svgIcon(STATUS_ICON[status] ?? 'info', 'pt-status-banner-icon'),
         h('span', { class: 'pt-status-banner-text', text }),
@@ -26,7 +26,7 @@ export function statusBanner({ status = 'warn', text, action, onDismiss }: { sta
  * A quiet note in the flow of a screen: 6% of the status colour, a hairline, an 18px icon.
  * @param options.text (translated)
  */
-export function notice({ status = 'info', text }: { status?: 'info' | 'warn' | 'danger'; text: string; }) {
+export function notice({ status = 'info', text }: { status?: 'info' | 'ok' | 'warn' | 'danger'; text: string; }) {
     return h('div', { class: `pt-notice pt-notice--${status}` }, [
         svgIcon(STATUS_ICON[status] ?? 'info', 'pt-notice-icon'),
         h('span', { class: 'pt-notice-text', text }),

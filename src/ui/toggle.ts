@@ -26,6 +26,6 @@ export function toggle({ checked = false, label, labelledBy, onChange, disabled 
 }
 
 /** Sets a switch without telling its listener (for example when SillyTavern changed the value). */
-export function setToggle(control: HTMLElement | null, checked: boolean) {
+export function setToggle(control: HTMLElement, checked: boolean) {
     control.setAttribute('aria-checked', String(!!checked));
 }

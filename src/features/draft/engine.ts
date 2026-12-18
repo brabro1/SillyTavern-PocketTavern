@@ -4,7 +4,7 @@
 // The note itself is written for the model, in English, and is never translated.
 
 /** @type {() => any} SillyTavern's getContext(), set by the runtime (src/features/draft/draft.js). */
-let ctx: () => any = (): any => globalThis.SillyTavern.getContext();
+let ctx: () => any = () => globalThis.SillyTavern.getContext();
 
 export function useContext(getter) {
     ctx = getter;
@@ -92,13 +92,13 @@ export const REFINES = [
     ['simpler', 'Simpler wording', 'Use simpler, plainer wording.'],
 ];
 
-const KIND_TITLES = { enhance: 'Enhance my draft', write: 'Write something for me', continue: 'Continue my draft', refine: 'Refine my message' };
+const KIND_TITLES: Record<string, string> = { enhance: 'Enhance my draft', write: 'Write something for me', continue: 'Continue my draft', refine: 'Refine my message' };
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
-export const words = (text: string): string => (String(text || '').match(/\S+/g) || []).length;
+export const words = (text: string) => (String(text || '').match(/\S+/g) || []).length;
 export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 export const num = (value, def) => (Number.isFinite(Number(value)) ? Number(value) : def);
 
@@ -272,19 +272,19 @@ export function fitLength(text: string, hi: number) {
     return best ? value.slice(0, best).trimEnd() : value;
 }
 
-const FAITH = {
+const FAITH: Record<string, string> = {
     strict: 'Change only the wording and the level of detail. Add no action, decision or line of dialogue that the draft does not already contain.',
     balanced: 'Keep every action, decision and line of dialogue from the draft, in the same order. Small supporting beats (a gesture, a glance, a reaction to the surroundings) are fine; nothing that changes what happens.',
     creative: 'Treat the draft as a skeleton: keep its intent and its key beats, and develop them with richer detail, dialogue and inner thought, as long as nothing contradicts the draft.',
 };
 
-const POV = {
+const POV: Record<string, string> = {
     first: 'Write in the first person ("I", "me").',
     second: 'Write in the second person ("you").',
     third: 'Write in the third person (he / she / they).',
 };
 
-const FORMAT = {
+const FORMAT: Record<string, string> = {
     asterisks: 'Formatting: actions, narration and thoughts in *single asterisks*, spoken words in "double quotes".',
     plain: 'Formatting: plain prose paragraphs with spoken words in "double quotes". No asterisks.',
     dialogue: 'Write spoken dialogue only, with no narration or action lines.',
@@ -304,7 +304,7 @@ const HAS_DIRECTION = /\([^()\n]{2,}\)|\[[^[\]\n]{2,}\]/;
 function buildRules(kind, text, s, r, extra = {}) {
     const fromText = kind === 'enhance' || kind === 'continue' || kind === 'refine'; // the player's text sets the style
     const [lo, hi] = lengthFor(kind, text, s, extra);
-    const rules = [];
+    const rules: { text: string; core: boolean; }[] = [];
     const add = (rule: string, core = false) => rules.push({ text: rule, core });
     const neverUser = `Never write ${r.user}'s actions, words, thoughts or reactions; ${r.char} can only react to what ${r.user} has already done in the chat.`;
 
@@ -391,8 +391,8 @@ function voiceSample(r, count = 3, size = 450) {
     const parts = (own.length ? own : side)
         .slice(-count)
         .map(m => clean(m.mes, CLEAN_ALL))
-        .filter((x: string): string => words(x) >= 4)
-        .map((x: string): string => (x.length > size ? `${x.slice(0, size).replace(/\s+\S*$/, '')}…` : x));
+        .filter((x: string) => words(x) >= 4)
+        .map((x: string) => (x.length > size ? `${x.slice(0, size).replace(/\s+\S*$/, '')}…` : x));
     if (!parts.length) return '';
     const how = fromUser ? `How ${r.user} usually writes` : `How ${r.char} usually speaks and acts`;
     return `${how} (match this voice and habits, never copy the content):\n<voice>\n${parts.join('\n---\n')}\n</voice>`;
@@ -630,7 +630,7 @@ export function buildCleanPrompt(kind, text, s, extra = {}) {
         'Output ONLY the requested story text itself — never include preambles, explanations, meta-commentary, status trackers, HTML panels or OOC notes.',
     ].join('\n');
 
-    const parts = [];
+    const parts: string[] = [];
     const members = groupMembers();
     if (members.length) {
         for (const member of members) {
@@ -784,7 +784,7 @@ export function markedDone(raw: string) {
 }
 
 /** True while a reasoning model is still inside an unclosed <think> / reasoning block. */
-export const isThinkingPartial = (raw: string): string => reThinkOpen.test(String(raw ?? '').replace(reThinkPair, ''));
+export const isThinkingPartial = (raw: string) => reThinkOpen.test(String(raw ?? '').replace(reThinkPair, ''));
 
 /** True when a model returned a canned assistant refusal (used by Smart mode to fall back to Clean mode). */
 export function looksLikeRefusal(text: string) {
@@ -811,7 +811,7 @@ function extractMarked(text: string) {
     return value.slice(last.index + last[0].length);
 }
 
-const escapeRe = (text: string): string => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRe = (text: string) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The people who may not speak in the message being written: the other side's names. */
 function otherSpeakers(r) {
@@ -835,7 +835,7 @@ export function wrongSpeaker(raw, r) {
     return labelRe(others).test(t);
 }
 
-const letters = (text: string): string => String(text ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const letters = (text: string) => String(text ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
 /**
  * True when the reply only repeats a recent message of the chat (some models answer a big preset by sending the
@@ -940,7 +940,7 @@ export function trimUnfinished(value: string) {
  * included (often with its own formatting, such as *asterisks*), its version is used as it is.
  */
 export function joinContinuation(draft: string, added: string) {
-    const letters = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
     if (letters(draft) && letters(added).startsWith(letters(draft))) return added;
     const rest = added.replace(/^[ \t]+/, '');
     if (!rest) return draft;

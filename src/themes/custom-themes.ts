@@ -2,6 +2,7 @@
 // edited in Settings → Customize, and shared as JSON. Every theme that comes in (an edit, a file, pasted text, a
 // newer or older version's settings) goes through completeTheme(), so each colour role is filled and parses.
 import { colorMath, findTheme } from './themes.ts';
+import type { Rgba, Theme } from './themes.ts';
 
 const { parseColor, mixRgb, luminance, contrast, hex, rgba, readable, BLACK, WHITE } = colorMath;
 
@@ -13,7 +14,7 @@ export const TINT_ROLES = ['user', 'bot'];
 const NAME_MAX = 40;
 const CSS_MAX = 100000;
 
-const solid = (value: string): string => {
+const solid = (value: unknown) => {
     const color = parseColor(value);
     return color ? { ...color, a: 1 } : null;
 };
@@ -24,7 +25,7 @@ export function newThemeId() {
 }
 
 /** Text on the accent: white or a dark ink of the accent, whichever reads better. */
-function inkOn(accent: string) {
+function inkOn(accent: Rgba) {
     const dark = mixRgb(accent, BLACK, 0.84);
     return contrast(WHITE, accent) >= contrast(dark, accent) ? WHITE : dark;
 }
@@ -34,20 +35,20 @@ function inkOn(accent: string) {
  * defaults when even the background or text is missing). Names are plain text, trimmed and cut to 40 characters.
  * @param [options] keep or give the id
  * @returns */
-export function completeTheme(raw: Record<string, any>, { id }: { id?: string; } = {}): import('./themes.ts').Theme & { css: string; } | null {
+export function completeTheme(raw: Record<string, unknown>, { id }: { id?: string; } = {}): Theme & { css: string; } | null {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const mode = raw.mode === 'light' ? 'light' : 'dark';
     const base = findTheme(mode === 'light' ? 'pocket-light' : 'pocket');
-    const bg = solid(raw.bg) ?? solid(base.bg);
-    const text = solid(raw.text) ?? solid(base.text);
-    const accent = solid(raw.accent) ?? solid(base.accent);
+    const bg = (solid(raw.bg) ?? solid(base!.bg))!;
+    const text = (solid(raw.text) ?? solid(base!.text))!;
+    const accent = (solid(raw.accent) ?? solid(base!.accent))!;
     const light = mode === 'light';
     const raised = solid(raw.raised) ?? (light ? mixRgb(bg, WHITE, 0.7) : mixRgb(bg, text, 0.07));
     const elevated = solid(raw.elevated) ?? mixRgb(raised, text, light ? 0.06 : 0.08);
     const muted = solid(raw.muted) ?? readable(mixRgb(text, bg, 0.35), bg, 4.5);
     const quote = solid(raw.quote) ?? readable(mixRgb(accent, light ? BLACK : WHITE, 0.25), bg, 4.5);
     const onAccent = solid(raw.onAccent) ?? inkOn(accent);
-    const tint = (value, fallback) => {
+    const tint = (value: unknown, fallback: string) => {
         const color = parseColor(value);
         return color ? rgba(color, Math.round(Math.min(1, Math.max(0, color.a)) * 1000) / 1000) : fallback;
     };
@@ -80,7 +81,7 @@ export function completeTheme(raw: Record<string, any>, { id }: { id?: string; }
  * @param color any CSS colour Pocket Tavern can read (#rrggbb, rgb())
  */
 export function themeFromColor(color: string, mode: 'dark' | 'light', name: string) {
-    const seed = solid(color) ?? solid('#5b8def');
+    const seed = (solid(color) ?? solid('#5b8def'))!;
     const light = mode === 'light';
     const bg = light ? mixRgb({ r: 247, g: 247, b: 249, a: 1 }, seed, 0.05) : mixRgb({ r: 13, g: 14, b: 17, a: 1 }, seed, 0.07);
     const text = light ? mixRgb({ r: 22, g: 24, b: 29, a: 1 }, seed, 0.08) : mixRgb({ r: 236, g: 238, b: 242, a: 1 }, seed, 0.05);
@@ -102,7 +103,6 @@ export function themeFromColor(color: string, mode: 'dark' | 'light', name: stri
 
 /**
  * How well `fg` reads on `bg`, as a ratio (1–21), or 0 when either colour cannot be read.
- * @param fg @param {string} bg
  */
 export function contrastOf(fg: string, bg: string) {
     const a = parseColor(fg);
@@ -112,7 +112,7 @@ export function contrastOf(fg: string, bg: string) {
 }
 
 /** A tint as its colour (#rrggbb) and strength (0–100). */
-export function splitTint(value) {
+export function splitTint(value: unknown) {
     const color = parseColor(value);
     if (!color) return { color: '#808080', strength: 10 };
     return { color: hex(color), strength: Math.round(color.a * 100) };
@@ -131,7 +131,7 @@ export function isLight(color: string) {
 }
 
 /** What a theme file holds: its colours, mode, name and CSS, without its id (a new one is given on import). */
-export function themeForFile(theme) {
+export function themeForFile(theme: Theme) {
     const { id, custom, note, ...rest } = theme;
     return rest;
 }

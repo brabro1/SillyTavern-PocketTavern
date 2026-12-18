@@ -134,6 +134,9 @@ const DEFAULTS = Object.freeze({
 });
 
 /** A setting's type as saved: the default's kind (any string, any number), not its exact value. */
+/** A SillyTavern theme's name and the colours Pocket Tavern keeps of it. */
+export type StThemeColors = { name: string; [color: string]: unknown };
+
 type Widen<T> = T extends string ? string : T extends number ? number : T extends boolean ? boolean : T;
 /** Keys whose saved value may come from an older version in another shape: code checks them before use. */
 type Loose = 'voice' | 'customThemes' | 'userCss' | 'recentLanguages' | 'pinnedMessages';
@@ -149,6 +152,10 @@ export type Settings = { -readonly [K in Exclude<keyof typeof DEFAULTS, Loose>]:
     recentLanguages: string[];
     pinnedMessages: unknown;
     settingsVersion?: number;
+    /** SillyTavern's avatar shape, kept for Pocket Tavern's themes. */
+    avatarShape?: string;
+    /** The colours of the SillyTavern theme in use (st-themes.ts → stThemeColors). */
+    stTheme?: StThemeColors | null;
     [key: string]: unknown;
 };
 
@@ -203,7 +210,7 @@ export const icon = (classes: string) => h('i', { class: `fa-solid ${classes}`, 
  * Our own line icon (icons.js). A Font Awesome name with a matching line icon gets that icon, so menus built from
  * SillyTavern's buttons show one icon size and weight; any other Font Awesome class stays a Font Awesome glyph.
  */
-export const ui = (name: string, className = ''): HTMLElement | SVGElement => {
+export const ui = (name: string, className = '') => {
     if (!name.startsWith('fa-')) return svgIcon(name, className);
     const mapped = Object.hasOwn(FA_MAP, name) ? FA_MAP[name as keyof typeof FA_MAP] : null;
     return mapped ? svgIcon(mapped, className) : icon(`${name} ${className}`);

@@ -5,6 +5,12 @@
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { completeTheme, isLight, themeForFile } from './custom-themes.ts';
+import type { Theme } from './themes.ts';
+
+/** Settings as Customize reads them: Pocket Tavern's settings, or a Customize file's `look`. */
+type LookSettings = Record<string, unknown>;
+/** One of your CSS snippets. */
+export type Snippet = { id: string; name: string; on: boolean; css: string };
 
 /** Customize's own settings and their defaults (also in src/core/state.js). */
 export const LOOK_DEFAULTS = Object.freeze({
@@ -19,7 +25,7 @@ export const LOOK_DEFAULTS = Object.freeze({
     msgSpacing: 'normal',
     tabLabels: 'always',
 });
-const CHOICES = {
+const CHOICES: Record<string, unknown[]> = {
     edges: ['shadows', 'lines'],
     depth: ['flat', 'soft', 'deep'],
     uiFont: ['system', 'rounded', 'serif', 'mono', 'custom'],
@@ -33,14 +39,14 @@ export const CORNERS_MAX = 24;
 const SNIPPET_MAX = 100000;
 
 const SYSTEM_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif';
-const FONTS = {
+const FONTS: Record<string, string> = {
     rounded: `ui-rounded, "SF Pro Rounded", Nunito, Quicksand, "Varela Round", ${SYSTEM_FONT}`,
     serif: 'ui-serif, "Iowan Old Style", Charter, Georgia, Cambria, serif',
     mono: 'ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace',
 };
 
 /** A setting, or its default when missing or not one of its choices. */
-export function lookValue(settings, key) {
+export function lookValue(settings: LookSettings, key: string): string | number | boolean {
     const value = settings[key];
     if (key === 'corners') {
         const n = Number(value);
@@ -48,19 +54,19 @@ export function lookValue(settings, key) {
     }
     if (key === 'chatNames') return value !== false;
     if (key === 'uiFontName') return typeof value === 'string' ? value : '';
-    return CHOICES[key]?.includes(value) ? value : LOOK_DEFAULTS[key];
+    return CHOICES[key]?.includes(value) ? value as string : LOOK_DEFAULTS[key as keyof typeof LOOK_DEFAULTS];
 }
 
 /** A font name typed by you, with only letters, digits, spaces and dashes, so it stays one CSS value. */
-export function cleanFontName(name: string) {
+export function cleanFontName(name: unknown) {
     return String(name ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60);
 }
 
 /** The shadow scale for a depth, on dark or light themes (DESIGN.md → Elevation). */
-function shadows(depth, light) {
+function shadows(depth: unknown, light: boolean) {
     const ink = light ? '22 24 29' : '0 0 0';
     const k = depth === 'deep' ? 1.6 : 1;
-    const a = (value: number): number => Math.min(0.95, value * k * (light ? 0.42 : 1)).toFixed(2);
+    const a = (value: number) => Math.min(0.95, value * k * (light ? 0.42 : 1)).toFixed(2);
     if (depth === 'flat') {
         return { card: 'none', raise: 'none', bar: 'none', barUp: 'none', barSide: 'none' };
     }
@@ -75,13 +81,13 @@ function shadows(depth, light) {
 }
 
 /** The look's variables: corners, depth and the interface font. */
-export function lookCss(settings, light) {
-    const corners = lookValue(settings, 'corners');
+export function lookCss(settings: LookSettings, light: boolean) {
+    const corners = lookValue(settings, 'corners') as number;
     const small = Math.max(4, Math.round(corners * 0.7));
     const s = shadows(lookValue(settings, 'depth'), light);
     const font = lookValue(settings, 'uiFont');
     const name = cleanFontName(lookValue(settings, 'uiFontName'));
-    const family = font === 'custom' ? (name ? `"${name}", ${SYSTEM_FONT}` : '') : FONTS[font] ?? '';
+    const family = font === 'custom' ? (name ? `"${name}", ${SYSTEM_FONT}` : '') : FONTS[font as string] ?? '';
     // Two attributes beat a Pocket Tavern theme's own shadows (html.pt-on.pt-themed), which load before this.
     return `html.pt-on[data-pt-depth][data-pt-edges] {
     --pt-radius: ${corners}px;
@@ -96,8 +102,8 @@ export function lookCss(settings, light) {
 }
 
 /** Your CSS snippets as they are saved: a list of { id, name, on, css }, cleaned. */
-export function snippetsOf(settings) {
-    const list = Array.isArray(settings.userCss) ? settings.userCss : [];
+export function snippetsOf(settings: LookSettings): Snippet[] {
+    const list: Record<string, unknown>[] = Array.isArray(settings.userCss) ? settings.userCss : [];
     return list.filter(item => item && typeof item === 'object').map(item => ({
         id: typeof item.id === 'string' ? item.id : `css-${Math.random().toString(36).slice(2, 9)}`,
         name: String(item.name ?? '').slice(0, 60),
@@ -107,9 +113,9 @@ export function snippetsOf(settings) {
 }
 
 /** Your themes as they are saved, each completed and checked. */
-export function themesOf(settings) {
-    const list = Array.isArray(settings.customThemes) ? settings.customThemes : [];
-    return list.map(item => completeTheme(item, { id: typeof item?.id === 'string' && item.id.startsWith('custom:') ? item.id : undefined })).filter(Boolean);
+export function themesOf(settings: LookSettings) {
+    const list: Record<string, unknown>[] = Array.isArray(settings.customThemes) ? settings.customThemes : [];
+    return list.map(item => completeTheme(item, { id: typeof item?.id === 'string' && item.id.startsWith('custom:') ? item.id : undefined })).filter(Boolean) as (Theme & { css: string })[];
 }
 
 /** Whether this visit started with `?pt-safe` (or #pt-safe): your CSS stays off. */
@@ -137,7 +143,7 @@ function styleElement(id: string) {
  * @param options.active Pocket Tavern is on
  * @param options.theme the theme in use (null: "Your theme")
  */
-export function applyCustomize({ active, settings, theme }: { active: boolean; settings: Record<string, any>; theme: (import('./themes.ts').Theme & { css?: string; }) | null; }) {
+export function applyCustomize({ active, settings, theme }: { active: boolean; settings: Record<string, any>; theme: (Theme & { css?: string; }) | null; }) {
     const root = document.documentElement;
     const attrs = {
         ptEdges: lookValue(settings, 'edges'),
@@ -155,7 +161,7 @@ export function applyCustomize({ active, settings, theme }: { active: boolean; s
         document.getElementById('pt-user-css')?.remove();
         return;
     }
-    for (const [key, value] of Object.entries(attrs)) root.dataset[key] = value;
+    for (const [key, value] of Object.entries(attrs)) root.dataset[key] = value as string; // the dataset turns a number or true into its text
     root.classList.toggle('pt-edges-lines', attrs.ptEdges === 'lines');
     const light = theme ? theme.mode === 'light' : isLight(getComputedStyle(root).getPropertyValue('--SmartThemeBlurTintColor').trim());
     styleElement('pt-look-css').textContent = lookCss(settings, light);
@@ -163,7 +169,7 @@ export function applyCustomize({ active, settings, theme }: { active: boolean; s
 }
 
 /** Your CSS and the theme's, after everything else; left out in safe mode. Cheap: run it as you type. */
-export function applyUserCss(settings, theme) {
+export function applyUserCss(settings: LookSettings, theme: Theme | null | undefined) {
     if (safeMode()) {
         document.getElementById('pt-user-css')?.remove();
         if (!safeToastShown) {
@@ -172,7 +178,7 @@ export function applyUserCss(settings, theme) {
         }
         return;
     }
-    const parts = [];
+    const parts: string[] = [];
     if (theme?.css) parts.push(`/* ${t("This theme's CSS")} */\n${theme.css}`);
     for (const item of snippetsOf(settings)) if (item.on && item.css.trim()) parts.push(`/* ${item.name.replace(/\*\//g, '')} */\n${item.css}`);
     if (!parts.length) {
@@ -186,13 +192,13 @@ export function applyUserCss(settings, theme) {
 }
 
 /** Everything Customize holds, as one file: your themes, your CSS and the look's settings. */
-export function exportBundle(settings) {
+export function exportBundle(settings: LookSettings) {
     const look = Object.fromEntries(Object.keys(LOOK_DEFAULTS).map(key => [key, lookValue(settings, key)]));
     return JSON.stringify({ pocketTavern: 'customize', version: 1, themes: themesOf(settings).map(themeForFile), css: snippetsOf(settings).map(({ id, ...rest }) => rest), look }, null, 2);
 }
 
 /** One theme as a file. */
-export function exportTheme(theme) {
+export function exportTheme(theme: Theme) {
     return JSON.stringify({ pocketTavern: 'theme', version: 1, theme: themeForFile(theme) }, null, 2);
 }
 
@@ -201,7 +207,7 @@ export function exportTheme(theme) {
  * colour is checked (completeTheme); look settings outside their choices are left out.
  * @returns null when it is not one of these
  */
-export function parseImport(text: string): { themes: object[]; css: object[]; look: Record<string, any>; } | null {
+export function parseImport(text: string): { themes: Theme[]; css: Snippet[]; look: Record<string, unknown> } | null {
     let data;
     try {
         data = JSON.parse(String(text));
@@ -213,10 +219,10 @@ export function parseImport(text: string): { themes: object[]; css: object[]; lo
         : data.pocketTavern === 'theme' ? [data.theme]
             : data.pocketTavern === 'customize' ? (Array.isArray(data.themes) ? data.themes : [])
                 : data.bg || data.accent ? [data] : [];
-    const themes = rawThemes.map(raw => completeTheme(raw, { id: undefined })).filter(Boolean)
-        .map(theme => ({ ...theme, id: `custom:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` }));
+    const themes = (rawThemes as Record<string, unknown>[]).map(raw => completeTheme(raw, { id: undefined })).filter(Boolean)
+        .map(theme => ({ ...theme!, id: `custom:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` }));
     const css = data.pocketTavern === 'customize' && Array.isArray(data.css) ? snippetsOf({ userCss: data.css }).map(item => ({ ...item, id: `css-${Math.random().toString(36).slice(2, 9)}` })) : [];
-    const look = {};
+    const look: Record<string, unknown> = {};
     if (data.pocketTavern === 'customize' && data.look && typeof data.look === 'object') {
         for (const key of Object.keys(LOOK_DEFAULTS)) {
             if (!(key in data.look)) continue;

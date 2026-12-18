@@ -15,9 +15,9 @@ import { CONTEXT_SETTINGS, INSTRUCT_COLUMN, INSTRUCT_ENABLED, MAIN_API, SYSPROMP
 
 /** Own nodes and listeners, undone by removeFormattingRows(). */
 let made: HTMLElement[] = [];
-let unlisten = [];
+let unlisten: (() => void)[] = [];
 /** Each switch and the checkbox it shows. */
-let switches = [];
+let switches: { control: HTMLElement; box: Selector<HTMLInputElement> }[] = [];
 /** The Chat Completion notes, shown while that is the API. */
 let notes: HTMLElement[] = [];
 
@@ -27,7 +27,7 @@ function syncChatCompletionNotes() {
     for (const note of notes) note.hidden = !chatCompletion;
 }
 
-const SWITCHES = {
+const SWITCHES: Record<string, { box: Selector<HTMLInputElement>; title: string; subtitle: string; icon: string }> = {
     instruct: { box: INSTRUCT_ENABLED, title: 'Instruct mode', subtitle: "Wraps each message in the template's sequences", icon: 'list-ordered' },
     sysprompt: { box: SYSPROMPT_ENABLED, title: 'Use the system prompt', subtitle: 'Sends these instructions before the chat', icon: 'scroll' },
 };
@@ -42,7 +42,7 @@ function chatCompletionNote() {
     return note;
 }
 
-function switchRow(id: string | number | Element | null) {
+function switchRow(id: string) {
     const spec = SWITCHES[id];
     const box = document.querySelector(spec.box);
     if (!box) return null;
@@ -54,7 +54,7 @@ function switchRow(id: string | number | Element | null) {
             if (now && now.checked !== on) now.click();
         },
     });
-    const control = row.querySelector('[role="switch"]');
+    const control = row.querySelector('[role="switch"]')!;
     switches.push({ control, box: spec.box });
     const sync = safe('formatting', () => setToggle(control, !!document.querySelector(spec.box)?.checked));
     box.addEventListener('change', sync);
@@ -68,7 +68,7 @@ function switchRow(id: string | number | Element | null) {
  */
 export function addFormattingRows(markAs: (element: Element, id: string) => void) {
     removeFormattingRows();
-    const places = [
+    const places: [string, Element | null | undefined][] = [
         ['context', document.querySelector(CONTEXT_SETTINGS)],
         ['instruct', document.querySelector(INSTRUCT_COLUMN)],
         // The System prompt's heading (with its ⏻) comes just before its block.

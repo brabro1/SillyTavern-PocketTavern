@@ -18,11 +18,10 @@ import { safe } from '../core/lifecycle.ts';
 import { VERSION } from '../../changelog.ts';
 
 import type { AppDeps } from '../core/deps.ts';
+import type { RecentChat } from '../ui/chat-row.ts';
 const SOURCE = 'chats home';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'context' | 'isWide' | 'motionAllowed' | 'settings'> & {
-    renameCurrentChat: TODO_TYPE;
-} = null!;
+let deps: Pick<AppDeps, 'active' | 'context' | 'isWide' | 'motionAllowed' | 'settings' | 'renameCurrentChat'> = null!;
 
 export function setupChatsHome(supplied: typeof deps) {
     deps = supplied;
@@ -42,7 +41,7 @@ export function allSettingItems() {
     for (const pageId of SEARCH_PAGES) {
         const root = document.querySelector(`#${pageId} > .drawer-content`);
         if (!root) continue;
-        const page = t(pageInfo(drawerById(pageId)).title);
+        const page = t(pageInfo(drawerById(pageId)!).title);
         for (const item of settingItems(root)) items.push({ ...item, pageId, page });
     }
     return items;
@@ -56,7 +55,7 @@ export function allSettingItems() {
  * @param [chatId] a chat of that group; without one, the group's current chat
  * @returns whether the group is open now
  */
-export async function openGroup(groupId: string | number, chatId: string): Promise<boolean> {
+export async function openGroup(groupId: string | number, chatId?: string): Promise<boolean> {
     const context = deps.context();
     const group = context.groups?.find(item => String(item.id) === String(groupId));
     if (!group) return false;
@@ -74,7 +73,7 @@ export async function openGroup(groupId: string | number, chatId: string): Promi
     return true;
 }
 
-export async function openChatFile(chat) {
+export async function openChatFile(chat: RecentChat) {
     const context = deps.context();
     const file = String(chat.file_name ?? '').replace(/\.jsonl$/, '');
     if (isOpenChat(chat)) {
@@ -96,7 +95,22 @@ export async function openChatFile(chat) {
     return true;
 }
 
-export const chatsHome = { observer: null, timer: 0, empty: null, pinned: null, recent: [], recentLoaded: false, recentLoading: false, noChat: null, homeTimer: 0, leaving: false, leaveTimer: 0, startUntil: Date.now() + 20000, welcome: null, version: '' };
+export const chatsHome = {
+    observer: null as MutationObserver | null,
+    timer: 0,
+    empty: null as HTMLElement | null,
+    pinned: null as RecentChat[] | null,
+    recent: [] as RecentChat[],
+    recentLoaded: false,
+    recentLoading: false,
+    noChat: null as boolean | null,
+    homeTimer: 0,
+    leaving: false,
+    leaveTimer: 0,
+    startUntil: Date.now() + 20000,
+    welcome: null as typeof import('/scripts/welcome-screen.js') | null,
+    version: '',
+};
 
 /**
  * The first seconds after SillyTavern is ready: it may reopen its locked Characters panel, which Pocket
@@ -136,7 +150,7 @@ export function assistantEntry() {
 }
 
 /** Opens this chat (unless it is open), then runs `run` once SillyTavern has switched to it. */
-export async function afterOpening(chat, run) {
+export async function afterOpening(chat: RecentChat, run: () => void) {
     if (isOpenChat(chat)) {
         run();
         return;
@@ -151,16 +165,16 @@ async function loadPinnedChats() {
     try {
         const { accountStorage } = await import('/scripts/util/AccountStorage.js');
         const state = JSON.parse(accountStorage.getItem('pinnedChats') || '{}');
-        chatsHome.pinned = state && typeof state === 'object' ? Object.values(state) : [];
+        chatsHome.pinned = state && typeof state === 'object' ? Object.values(state) as RecentChat[] : [];
     } catch {
         chatsHome.pinned = [];
     }
     return chatsHome.pinned;
 }
 
-const sameChat = (a, b) => a.file_name === b.file_name && ((a.group && String(a.group) === String(b.group)) || (!a.group && a.avatar === b.avatar));
+const sameChat = (a: RecentChat, b: RecentChat) => a.file_name === b.file_name && ((a.group && String(a.group) === String(b.group)) || (!a.group && a.avatar === b.avatar));
 
-export function isPinnedChat(chat) {
+export function isPinnedChat(chat: RecentChat) {
     return (chatsHome.pinned ?? []).some(pin => sameChat(pin, chat));
 }
 
@@ -194,22 +208,22 @@ export async function recentChatsForHome() {
     }
 }
 
-export function chatOwner(chat) {
+export function chatOwner(chat: RecentChat) {
     const context = deps.context();
     if (chat.group) return { name: context.groups?.find(group => String(group.id) === String(chat.group))?.name ?? t('Group chat') };
     const character = context.characters?.find(item => item.avatar === chat.avatar);
     return { name: character?.name ?? '', picture: chat.avatar ? `/thumbnail?type=avatar&file=${encodeURIComponent(chat.avatar)}` : undefined };
 }
 
-function chatFileId(chat) {
+function chatFileId(chat: RecentChat) {
     return String(chat.file_name ?? '').replace(/\.jsonl$/, '');
 }
 
-export function isOpenChat(chat) {
+export function isOpenChat(chat: RecentChat) {
     const context = deps.context();
     if (context.getCurrentChatId?.() !== chatFileId(chat)) return false;
     if (chat.group) return String(context.groupId) === String(chat.group);
-    return context.characters?.[context.characterId]?.avatar === chat.avatar;
+    return context.characters?.[context.characterId as number]?.avatar === chat.avatar;
 }
 
 /**
@@ -221,7 +235,7 @@ export function keepChatsPanel() {
 }
 
 /** SillyTavern's own start-screen row for a chat, when its start screen is drawn (no chat open). */
-function startScreenRow(chat) {
+function startScreenRow(chat: RecentChat) {
     const file = chatFileId(chat);
     return [...document.querySelectorAll(WELCOME_RECENT_CHATS)].find(row => row.dataset.file === file
         && (chat.group ? row.dataset.group === String(chat.group) : row.dataset.avatar === chat.avatar)) ?? null;
@@ -233,10 +247,10 @@ function startScreenRow(chat) {
  * any other chat with its renameGroupOrCharacterChat, and a chat that is not open is deleted with SillyTavern's confirm and its own delete. The open chat is deleted from its own
  * ⋯ → Chat files, so the chat on screen never outlives its file.
  */
-export function openHomeChatMenu(chat, anchor) {
+export function openHomeChatMenu(chat: RecentChat, anchor: HTMLElement) {
     const row = startScreenRow(chat);
     const open = isOpenChat(chat);
-    const press = (selector: string): string => () => row?.querySelector(selector)?.click();
+    const press = (selector: string) => () => row?.querySelector(selector)?.click();
     openChatRowMenu(chat.file_name, [
         { icon: 'plus', label: 'New chat', run: () => afterOpening(chat, () => document.getElementById('option_start_new_chat')?.click()) },
         { icon: 'history', label: 'All chats', run: () => afterOpening(chat, () => document.getElementById('option_select_chat')?.click()) },
@@ -250,7 +264,7 @@ export function openHomeChatMenu(chat, anchor) {
  * Renames a chat that is not open and not on SillyTavern's start screen (it lists only its newest few):
  * SillyTavern's own rename, which also moves a pin along (its CHAT_RENAMED event).
  */
-async function renameChatFile(chat) {
+async function renameChatFile(chat: RecentChat) {
     const context = deps.context();
     const old = chatFileId(chat);
     const name = await context.callGenericPopup?.(t('Rename this chat'), context.POPUP_TYPE?.INPUT ?? 3, old);
@@ -273,7 +287,7 @@ async function renameChatFile(chat) {
 }
 
 /** Deletes a chat that is not open: SillyTavern's own question, then its own delete function. */
-async function deleteChatFile(chat) {
+async function deleteChatFile(chat: RecentChat) {
     const context = deps.context();
     const ok = await context.callGenericPopup?.(t('Delete this chat? This cannot be undone.'), context.POPUP_TYPE?.CONFIRM ?? 2);
     if (!ok || isOpenChat(chat)) return;
@@ -295,7 +309,7 @@ export async function searchIndexForHome() {
     const context = deps.context();
     const tabs = activeTabs();
     const seen = new Set(tabs.map(tab => tab.label));
-    const placeKeywords = {
+    const placeKeywords: Record<string, () => string> = {
         'sys-settings-button': () => `API Connection ${t('API')} ${t('Connection settings')}`,
         'ai-config-button': () => `Presets Samplers Parameters ${t('Presets')} ${t('Presets & samplers')}`,
         'advanced-formatting-button': () => `Formatting ${t('Formatting')} ${t('Prompt formatting')}`,
@@ -356,7 +370,7 @@ export async function searchIndexForHome() {
             if (!deps.isWide() && currentPageId() === 'pt-chats') closePages();
         },
     }));
-    const lorebooks = (await lorebookNames()).map((name: string): string => ({ kind: 'lorebook', rawTitle: name, icon: 'book', text: name, run: () => openLorebook(name) }));
+    const lorebooks = (await lorebookNames()).map((name: string) => ({ kind: 'lorebook', rawTitle: name, icon: 'book', text: name, run: () => openLorebook(name) }));
     const found = allSettingItems().map(item => ({
         kind: 'setting',
         rawTitle: item.label,
@@ -376,7 +390,7 @@ export function refreshChatsHome() {
         if (!deps.active() || currentPageId() !== 'pt-chats') return;
         // Never wipe active search results while the user is typing a query in Search everything.
         const activeInput = document.activeElement;
-        if (activeInput?.matches?.('.pt-chats-search input') && activeInput.value.trim()) return;
+        if (activeInput?.matches?.('.pt-chats-search input') && (activeInput as HTMLInputElement).value.trim()) return;
         refreshOwnPage();
     }), 150);
 }
@@ -518,7 +532,7 @@ export function syncChatsHome() {
     if (chat && !chatsHome.observer) {
         // SillyTavern draws its start screen again after a pin, rename or delete there.
         chatsHome.observer = new MutationObserver(safe(SOURCE, records => {
-            if (records.some(record => [...record.addedNodes].some(node => node.classList?.contains('welcomePanel')))) refreshChatsHome();
+            if (records.some(record => [...record.addedNodes].some(node => (node as Element).classList?.contains('welcomePanel')))) refreshChatsHome();
         }));
         chatsHome.observer.observe(chat, { childList: true });
     }

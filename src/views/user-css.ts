@@ -7,6 +7,7 @@ import { listGroup, listRow } from '../ui/list.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { toggle } from '../ui/toggle.ts';
 import { filterField } from '../ui/filter.ts';
+import type { PageSpec } from '../shell/page.ts';
 
 /** Ready-made pieces to learn from: each is added (on) and opened, to change or delete. */
 export const CSS_EXAMPLES = [
@@ -38,7 +39,7 @@ export const CSS_EXAMPLES = [
 ];
 
 /** The design tokens, by group, in the order of styles/tokens.css. */
-export const TOKEN_GROUPS = [
+export const TOKEN_GROUPS: [string, string[]][] = [
     ['Colours', ['--pt-bg', '--pt-surface', '--pt-surface-elevated', '--pt-field', '--pt-text-primary', '--pt-text-secondary', '--pt-text-muted', '--pt-accent', '--pt-accent-soft', '--pt-on-accent', '--pt-danger', '--pt-warn', '--pt-ok', '--pt-info', '--pt-card-user', '--pt-card-bot', '--pt-backdrop', '--pt-line', '--pt-border', '--pt-divider']],
     ['Type', ['--pt-font-ui', '--pt-text-xs', '--pt-text-sm', '--pt-text-body', '--pt-text-md', '--pt-text-lg', '--pt-text-xl', '--pt-text-chat']],
     ['Shape and space', ['--pt-radius-sm', '--pt-radius', '--pt-radius-full', '--pt-space-1', '--pt-space-2', '--pt-space-3', '--pt-space-4', '--pt-space-6', '--pt-space-8']],
@@ -51,7 +52,7 @@ export const TOKEN_GROUPS = [
  */
 export function fillTokens(body: HTMLElement, valueOf: (name: string) => string, onPick: (text: string) => void) {
     for (const [title, names] of TOKEN_GROUPS) {
-        const rows = names.map((name: string): string => {
+        const rows = names.map((name: string) => {
             const value = valueOf(name);
             return h('button', { type: 'button', class: 'pt-menu-row pt-token-row', onclick: () => onPick(`var(${name})`) }, [
                 /^(#|rgb|color|hsl)/.test(value) ? h('span', { class: 'pt-token-swatch', style: `--p-swatch: ${value}` }) : svgIcon('code', 'pt-menu-row-icon'),
@@ -69,12 +70,12 @@ export function fillTokens(body: HTMLElement, valueOf: (name: string) => string,
  * @param actions.stCssWithThemes SillyTavern's Custom CSS also applies with Pocket Tavern's themes
  * @param actions.openStCss opens SillyTavern's Custom CSS section
  * @returns */
-export function userCssPage(actions: { snippets: () => { id: string; name: string; on: boolean; css: string; }[]; setOn: (id: string, on: boolean) => void; edit: (id: string) => void; menu: (id: string, anchor: HTMLElement) => void; add: () => void; addExample: (example: { name: string; css: string; }) => void; showTokens: () => void; stCssWithThemes: () => boolean; setStCssWithThemes: (on: boolean) => void; openStCss: () => void; }): import('../shell/page.ts').PageSpec {
+export function userCssPage(actions: { snippets: () => { id: string; name: string; on: boolean; css: string; }[]; setOn: (id: string, on: boolean) => void; edit: (id: string) => void; menu: (id: string, anchor: HTMLElement) => void; add: () => void; addExample: (example: { name: string; css: string; }) => void; showTokens: () => void; stCssWithThemes: () => boolean; setStCssWithThemes: (on: boolean) => void; openStCss: () => void; }): PageSpec {
     return {
         title: 'Your CSS',
         long: 'Style rules for people who write code',
         icon: 'code',
-        render: (body: HTMLElement): HTMLElement => {
+        render: (body: HTMLElement) => {
             const rows = actions.snippets().map(item => {
                 const titleId = `pt-css-${item.id}`;
                 const lines = item.css.trim() ? item.css.trim().split('\n').length : 0;
@@ -123,7 +124,7 @@ export function userCssPage(actions: { snippets: () => { id: string; name: strin
  * @param actions.input every change (CSS: applied and saved shortly after)
  * @param actions.apply JSON: returns '' when applied, else what is wrong
  * @returns */
-export function codePage(actions: { target: () => ({ title: string; rawTitle?: string; kind: 'css' | 'json'; text: string; } | null); input: (text: string) => void; apply: (text: string) => string; tokens: (anchor: HTMLElement, insert: (text: string) => void) => void; }): import('../shell/page.ts').PageSpec {
+export function codePage(actions: { target: () => ({ title?: string; rawTitle?: string; kind: 'css' | 'json'; text: string; } | null); input: (text: string) => void; apply: (text: string) => string; tokens: (anchor: HTMLElement, insert: (text: string) => void) => void; }): PageSpec {
     return {
         title: 'Code',
         long: 'Your CSS',
@@ -141,11 +142,11 @@ export function codePage(actions: { target: () => ({ title: string; rawTitle?: s
                 dir: 'ltr',
             });
             // Set directly: a name is user data and code is never translated (h() translates these attributes).
-            box.setAttribute('aria-label', target.rawTitle ?? t(target.title));
+            box.setAttribute('aria-label', target.rawTitle ?? t(target.title as string));
             box.placeholder = json ? '{ "name": "…", "bg": "#101114" }' : 'html.pt-chat #chat .mes {\n    border-radius: 20px;\n}';
             box.value = target.text;
             const status = h('p', { class: 'pt-choice-note pt-code-status', 'aria-live': 'polite', text: json ? 'Change the JSON, then Apply.' : 'Applies as you type.' });
-            const insert = (text: string): string => {
+            const insert = (text: string) => {
                 const start = box.selectionStart ?? box.value.length;
                 const end = box.selectionEnd ?? start;
                 box.setRangeText(text, start, end, 'end');

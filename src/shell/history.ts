@@ -20,8 +20,8 @@ const SOURCE = 'history';
 
 const LOG = '[Pocket Tavern]';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'backFromPage' | 'characterCardShown' | 'currentPageId' | 'isFocusMode' | 'placeOf' | 'settings'> & {
-    exitFocusMode: TODO_TYPE;
+let deps: Pick<AppDeps, '$j' | 'active' | 'backFromPage' | 'characterCardShown' | 'currentPageId' | 'isFocusMode' | 'placeOf' | 'settings'> & {
+    exitFocusMode: () => void;
 } = null!;
 
 export function setupHistory(supplied: typeof deps) {
@@ -35,13 +35,16 @@ export function setupHistory(supplied: typeof deps) {
  * layer and reconcile after every change, so pages that SillyTavern opens or
  * closes on its own stay in step too.
  */
-const nav = { depth: 0, suppress: 0, timer: 0, guard: 0, observer: null };
+const nav = { depth: 0, suppress: 0, timer: 0, guard: 0, observer: null as MutationObserver | null };
 
 /**
  * Older SillyTavern overlays that are plain <div>s rather than <dialog>s.
  * The prompt editor comes first: it sits on top of the Presets page.
  */
-export const OVERLAYS = [
+/** An overlay Back closes: how to find it, how to close it (a function, or the selector of its close button), and how to tell it is open when being on screen is not enough. */
+type Overlay = { selector: string; close: string | (() => unknown); open?: () => boolean };
+
+export const OVERLAYS: Overlay[] = [
     // Back leaves full screen first, then the editor (asking if there are unsaved changes).
     { selector: PROMPT_MANAGER_POPUP, close: () => (promptFull() ? setPromptFull(false) : leavePromptEditor()), open: () => promptEditorOpen() },
     { selector: CHAT_HISTORY_POPUP, close: CHAT_HISTORY_CLOSE },
@@ -51,8 +54,8 @@ export const OVERLAYS = [
 ];
 
 export function isShown(element: Element | null) {
-    if (!element || !element.isConnected || element.hidden) return false;
-    const inline = element.style.display;
+    if (!element || !element.isConnected || (element as HTMLElement).hidden) return false;
+    const inline = (element as HTMLElement).style.display;
     if (inline === 'none') return false;
     if (inline === 'block' || inline === 'flex' || inline === 'grid') return true;
     return getComputedStyle(element).display !== 'none';
@@ -84,7 +87,7 @@ export function syncEditorState() {
     if (on) {
         const box = editingTextarea();
         // SillyTavern sizes the box to its text; the page gives it the whole height instead.
-        box.style.removeProperty('height');
+        box!.style.removeProperty('height');
     }
     scheduleHistorySync();
 }
@@ -93,7 +96,7 @@ export function openOverlays() {
     return OVERLAYS.filter(overlay => (overlay.open ? overlay.open() : isShown(document.querySelector(overlay.selector))));
 }
 
-function pageDepth(id: string | null) {
+function pageDepth(id: string | null): number {
     if (!id || id === 'pt-chats') return 0;
     if (SUB_PAGES[id]) return pageDepth(SUB_PAGES[id]) + 1;
     if (id === 'rightNavHolder' && deps.characterCardShown?.()) return 2;
@@ -123,7 +126,7 @@ export function watchOverlays(on: boolean) {
     nav.observer = null;
     if (!on) return;
     // Guided Generations adds its popups to <body> and shows or hides them with their style (src/compat/guided-generations.js).
-    const watchGuidedPopup = (popup: Node): Node => nav.observer.observe(popup, { attributes: true, attributeFilter: ['style'] });
+    const watchGuidedPopup = (popup: Node) => nav.observer!.observe(popup, { attributes: true, attributeFilter: ['style'] });
     nav.observer = new MutationObserver(safe(SOURCE, records => {
         let relevant = false;
         for (const record of records) {
@@ -131,18 +134,18 @@ export function watchOverlays(on: boolean) {
                 relevant = true;
                 continue;
             }
-            for (const node of record.addedNodes ?? []) {
+            for (const node of (record.addedNodes ?? []) as NodeListOf<Element>) {
                 if (node.nodeType !== 1) continue;
                 if (isGuidedPopup(node)) {
                     watchGuidedPopup(node);
                     relevant = true;
                 } else if (node.tagName === 'DIALOG' || OVERLAYS.some(overlay => node.matches(overlay.selector))) {
-                    if (node.tagName !== 'DIALOG') nav.observer.observe(node, { attributes: true, attributeFilter: ['style', 'class'] });
+                    if (node.tagName !== 'DIALOG') nav.observer!.observe(node, { attributes: true, attributeFilter: ['style', 'class'] });
                     relevant = true;
                 }
             }
             if (!relevant) {
-                for (const node of record.removedNodes ?? []) {
+                for (const node of (record.removedNodes ?? []) as NodeListOf<Element>) {
                     if (node.nodeType === 1 && (node.tagName === 'DIALOG' || isGuidedPopup(node) || OVERLAYS.some(overlay => node.matches(overlay.selector)))) {
                         relevant = true;
                         break;
@@ -154,9 +157,9 @@ export function watchOverlays(on: boolean) {
     }));
     for (const overlay of OVERLAYS) {
         const element = document.querySelector(overlay.selector);
-        if (element) nav.observer.observe(element, { attributes: true, attributeFilter: ['style', 'class'] });
+        if (element) nav.observer!.observe(element, { attributes: true, attributeFilter: ['style', 'class'] });
     }
-    nav.observer.observe(document.body, { childList: true });
+    nav.observer!.observe(document.body, { childList: true });
     guidedPopups().forEach(watchGuidedPopup);
 }
 
@@ -195,7 +198,7 @@ function syncHistory() {
 
 function closeTopLayer() {
     // SillyTavern's modal popups sit above every Pocket Tavern layer (DESIGN.md → Z-index bands).
-    const popups = document.querySelectorAll('dialog.popup[open]');
+    const popups = document.querySelectorAll<HTMLDialogElement>('dialog.popup[open]');
     if (popups.length) {
         const top = popups[popups.length - 1];
         const ev = new Event('cancel', { cancelable: true });
@@ -251,7 +254,7 @@ function closeTopLayer() {
     return false;
 }
 
-export function onPopState(event) {
+export function onPopState(event: PopStateEvent) {
     if (nav.suppress > 0) {
         nav.suppress -= 1;
         return;

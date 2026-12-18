@@ -2,6 +2,7 @@
 // Pocket Tavern's own settings, and every SillyTavern settings section directly one click away.
 // On phones, Personas and Extensions (and extension menus) live here too; desktop puts them on the rail.
 import { listGroup, listRow } from '../ui/list.ts';
+import type { PageSpec } from '../shell/page.ts';
 
 /** SillyTavern pages that belong to Settings (and any page another extension adds). */
 export const SETTINGS_PAGES = ['user-settings-button', 'persona-management-button', 'backgrounds-button', 'extensions-settings-button'];
@@ -10,7 +11,7 @@ export const SETTINGS_PAGES = ['user-settings-button', 'persona-management-butto
 export const SETTINGS_OWN_PAGES = ['pt-appearance', 'pt-display', 'pt-interface', 'pt-css', 'pt-pocket', 'pt-about', 'pt-draft', 'pt-sync', 'pt-voice', 'pt-theme-edit', 'pt-code'];
 
 /** Pages opened from another settings page, and that page: Back returns there (the code editor's is set as it opens). */
-export const SUB_PAGES = {
+export const SUB_PAGES: Record<string, string> = {
     'pt-draft': 'pt-pocket',
     'pt-sync': 'pt-pocket',
     'pt-voice': 'pt-pocket',
@@ -29,7 +30,7 @@ export const SUB_PAGES = {
  * @param [actions.separateExtensions] true while Extensions has its own navigation button (issue #18)
  * @param actions.themeName the theme in use (may be a SillyTavern theme's own name)
  * @returns */
-export function settingsPage(actions: { openPage: (id: string) => void; openSection?: (section: string) => void; searchField?: () => HTMLElement; sillyTavernSections?: { id: string; icon: string; title: string; note: string; }[]; desktop?: () => boolean; extensionPages: () => { id: string; title: string; icon: string; }[]; iconFor?: (name: string) => Node | undefined; separateExtensions?: () => boolean; themeName: () => string; version: string; }): import('../shell/page.ts').PageSpec {
+export function settingsPage(actions: { openPage: (id: string) => void; openSection?: (section: string) => void; searchField?: () => HTMLElement; sillyTavernSections?: { id: string; icon: string; title: string; note: string; }[]; desktop?: () => boolean; extensionPages: () => { id: string; title: string; icon: string; }[]; iconFor?: (name: string) => Node | undefined; separateExtensions?: () => boolean; themeName: () => string; version: string; }): PageSpec {
     return {
         title: 'Settings',
         long: '',
@@ -71,7 +72,7 @@ export function settingsPage(actions: { openPage: (id: string) => void; openSect
                         title: section.title,
                         subtitle: section.note,
                         icon: section.icon,
-                        onClick: () => actions.openSection(section.id),
+                        onClick: () => actions.openSection!(section.id),
                     })),
                 }));
             } else {
@@ -99,7 +100,7 @@ export function settingsPage(actions: { openPage: (id: string) => void; openSect
  * The optional Extensions place (when Settings → Pocket Tavern → Extensions button is on; issue #18):
  * groups third-party extension menus first, then All extensions (SillyTavern's Extensions screen).
  * @returns */
-export function extensionsPage(actions: { openPage: (id: string) => void; extensionPages: () => { id: string; title: string; icon: string; }[]; iconFor?: (name: string) => Node | undefined; }): import('../shell/page.ts').PageSpec {
+export function extensionsPage(actions: { openPage: (id: string) => void; extensionPages: () => { id: string; title: string; icon: string; }[]; iconFor?: (name: string) => Node | undefined; }): PageSpec {
     return {
         title: 'Extensions',
         long: 'Extensions and add-ons',

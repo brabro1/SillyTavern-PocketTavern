@@ -26,10 +26,10 @@ const LONG_MESSAGE = 2500;
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'buzz' | 'context' | 'generating' | 'motion'> & {
-    drafting: TODO_TYPE;
-    enabled: TODO_TYPE;
-    generatingType: TODO_TYPE;
-    heightsChanged: TODO_TYPE;
+    drafting: () => boolean;
+    enabled: () => { chat: boolean; fold: boolean; jump: boolean; drag: boolean; dayDividers: boolean; compactTimestamps: boolean; modelNames: boolean };
+    generatingType: () => string;
+    heightsChanged: () => void;
 } = null!;
 
 export function setupMessages(supplied: typeof deps) {
@@ -42,7 +42,7 @@ export function setupMessages(supplied: typeof deps) {
  * Shortens verbose message timestamps ("November 28, 2026 11:28 AM" → "11:28 AM" or "Nov 28") while keeping
  * the full date in the title attribute. Restores SillyTavern's exact text when Pocket Tavern turns off.
  */
-function syncTimestamps(on: boolean, chatEl: HTMLElement | undefined) {
+function syncTimestamps(on: boolean, chatEl?: HTMLElement) {
     if (!on) {
         for (const el of document.querySelectorAll(`${CHAT} .timestamp[data-pt-ts]`)) {
             if (el.dataset.ptFullTime) {
@@ -91,7 +91,7 @@ export function shortModelName(model: string) {
  * after the character's name. Only the last reply and messages not yet seen are looked at, so a long chat
  * costs nothing after it has loaded; a new version of the last reply updates its label.
  */
-function syncModelNames(on: boolean, chatEl: HTMLElement | undefined) {
+function syncModelNames(on: boolean, chatEl?: HTMLElement) {
     if (!on) {
         document.querySelectorAll(`${CHAT} .pt-model`).forEach(label => label.remove());
         document.querySelectorAll(`${CHAT} > .mes[data-pt-model]`).forEach(mes => delete mes.dataset.ptModel);
@@ -125,7 +125,7 @@ function syncModelNames(on: boolean, chatEl: HTMLElement | undefined) {
 /**
  * Adds a quiet Copy button to fenced code blocks in messages; removes them cleanly on teardown.
  */
-function syncCodeCopy(on: boolean, chatEl: HTMLElement | undefined) {
+function syncCodeCopy(on: boolean, chatEl?: HTMLElement) {
     if (!on) {
         document.querySelectorAll(`${CHAT} .pt-code-copy`).forEach(btn => btn.remove());
         document.querySelectorAll(`${CHAT} pre[data-pt-copy]`).forEach(pre => delete pre.dataset.ptCopy);
@@ -177,8 +177,8 @@ function parseMessageDate(raw: string | number | Date | undefined) {
     return Number.isNaN(d.getTime()) ? null : d;
 }
 
-let dayFmtSameYear = null;
-let dayFmtOtherYear = null;
+let dayFmtSameYear: Intl.DateTimeFormat | null = null;
+let dayFmtOtherYear: Intl.DateTimeFormat | null = null;
 
 function dayDividerLabel(date: Date, nowYear: number, todayStart: number) {
     const dateStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
@@ -204,7 +204,7 @@ let lastDividerSig = '';
  * Sets a quiet data-pt-day attribute on messages that start a new calendar day (rendered via CSS ::before,
  * zero extra DOM children inside #chat). Cleans up completely on teardown.
  */
-function syncDayDividers(on: boolean, chatEl: HTMLElement | undefined) {
+function syncDayDividers(on: boolean, chatEl?: HTMLElement) {
     if (!on) {
         lastDividerSig = '';
         for (const mes of document.querySelectorAll(`${CHAT} > .mes[data-pt-day]`)) delete mes.dataset.ptDay;
@@ -293,15 +293,15 @@ export function markSingleVersions() {
 
 // ---- versions: drag the last reply sideways ------------------------------------------------------
 
-const drag = { mes: null, x: 0, y: 0, dx: 0, active: false, hint: null, started: 0, canPrevious: false, top: 120, frame: 0 };
+const drag: { mes: HTMLElement | null; x: number; y: number; dx: number; active: boolean; hint: HTMLElement | null; started: number; canPrevious: boolean; canNext?: boolean; top: number; frame: number } = { mes: null, x: 0, y: 0, dx: 0, active: false, hint: null, started: 0, canPrevious: false, top: 120, frame: 0 };
 
-export function onSwipeStart(event) {
+export function onSwipeStart(event: TouchEvent) {
     const on = deps?.enabled();
     if (!on?.chat || !on.drag || event.touches.length !== 1) return;
     if (document.documentElement.classList.contains('pt-del-mode')) return;
-    const mes = event.target.closest?.(`${CHAT} .mes.last_mes`);
+    const mes = (event.target as Element).closest?.(`${CHAT} .mes.last_mes`);
     if (!mes || mes.getAttribute('is_user') === 'true' || mes.querySelector(MESSAGE_EDITOR)) return;
-    if (event.target.closest('textarea, input, button, a, .mes_buttons, .swipe_left, .swipe_right, pre, .mes_reasoning_details')) return;
+    if ((event.target as Element).closest('textarea, input, button, a, .mes_buttons, .swipe_left, .swipe_right, pre, .mes_reasoning_details')) return;
     drag.mes = mes;
     drag.x = event.touches[0].clientX;
     drag.y = event.touches[0].clientY;
@@ -330,7 +330,7 @@ const paintSwipe = safe('messages: drag', () => {
     if (drag.hint) drag.hint.classList.toggle('pt-drag-ready', Math.abs(drag.dx) > 80);
 });
 
-export function onSwipeMove(event) {
+export function onSwipeMove(event: TouchEvent) {
     if (!drag.mes) return;
     if (document.querySelector('dialog#pt-sheet[open]')) {
         cancelSwipe();
@@ -380,7 +380,7 @@ export function onSwipeEnd() {
 }
 
 /** SillyTavern's own quick-flick swipe would fire as well; the drag handles it. */
-export function onSwipedEvent(event) {
+export function onSwipedEvent(event: Event) {
     const on = deps?.enabled();
     if (on?.chat && on.drag) event.stopImmediatePropagation();
 }
@@ -434,7 +434,7 @@ export function foldLongMessages() {
                 class: 'pt-more-btn',
                 onclick: () => {
                     const open = mes.classList.toggle('pt-long-open');
-                    button.textContent = open ? t('Show less') : t('Show more');
+                    button!.textContent = open ? t('Show less') : t('Show more');
                     if (!open) mes.scrollIntoView({ block: 'nearest' });
                 },
             }, [t('Show more')]);
@@ -459,7 +459,7 @@ export function unfold(mes: HTMLElement) {
 
 // ---- Jump to latest ------------------------------------------------------------------------------
 
-const jump = { button: null, frame: 0, atBottom: true, chat: null, shown: false, isNew: false };
+const jump = { button: null as HTMLButtonElement | null, frame: 0, atBottom: true, chat: null as HTMLElement | null, shown: false, isNew: false };
 
 /** Whether the chat is scrolled to its end (new text then keeps it there). */
 export function atBottom() {
@@ -528,7 +528,7 @@ export function syncJumpButton() {
 
 // ---- Live typing indicator ("{name} is writing…") ------------------------------------------------
 
-const typing = { pill: null, label: null, streamed: false };
+const typing = { pill: null as HTMLDivElement | null, label: null as HTMLSpanElement | null, streamed: false };
 
 /** Once tokens visibly stream into the reply, hide the typing pill so its dots never tick during streaming. */
 export function onStreamToken() {
@@ -559,7 +559,7 @@ export function syncTypingIndicator() {
     }
     const sheld = document.getElementById('sheld');
     if (!sheld) return;
-    const charName = !context.groupId ? (context.characters?.[context.characterId]?.name?.trim() ?? '') : '';
+    const charName = !context.groupId ? (context.characters?.[context.characterId as number]?.name?.trim() ?? '') : '';
     const text = charName ? t('{name} is writing…', { name: charName }) : t('Writing…');
     if (!typing.pill) {
         typing.label = h('span', { class: 'pt-typing-text', raw: text });
@@ -575,7 +575,7 @@ export function syncTypingIndicator() {
 
 // ---- Delete messages mode (clean selection checkboxes + floating action bar) ---------------------
 
-const delMode = { observer: null, countEl: null, onChatClick: null, chat: null };
+const delMode = { observer: null as MutationObserver | null, countEl: null as HTMLSpanElement | null, onChatClick: null as (() => void) | null, chat: null as HTMLElement | null };
 
 function updateDeleteCount() {
     if (!delMode.countEl) return;

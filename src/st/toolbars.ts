@@ -18,12 +18,12 @@ export function setupToolbars(supplied: typeof deps) {
 }
 
 /** A target is an id, or a CSS selector when it starts with `[`. */
-const find = (target: string): string => (target.startsWith('[') ? document.querySelector(target) : document.getElementById(target));
+const find = (target: string) => (target.startsWith('[') ? document.querySelector(target) : document.getElementById(target));
 
 /** A Formatting template's picker row (Context, Instruct, System prompt, Reasoning), keyed by SillyTavern's preset kind. */
-function templateToolbar(kind) {
+function templateToolbar(kind: string): Toolbar {
     const select = () => document.querySelector(`select[data-preset-manager-for="${kind}"]`);
-    const button = (action: string): string => `[data-preset-manager-${action}="${kind}"]`;
+    const button = (action: string) => `[data-preset-manager-${action}="${kind}"]`;
     return {
         key: `template-${kind}`,
         on: () => deps.settings().touchSizing,
@@ -47,12 +47,26 @@ function templateToolbar(kind) {
     };
 }
 
+/** A ⋯ menu row: target, icon, label, note, danger. */
+type MenuRow = [string, string, string, string?, boolean?];
+/** A pill: target, icon, label, primary. */
+type Pill = [string, string, string, boolean?];
+type Toolbar = {
+    key: string;
+    on: () => unknown;
+    host: () => Element | null | undefined;
+    marks: () => (Element | null | undefined)[];
+    title: string;
+    pills: Pill[];
+    menu: MenuRow[][];
+};
+
 /**
  * Each toolbar: `host()` is the node our row goes after, `marks()` the nodes that get `.pt-tb-managed` (CSS
  * hides their icon buttons), `pills` the labelled buttons, `menu` the ⋯ menu's groups (the last row of the
  * last group may be danger). Ids are SillyTavern's buttons.
  */
-const TOOLBARS = [
+const TOOLBARS: Toolbar[] = [
     {
         key: 'profile',
         on: () => deps.settings().touchSizing,
@@ -121,8 +135,8 @@ export function teardownToolbars() {
     document.querySelectorAll('.pt-tb-managed').forEach(node => node.classList.remove('pt-tb-managed'));
 }
 
-function openMenu(spec, anchor) {
-    const row = ([id, icon, label, note = '', danger = false]) => {
+function openMenu(spec: Toolbar, anchor: HTMLElement) {
+    const row = ([id, icon, label, note = '', danger = false]: MenuRow) => {
         const target = find(id);
         if (!target) return null;
         return deps.actionRow(deps.ui(icon, 'pt-menu-row-icon'), label, note, () => {
@@ -142,8 +156,8 @@ function openMenu(spec, anchor) {
     }));
 }
 
-function build(spec, host) {
-    const pill = ([id, icon, label, primary = false]) => {
+function build(spec: Toolbar, host: Element) {
+    const pill = ([id, icon, label, primary = false]: Pill) => {
         const target = find(id);
         if (!target) return null;
         return h('button', {

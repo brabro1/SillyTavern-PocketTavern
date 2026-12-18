@@ -9,7 +9,7 @@
  *    keep their Font Awesome look.
  */
 
-export const ICONS = {
+export const ICONS: Record<string, string> = {
     'menu': '<path d="M4 6h16M4 12h16M4 18h16"/>',
     'x': '<path d="M18 6 6 18M6 6l12 12"/>',
     'circle-x': '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
@@ -177,7 +177,7 @@ export const ICONS = {
 };
 
 /** Font Awesome class → icon above. Anything not listed keeps its Font Awesome glyph. */
-export const FA_MAP = {
+export const FA_MAP: Record<string, string> = {
     'fa-bars': 'menu',
     'fa-xmark': 'x', 'fa-times': 'x', 'fa-close': 'x', 'fa-x': 'x',
     'fa-circle-xmark': 'circle-x', 'fa-times-circle': 'circle-x',
@@ -312,7 +312,7 @@ export function svgIcon(name: string, className = '') {
 
 /** Stylesheet that swaps mapped Font Awesome glyphs for the icons above. */
 export function iconCss(scope: string) {
-    const maskFor = (name: string | number): string | number => {
+    const maskFor = (name: string) => {
         const svg = `${SVG_MASK_OPEN}${ICONS[name]}</svg>`;
         return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     };
@@ -334,7 +334,7 @@ export function iconCss(scope: string) {
     mask: var(--pt-icon) center / contain no-repeat;
 }\n`;
     for (const [name, classes] of byIcon) {
-        css += `${classes.map(fa => `${scope} .${fa}`).join(', ')} { --pt-icon: ${maskFor(name)}; }\n`;
+        css += `${classes.map((fa: string) => `${scope} .${fa}`).join(', ')} { --pt-icon: ${maskFor(name)}; }\n`;
     }
     return css;
 }

@@ -3,7 +3,7 @@
 import { h } from '../core/dom.ts';
 import { searchBox } from './field.ts';
 
-const normalize = text => String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const normalize = (text: string | null | undefined) => String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /**
  * @param root the page body; its `.pt-list-section`s are filtered
@@ -12,9 +12,9 @@ const normalize = text => String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g
  */
 export function filterField(root: HTMLElement, placeholder: string = 'Filter settings'): HTMLElement {
     const none = h('p', { class: 'pt-filter-none', text: 'Nothing matches that.', hidden: true });
-    const run = query => {
+    const run = (query: string) => {
         const words = normalize(query).split(/\s+/).filter(Boolean);
-        const matches = (node: HTMLElement): HTMLElement => words.every(word => normalize(node.textContent).includes(word));
+        const matches = (node: HTMLElement) => words.every(word => normalize(node.textContent).includes(word));
         let shown = 0;
         for (const section of root.querySelectorAll('.pt-list-section')) {
             const header = section.querySelector(':scope > .pt-list-header');

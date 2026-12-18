@@ -6,30 +6,46 @@ import { h } from '../core/dom.ts';
 import { button } from '../ui/button.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { numberRow } from '../ui/number.ts';
+import type { PageSpec } from '../shell/page.ts';
 
 /** Which SillyTavern pages belong to the AI place: Back from them returns here, and the AI tab stays lit. */
 export const AI_PAGES = ['sys-settings-button', 'ai-config-button', 'advanced-formatting-button'];
 
-/**
- * @typedef {object} AiStatus
- * @property connected
- * @property api the API's name as SillyTavern shows it (e.g. "Chat Completion · OpenRouter")
- * @property model the model's name, or '' when there is none to show
- * @property connect presses SillyTavern's own Connect for this API
- *
- * @typedef {object} QuickRow
- * @property title Pocket Tavern's own words
- * @property value the current choice (SillyTavern's or the user's text, shown as it is)
- * @property pick opens the choices
- *
- * @param actions supplied by the shell
- * @param actions.openPage opens one of SillyTavern's pages by its drawer id
- * @param actions.quick the rows that apply right now (connection profile, model, preset)
- * @param actions.chatCompletion Chat Completion also gets a Prompts row
- * @param actions.openSamplers SillyTavern's Presets page, on its Parameters tab
- * @param actions.openPrompts SillyTavern's prompt list (on the Samplers page, for Chat Completion)
- * @returns */
-export function aiPage({ openPage, status, quick, sliders = () => [], chatCompletion, openSamplers, openPrompts }: { openPage: (id: string) => void; status: () => AiStatus; quick: () => QuickRow[]; chatCompletion: () => boolean; openSamplers: () => void; openPrompts: () => void; }): import('../shell/page.ts').PageSpec {
+export type AiStatus = {
+    connected: boolean;
+    /** The API's name as SillyTavern shows it (e.g. "Chat Completion · OpenRouter"). */
+    api: string;
+    /** The model's name, or '' when there is none to show. */
+    model: string;
+    /** Presses SillyTavern's own Connect for this API. */
+    connect: (() => void) | null;
+};
+
+export type QuickRow = {
+    /** Pocket Tavern's own words. */
+    title: string;
+    /** The current choice (SillyTavern's or the user's text, shown as it is). */
+    value: string;
+    /** Opens the choices. */
+    pick: () => void;
+};
+
+/** The AI page; every action is supplied by the shell. */
+export function aiPage({ openPage, status, quick, sliders = () => [], chatCompletion, openSamplers, openPrompts }: {
+    /** Opens one of SillyTavern's pages by its drawer id. */
+    openPage: (id: string) => void;
+    status: () => AiStatus;
+    /** The rows that apply right now (connection profile, model, preset). */
+    quick: () => QuickRow[];
+    /** The Quick samplers: number rows for the API in use. */
+    sliders?: () => Parameters<typeof numberRow>[0][];
+    /** Chat Completion also gets a Prompts row. */
+    chatCompletion: () => boolean;
+    /** SillyTavern's Presets page, on its Parameters tab. */
+    openSamplers: () => void;
+    /** SillyTavern's prompt list (on the Samplers page, for Chat Completion). */
+    openPrompts: () => void;
+}): PageSpec {
     return {
         title: 'AI',
         long: 'Connection, model and preset',

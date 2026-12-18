@@ -6,26 +6,27 @@ import { t } from '../core/i18n.ts';
 import { filterField } from '../ui/filter.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { choiceSetting, rangeSetting } from '../ui/segments.ts';
+import type { PageSpec } from '../shell/page.ts';
 
 const LAYOUTS = [{ value: 'auto', label: 'Automatic' }, { value: 'phone', label: 'Phone' }, { value: 'desktop', label: 'Desktop' }];
-const LAYOUT_NOTES = {
+const LAYOUT_NOTES: Record<string, string> = {
     auto: 'Phones get the phone layout; computers and tablets held sideways get the desktop layout.',
     phone: 'Always the phone layout, on any screen.',
     desktop: 'The desktop layout whenever the window is at least 768 pixels wide.',
 };
 const DENSITIES = [{ value: 'auto', label: 'Automatic' }, { value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }];
-const DENSITY_NOTES = {
+const DENSITY_NOTES: Record<string, string> = {
     auto: 'Compact on computers and small phones, comfortable on the rest.',
     comfortable: 'Roomy cards and bars.',
     compact: 'Slimmer bars and tighter cards, so more of the chat fits.',
 };
 const EDGES = [{ value: 'shadows', label: 'Shadows' }, { value: 'lines', label: 'Lines' }];
-const EDGE_NOTES = {
+const EDGE_NOTES: Record<string, string> = {
     shadows: 'Bars, cards and fields stand apart by their colour and a soft shadow, with no outlines.',
     lines: 'A thin line around bars, cards and fields, as before.',
 };
 const DEPTHS = [{ value: 'flat', label: 'Flat' }, { value: 'soft', label: 'Soft' }, { value: 'deep', label: 'Deep' }];
-const DEPTH_NOTES = {
+const DEPTH_NOTES: Record<string, string> = {
     flat: 'No shadows: surfaces differ by colour only.',
     soft: 'Gentle shadows under cards, buttons and bars.',
     deep: 'Stronger shadows, so cards float clearly above the page.',
@@ -38,13 +39,13 @@ export const UI_FONTS = [
     { value: 'custom', label: 'A font on this device', note: 'Type the name of a font installed here.' },
 ];
 const TAB_LABELS = [{ value: 'always', label: 'Always' }, { value: 'selected', label: 'Selected' }, { value: 'never', label: 'Never' }];
-const TAB_LABEL_NOTES = {
+const TAB_LABEL_NOTES: Record<string, string> = {
     always: 'Every tab shows its name under its icon.',
     selected: 'Only the open tab shows its name.',
     never: 'Icons only, for a slimmer bar.',
 };
 const MOTIONS = [{ value: 'full', label: 'Smooth' }, { value: 'light', label: 'Light' }, { value: 'off', label: 'Off' }];
-const MOTION_NOTES = {
+const MOTION_NOTES: Record<string, string> = {
     full: 'Smooth: all animations',
     light: 'Light: quick fades only (faster)',
     off: 'Off: no animations (fastest)',
@@ -56,12 +57,12 @@ const MOTION_NOTES = {
  * @param actions.set saves and applies it
  * @param actions.desktop the desktop layout is on
  * @returns */
-export function interfacePage(actions: { get: (key: string) => any; set: (key: string, value: any) => void; pickFont: () => void; setFontName: (name: string) => void; desktop: () => boolean; openSillyTavernLook: () => void; }): import('../shell/page.ts').PageSpec {
+export function interfacePage(actions: { get: (key: string) => any; set: (key: string, value: any) => void; pickFont: () => void; setFontName: (name: string) => void; desktop: () => boolean; openSillyTavernLook: () => void; }): PageSpec {
     return {
         title: 'Interface',
         long: 'Layout, shape, font and motion',
         icon: 'layout',
-        render: (body: HTMLElement): HTMLElement => {
+        render: (body: HTMLElement) => {
             body.append(filterField(body));
 
             body.append(choiceSetting({ title: 'Layout', options: LAYOUTS, value: actions.get('layout') || 'auto', note: value => LAYOUT_NOTES[value], onChange: value => actions.set('layout', value) }));

@@ -5,7 +5,7 @@ import { safe } from '../core/lifecycle.ts';
 import { svgIcon } from './icons.ts';
 
 let next = 0;
-const uid = (prefix: string): string => `${prefix}-${++next}`;
+const uid = (prefix: string) => `${prefix}-${++next}`;
 
 /**
  * A labelled field: label above (phone) or beside (desktop, `inline`), the control, then help or an error.
@@ -29,8 +29,8 @@ export function formField({ label, control, help, inline = false }: { label: str
 }
 
 /** Shows or clears an error under a field made by formField(): danger text and a danger border. */
-export function setFieldError(field, message) {
-    const error = field.querySelector('.pt-form-error');
+export function setFieldError(field: HTMLElement, message: string | null | undefined) {
+    const error = field.querySelector('.pt-form-error')!;
     const control = field.querySelector('.pt-text-field');
     error.textContent = message ?? '';
     error.hidden = !message;

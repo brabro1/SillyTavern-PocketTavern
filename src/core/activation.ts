@@ -262,7 +262,7 @@ export function syncExtras() {
         // Only while Pocket Tavern is on (More -> Install as an app); off, the browser's own prompt is left alone.
         if (!active) return;
         event.preventDefault();
-        install.prompt = event;
+        install.prompt = event as typeof install.prompt;
     }));
     window.addEventListener('appinstalled', safe(SOURCE, () => {
         install.prompt = null;

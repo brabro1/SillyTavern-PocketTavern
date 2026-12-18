@@ -15,10 +15,12 @@ function formatElapsed(sec: number) {
     return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/**
- */
-export function voiceBar({ onAction }: { onAction: (action: 'stop' | 'cancel' | 'polish' | 'undo' | 'keep' | 'settings') => void; }) {
-    const pill = (action: string, label: string, icon: string, extra = '') => h('button', {
+/** What a press on the voice bar asks for. */
+export type VoiceAction = 'stop' | 'cancel' | 'polish' | 'undo' | 'keep' | 'settings';
+
+/** The voice input bar above the message box. */
+export function voiceBar({ onAction }: { onAction: (action: VoiceAction) => void }) {
+    const pill = (action: VoiceAction, label: string, icon: string, extra = '') => h('button', {
         type: 'button',
         class: `pt-voice-btn pt-focus pt-press ${extra}`,
         'data-action': action,
@@ -94,7 +96,7 @@ export function voiceBar({ onAction }: { onAction: (action: 'stop' | 'cancel' | 
         else form?.append(el);
     };
 
-    const setMode = (mode: string | undefined): string | undefined => {
+    const setMode = (mode: string | undefined) => {
         el.dataset.mode = mode;
         place();
         el.hidden = false;
@@ -121,7 +123,7 @@ export function voiceBar({ onAction }: { onAction: (action: 'stop' | 'cancel' | 
             const pct = Math.max(0.08, Math.min(1, level));
             levelFill.style.transform = `scaleX(${pct.toFixed(3)})`;
         },
-        busy(label) {
+        busy(label?: string) {
             busyText.textContent = t(label || 'Transcribing…');
             setMode('busy');
         },

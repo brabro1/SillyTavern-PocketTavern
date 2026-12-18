@@ -8,8 +8,8 @@ import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'char-accent';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'active' | 'context' | 'settings'> & {
-    leaving: TODO_TYPE;
-    onAccentChanged: TODO_TYPE;
+    leaving: () => boolean;
+    onAccentChanged: () => void;
 } = null!;
 const cache: Map<string, string | null> = new Map();
 const pending: Set<string> = new Set();
@@ -30,13 +30,13 @@ function activeAvatarUrl() {
     const context = deps?.context?.();
     // Leaving the chat for the Chats home: the home already wears the plain accent.
     if (!context || deps.leaving() || context.groupId || context.characterId === undefined) return '';
-    const char = context.characters?.[context.characterId];
+    const char = context.characters?.[context.characterId as number];
     if (!char?.avatar) return '';
     return `/thumbnail?type=avatar&file=${encodeURIComponent(char.avatar)}`;
 }
 
 function rgbToHex(r: number, g: number, b: number) {
-    const to = (n: number): number => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+    const to = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
     return `#${to(r)}${to(g)}${to(b)}`;
 }
 

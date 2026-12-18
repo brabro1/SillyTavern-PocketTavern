@@ -5,27 +5,33 @@ import { h } from '../core/dom.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 
-/**
- * @typedef {object} PlusItem
- * @property [title] Pocket Tavern's own words (translated)
- * @property [rawTitle] a label SillyTavern or another extension wrote, shown as it is
- * @property [subtitle] one line on what it does (translated)
- * @property [icon] one of Pocket Tavern's icons
- * @property [start] the item's own icon instead (another extension's)
- * @property run
- *
- * @typedef {object} QuickSwitchItem
- * @property icon
- * @property label Pocket Tavern's own words (translated)
- * @property value current choice (user/SillyTavern text, shown as-is)
- * @property run
- */
+export type PlusItem = {
+    /** Pocket Tavern's own words (translated). */
+    title?: string;
+    /** A label SillyTavern or another extension wrote, shown as it is. */
+    rawTitle?: string;
+    /** One line on what it does (translated). */
+    subtitle?: string;
+    /** One of Pocket Tavern's icons. */
+    icon?: string;
+    /** The item's own icon instead (another extension's). */
+    start?: Node;
+    run: () => void;
+};
 
-/**
- * @returns */
+export type QuickSwitchItem = {
+    icon: string;
+    /** Pocket Tavern's own words (translated). */
+    label: string;
+    /** The current choice (user or SillyTavern text, shown as it is). */
+    value: string;
+    run: () => void;
+};
+
+/** The groups of the message box's + menu. */
 export function plusMenu({ quick = [], write = [], reply, tools }: { quick?: QuickSwitchItem[]; write?: PlusItem[]; reply: PlusItem[]; tools: PlusItem[]; }): HTMLElement[] {
-    const row = item => listRow({ title: item.title, rawTitle: item.rawTitle, subtitle: item.subtitle, icon: item.icon, start: item.start, end: 'none', onClick: item.run });
-    const groups = [];
+    const row = (item: PlusItem) => listRow({ title: item.title, rawTitle: item.rawTitle, subtitle: item.subtitle, icon: item.icon, start: item.start, end: 'none', onClick: item.run });
+    const groups: (HTMLDivElement | HTMLElement)[] = [];
     if (quick.length) {
         const strip = h('div', { class: 'pt-plus-quick', role: 'group', 'aria-label': 'Quick switch' }, quick.map(item => h('button', {
             type: 'button',

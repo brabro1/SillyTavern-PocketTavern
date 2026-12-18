@@ -57,7 +57,7 @@ export function syncDraft() {
 function draftMenuItems() {
     if (!draftRunning()) return [];
     if (isDrafting()) return [{ title: 'Cancel', subtitle: 'Stops writing and brings your draft back', icon: 'stop', run: () => { closeSheet(true); cancelDraft(); } }];
-    const run = (kind: string): string => () => {
+    const run = (kind: string) => () => {
         closeSheet(true);
         runDraft(kind);
     };
@@ -67,12 +67,12 @@ function draftMenuItems() {
         { title: 'Write for me', subtitle: 'Writes your next message; what you typed is the direction', icon: 'feather', run: run('write') },
         { title: 'Continue my draft', subtitle: 'Finishes what you started, from where you stopped', icon: 'play', run: run('continue') },
         {
-            rawTitle: t('Writing as: {name}', { name: name.raw ?? t(name.text) }),
+            rawTitle: t('Writing as: {name}', { name: name.raw ?? t(name.text!) }),
             subtitle: 'Tap to switch between you, the character and the narrator',
             icon: 'mask',
             run: () => {
                 cycleWritingAs();
-                if (currentSheet() && !currentSheet().closing) currentSheet().refresh();
+                if (currentSheet() && !currentSheet()!.closing) currentSheet()!.refresh();
             },
         },
     ];
@@ -124,12 +124,12 @@ function openPlusMenu(anchor: HTMLElement) {
     const wand = document.getElementById('extensionsMenu');
     const context = deps.context();
     const inChat = !!(context.groupId || context.characterId !== undefined);
-    const fromOptions = list => list.map(item => {
+    const fromOptions = (list: { id: string; note: string; icon: string }[]) => list.map(item => {
         const element = options && [...options.querySelectorAll(`[id="${item.id}"]`)].find(node => menuItemShown(node, options));
         return element ? { rawTitle: itemLabel(element), subtitle: item.note, icon: item.icon, run: () => pressMenuItem(element) } : null;
     }).filter(Boolean);
     const wandItems = wand ? [...wand.querySelectorAll('.list-group-item')].filter(item => menuItemShown(item, wand)) : [];
-    const wandRow = (item: HTMLElement | null): HTMLElement | null => ({
+    const wandRow = (item: HTMLElement) => ({
         rawTitle: itemLabel(item),
         subtitle: TOOL_NOTES[item.id] ?? '',
         start: faIcon(item),
@@ -151,7 +151,7 @@ function openPlusMenu(anchor: HTMLElement) {
         ...extraOptions,
         ...[scenePulseRow({ ui: deps.ui, press: pressMenuItem })].filter(Boolean),
     ];
-    const quickIcons = { 'Connection profile': 'plug', Model: 'sparkles', Preset: 'sliders' };
+    const quickIcons: Record<string, string> = { 'Connection profile': 'plug', Model: 'sparkles', Preset: 'sliders' };
     const quick = inChat ? [
         ...aiQuickRows().map(row => ({
             icon: quickIcons[row.title] ?? 'sliders',
@@ -194,8 +194,8 @@ function openPlusMenu(anchor: HTMLElement) {
 /** Multi-scope Lorebooks sheet from +: shows and changes Global, Character, Chat, and Persona lorebooks. */
 function openLorebooksQuickSheet(anchor: HTMLElement) {
     const scopes = activeLorebookScopes();
-    const labelFor = list => (list.length === 0 ? t('None') : (list.length === 1 ? list[0] : t('{count} active', { count: list.length })));
-    const pick = (scope: string): string => () => {
+    const labelFor = (list: string[]) => (list.length === 0 ? t('None') : (list.length === 1 ? list[0] : t('{count} active', { count: list.length })));
+    const pick = (scope: string) => () => {
         closeSheet(true);
         requestAnimationFrame(safe(SOURCE, () => openLorebookScope(scope)));
     };
@@ -267,12 +267,12 @@ const CHAT_MENU_ITEMS = [
 /** The chat's ⋯ menu (src/views/chat-menu.js) with SillyTavern's own controls behind each row. */
 export function openChatMenu() {
     const options = document.getElementById('options');
-    const press = (id: string): string => () => pressMenuItem(document.getElementById(id));
-    const shown = (id: string): string => menuItemShown(document.getElementById(id), options);
+    const press = (id: string) => () => pressMenuItem(document.getElementById(id));
+    const shown = (id: string) => menuItemShown(document.getElementById(id), options);
     const context = deps.context();
     const rawTitle = context.groupId
         ? (context.groups?.find(g => String(g.id) === String(context.groupId))?.name ?? t('Group chat'))
-        : (context.characters?.[context.characterId]?.name ?? t('Chat'));
+        : (context.characters?.[context.characterId as number]?.name ?? t('Chat'));
     const instance = new MenuSheet({
         title: 'Chat',
         subtitle: '',
@@ -325,13 +325,13 @@ export async function renameCurrentChat() {
 /** Shown, unlike SillyTavern's spare copies (it has two "Close chat" items, one always hidden). */
 function menuItemShown(element: HTMLElement | null, stop: HTMLElement | null) {
     if (!element || !(element.textContent ?? '').trim()) return false;
-    for (let node = element; node && node !== stop; node = node.parentElement) {
+    for (let node: HTMLElement | null = element; node && node !== stop; node = node.parentElement) {
         if (node.classList?.contains('displayNone') || node.style?.display === 'none' || node.hidden) return false;
     }
     return true;
 }
 
-export function actionRow(iconNode, label, note, onclick, danger = false) {
+export function actionRow(iconNode: Node, label: string, note: string, onclick: (event: MouseEvent) => unknown, danger = false) {
     return h('button', { type: 'button', class: `pt-menu-row pt-action-row${danger ? ' pt-menu-row-danger' : ''}`, onclick }, [
         iconNode,
         h('span', { class: 'pt-row-text' }, [h('span', { text: label }), note ? h('small', { text: note }) : null]),
@@ -342,7 +342,7 @@ export function actionRow(iconNode, label, note, onclick, danger = false) {
 function pressMenuItem(element: HTMLElement | null) {
     closeSheet(true);
     deps.buzz(6);
-    element.click();
+    element!.click();
 }
 
 export function itemLabel(element: HTMLElement) {
@@ -353,7 +353,7 @@ export function itemLabel(element: HTMLElement) {
 export function faIcon(element: HTMLElement) {
     const source = element.querySelector('.extensionsMenuExtensionButton, i[class*="fa-"], div[class*="fa-"]');
     if (!source) return deps.ui('puzzle', 'pt-menu-row-icon pt-list-row-icon');
-    const copy = source.cloneNode(false);
+    const copy = source.cloneNode(false) as HTMLElement;
     copy.removeAttribute('id');
     copy.removeAttribute('title');
     copy.classList.add('pt-menu-row-icon', 'pt-list-row-icon', 'pt-fa-icon');
@@ -361,7 +361,7 @@ export function faIcon(element: HTMLElement) {
     return copy;
 }
 
-const TOOL_NOTES = {
+const TOOL_NOTES: Record<string, string> = {
     manageAttachments: 'Files and web pages the AI can look things up in',
     attachFile: 'Send a file or picture with your next message',
     sd_gen: 'Make a picture of the scene or a character',
@@ -375,7 +375,7 @@ const TOOL_NOTES = {
     pt_wand_lorebooks: 'Choose the lorebooks for all chats',
 };
 
-const PICTURE_NOTES = {
+const PICTURE_NOTES: Record<string, string> = {
     sd_you: 'The character',
     sd_face: "The character's face",
     sd_me: 'You, as your persona',
@@ -391,7 +391,7 @@ function openPictureSheet() {
         title: 'Generate image',
         subtitle: 'What should the picture show?',
         fill: body => {
-            const rows = [...dropdown.querySelectorAll('[id]')]
+            const rows = [...dropdown!.querySelectorAll('[id]')]
                 .filter(item => menuItemShown(item, dropdown))
                 .map(item => actionRow(deps.ui('image-plus', 'pt-menu-row-icon'), itemLabel(item), PICTURE_NOTES[item.id] ?? '', () => pressMenuItem(item)));
             body.append(h('div', { class: 'pt-menu-list' }, rows));
@@ -400,9 +400,9 @@ function openPictureSheet() {
 }
 
 /** A long explanation shows two lines; a tap shows all of it (and does not flip the switch it belongs to). */
-export function onHelpClick(event) {
+export function onHelpClick(event: Event) {
     if (!deps.active() || !deps.settings().touchSizing) return;
-    const tip = event.target.closest?.('.pt-help');
+    const tip = (event.target as Element).closest?.('.pt-help');
     if (!tip) return;
     event.preventDefault();
     event.stopPropagation();

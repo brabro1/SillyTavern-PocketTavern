@@ -27,7 +27,7 @@ export function setupKeys(supplied: typeof deps) {
 /** Ctrl+K (⌘K on a Mac) on the desktop layout: Search everything (on the Chats page), when you are not typing. */
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-export function onWideShortcut(event) {
+export function onWideShortcut(event: KeyboardEvent) {
     if (event.defaultPrevented || event.code !== 'KeyK' || event.shiftKey || event.altKey) return;
     if (!(IS_MAC ? (event.metaKey && !event.ctrlKey) : (event.ctrlKey && !event.metaKey)) || !deps.isWide() || !deps.active()) return;
     // In a text box SillyTavern uses Ctrl+K for inline code.
@@ -53,7 +53,7 @@ export function onWideShortcut(event) {
 }
 
 /** Escape on the desktop layout: back one step (a settings section, then the page). */
-export function onWideKeyDown(event) {
+export function onWideKeyDown(event: KeyboardEvent) {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     if (!document.documentElement.classList.contains('pt-desktop')) return;
     // SillyTavern's own popups (dialogs and legacy shadow_popup) own Escape while open.

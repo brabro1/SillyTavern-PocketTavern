@@ -5,6 +5,7 @@ import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { searchBox } from '../ui/field.ts';
 import { listGroup, listRow } from '../ui/list.ts';
+import type { PageSpec } from '../shell/page.ts';
 
 /** SillyTavern's World Info page belongs to the Lorebooks place: Back from it returns here. */
 export const LOREBOOK_PAGE = 'WI-SP-button';
@@ -12,22 +13,30 @@ export const LOREBOOK_PAGE = 'WI-SP-button';
 /** More lorebooks than this get a filter field. */
 const FILTER_FROM = 8;
 
-const clean = (text: string): string => String(text ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').trim();
+const clean = (text: string) => String(text ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').trim();
 
-/**
- * @typedef {object} Lorebook
- * @property name (user data)
- * @property active on for every chat
- *
- * @param actions supplied by the shell
- * @param actions.books every lorebook, in SillyTavern's order
- * @param actions.pickActive opens the Active lorebooks picker
- * @param actions.openSettings SillyTavern's activation settings, as a page
- * @param actions.create SillyTavern's own New button (it asks for a name)
- * @param actions.importBook SillyTavern's own Import button
- * @param actions.openBook a lorebook's page
- * @returns */
-export function lorebooksPage(actions: { books: () => Lorebook[]; pickActive: () => void; openSettings: () => void; create: () => void; importBook: () => void; openBook: (name: string) => void; }): import('../shell/page.ts').PageSpec {
+export type Lorebook = {
+    /** Its name (user data). */
+    name: string;
+    /** On for every chat. */
+    active: boolean;
+};
+
+/** The Lorebooks page; every action is supplied by the shell. */
+export function lorebooksPage(actions: {
+    /** Every lorebook, in SillyTavern's order. */
+    books: () => Lorebook[];
+    /** Opens the Active lorebooks picker. */
+    pickActive: () => void;
+    /** SillyTavern's activation settings, as a page. */
+    openSettings: () => void;
+    /** SillyTavern's own New button (it asks for a name). */
+    create: () => void;
+    /** SillyTavern's own Import button. */
+    importBook: () => void;
+    /** A lorebook's page. */
+    openBook: (name: string) => void;
+}): PageSpec {
     return {
         title: 'Lorebooks',
         long: 'Lorebooks and their entries',

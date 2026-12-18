@@ -20,13 +20,16 @@ export function setupChatHistory(supplied: typeof deps) {
  * The ⋯ menu of a chat row. Each item runs SillyTavern's own button or function; destructive ones
  * come last, in their own group. On desktop it opens beside its ⋯.
  */
-export function openChatRowMenu(fileName, items, anchor = null) {
+/** One item of a chat row's ⋯ menu; `danger` puts it last, in red. */
+export type ChatRowItem = { icon: string; label: string; run: () => unknown; danger?: boolean };
+
+export function openChatRowMenu(fileName: string, items: (ChatRowItem | null | false)[], anchor: HTMLElement | null = null) {
     const rows = items.filter(Boolean);
     const instance = new deps.MenuSheet({
         title: 'Chat',
         anchor,
         fill: body => {
-            const row = item => {
+            const row = (item: ChatRowItem) => {
                 const node = listRow({ title: item.label, icon: item.icon, end: 'none', onClick: () => {
                     deps.closeSheet(true);
                     item.run();
@@ -46,7 +49,7 @@ export function openChatRowMenu(fileName, items, anchor = null) {
     deps.showSheet(instance);
 }
 
-function undecorateRows(root = document) {
+function undecorateRows(root: ParentNode = document) {
     root.querySelectorAll('.pt-rc-body').forEach(node => node.remove());
     root.querySelectorAll('.pt-rc').forEach(node => node.classList.remove('pt-rc'));
 }
@@ -61,8 +64,8 @@ function decorateHistoryRow(block: HTMLElement) {
     const fileName = block.getAttribute('file_name') ?? '';
     const head = h('div', { class: 'pt-rc-line' }, [chatTitleNode('b', 'pt-rc-title', fileName)]);
     if (block.hasAttribute('highlight')) head.append(h('span', { class: 'pt-rc-now', text: 'Open now' }));
-    const button = (selector: string): string => () => block.querySelector(selector)?.click();
-    head.append(rowMenuButton((anchor: null | undefined): null | undefined => openChatRowMenu(fileName, [
+    const button = (selector: string) => () => block.querySelector(selector)?.click();
+    head.append(rowMenuButton((anchor: HTMLElement) => openChatRowMenu(fileName, [
         { icon: 'pencil', label: 'Rename', run: button('.renameChatButton') },
         { icon: 'file-export', label: 'Export as JSONL', run: button('.exportRawChatButton') },
         { icon: 'file-text', label: 'Download as text', run: button('.exportChatButton') },
@@ -74,7 +77,7 @@ function decorateHistoryRow(block: HTMLElement) {
     block.append(h('div', { class: 'pt-rc-body' }, [head, previewBubble(block.querySelector('.select_chat_block_mes')?.textContent ?? ''), meta]));
 }
 
-const chatList = { observer: null, timer: 0 };
+const chatList = { observer: null as MutationObserver | null, timer: 0 };
 
 function chatDateOf(block: HTMLElement) {
     const text = block.querySelector('.chat_messages_date')?.textContent?.trim();
@@ -103,7 +106,7 @@ function groupChatHistory() {
     if (!list) return;
     list.querySelectorAll('.pt-date-heading').forEach(node => node.remove());
     if (!deps.active() || !deps.settings().touchSizing || !deps.settings().recentTools) return;
-    let lastGroup = null;
+    let lastGroup: string | null = null;
     for (const wrapper of list.querySelectorAll(':scope > .select_chat_block_wrapper')) {
         if (getComputedStyle(wrapper).display === 'none') continue;
         const block = wrapper.querySelector('.select_chat_block');
@@ -128,7 +131,7 @@ export function syncChatHistory() {
     if (list && !chatList.observer) {
         chatList.observer = new MutationObserver(safe(SOURCE, records => {
             // Ignore our own headings.
-            if (records.every(record => [...record.addedNodes, ...record.removedNodes].every(node => node.classList?.contains('pt-date-heading')))) return;
+            if (records.every(record => [...record.addedNodes, ...record.removedNodes].every(node => (node as Element).classList?.contains('pt-date-heading')))) return;
             window.clearTimeout(chatList.timer);
             chatList.timer = window.setTimeout(safe(SOURCE, groupChatHistory), 80);
         }));

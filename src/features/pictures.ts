@@ -27,8 +27,8 @@ export function setupPictures(supplied: typeof deps) {
  */
 const GIF_KEY = 'pt_animated_avatar';
 const pictures = {
-    observer: null,
-    seen: null,
+    observer: null as MutationObserver | null,
+    seen: null as IntersectionObserver | null,
     cache: new Map(),
     pending: new Map(),
     queue: [],
@@ -192,7 +192,7 @@ function sharpPicture(info, width) {
                 reject(new Error('cancelled'));
                 return;
             }
-            let bitmap = null;
+            let bitmap: ImageBitmap | null = null;
             try {
                 const response = await fetch(fullPictureUrl(info));
                 if (!response.ok) throw new Error(String(response.status));
@@ -379,7 +379,7 @@ function prewarmGrid() {
         const info = thumbInfo(img.getAttribute('src') ?? '');
         if (!info || pictures.noSharp.has(info.file)) continue;
         if (info.type === 'avatar' && deps.settings().animatedPictures && animatedPictureFor(info.file)) continue;
-        sharpPicture(info, width).then((url: string): string => {
+        sharpPicture(info, width).then((url: string) => {
             if (!img.isConnected || !thumbInfo(img.getAttribute('src') ?? '') || img.getClientRects().length) return;
             img.dataset.ptThumb = img.getAttribute('src');
             img.setAttribute('src', url);
@@ -501,8 +501,8 @@ export function syncPictures() {
                     }
                     continue;
                 }
-                if (record.target instanceof Element && record.target.closest('.mes_text')) continue;
-                for (const node of record.addedNodes) {
+                if (record.target instanceof Element && (record.target as Element).closest('.mes_text')) continue;
+                for (const node of record.addedNodes as NodeListOf<Element>) {
                     if (node.nodeType === 1 && (node.tagName === 'IMG' || node.childElementCount > 0)) pictures.added.add(node);
                 }
             }
@@ -605,7 +605,7 @@ async function uploadAnimatedFile(file, baseName) {
 }
 
 /** A picture waiting for its new character to be created. */
-let pendingAnimated = null;
+let pendingAnimated: { url: string; avatars: Set<string>; at: number; } | null = null;
 
 /**
  * SillyTavern's own picture picker (tap the character's picture). If the file
@@ -638,7 +638,7 @@ export async function onAvatarPicked(event) {
     const character = creating
         ? null
         : ((shownAvatar && (context.characters ?? []).find(c => c?.avatar === shownAvatar))
-            || (context.characterId !== undefined ? context.characters?.[context.characterId] : null));
+            || (context.characterId !== undefined ? context.characters?.[context.characterId as number] : null));
     if (character?.avatar) {
         const avatar = character.avatar;
         setTimeout(safe(SOURCE, () => {

@@ -22,7 +22,7 @@ function loadPicture() {
 }
 
 /** A CSS colour as [r, g, b], whatever syntax the browser resolved it to (rgb(), color(srgb …), color-mix). */
-function channels(context, color) {
+function channels(context: CanvasRenderingContext2D, color: string): number[] {
     context.clearRect(0, 0, 1, 1);
     context.fillStyle = '#000';
     context.fillStyle = color;
@@ -35,11 +35,11 @@ function channels(context, color) {
  * The logo recoloured. White-ish pixels (the letters) take `text`, coloured ones (the brain and its circuits)
  * take `accent`, and the edges between blend, so anti-aliasing stays smooth.
  */
-function recolour(image, accent, text) {
+function recolour(image: HTMLImageElement, accent: string, text: string) {
     const canvas = document.createElement('canvas');
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const context = canvas.getContext('2d', { willReadFrequently: true })!;
     const a = channels(context, accent);
     const t = channels(context, text);
     context.clearRect(0, 0, 1, 1);
@@ -58,7 +58,7 @@ function recolour(image, accent, text) {
 }
 
 /** Colours one logo from the theme it sits in (it reads --pt-accent and --pt-text-primary where it is). */
-async function paint(img: Element) {
+async function paint(img: HTMLImageElement) {
     if (!img.isConnected) return;
     const style = getComputedStyle(img);
     const accent = style.getPropertyValue('--pt-accent').trim();
@@ -93,5 +93,5 @@ export function stLogo(className: string) {
 
 /** Recolours the logos on the page after the theme or accent changed. */
 export function repaintStLogos() {
-    for (const img of document.querySelectorAll('img.pt-st-logo')) paint(img).catch(() => {});
+    for (const img of document.querySelectorAll<HTMLImageElement>('img.pt-st-logo')) paint(img).catch(() => {});
 }

@@ -13,6 +13,7 @@ import { svgIcon } from '../ui/icons.ts';
 import { BULK_EDIT_BUTTON, BULK_MODE_CLASS, CHARACTER_FILTERS, CHARACTER_LIST, CHARACTER_LIST_TOP, CHARACTER_SEARCH } from './selectors.ts';
 
 import type { AppDeps } from '../core/deps.ts';
+import type { MenuSheet } from '../shell/sheet.ts';
 /**
  * @typedef {object} ListDeps
  * @property context SillyTavern's getContext()
@@ -25,10 +26,10 @@ import type { AppDeps } from '../core/deps.ts';
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'closePages' | 'closeSheet' | 'context' | 'isWide' | 'settings' | 'showSheet'> & {
-    cardMenu: TODO_TYPE;
-    menuSheet: TODO_TYPE;
-    openCharacterChat: TODO_TYPE;
-    openCharacterPage: TODO_TYPE;
+    cardMenu: (chid: number | string, anchor?: HTMLElement | null) => void;
+    menuSheet: (options: ConstructorParameters<typeof MenuSheet>[0]) => MenuSheet;
+    openCharacterChat: (chid: number | string) => void;
+    openCharacterPage: (chid: number | string) => void;
 } = null!;
 
 export function setupCharacterList(supplied: typeof deps) {
@@ -43,20 +44,23 @@ const BUILT_IN = [
     ['filterByGroups', 'Groups', 'users'],
     ['filterByFolder', 'Folders', 'folder'],
 ];
-const STATE_LABEL = { SELECTED: 'Only', EXCLUDED: 'Hidden', UNDEFINED: 'Any' };
+const STATE_LABEL: Record<string, string> = { SELECTED: 'Only', EXCLUDED: 'Hidden', UNDEFINED: 'Any' };
 
 const filterChips = () => [...document.querySelectorAll(`${CHARACTER_FILTERS} .tag`)];
-const stateOf = (chip: HTMLElement | null): HTMLElement | null => chip?.getAttribute('data-toggle-state') || 'UNDEFINED';
+const stateOf = (chip: HTMLElement | null) => chip?.getAttribute('data-toggle-state') || 'UNDEFINED';
 /** SillyTavern may draw the row again after a click, so a button is looked up again by its id each time. */
-const chipById = (id: string): string => document.querySelector(`${CHARACTER_FILTERS} .tag[id="${CSS.escape(id)}"]`);
-const builtIn = (name: string): string => document.querySelector(`${CHARACTER_FILTERS} .tag.${name}`);
+const chipById = (id: string) => document.querySelector(`${CHARACTER_FILTERS} .tag[id="${CSS.escape(id)}"]`);
+const builtIn = (name: string) => document.querySelector(`${CHARACTER_FILTERS} .tag.${name}`);
 /** Your own tags (not SillyTavern's action buttons). */
 const tagChips = () => filterChips().filter(chip => !chip.classList.contains('actionable') && chip.id);
-const tagName = (chip: HTMLElement): HTMLElement => chip.querySelector('.tag_name')?.textContent.trim() ?? '';
+const tagName = (chip: HTMLElement) => chip.querySelector('.tag_name')?.textContent.trim() ?? '';
+
+/** A filter: its button's id, its name (`title` is ours, `raw` a tag's own), icon or tag colour, and state. */
+type Filter = { id: string; title?: string; raw?: string; icon: string; color?: string; state?: string };
 
 /** Every filter that is on: its button, its name (built-in names are ours, tags are the user's) and state. */
 function activeFilters() {
-    const out = [];
+    const out: Filter[] = [];
     for (const [name, label, icon] of BUILT_IN) {
         const chip = builtIn(name);
         if (chip && stateOf(chip) !== 'UNDEFINED') out.push({ id: chip.id, title: t(label), icon, state: stateOf(chip) });
@@ -82,10 +86,10 @@ function cycleFilter(id: string) {
 
 /** Filter: Favorites, Groups, Folders and every tag, each tapped through any → only → hidden. */
 export function openFilterSheet() {
-    let body = null;
+    let body: HTMLElement | null = null;
     const draw = () => {
         if (!body) return;
-        const row = ({ id, title, raw, icon, color }) => {
+        const row = ({ id, title, raw, icon, color }: Filter) => {
             const state = stateOf(chipById(id));
             const node = listRow({
                 ...(raw !== undefined ? { rawTitle: raw } : { title }),
@@ -105,7 +109,7 @@ export function openFilterSheet() {
         const shown = BUILT_IN.map(([name, label, icon]) => ({ chip: builtIn(name), label, icon })).filter(item => item.chip);
         const tags = tagChips();
         const parts = [
-            listGroup({ header: 'Show', rows: shown.map(({ chip, label, icon }) => row({ id: chip.id, title: label, icon })) }),
+            listGroup({ header: 'Show', rows: shown.map(({ chip, label, icon }) => row({ id: chip!.id, title: label, icon })) }),
         ];
         if (tags.length) {
             parts.push(listGroup({
@@ -153,7 +157,7 @@ export function syncFilterBar() {
         bar = h('div', { id: 'pt_char_filters', class: 'pt-char-filters', role: 'list', 'aria-label': t('Filters') });
         toolbar.after(bar);
     }
-    const chip = filter => h('button', {
+    const chip = (filter: Filter) => h('button', {
         type: 'button',
         role: 'listitem',
         class: `pt-filter-chip pt-focus${filter.state === 'EXCLUDED' ? ' pt-filter-chip--hidden' : ''}`,
@@ -168,7 +172,7 @@ export function syncFilterBar() {
         svgIcon('x', 'pt-filter-chip-x'),
     ]);
     const clear = builtIn('clearAllFilters');
-    bar.replaceChildren(...active.map(chip), clear ? h('button', {
+    bar.replaceChildren(...[...active.map(chip), clear ? h('button', {
         type: 'button',
         class: 'pt-filter-clear pt-focus',
         text: 'Clear',
@@ -176,7 +180,7 @@ export function syncFilterBar() {
             clear.click();
             setTimeout(safe('character filters', syncFilterBar), 80);
         },
-    }) : null);
+    }) : null].filter(Boolean));
 }
 
 /** One-tap quick filter pills under the Characters toolbar when no filters are active yet. */
@@ -230,13 +234,13 @@ export function filterByTag(id: string) {
 
 // -- the top of the list: Favorites and "All characters"
 
-const isFavorite = (item: StCharacter | StGroup): StCharacter | StGroup => item?.fav === true || item?.fav === 'true';
+const isFavorite = (item: StCharacter | StGroup) => item?.fav === true || item?.fav === 'true';
 
 function favoritePicks() {
     const context = deps.context();
     const preview = deps.settings?.().charPreview !== false;
-    const thumb = (file: string | number | boolean): string | number | boolean => context.getThumbnailUrl?.('avatar', file) ?? `/thumbnail?type=avatar&file=${encodeURIComponent(file)}`;
-    const picks = [];
+    const thumb = (file: string) => context.getThumbnailUrl?.('avatar', file) ?? `/thumbnail?type=avatar&file=${encodeURIComponent(file)}`;
+    const picks: { name: string; sort: string; node: HTMLButtonElement; }[] = [];
     (context.characters ?? []).forEach((character, chid) => {
         if (!isFavorite(character)) return;
         picks.push({ name: character.name, sort: character.name, node: pickCard({
@@ -285,7 +289,7 @@ export function syncListTop() {
     const key = `${picks.length}|${total}|${narrowed(list)}|${preview}|${favChars}|${favGroups}`;
     if (top.dataset.key !== key) {
         top.dataset.key = key;
-        const parts = [];
+        const parts: (HTMLDivElement | HTMLElement)[] = [];
         if (picks.length) {
             parts.push(h('div', { class: 'pt-list-header', text: 'Favorites' }), pickRow(picks, t('Favorites')));
         }
@@ -307,10 +311,10 @@ export function removeListTop() {
 // -- a card's menu: long press or right click
 
 const LONG_PRESS_MS = 500;
-let press = null;
+let press: { x: number; y: number; card: HTMLElement; fired: boolean; timer: number } | null = null;
 let listening: HTMLElement | null = null;
 
-const cardOf = target => target?.closest?.(`${CHARACTER_LIST} > .character_select[data-chid]`);
+const cardOf = (target: EventTarget | null) => (target as Element | null)?.closest?.(`${CHARACTER_LIST} > .character_select[data-chid]`);
 const bulkOn = () => !!document.querySelector(CHARACTER_LIST)?.classList.contains(BULK_MODE_CLASS);
 
 const onContextMenu = safe('character card menu', event => {
@@ -322,7 +326,7 @@ const onContextMenu = safe('character card menu', event => {
         if (press.fired) return;
         press.fired = true;
     }
-    deps.cardMenu(card.dataset.chid, card);
+    deps.cardMenu(card.dataset.chid!, card);
 });
 
 const onTouchStart = safe('character card menu', event => {
@@ -336,7 +340,7 @@ const onTouchStart = safe('character card menu', event => {
             if (!press) return;
             press.fired = true;
             navigator.vibrate?.(8);
-            deps.cardMenu(card.dataset.chid, card);
+            deps.cardMenu(card.dataset.chid!, card);
         }), LONG_PRESS_MS),
     };
 });

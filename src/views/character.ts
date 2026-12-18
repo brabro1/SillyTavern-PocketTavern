@@ -13,35 +13,54 @@ import { listGroup, listRow } from '../ui/list.ts';
 import { tag } from '../ui/tag.ts';
 import { searchBox } from '../ui/field.ts';
 import { svgIcon } from '../ui/icons.ts';
+import type { PageSpec } from '../shell/page.ts';
+import type { RecentChat } from '../ui/chat-row.ts';
 
 /** More chats than this get a filter field (DESIGN.md). */
 const FILTER_FROM = 8;
 
-const normalize = (text: string): string => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const normalize = (text: string) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/**
- * @typedef {object} CharacterInfo
- * @property name (user data)
- * @property picture the avatar's URL
- * @property about creator's note or description, plain text (user data)
- * @property favorite
- * @property latest the file id of their latest chat
- * @property creator who made the card (user data), or ''
- * @property lorebook the lorebook linked to them (user data), or ''
- * @property tags their tags (names are user data)
- *
- * @param actions supplied by the shell
- * @param actions.character the character this page shows
- * @param actions.chats their chats from SillyTavern, newest first
- * @param actions.isOpen this chat is the one open right now
- * @param actions.chat opens their latest chat, or this one
- * @param actions.favorite toggles ★
- * @param actions.menu Export, Duplicate, Lorebooks, Pictures from the web, Delete
- * @param actions.openLorebook their lorebook's page in Lorebooks
- * @param actions.pickLorebook link a lorebook to them
- * @param actions.showTag Characters, showing only this tag
- * @returns */
-export function characterPage(actions: { character: () => CharacterInfo | null; chats: () => Promise<object[]>; isOpen: (fileId: string) => boolean; chat: (fileId: string | null) => void; newChat: () => void; edit: () => void; favorite: () => void; menu: (button: HTMLElement) => void; openLorebook: (name: string) => void; pickLorebook: () => void; showTag: (id: string) => void; }): import('../shell/page.ts').PageSpec {
+/** What the character page shows. Names, notes and tags are user data. */
+export type CharacterInfo = {
+    name: string;
+    /** The avatar's URL. */
+    picture: string;
+    /** Creator's note or description, plain text. */
+    about: string;
+    favorite: boolean;
+    /** The file id of their latest chat. */
+    latest?: string;
+    /** Who made the card, or ''. */
+    creator: string;
+    /** The lorebook linked to them, or ''. */
+    lorebook: string;
+    tags: { id: string; name: string }[];
+};
+
+/** A character's page; every action is supplied by the shell. */
+export function characterPage(actions: {
+    /** The character this page shows. */
+    character: () => CharacterInfo | null;
+    /** Their chats from SillyTavern, newest first. */
+    chats: () => Promise<RecentChat[]>;
+    /** This chat is the one open right now. */
+    isOpen: (fileId: string) => boolean;
+    /** Opens their latest chat, or this one. */
+    chat: (fileId: string | null) => void;
+    newChat: () => void;
+    edit: () => void;
+    /** Toggles ★. */
+    favorite: () => void;
+    /** Export, Duplicate, Lorebooks, Pictures from the web, Delete. */
+    menu: (button: HTMLElement) => void;
+    /** Their lorebook's page in Lorebooks. */
+    openLorebook: (name: string) => void;
+    /** Link a lorebook to them. */
+    pickLorebook: () => void;
+    /** Characters, showing only this tag. */
+    showTag: (id: string) => void;
+}): PageSpec {
     return {
         title: 'Character',
         long: '',
@@ -60,7 +79,7 @@ export function characterPage(actions: { character: () => CharacterInfo | null; 
             star.classList.toggle('pt-character-star--on', who.favorite);
             star.classList.add('pt-character-star');
             star.setAttribute('aria-pressed', String(who.favorite));
-            const more = iconButton({ icon: 'ellipsis', label: 'More actions', onClick: event => actions.menu(event.currentTarget) });
+            const more = iconButton({ icon: 'ellipsis', label: 'More actions', onClick: event => actions.menu(event.currentTarget as HTMLElement) });
             const name = h('div', { class: 'pt-character-name', role: 'heading', 'aria-level': '2', raw: who.name, dir: 'auto' });
             // Their picture, blurred and faded, as a soft wash of colour behind the top.
             const backdrop = who.picture ? h('div', { class: 'pt-character-backdrop', 'aria-hidden': 'true' }, [h('img', { src: who.picture, alt: '', decoding: 'async' })]) : null;
@@ -119,7 +138,7 @@ export function characterPage(actions: { character: () => CharacterInfo | null; 
             body.append(section);
             list.append(h('p', { class: 'pt-chats-note', text: 'Loading chats…' }));
             let query = '';
-            let chats = [];
+            let chats: RecentChat[] = [];
             const draw = () => {
                 const words = normalize(query).split(/\s+/).filter(Boolean);
                 const shown = chats.filter(chat => !words.length || words.every(word => normalize(`${chatTitle(chat.file_name).text} ${chat.mes ?? ''}`).includes(word)));

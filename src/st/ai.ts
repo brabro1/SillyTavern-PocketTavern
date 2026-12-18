@@ -25,25 +25,20 @@ export function setupAiScreens(supplied: typeof deps) {
 }
 
 const ctx = () => deps.context();
-const icon = (...args) => deps.icon(...args);
-const ui = (...args: string[]) => deps.ui(...args);
-const showSheet = instance => deps.showSheet(instance);
-const closeSheet = (immediate: boolean | undefined): boolean | undefined => deps.closeSheet(immediate);
+const icon = (...args: Parameters<typeof deps.icon>) => deps.icon(...args);
+const ui = (...args: Parameters<typeof deps.ui>) => deps.ui(...args);
+const showSheet = (...args: Parameters<typeof deps.showSheet>) => deps.showSheet(...args);
+const closeSheet = (immediate?: boolean) => deps.closeSheet(immediate);
 const currentPageId = () => deps.currentPageId();
-const openPage = (id: string | boolean | null | undefined): string | boolean | null | undefined => deps.openPage(id);
-const buzz = (ms: number | undefined): number | undefined => deps.buzz(ms);
-const openChoiceSheet = (...args) => deps.openChoiceSheet(...args);
-const inActiveSection = (...args: HTMLElement[]) => deps.inActiveSection(...args);
-const pickFromSelect = (...args: HTMLElement[]) => deps.pickFromSelect(...args);
-const actionRow = (...args) => deps.actionRow(...args);
+const openPage = (id: string | null | undefined) => deps.openPage(id);
+const buzz = (ms: number | undefined) => deps.buzz(ms);
+const openChoiceSheet = (...args: Parameters<typeof deps.openChoiceSheet>) => deps.openChoiceSheet(...args);
+const inActiveSection = (...args: Parameters<typeof deps.inActiveSection>) => deps.inActiveSection(...args);
+const pickFromSelect = (...args: Parameters<typeof deps.pickFromSelect>) => deps.pickFromSelect(...args);
+const actionRow = (...args: Parameters<typeof deps.actionRow>) => deps.actionRow(...args);
 const isConnected = () => deps.isConnected();
 /** SillyTavern's jQuery (its own change handlers listen through it). */
-const $j = () => globalThis.jQuery;
-/** The sheet class (src/shell/sheet.js), handed over at start-up. */
-function MenuSheet(options) {
-    return new deps.MenuSheet(options);
-}
-
+const $j = () => (globalThis as unknown as { jQuery: JQueryStatic }).jQuery;
 // ------------------------------------------------------- prompt editor
 
 const PROMPT_EDITOR = '#completion_prompt_manager_popup';
@@ -69,7 +64,7 @@ export function promptEditorMode() {
 export function promptEditorOpen() {
     const popup = promptEditor();
     if (!promptEditorMode()) return false;
-    return popup.classList.contains('openDrawer') || !$j()(popup).is(':animated');
+    return popup!.classList.contains('openDrawer') || !$j()(popup!).is(':animated');
 }
 
 /** Closes the prompt editor the way its own ✕ does, without saving. */
@@ -90,9 +85,9 @@ const promptEdit = { open: false, snapshot: '' };
 function promptFormState() {
     const form = document.querySelector('#completion_prompt_manager_popup_edit .completion_prompt_manager_popup_entry_form');
     if (!form) return '';
-    return JSON.stringify(Array.from(form.querySelectorAll('input, select, textarea:not(#pt_prompt_name)'), field => {
+    return JSON.stringify(Array.from(form.querySelectorAll<HTMLInputElement>('input, select, textarea:not(#pt_prompt_name)'), field => {
         if (field.type === 'checkbox' || field.type === 'radio') return field.checked;
-        if (field.multiple) return Array.from(field.selectedOptions, option => option.value).join('|');
+        if (field.multiple) return Array.from((field as Element as HTMLSelectElement).selectedOptions, option => option.value).join('|');
         return field.value;
     }));
 }
@@ -105,14 +100,14 @@ export function promptEditorDirty() {
  * Leaves the prompt editor (Back, Escape, another tab). With unsaved changes it
  * asks first: save, keep editing or discard. `then` runs once the editor is left.
  */
-export function leavePromptEditor(then) {
+export function leavePromptEditor(then?: () => void) {
     if (!promptEditorDirty()) {
         closePromptEditor();
         then?.();
         return;
     }
-    const name = document.getElementById('completion_prompt_manager_popup_entry_form_name')?.value?.trim();
-    showSheet(new MenuSheet({
+    const name = document.getElementById<HTMLInputElement>('completion_prompt_manager_popup_entry_form_name')?.value?.trim();
+    showSheet(new deps.MenuSheet({
         title: t('Leave without saving?'),
         subtitle: name || t('New prompt'),
         fill: body => body.append(h('div', { class: 'pt-menu-list' }, [
@@ -197,9 +192,9 @@ export function syncPromptEditorSession() {
  * Show a wrapping box over it that writes straight back into SillyTavern's input.
  */
 export function syncPromptNameBox() {
-    const input = document.getElementById('completion_prompt_manager_popup_entry_form_name');
+    const input = document.getElementById<HTMLInputElement>('completion_prompt_manager_popup_entry_form_name');
     if (!input) return;
-    let box = document.getElementById('pt_prompt_name');
+    let box = document.getElementById<HTMLTextAreaElement>('pt_prompt_name');
     const want = deps.active() && deps.settings().touchSizing;
     if (!want) {
         box?.remove();
@@ -219,15 +214,15 @@ export function syncPromptNameBox() {
         box.addEventListener('keydown', safe(SOURCE, event => {
             if (event.key === 'Enter' && !event.isComposing) {
                 event.preventDefault();
-                box.blur();
+                box!.blur();
             }
         }));
         box.addEventListener('input', safe(SOURCE, () => {
-            const clean = box.value.replace(/[\r\n]+/g, ' ');
-            if (clean !== box.value) box.value = clean;
+            const clean = box!.value.replace(/[\r\n]+/g, ' ');
+            if (clean !== box!.value) box!.value = clean;
             input.value = clean;
             input.dispatchEvent(new Event('input', { bubbles: true }));
-            fitTextarea(box);
+            fitTextarea(box!);
             deps.shell()?.update();
         }));
         input.after(box);
@@ -240,7 +235,7 @@ export function syncPromptNameBox() {
 }
 
 /** Grows a textarea with its text where the browser cannot do it in CSS. */
-export function fitTextarea(box: HTMLElement | null) {
+export function fitTextarea(box: HTMLElement) {
     if (CSS.supports?.('field-sizing', 'content') || !box.isConnected) return;
     box.style.height = 'auto';
     box.style.height = `${box.scrollHeight}px`;
@@ -257,7 +252,7 @@ export function fitTextarea(box: HTMLElement | null) {
  * - NovelAI: Core | Order & Bias
  * Every block is tagged with data-pt-ptab-group and torn down cleanly on API switch or disable.
  */
-export const presetTabs = { tab: 'params', api: '', bar: null, marked: [] };
+export const presetTabs = { tab: 'params', api: '', bar: null as HTMLDivElement | null, marked: [] as HTMLElement[] };
 
 const CORE_TG_SAMPLERS = new Set([
     'temp', 'top_k', 'top_p', 'typical_p', 'min_p', 'top_a', 'tfs',
@@ -268,13 +263,13 @@ const CORE_KOBOLD_IDS = new Set([
     'rep_pen', 'rep_pen_range', 'rep_pen_slope',
 ]);
 
-function markPresetGroup(node: Element, group: string) {
+function markPresetGroup(node: HTMLElement, group: string) {
     if (!node) return;
     node.dataset.ptPtabGroup = group;
     presetTabs.marked.push(node);
 }
 
-function markPresetHost(node: Element) {
+function markPresetHost(node: HTMLElement) {
     if (!node || node.classList.contains('pt-ptab-host')) return;
     node.classList.add('pt-ptab-host');
     presetTabs.marked.push(node);
@@ -313,9 +308,9 @@ function syncPresetToolbars() {
         const exportBtn = block.querySelector('#export_oai_preset, [data-preset-manager-export]');
         const deleteBtn = block.querySelector('#delete_oai_preset, [data-preset-manager-delete]');
         const linkLabel = block.querySelector('label[for="bind_preset_to_connection"]');
-        const linkInput = linkLabel?.querySelector('input[type="checkbox"]') ?? null;
+        const linkInput = linkLabel?.querySelector<HTMLInputElement>('input[type="checkbox"]') ?? null;
 
-        let linkBadge: string | Node | null = null;
+        let linkBadge: HTMLElement | null = null;
         if (linkLabel && linkInput) {
             linkBadge = h('span', { class: 'pt-preset-link-badge', 'data-pt': '1', hidden: !linkInput.checked }, [
                 ui('link'),
@@ -336,11 +331,11 @@ function syncPresetToolbars() {
                 title: t('Preset options'),
                 onclick: () => {
                     buzz(6);
-                    showSheet(new MenuSheet({
+                    showSheet(new deps.MenuSheet({
                         title: t('Preset options'),
                         anchor: moreBtn,
                         fill: body => {
-                            const primary = [];
+                            const primary: HTMLButtonElement[] = [];
                             if (linkLabel && linkInput) {
                                 primary.push(actionRow(
                                     ui('link', 'pt-menu-row-icon'),
@@ -378,7 +373,7 @@ function syncPresetToolbars() {
             },
         }, [ui(iconName), h('span', { text: label })]);
 
-        const actions = [];
+        const actions: HTMLButtonElement[] = [];
         if (saveBtn) actions.push(pill('save', 'Save', saveBtn, true));
         if (newBtn) actions.push(pill('file-plus', 'Save as', newBtn));
         if (renameBtn) actions.push(pill('pencil', 'Rename', renameBtn));
@@ -424,7 +419,7 @@ export function presetTabOf(node: Element) {
     return 'params';
 }
 
-function markOpenAiTabs(scope: HTMLElement | null) {
+function markOpenAiTabs(scope: HTMLElement): false | string[][] {
     const manager = document.getElementById('completion_prompt_manager');
     const openaiRanges = document.getElementById('range_block_openai');
     const openaiSettings = document.getElementById('openai_settings');
@@ -434,8 +429,8 @@ function markOpenAiTabs(scope: HTMLElement | null) {
     promptBlock.classList.add('pt-ptab-prompts');
     markPresetGroup(promptBlock, 'prompts');
     // Walk up from the prompt manager block to #openai_settings, marking siblings as Advanced.
-    for (let node = promptBlock; node && node !== scope; node = node.parentElement) {
-        const parent = node.parentElement;
+    for (let node: HTMLElement | null = promptBlock; node && node !== scope; node = node.parentElement) {
+        const parent: HTMLElement | null = node.parentElement;
         if (!parent || parent === scope) break;
         markPresetHost(parent);
         if (openaiSettings && (parent === openaiSettings || openaiSettings.contains(parent))) {
@@ -452,7 +447,7 @@ function markOpenAiTabs(scope: HTMLElement | null) {
     ];
 }
 
-function markTextGenTabs(scope: HTMLElement | null) {
+function markTextGenTabs(scope: HTMLElement): false | string[][] {
     const common = document.getElementById('common-gen-settings-block');
     const root = document.getElementById('textgenerationwebui_api-settings');
     if (!root || !scope.contains(root)) return false;
@@ -482,7 +477,7 @@ function markTextGenTabs(scope: HTMLElement | null) {
     ];
 }
 
-function markKoboldTabs(scope: HTMLElement | null) {
+function markKoboldTabs(scope: HTMLElement): false | string[][] {
     const common = document.getElementById('common-gen-settings-block');
     const root = document.getElementById('kobold_api-settings');
     if (!root || !scope.contains(root)) return false;
@@ -508,7 +503,7 @@ function markKoboldTabs(scope: HTMLElement | null) {
     ];
 }
 
-function markNovelTabs(scope: HTMLElement | null) {
+function markNovelTabs(scope: HTMLElement): false | string[][] {
     const common = document.getElementById('common-gen-settings-block');
     const ranges = document.getElementById('range_block_novel');
     const settings = document.getElementById('novel_api-settings');
@@ -533,7 +528,7 @@ export function syncPresetTabs() {
     syncPresetToolbars();
     const scope = document.getElementById('ai_response_configuration');
     const presetsBlock = scope?.querySelector(':scope > #respective-presets-block');
-    const api = document.getElementById('main_api')?.value || '';
+    const api = document.getElementById<HTMLSelectElement>('main_api')?.value || '';
     const want = deps.active() && deps.settings().touchSizing && !!presetsBlock
         && !(api === 'openai' && chatCompletionTabsShown());
     if (!want) {
@@ -546,11 +541,11 @@ export function syncPresetTabs() {
         return;
     }
     teardownPresetTabs();
-    let specs = false;
-    if (api === 'openai') specs = markOpenAiTabs(scope);
-    else if (api === 'textgenerationwebui') specs = markTextGenTabs(scope);
-    else if (api === 'kobold' || api === 'koboldhorde') specs = markKoboldTabs(scope);
-    else if (api === 'novel') specs = markNovelTabs(scope);
+    let specs: false | string[][] = false;
+    if (api === 'openai') specs = markOpenAiTabs(scope!);
+    else if (api === 'textgenerationwebui') specs = markTextGenTabs(scope!);
+    else if (api === 'kobold' || api === 'koboldhorde') specs = markKoboldTabs(scope!);
+    else if (api === 'novel') specs = markNovelTabs(scope!);
     if (!specs) {
         teardownPresetTabs();
         return;
@@ -560,13 +555,13 @@ export function syncPresetTabs() {
         specs.map(([id, label, iconName]) => h('button', {
             type: 'button', id: `pt_ptab_${id}`, class: 'pt-seg', role: 'tab', onclick: () => setPresetTab(id),
         }, [ui(iconName), h('span', { text: label })])));
-    presetsBlock.after(presetTabs.bar);
+    presetsBlock!.after(presetTabs.bar);
     setPresetTab(specs.some(([id]) => id === presetTabs.tab) ? presetTabs.tab : 'params');
     document.documentElement.classList.add('pt-ptabs');
 }
 
 export function syncTriggerChips() {
-    const select = document.getElementById('completion_prompt_manager_popup_entry_form_injection_trigger');
+    const select = document.getElementById<HTMLSelectElement>('completion_prompt_manager_popup_entry_form_injection_trigger');
     if (!select) return;
     let chips = document.getElementById('pt_trigger_chips');
     const want = deps.active() && deps.settings().touchSizing;
@@ -578,7 +573,7 @@ export function syncTriggerChips() {
     if (!chips) {
         chips = h('div', { id: 'pt_trigger_chips', class: 'pt-trigger-chips', role: 'group', 'aria-label': 'Triggers' });
         chips.addEventListener('click', safe(SOURCE, event => {
-            const chip = event.target.closest('.pt-trigger-chip');
+            const chip = (event.target as Element).closest('.pt-trigger-chip');
             if (!chip) return;
             const option = Array.from(select.options).find(item => item.value === chip.dataset.value);
             if (!option) return;
@@ -602,7 +597,7 @@ export function syncTriggerChips() {
 // -- the AI page (src/views/ai.js): what SillyTavern is connected to, read from its own controls
 
 /** The preset dropdown for each API (SillyTavern keeps one per API). */
-const PRESET_SELECTS = {
+const PRESET_SELECTS: Record<string, string> = {
     openai: '#settings_preset_openai',
     kobold: '#settings_preset',
     koboldhorde: '#settings_preset',
@@ -610,20 +605,20 @@ const PRESET_SELECTS = {
     textgenerationwebui: '#settings_preset_textgenerationwebui',
 };
 
-const selectedText = (select: HTMLElement | null): HTMLElement | null => (select?.selectedOptions?.[0]?.textContent ?? '').trim();
+const selectedText = (select: HTMLSelectElement | null) => (select?.selectedOptions?.[0]?.textContent ?? '').trim();
 
 /** The model dropdown SillyTavern shows for the current API, on its connection page. */
 function currentModelSelect() {
     const block = document.getElementById('rm_api_block');
     if (!block) return null;
-    return Array.from(block.querySelectorAll('select[id^="model_"], select[id$="_model"], select[id*="model_select"]'))
+    return Array.from(block.querySelectorAll<HTMLSelectElement>('select[id^="model_"], select[id$="_model"], select[id*="model_select"]'))
         .filter(select => !select.multiple && inActiveSection(select, block) && select.options.length > 1)[0] ?? null;
 }
 
 export function aiStatus() {
     const context = ctx();
-    const api = selectedText(document.getElementById('main_api'));
-    const source = context.mainApi === 'openai' ? selectedText(document.getElementById('chat_completion_source')) : '';
+    const api = selectedText(document.getElementById<HTMLSelectElement>('main_api'));
+    const source = context.mainApi === 'openai' ? selectedText(document.getElementById<HTMLSelectElement>('chat_completion_source')) : '';
     const status = String(context.onlineStatus ?? '');
     // SillyTavern's own status text is the model's name once connected (or a plain "Connected").
     const model = selectedText(currentModelSelect()) || (isConnected() && !/^(connected|no_connection)$/i.test(status) ? status : '');
@@ -639,7 +634,7 @@ export function aiStatus() {
 }
 
 /** One quick row: a SillyTavern dropdown's current choice, and a sheet of its choices. */
-function selectRow(title: string, select: HTMLElement | null, { onRepick, allowEmpty = false } = {}) {
+function selectRow(title: string, select: HTMLSelectElement | null, { onRepick, allowEmpty = false }: { onRepick?: () => void; allowEmpty?: boolean } = {}) {
     if (!select || select.options.length < 2) return null;
     return {
         title,
@@ -649,7 +644,7 @@ function selectRow(title: string, select: HTMLElement | null, { onRepick, allowE
             options: [...select.options].filter(option => !option.disabled && (allowEmpty || option.value !== '')).map(option => ({ value: option.value, label: option.textContent.trim() })),
             current: select.value,
             allowRepick: !!onRepick,
-            onPick: (value: HTMLElement): HTMLElement => {
+            onPick: (value: string) => {
                 if (value === select.value && onRepick) onRepick();
                 else pickFromSelect(select, value);
                 refreshAiPage();
@@ -660,12 +655,12 @@ function selectRow(title: string, select: HTMLElement | null, { onRepick, allowE
 
 export function aiQuickRows() {
     return [
-        selectRow('Connection profile', document.getElementById(CONNECTION_PROFILES), {
+        selectRow('Connection profile', document.getElementById<HTMLSelectElement>(CONNECTION_PROFILES), {
             allowEmpty: true,
             onRepick: () => document.getElementById(CONNECTION_PROFILE_BUTTONS.reload)?.click(),
         }),
         selectRow('Model', currentModelSelect()),
-        selectRow('Preset', document.querySelector(PRESET_SELECTS[ctx().mainApi] ?? '#none')),
+        selectRow('Preset', document.querySelector<HTMLSelectElement>(PRESET_SELECTS[ctx().mainApi] ?? '#none')),
     ].filter(Boolean);
 }
 
@@ -673,7 +668,7 @@ export function aiQuickRows() {
 function samplerInput(ids: string[]) {
     const scope = document.getElementById('ai_response_configuration');
     for (const id of ids) {
-        const el = document.getElementById(id);
+        const el = document.getElementById<HTMLInputElement>(id);
         if (!el || el.disabled) continue;
         if (scope?.contains(el) && !inActiveSection(el, scope)) continue;
         const min = Number(el.min);
@@ -704,7 +699,7 @@ export function aiQuickSliders() {
             min: Number(input.min),
             max: Number(input.max),
             step,
-            onChange: next => {
+            onChange: (next: number) => {
                 $j()(input).val(String(next)).trigger('input').trigger('change');
             },
         });
@@ -730,9 +725,10 @@ export function openPresetsOn(tab: string) {
 }
 
 /** Drawn again when what it shows changes (another API, model, preset or profile, the connection). */
+let refreshTimer = 0;
 export function refreshAiPage() {
-    window.clearTimeout(refreshAiPage.timer);
-    refreshAiPage.timer = window.setTimeout(safe(SOURCE, () => {
+    window.clearTimeout(refreshTimer);
+    refreshTimer = window.setTimeout(safe(SOURCE, () => {
         if (deps.active() && currentPageId() === 'pt-ai') refreshOwnPage();
     }), 250);
 }

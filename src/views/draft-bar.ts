@@ -7,10 +7,19 @@ import { t } from '../core/i18n.ts';
 import { MESSAGE_FORM, SEND_FORM } from '../st/selectors.ts';
 import { svgIcon } from '../ui/icons.ts';
 
-/**
- * @returns */
-export function draftBar({ onAction }: { onAction: (action: 'prev' | 'next' | 'keep' | 'regenerate' | 'refine' | 'discard' | 'cancel') => void; }): { show: (at: { index: number; count: number; }) => void; hide: () => void; working: (on: boolean) => void; destroy: () => void; } {
-    const pill = (action: string, label: string, icon: string, extra = '') => h('button', {
+/** What a press on the bar asks for. */
+export type DraftAction = 'prev' | 'next' | 'keep' | 'regenerate' | 'refine' | 'discard' | 'cancel';
+
+/** The Draft helper's result bar. */
+export function draftBar({ onAction }: { onAction: (action: DraftAction) => void }): {
+    /** Shows result `index` of `count`, and its length in words. */
+    show: (at: { index: number; count: number; wordCount?: number }) => void;
+    hide: () => void;
+    /** "Writing…" (or `label`) with Cancel, while a request runs. */
+    working: (on: boolean, label?: string) => void;
+    destroy: () => void;
+} {
+    const pill = (action: DraftAction, label: string, icon: string, extra = '') => h('button', {
         type: 'button', class: `pt-draft-btn pt-focus pt-press ${extra}`, 'data-action': action, onclick: () => onAction(action),
     }, [svgIcon(icon, 'pt-draft-btn-icon'), h('span', { text: label })]);
     const prev = h('button', { type: 'button', class: 'pt-draft-nav pt-focus pt-press', 'data-action': 'prev', 'aria-label': 'Previous result', title: 'Previous result', onclick: () => onAction('prev') }, [svgIcon('chevron-left')]);

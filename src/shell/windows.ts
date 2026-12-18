@@ -27,56 +27,65 @@ const BASE_Z = 4050;
 const MAX_Z_OFFSET = 140;
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'active' | 'characterCardShown' | 'closeLoreEntry' | 'closeOwnPage' | 'closePages' | 'currentPageId' | 'drawerById' | 'editedLorebook' | 'editingCharacterName' | 'extensionDrawers' | 'isWide' | 'leavePromptEditor' | 'lorebookUiOn' | 'openLoreEntry' | 'openPage' | 'pageInfo' | 'pageSections' | 'placeOf' | 'promptEditorMode' | 'promptEditorOpen' | 'settings' | 'ui'> & {
-    decorateDrawer: TODO_TYPE;
-    exitCharacterEditor: TODO_TYPE;
-    refreshShell: TODO_TYPE;
-    syncRailBadges: TODO_TYPE;
-    wiMode: TODO_TYPE;
+    decorateDrawer: (pageId: string, drawer: HTMLElement) => void;
+    exitCharacterEditor: () => void;
+    refreshShell: () => void;
+    syncRailBadges: () => void;
+    wiMode: () => string;
 } = null!;
 
-/** @type {Map<string, FloatingWin>} keyed by root window id (resolved pageId when opened) */
+/** Keyed by root window id (resolved pageId when opened). */
 const wins: Map<string, FloatingWin> = new Map();
 /** Monotonic stacking counter for active z-order. */
 let zOrder = 0;
 /** Id of the currently focused window, or null. */
 let focusedId: string | null = null;
 /** Active floating window that originated the current user click (for universal in-window navigation). */
-let clickSourceWin = null;
+let clickSourceWin: FloatingWin | null = null;
 let clickSourceAt = 0;
 /** Timestamp of last completed drag on a rail tab or sidebar header, to suppress trailing click. */
 let lastDragEndedAt = 0;
 /** Viewport resize listener reference. */
-let resizeHandler = null;
+let resizeHandler: (() => void) | null = null;
 /** Shared drop/snap preview element during drags. */
-let snapGuide: string | Node | null = null;
+let snapGuide: HTMLElement | null = null;
 /** Shared drag ghost pill during tab/sidebar tear-off. */
-let dragGhost: string | Node | null = null;
+let dragGhost: HTMLElement | null = null;
 
-/**
- * @typedef {object} FloatingWin
- * @property id - unique window key (resolved pageId when opened)
- * @property currentPageId - currently rendered pageId (own page or ST drawer)
- * @property tabId - desktop rail tab id (placeOf)
- * @property kind
- * @property frame - Pocket Tavern window frame (.pt-win)
- * @property bar - draggable titlebar (.pt-win-bar)
- * @property backBtn - Back button for nested pages, sections & inner editors
- * @property iconEl - header icon slot
- * @property titleEl - header title text
- * @property collapseBtn - collapse / expand button
- * @property ownBody - body container for Pocket Tavern own pages
- * @property stDrawer - SillyTavern .drawer element (never moved)
- * @property stContent - SillyTavern .drawer-content element (never moved)
- * @property stFocusListener
- * @property stClickListener
- * @property history - stack of prior pageIds inside this window
- * @property x
- * @property y
- * @property w
- * @property h
- * @property collapsed
- * @property z
- */
+/** A place on screen, in pixels. */
+type Rect = { x: number; y: number; w: number; h: number };
+
+/** A desktop floating window. */
+type FloatingWin = Rect & {
+    /** Unique window key (the resolved page id when opened). */
+    id: string;
+    /** The page shown now (an own page or a SillyTavern drawer). */
+    currentPageId: string;
+    /** The desktop rail tab it belongs to (placeOf). */
+    tabId: string;
+    kind: 'own' | 'st';
+    /** Pocket Tavern's window frame (.pt-win). */
+    frame: HTMLElement;
+    /** The title bar you drag (.pt-win-bar). */
+    bar: HTMLElement;
+    /** Back, for pages, sections and editors inside it. */
+    backBtn: HTMLButtonElement;
+    iconEl: HTMLElement;
+    titleEl: HTMLElement;
+    collapseBtn: HTMLButtonElement;
+    /** The body for Pocket Tavern's own pages. */
+    ownBody: HTMLElement | null;
+    /** SillyTavern's .drawer (never moved). */
+    stDrawer: HTMLElement | null;
+    /** SillyTavern's .drawer-content (never moved). */
+    stContent: HTMLElement | null;
+    stFocusListener: (() => void) | null;
+    stClickListener: ((event: Event) => void) | null;
+    /** The pages opened before, inside this window. */
+    history: string[];
+    collapsed: boolean;
+    z: number;
+};
 
 export function setupFloatingWindows(supplied: typeof deps) {
     deps = supplied;
@@ -109,7 +118,7 @@ function loadSavedLayouts() {
     }
 }
 
-function saveWindowLayout(id, rect) {
+function saveWindowLayout(id: string, rect: Rect) {
     try {
         const all = loadSavedLayouts();
         all[id] = { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.w), h: Math.round(rect.h) };
@@ -117,7 +126,7 @@ function saveWindowLayout(id, rect) {
     } catch { /* ignore private-mode storage failures */ }
 }
 
-function clampRect(rect) {
+function clampRect(rect: Rect): Rect {
     const minX = railRight() + 8;
     const maxW = Math.max(MIN_W, window.innerWidth - minX - 12);
     const maxH = Math.max(MIN_H, window.innerHeight - 16);
@@ -128,8 +137,8 @@ function clampRect(rect) {
     return { x, y, w, h };
 }
 
-function defaultRectFor(id: string | null, dropPoint = null) {
-    const saved = loadSavedLayouts()[id];
+function defaultRectFor(id: string, dropPoint: { x: number; y: number } | null = null) {
+    const saved: Rect | undefined = loadSavedLayouts()[id];
     const w = saved?.w ?? Math.min(DEFAULT_W, Math.max(MIN_W, Math.round(window.innerWidth * 0.30)));
     const h = saved?.h ?? Math.min(DEFAULT_H, Math.max(MIN_H, Math.round(window.innerHeight * 0.72)));
     if (dropPoint) {
@@ -156,7 +165,7 @@ function rightSnapRect(w = DEFAULT_W) {
     });
 }
 
-function syncPromptPopupToWin(win) {
+function syncPromptPopupToWin(win: FloatingWin | null) {
     const popup = document.querySelector(PROMPT_MANAGER_POPUP);
     if (!popup) return;
     const active = !!win && win.currentPageId === 'ai-config-button' && !!deps?.promptEditorOpen?.();
@@ -175,7 +184,7 @@ function syncPromptPopupToWin(win) {
     }
 }
 
-function applyWinGeometry(win) {
+function applyWinGeometry(win: FloatingWin) {
     const rect = clampRect({ x: win.x, y: win.y, w: win.w, h: win.h });
     win.x = rect.x;
     win.y = rect.y;
@@ -215,7 +224,7 @@ function syncDocumentClass() {
     deps?.syncRailBadges?.();
 }
 
-function markClickSource(win) {
+function markClickSource(win: FloatingWin) {
     clickSourceWin = win;
     clickSourceAt = Date.now();
 }
@@ -230,7 +239,7 @@ function activeClickSourceWin() {
     return clickSourceWin;
 }
 
-function resolveWindowHeader(win) {
+function resolveWindowHeader(win: FloatingWin) {
     const pageId = win.currentPageId;
     if (isOwnPage(pageId)) {
         const spec = pageSpec(pageId);
@@ -246,7 +255,7 @@ function resolveWindowHeader(win) {
     if (pageId === LOREBOOK_PAGE && deps?.lorebookUiOn?.()) {
         const entry = deps.openLoreEntry?.();
         if (entry) {
-            title = entry.querySelector('textarea[name="comment"]')?.value?.trim() || t('Edit entry');
+            title = entry.querySelector<HTMLTextAreaElement>('textarea[name="comment"]')?.value?.trim() || t('Edit entry');
             innerDeep = true;
         } else if (deps.wiMode?.() === 'settings') {
             title = t('Activation settings');
@@ -272,7 +281,7 @@ function resolveWindowHeader(win) {
     return { title, icon, canBack: innerDeep || win.history.length > 0 };
 }
 
-function updateWinHeader(win) {
+function updateWinHeader(win: FloatingWin) {
     const { title, icon, canBack } = resolveWindowHeader(win);
     if (win.titleEl.textContent !== title) win.titleEl.textContent = title;
     if (win.iconEl.dataset.icon !== icon) {
@@ -302,7 +311,7 @@ export function syncFloatingWindowHeaders() {
     if (!hasPresetsWin) syncPromptPopupToWin(null);
 }
 
-function ensureOwnBody(win) {
+function ensureOwnBody(win: FloatingWin) {
     if (win.ownBody) return win.ownBody;
     win.ownBody = h('div', { class: 'pt-win-body' });
     win.ownBody.addEventListener('click', safe(SOURCE, () => markClickSource(win)), true);
@@ -310,7 +319,7 @@ function ensureOwnBody(win) {
     return win.ownBody;
 }
 
-function renderOwnWinBody(win) {
+function renderOwnWinBody(win: FloatingWin) {
     if (win.kind !== 'own') return;
     const body = ensureOwnBody(win);
     const spec = pageSpec(win.currentPageId);
@@ -322,7 +331,7 @@ function renderOwnWinBody(win) {
     updateWinHeader(win);
 }
 
-function detachStDrawer(win) {
+function detachStDrawer(win: FloatingWin) {
     if (!win.stContent) return;
     if (win.currentPageId === 'ai-config-button') syncPromptPopupToWin(null);
     if (win.currentPageId === LOREBOOK_PAGE) deps?.closeLoreEntry?.();
@@ -338,7 +347,7 @@ function detachStDrawer(win) {
     win.stClickListener = null;
 }
 
-function attachStDrawer(win, pageId, drawer, stContent) {
+function attachStDrawer(win: FloatingWin, pageId: string, drawer: HTMLElement, stContent: HTMLElement) {
     // If this drawer is currently open in the docked sidebar, close it there cleanly first.
     if (deps.currentPageId() === pageId) {
         deps.closePages();
@@ -363,7 +372,7 @@ function attachStDrawer(win, pageId, drawer, stContent) {
 }
 
 /** Navigates a floating window in-place between ANY Pocket Tavern own page and SillyTavern drawer. */
-function navigateWindow(win, nextId, { pushHistory = true } = {}) {
+function navigateWindow(win: FloatingWin, nextId: string, { pushHistory = true } = {}) {
     if (!win || !wins.has(win.id) || !nextId) return false;
     if (win.currentPageId === nextId) {
         updateWinHeader(win);
@@ -404,7 +413,7 @@ function navigateWindow(win, nextId, { pushHistory = true } = {}) {
         win.frame.classList.remove('pt-win--own');
         win.frame.classList.add('pt-win--st');
         if (win.ownBody) win.ownBody.hidden = true;
-        attachStDrawer(win, nextId, drawer, stContent);
+        attachStDrawer(win, nextId, drawer!, stContent!);
     }
 
     applyWinGeometry(win);
@@ -414,13 +423,13 @@ function navigateWindow(win, nextId, { pushHistory = true } = {}) {
 }
 
 /** Handles clicks inside ANY floating window that trigger openPage(nextId) (own pages AND ST drawers!). */
-export function handlePageOpenInWindow(nextId: string | boolean | null | undefined) {
+export function handlePageOpenInWindow(nextId: string | null | undefined) {
     const win = activeClickSourceWin();
     if (!win) return false;
-    return navigateWindow(win, nextId, { pushHistory: true });
+    return navigateWindow(win, nextId!, { pushHistory: true });
 }
 
-function handleWinBack(win) {
+function handleWinBack(win: FloatingWin) {
     const pageId = win.currentPageId;
     // 1. Prompt editor inside floating Presets.
     if (pageId === 'ai-config-button' && deps?.promptEditorOpen?.()) {
@@ -439,7 +448,7 @@ function handleWinBack(win) {
         deps.exitCharacterEditor?.();
         if (win.history[win.history.length - 1] === 'pt-character') {
             const prev = win.history.pop();
-            navigateWindow(win, prev, { pushHistory: false });
+            navigateWindow(win, prev!, { pushHistory: false });
         } else {
             window.setTimeout(safe(SOURCE, () => updateWinHeader(win)), 80);
         }
@@ -451,7 +460,7 @@ function handleWinBack(win) {
         if (pageId === 'user-settings-button' && win.history.length > 0) {
             nav.reset();
             const prev = win.history.pop();
-            navigateWindow(win, prev, { pushHistory: false });
+            navigateWindow(win, prev!, { pushHistory: false });
             return;
         }
         nav.close();
@@ -461,13 +470,13 @@ function handleWinBack(win) {
     // 5. Pop floating window's own history stack (e.g. Lorebook -> Lorebooks, Appearance -> Settings).
     if (win.history.length > 0) {
         const prev = win.history.pop();
-        navigateWindow(win, prev, { pushHistory: false });
+        navigateWindow(win, prev!, { pushHistory: false });
     }
 }
 
 /** Brings a floating window to the top of the stack (and optionally un-collapses it). */
-export function focusFloatingWindow(id: string | boolean | null | undefined, { uncollapse = false, pulse = false } = {}) {
-    const win = wins.get(id) ?? floatingWindowByTab(id);
+export function focusFloatingWindow(id: string | null | undefined, { uncollapse = false, pulse = false } = {}) {
+    const win = wins.get(id!) ?? floatingWindowByTab(id);
     if (!win) return false;
     if (uncollapse && win.collapsed) win.collapsed = false;
     zOrder += 3;
@@ -492,16 +501,16 @@ export function focusFloatingWindow(id: string | boolean | null | undefined, { u
     return true;
 }
 
-export function isFloatingWindowOpen(id: string | boolean | null | undefined) {
-    const resolved = resolveWindowPageId(id);
-    if (wins.has(id) || (resolved && wins.has(resolved))) return true;
+export function isFloatingWindowOpen(id: string | null | undefined) {
+    const resolved = resolveWindowPageId(id!);
+    if (wins.has(id!) || (resolved && wins.has(resolved))) return true;
     for (const win of wins.values()) {
         if (win.currentPageId === id || (resolved && win.currentPageId === resolved) || win.tabId === id) return true;
     }
     return false;
 }
 
-export function floatingWindowByTab(tabId: string | boolean | null | undefined) {
+export function floatingWindowByTab(tabId: string | null | undefined) {
     for (const win of wins.values()) {
         if (win.tabId === tabId || win.id === tabId || win.currentPageId === tabId) return win;
     }
@@ -525,7 +534,7 @@ export function refreshFloatingOwnWindows() {
     }
 }
 
-function showSnapGuide(mode: string, rect = null) {
+function showSnapGuide(mode: string | null, rect: Rect | null = null) {
     if (!snapGuide) {
         snapGuide = h('div', { class: 'pt-win-snap-guide', 'data-pt': '1', 'aria-hidden': 'true' });
         document.body.append(snapGuide);
@@ -546,10 +555,10 @@ function showSnapGuide(mode: string, rect = null) {
     } else {
         snapGuide.textContent = '';
     }
-    snapGuide.style.left = `${r.x}px`;
-    snapGuide.style.top = `${r.y}px`;
-    snapGuide.style.width = `${r.w}px`;
-    snapGuide.style.height = `${r.h}px`;
+    snapGuide.style.left = `${r!.x}px`;
+    snapGuide.style.top = `${r!.y}px`;
+    snapGuide.style.width = `${r!.w}px`;
+    snapGuide.style.height = `${r!.h}px`;
 }
 
 function hideSnapGuide() {
@@ -580,7 +589,7 @@ function hideDragGhost() {
 }
 
 /** Opens (or focuses) a desktop floating window for any rail tab, Pocket Tavern page, or SillyTavern drawer. */
-export function openFloatingWindow(rawId: string, opts = {}) {
+export function openFloatingWindow(rawId: string, opts: { snap?: 'right'; dropPoint?: { x: number; y: number } | null } = {}) {
     if (!deps?.active?.() || !deps?.isWide?.()) return null;
     const id = resolveWindowPageId(rawId);
     if (!id) return null;
@@ -612,13 +621,13 @@ export function openFloatingWindow(rawId: string, opts = {}) {
         else deps.closePages();
         deps.refreshShell?.();
     } else if (stContent?.classList.contains('openDrawer')) {
-        drawer.querySelector(':scope > .drawer-toggle')?.click();
+        drawer!.querySelector(':scope > .drawer-toggle')?.click();
         deps.refreshShell?.();
     }
 
     const tabId = deps.placeOf(id);
     // If popped out from a nested sub-page (e.g. Lorebook editor, Settings -> Appearance), seed history with its root place.
-    const initialHistory = [];
+    const initialHistory: string[] = [];
     if (tabId && tabId !== id && (isOwnPage(tabId) || deps.drawerById(tabId))) {
         if (tabId === 'pt-lorebooks' && !deps.lorebookUiOn()) {
             // World Info itself is the root when Lorebook UI is off.
@@ -734,7 +743,7 @@ export function openFloatingWindow(rawId: string, opts = {}) {
 
     wireTitlebarDrag(bar, win);
     bar.addEventListener('dblclick', safe(SOURCE, event => {
-        if (event.target.closest('button')) return;
+        if ((event.target as Element).closest('button')) return;
         win.collapsed = !win.collapsed;
         applyWinGeometry(win);
         updateWinHeader(win);
@@ -783,9 +792,9 @@ export function dockFloatingWindow(id: string) {
     return true;
 }
 
-function wireTitlebarDrag(bar, win) {
+function wireTitlebarDrag(bar: HTMLElement, win: FloatingWin) {
     bar.addEventListener('pointerdown', safe(SOURCE, event => {
-        if (event.button !== 0 || event.target.closest('button')) return;
+        if (event.button !== 0 || (event.target as Element).closest('button')) return;
         event.preventDefault();
         focusFloatingWindow(win.id);
         const startX = event.clientX;
@@ -845,7 +854,7 @@ function wireTitlebarDrag(bar, win) {
     }));
 }
 
-function wireResize(handle, getWin, dir) {
+function wireResize(handle: HTMLElement, getWin: () => FloatingWin | null, dir: string) {
     handle.addEventListener('pointerdown', safe(SOURCE, event => {
         if (event.button !== 0) return;
         const win = getWin();
@@ -929,7 +938,7 @@ export function attachRailTabDrag(button: HTMLElement, tabId: string, label: str
                 showSnapGuide('snap-right');
             } else if (e.clientX > rEdge + 12) {
                 snapMode = 'float';
-                const preview = defaultRectFor(resolveWindowPageId(tabId), { x: e.clientX, y: e.clientY });
+                const preview = defaultRectFor(resolveWindowPageId(tabId)!, { x: e.clientX, y: e.clientY });
                 showSnapGuide('float', preview);
             } else {
                 snapMode = null;
@@ -960,12 +969,12 @@ export function attachRailTabDrag(button: HTMLElement, tabId: string, label: str
 }
 
 /** Enables dragging an open desktop sidebar's header bar out onto the canvas to pop it into a window. */
-export function attachSidebarHeaderDrag(headerEl, getPageId) {
+export function attachSidebarHeaderDrag(headerEl: HTMLElement, getPageId: () => string | null) {
     headerEl.addEventListener('pointerdown', safe(SOURCE, event => {
         if (event.button !== 0 || !deps?.active?.() || !deps?.isWide?.()) return;
         const pageId = getPageId();
         if (!pageId) return;
-        const btn = event.target.closest('button');
+        const btn = (event.target as Element).closest('button');
         if (btn && !btn.classList.contains('pt-ab-who')) return;
         const startX = event.clientX;
         const startY = event.clientY;
