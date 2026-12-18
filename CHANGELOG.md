@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.5.2
+
+A clearer Draft helper where every option does its own job, Characters that opens sharp and smooth, and extension panels such as Character Library that fit in cleanly (#45).
+
+### Both
+
+- **Enhance my draft and Write for me do different work.** Enhance keeps what you typed as your message and polishes it. Write for me writes the message in its own words, using what you typed only as the idea of what should happen. Enhance and Continue with an empty message box now ask for a draft instead of writing from nothing.
+- **Length that models keep to.** Short, Medium and Long are asked for as paragraphs as well as words, and hold whatever length the chat's messages have. A reply far longer than the Length you picked is cut back at the end of a sentence. Clean mode makes room for the Length you picked, and when your Response length is too short for it, a warning says so.
+- **Draft helper settings that all work.** Compact instructions keep the writing voice and "Do not repeat recent messages", Clean mode no longer talks about a preset, and your own instruction can use {{voice}}. **Insert the built-in instruction** now gives one that works in any chat. Preview the note shows what is really sent.
+- **Tidier Draft helper settings.** Language name sits right under Language, settings that do nothing in your setup are hidden, and **Retries** also covers replies written for the wrong side.
+- **Draft helper fixes:** in a group chat, Writing as reaches every member and the narrator again with "Remember Writing as" off. Undo no longer brings another chat's text into the message box, and your edits to a result are kept when you Regenerate.
+- **Characters opens sharp.** The first character pictures are ready before you open Characters, so they show sharp at once instead of sharpening one by one, and scrolling a long list stutters less.
+- **Extensions with their own panels.** Panels an extension adds after start-up, such as Every Text Line Editor, open and close cleanly, and extension buttons without a panel no longer leave an empty page behind (#45).
+
+### Desktop
+
+- **Character Library fits.** Its embedded panel fills the screen beside the rail, with no gap at the top and no panel edge to drag over it, and **Back to chat** returns to the chat cleanly (#45).
+
+### Phone
+
+- **Character Library fits.** Its panel sits between the top bar and the tabs, with its name and a Back button (#45).
+
 ## 3.5.1
 
 A smoother, steadier Pocket Tavern: the Draft helper writes with your preset's craft, Settings searches in place, going back to Chats is instant, and Focus mode on a phone fills the screen.

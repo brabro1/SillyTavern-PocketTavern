@@ -1,6 +1,15 @@
 /** Shown in Settings → About → What's new, and once after each update. Newest first; the last six releases (AGENTS.md → 8.1). */
 export const CHANGES = [
     {
+        version: '3.5.2',
+        items: [
+            "Enhance my draft polishes what you typed, while Write for me writes the message in its own words from your idea, and every Draft helper setting now does its job.",
+            "The Draft helper's Length is kept to: Short, Medium and Long are asked for as paragraphs, and replies far too long are cut back.",
+            "Characters opens with its pictures already sharp, and long lists scroll more smoothly.",
+            "Extension panels such as Character Library and Every Text Line Editor open and close cleanly (#45).",
+        ],
+    },
+    {
         version: '3.5.1',
         items: [
             "The Draft helper writes your message with your preset's own prose and voice, and leaves out its headers, trackers and panels.",
@@ -44,13 +53,6 @@ export const CHANGES = [
             "Edit, rename, re-picture, tag or delete any character without opening their chat.",
             "Extension menus stay open when tapped (#37), connection profiles apply reliably, and your persona stays with each chat.",
             "On a phone, the Welcome screen scrolls above the tab bar so no recent chat is cut off.",
-        ],
-    },
-    {
-        version: '3.2.2',
-        items: [
-            "Sync uploads take seconds instead of minutes, and pairing a second device brings your data to it.",
-            "Tap Normal local copy on any device to pause sync and get that device's own data back, and Switch back to Sync to catch up.",
         ],
     },
 ];
