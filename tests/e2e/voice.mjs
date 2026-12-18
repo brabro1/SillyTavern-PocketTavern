@@ -208,6 +208,22 @@ for (const layout of ['phone', 'desktop']) {
             });
         });
 
+        await step('dictation keeps going when SillyTavern reloads the same chat', async () => {
+            await page.evaluate(() => document.querySelector('#pt-voice-bar [data-action="close"], #pt-voice-bar [data-action="cancel"]')?.click());
+            await page.waitForTimeout(200);
+            await page.locator('#rightSendForm .pt-mic-btn').click();
+            await page.waitForFunction(() => !document.getElementById('pt-voice-bar')?.hidden && window.__mockRec?.__started && !window.__mockRec.__aborted, null, { timeout: 10000 });
+            const rec = await page.evaluate(async () => {
+                const ctx = SillyTavern.getContext();
+                await ctx.eventSource.emit(ctx.eventTypes.CHAT_CHANGED, ctx.getCurrentChatId());
+                await new Promise(done => setTimeout(done, 200));
+                return { aborted: !!window.__mockRec.__aborted, stopped: !!window.__mockRec.__stopped, barShown: !document.getElementById('pt-voice-bar')?.hidden };
+            });
+            await page.evaluate(() => document.querySelector('#pt-voice-bar [data-action="cancel"]')?.click());
+            await page.waitForTimeout(200);
+            if (rec.aborted || rec.stopped || !rec.barShown) throw new Error(`dictation was cancelled: ${JSON.stringify(rec)}`);
+        });
+
         await step('Voice input settings page opens, configures Whisper presets, and switch removes mic cleanly', async () => {
             await page.evaluate(() => document.querySelector('.pt-tab[data-tab="pt-settings"]')?.click());
             await page.waitForFunction(() => document.querySelector('#pt-page')?.dataset.page === 'pt-settings');

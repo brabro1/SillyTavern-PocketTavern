@@ -200,6 +200,8 @@ function init() {
             refreshChatsHome();
         }));
     }
+    // Voice input belongs to the message box, which stays when SillyTavern reloads the same chat: only a switch ends it.
+    let voiceChatKey: string | null = null;
     eventSource?.on?.(event_types.CHAT_CHANGED, safe(SOURCE, () => {
         clearCharacterChatsCache();
         applyPendingAnimated();
@@ -210,7 +212,11 @@ function init() {
         else syncTypingIndicator();
         guardKeyboard();
         restoreDraft();
-        onVoiceChatReset();
+        const chatKey = `${ctx().groupId ?? ''}|${ctx().characterId ?? ''}|${ctx().getCurrentChatId?.() ?? ''}`;
+        if (chatKey !== voiceChatKey) {
+            voiceChatKey = chatKey;
+            onVoiceChatReset();
+        }
         // A new chat starts at the bottom; hide the jump button until you scroll up.
         setTimeout(safe(SOURCE, updateJump), 300);
         // After the messages (and folding, 200 ms) are in.
