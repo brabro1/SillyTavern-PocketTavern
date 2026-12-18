@@ -5,7 +5,9 @@
     "description": "Builds Pocket Tavern. Not needed to use the extension: the built files in dist/ are committed.",
     "scripts": {
         "build": "node build.mjs",
-        "watch": "node build.mjs --watch"
+        "watch": "node build.mjs --watch",
+        "typecheck": "tsc -p .",
+        "check": "node tests/check.mjs"
     },
     "devDependencies": {
         "@types/jquery": "3.5.33",

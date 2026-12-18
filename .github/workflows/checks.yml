@@ -11,14 +11,15 @@ concurrency:
 
 jobs:
   quick:
-    name: Files load and versions agree
+    name: Types, files load and versions agree
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Node 24 runs the TypeScript sources the checks import, without a build step.
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      # The build tools, for checking that the committed dist/ is what src/ builds to.
+          node-version: 24
+      # The build tools and TypeScript: the checks run the type check and compare the committed dist/ with what src/ builds to.
       - run: npm ci --no-audit --no-fund
       - run: node tests/check.mjs
       - name: Termux scripts are valid

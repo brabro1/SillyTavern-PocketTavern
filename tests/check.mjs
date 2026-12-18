@@ -338,7 +338,7 @@ try {
     fail('lifecycle', error);
 }
 
-// SillyTavern's ids live in src/st/selectors.js (src/compat/ has other extensions').
+// SillyTavern's ids live in src/st/selectors.ts (src/compat/ has other extensions').
 try {
     const found = [];
     for (const file of MODULES.filter(f => f.startsWith('src/') && !/^src\/(st|compat)\//.test(f))) {
@@ -347,10 +347,10 @@ try {
             if (!/^pt[-_]/.test(m[1]) && !/^[0-9a-f]{3,8}$/i.test(m[1])) found.push(`${file}: #${m[1]}`);
         }
     }
-    if (found.length) fail("SillyTavern's ids are only in src/st/selectors.js", [...new Set(found)].slice(0, 8).join(', '));
-    else ok("SillyTavern's ids are only in src/st/selectors.js");
+    if (found.length) fail("SillyTavern's ids are only in src/st/selectors.ts", [...new Set(found)].slice(0, 8).join(', '));
+    else ok("SillyTavern's ids are only in src/st/selectors.ts");
 } catch (error) {
-    fail("SillyTavern's ids are only in src/st/selectors.js", error);
+    fail("SillyTavern's ids are only in src/st/selectors.ts", error);
 }
 
 // Older iPhones (Safari before iOS 16.4) cannot parse a regex lookbehind; one would stop the whole extension loading there.
@@ -374,6 +374,16 @@ try {
     const missingTools = /Cannot find (package|module) 'esbuild'/.test(run.stderr);
     if (run.status === 0) ok(name);
     else fail(name, missingTools ? 'the build tools are missing: run npm install in the repo root' : `${run.stderr}${run.stdout}`.trim().split('\n').slice(0, 6).join('\n      '));
+}
+
+// src/ is strict TypeScript (tsconfig.json): a type error is a bug found before anyone runs the code.
+{
+    const name = 'the type check passes (npm run typecheck)';
+    const tsc = join(rootPath, 'node_modules', 'typescript', 'bin', 'tsc');
+    const run = spawnSync(process.execPath, [tsc, '-p', '.'], { cwd: rootPath, encoding: 'utf8' });
+    const missingTools = run.status !== 0 && /Cannot find module/.test(run.stderr);
+    if (run.status === 0) ok(name);
+    else fail(name, missingTools ? 'TypeScript is missing: run npm install in the repo root' : `${run.stdout}${run.stderr}`.trim().split('\n').slice(0, 12).join('\n      '));
 }
 
 // One icon, one meaning (DESIGN.md → Icons): the Settings hub's rows never share an icon, and every icon named in the
