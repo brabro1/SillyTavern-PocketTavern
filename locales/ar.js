@@ -1115,7 +1115,6 @@ export default {
     "Edit text": "تعديل النص",
     "{words} words · {chars} chars": "{words} كلمة · {chars} حرف",
     "Done": "تم",
-    "Edit persona": "تعديل الشخصية",
     "Persona button in message box": "زر الشخصية في مربع الرسالة",
     "Shows your active persona in the message box for one-tap switching.": "يعرض شخصيتك النشطة في مربع الرسالة للتبديل بنقرة واحدة.",
     // Chats Most chatted, all-API Presets tabs, and Settings quick section pills
@@ -1128,9 +1127,7 @@ export default {
     "Order & Bias": "الترتيب والتحيز",
     "Sounds": "الأصوات",
     "CSS": "CSS",
-    "Context": "السياق",
     "Instruct": "التعليمات",
-    "System": "النظام",
     "Stopping": "التوقف",
     "Misc": "متنوع",
     "New chat with {name}": "محادثة جديدة مع {name}",

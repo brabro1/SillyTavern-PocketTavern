@@ -276,7 +276,7 @@ export default {
     "Persona saved": "用户角色已保存",
     "Open Personas to edit it instead.": "请打开“用户角色”页面来编辑。",
     "Could not save the persona": "无法保存用户角色",
-    "Edit persona": "编辑用户角色",
+    "Edit persona": "编辑人设",
     "Name and description": "名字和描述",
     "Character": "角色",
 
@@ -1115,7 +1115,6 @@ export default {
     "Edit text": "编辑文本",
     "{words} words · {chars} chars": "{words} 词 · {chars} 字符",
     "Done": "完成",
-    "Edit persona": "编辑人设",
     "Persona button in message box": "输入框中的人设按钮",
     "Shows your active persona in the message box for one-tap switching.": "在消息输入框中显示当前人设，方便一键切换。",
     // Chats Most chatted, all-API Presets tabs, and Settings quick section pills
@@ -1128,9 +1127,7 @@ export default {
     "Order & Bias": "顺序与偏置",
     "Sounds": "声音",
     "CSS": "CSS",
-    "Context": "上下文",
     "Instruct": "指令",
-    "System": "系统",
     "Stopping": "停止词",
     "Misc": "其他",
     "New chat with {name}": "与 {name} 开始新聊天",

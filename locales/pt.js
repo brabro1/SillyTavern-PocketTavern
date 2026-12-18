@@ -1115,7 +1115,6 @@ export default {
     "Edit text": "Editar texto",
     "{words} words · {chars} chars": "{words} palavras · {chars} caracteres",
     "Done": "Concluído",
-    "Edit persona": "Editar persona",
     "Persona button in message box": "Botão de persona na caixa de mensagem",
     "Shows your active persona in the message box for one-tap switching.": "Mostra sua persona ativa na caixa de mensagem para trocar com um toque.",
     // Chats Most chatted, all-API Presets tabs, and Settings quick section pills
@@ -1128,9 +1127,7 @@ export default {
     "Order & Bias": "Ordem e viés",
     "Sounds": "Sons",
     "CSS": "CSS",
-    "Context": "Contexto",
     "Instruct": "Instruct",
-    "System": "Sistema",
     "Stopping": "Parada",
     "Misc": "Outros",
     "New chat with {name}": "Novo chat com {name}",

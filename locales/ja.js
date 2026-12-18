@@ -1115,7 +1115,6 @@ export default {
     "Edit text": "テキストを編集",
     "{words} words · {chars} chars": "{words}語 · {chars}文字",
     "Done": "完了",
-    "Edit persona": "ペルソナを編集",
     "Persona button in message box": "入力欄のペルソナボタン",
     "Shows your active persona in the message box for one-tap switching.": "入力欄に現在のペルソナを表示し、ワンタップで切り替えられます。",
     // Chats Most chatted, all-API Presets tabs, and Settings quick section pills
@@ -1128,9 +1127,7 @@ export default {
     "Order & Bias": "順序とバイアス",
     "Sounds": "サウンド",
     "CSS": "CSS",
-    "Context": "コンテキスト",
     "Instruct": "Instruct",
-    "System": "システム",
     "Stopping": "停止語",
     "Misc": "その他",
     "New chat with {name}": "{name} と新しいチャット",
