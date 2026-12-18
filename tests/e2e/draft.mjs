@@ -337,14 +337,16 @@ for (const layout of ['phone', 'desktop']) {
                 const s = { ...engine.DEFAULTS, subjectByChat: {} };
                 const clean = engine.buildCleanPrompt('enhance', 'i wave', s, { subject: 'user' });
                 const compact = engine.buildNote('enhance', 'i wave', { ...s, instructionStyle: 'compact' }, { subject: 'user' });
+                // A fresh chat has none of your messages yet, so there is no voice sample to keep.
+                const voice = engine.buildNote('enhance', 'i wave', s, { subject: 'user' }).includes('<voice>');
                 const own = engine.buildNote('write', 'go', { ...s, templateWrite: 'MINE {{direction}}\n{{voice}}' }, { subject: 'user', marker: true });
                 const built = draft.builtInInstruction('enhance');
                 const last = String(SillyTavern.getContext().chat.filter(m => !m.is_system).pop()?.mes ?? '').slice(0, 30);
-                return { cleanPrompt: clean.systemPrompt + clean.prompt, compact, own, built, last };
+                return { cleanPrompt: clean.systemPrompt + clean.prompt, compact, own, built, last, voice };
             });
             const issues = [];
             if (/preset/i.test(result.cleanPrompt)) issues.push('Clean mode mentions the preset');
-            if (!result.compact.includes('Do not repeat') || !result.compact.includes('<voice>')) issues.push('Compact dropped a setting');
+            if (!result.compact.includes('Do not repeat') || (result.voice && !result.compact.includes('<voice>'))) issues.push('Compact dropped a setting');
             if (!result.own.startsWith('MINE go') || result.own.includes('{{voice}}') || !result.own.includes('<pt_draft>')) issues.push(`own instruction: ${result.own.slice(0, 200)}`);
             if (!result.built.includes('{{draft}}') || !result.built.includes('{{rules}}') || !result.built.includes('{{last}}') || (result.last && result.built.includes(result.last))) issues.push('the built-in instruction has this chat in it');
             if (issues.length) throw new Error(issues.join('; '));
