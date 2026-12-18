@@ -364,7 +364,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         pick: openChoiceSheet,
         profiles: profileNames,
         builtIn: builtInInstruction,
-        preview: openDraftPreview,
+        preview: () => openDraftPreview().catch(error => console.warn('[Pocket Tavern]', 'Draft helper: could not build the preview.', error)),
         reset: () => {
             resetDraftSettings();
             refreshOwnPage();

@@ -4,8 +4,9 @@
 
 /* Character Library (another extension) in its Embedded Panel mode: a fixed panel from
    SillyTavern's top bar to the bottom of the screen, under Pocket Tavern's bars (issue #1: the
-   tab bar and the rail covered it). It takes a page's place: between the top bar and the tab bar
-   on a phone, beside the rail on a computer. Pinned over its own inline sizes and phone rule. */
+   tab bar and the rail covered it). On a phone it sits between the top bar and the tab bar; on
+   desktop it fills the workspace beside the left rail from the top edge so there is no empty
+   strip above it (issue #45). Pinned over its own inline sizes and phone rule. */
 html.pt-shell #charlib-embedded-container {
     top: var(--topBarBlockSize) !important;
     bottom: auto !important;
@@ -14,13 +15,32 @@ html.pt-shell #charlib-embedded-container {
 }
 
 html.pt-shell.pt-desktop #charlib-embedded-container {
+    top: 0 !important;
     left: var(--pt-rail-w) !important;
     right: 0 !important;
+    bottom: 0 !important;
     width: auto !important;
+    height: 100dvh !important;
+}
+
+/* While Character Library fills the workspace on desktop, step the column headers and panel drag edge aside. */
+html.pt-shell.pt-desktop.pt-charlib-open .pt-appbar,
+html.pt-shell.pt-desktop.pt-charlib-open #pt-panel-edge {
+    display: none !important;
+}
+
+/* Hide the chat's connection banner while Character Library covers the screen (issue #45). */
+html.pt-shell.pt-charlib-open .pt-banners > [data-pt-banner="connection"] {
+    display: none !important;
 }
 
 html.pt-shell.pt-ios-kb #charlib-embedded-container {
     top: calc(var(--pt-ios-top, 0px) + var(--topBarBlockSize)) !important;
+}
+
+html.pt-shell.pt-desktop.pt-ios-kb #charlib-embedded-container {
+    top: var(--pt-ios-top, 0px) !important;
+    height: var(--pt-ios-h, 100dvh) !important;
 }
 
 /* Character Library's closed launcher dropdown sits below the viewport (opacity: 0, no display: none),

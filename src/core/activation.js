@@ -52,7 +52,7 @@ import { active, buzz, COMPACT_BELOW, ctx, isWide, LOG, lorebookUiOn, motionAllo
 import { safe } from './lifecycle.js';
 import { CHAT, KEYBOARD_FOLLOWERS, SEND_BUTTON } from '../st/selectors.js';
 import { h } from './dom.js';
-import { CHARACTER_LIBRARY_PANEL } from '../compat/character-library.js';
+import { CHARACTER_LIBRARY_PANEL, syncCharacterLibrary } from '../compat/character-library.js';
 import { SUMMARY_PROGRESS } from '../compat/message-summarize.js';
 import { syncWorldInfoDrawer } from '../compat/world-info-drawer.js';
 
@@ -119,6 +119,7 @@ export function syncExtras() {
     markMissingAvatars();
     syncLoreEntries();
     syncWorldInfoDrawer();
+    syncCharacterLibrary();
     syncTriggerChips();
     syncPresetTabs();
     syncToolbars();
@@ -214,6 +215,7 @@ export function syncExtras() {
         scan();
         syncLoreEntries();
         syncWorldInfoDrawer();
+        syncCharacterLibrary();
         if (active && currentPageId() === 'pt-lorebooks' && !lorebookUiOn()) openPage(LOREBOOK_PAGE);
         else syncLorebookMode(currentPageId());
         currentShell()?.update();

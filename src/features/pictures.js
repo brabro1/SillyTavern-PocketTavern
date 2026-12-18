@@ -4,7 +4,7 @@
 // safe() (AGENTS.md → Rules, 10).
 import { t } from '../core/i18n.js';
 import { safe } from '../core/lifecycle.js';
-import { CHARACTER_LIST, CHAT, FAVORITES_ROW } from '../st/selectors.js';
+import { CHARACTER_CARD_PICTURES, CHARACTER_LIST, CHAT, FAVORITES_ROW } from '../st/selectors.js';
 
 const LOG = '[Pocket Tavern]';
 const SOURCE = 'pictures';
@@ -48,6 +48,12 @@ const pictures = {
     // picture failed. Those show SillyTavern's thumbnail instead.
     broken: new Set(),
     noSharp: new Set(),
+    // The size a Characters card's picture was last made at, and the start-up preparation's timer and idle callback.
+    gridWidth: 0,
+    // When a list last scrolled (picture swaps wait for it to rest).
+    lastScroll: 0,
+    prewarmTimer: 0,
+    prewarmIdle: 0,
 };
 
 /** Which kind of spot a picture sits in; pictures in the same kind of spot have the same size. */
@@ -87,14 +93,28 @@ function restoreKnownPicture(img) {
 /**
  * Puts in new picture sources together, so the page restyles once and a list
  * turns sharp in one go instead of picture by picture. Pictures made within
- * about 100 ms of each other go in on the same frame.
+ * about 100 ms of each other go in on the same frame. While a list is being
+ * scrolled they wait until it rests: each new source makes SillyTavern's own
+ * `:has(…)` rules on its top bar restyle that whole bar, which would
+ * cost a frame in the middle of the scroll.
  */
+const SCROLL_REST = 150;
+
 function swapPicture(img, url) {
     if (!deps.active() || !deps.settings().sharpPictures) return;
     pictures.swaps.set(img, url);
     if (pictures.swapFrame || pictures.swapTimer) return;
+    armSwap(100);
+}
+
+function armSwap(delay) {
     pictures.swapTimer = window.setTimeout(safe(SOURCE, () => {
         pictures.swapTimer = 0;
+        const sinceScroll = performance.now() - pictures.lastScroll;
+        if (sinceScroll < SCROLL_REST) {
+            armSwap(SCROLL_REST - sinceScroll);
+            return;
+        }
         pictures.swapFrame = requestAnimationFrame(safe(SOURCE, () => {
             pictures.swapFrame = 0;
             if (!deps.active() || !deps.settings().sharpPictures || !pictures.swaps.size) {
@@ -110,7 +130,7 @@ function swapPicture(img, url) {
                 }
             }
         }));
-    }), 100);
+    }), delay);
 }
 
 function thumbInfo(src) {
@@ -195,6 +215,14 @@ function sharpPicture(info, width) {
                 const out = await new Promise(done => canvas.toBlob(done, 'image/webp', 0.92));
                 if (!deps.active() || !deps.settings().sharpPictures) throw new Error('cancelled');
                 const url = URL.createObjectURL(out ?? blob);
+                // Decoded now, off the main thread, so putting it in never holds up a frame.
+                try {
+                    const probe = new Image();
+                    probe.src = url;
+                    await probe.decode();
+                } catch {
+                    // Drawn as it is.
+                }
                 pictures.cache.set(key, url);
                 while (pictures.cache.size > PICTURE_CACHE_LIMIT) {
                     const [oldKey, oldUrl] = pictures.cache.entries().next().value;
@@ -266,6 +294,7 @@ function upgradePicture(img) {
         return;
     }
     const width = needed <= 200 ? 200 : needed <= 400 ? 400 : 640;
+    if (pictureSpot(img) === 'grid') pictures.gridWidth = width;
     sharpPicture(info, width).then(url => {
         swapPicture(img, url);
         unwatchPicture(img);
@@ -304,6 +333,7 @@ function watchPicture(img) {
  * and skipped completely when no un-upgraded pictures are near the viewport.
  */
 function scheduleVisibleCheck(event) {
+    pictures.lastScroll = performance.now();
     if (!pictures.near.size || pictures.timer) return;
     // Text boxes scroll while you type; they never hold pictures.
     if (event?.target instanceof HTMLTextAreaElement || event?.target instanceof HTMLInputElement) return;
@@ -318,6 +348,60 @@ function scheduleVisibleCheck(event) {
             if (thumbInfo(img.getAttribute('src') ?? '') || (img.dataset.ptThumb && img.getAttribute('src') === img.dataset.ptThumb)) upgradePicture(img);
         }
     }), 180);
+}
+
+/** Cards prepared while Characters is closed: the first screen of the grid and the rows just below it. */
+const PREWARM_CARDS = 24;
+
+/** The size a grid card's picture needs, before the grid has ever been on screen (3 columns on a phone). */
+function gridPictureWidth() {
+    if (pictures.gridWidth) return pictures.gridWidth;
+    const phone = document.documentElement.classList.contains('pt-phone');
+    const needed = (phone ? window.innerWidth / 3 : 140) * (window.devicePixelRatio || 1);
+    return needed <= 104 ? 0 : needed <= 200 ? 200 : needed <= 400 ? 400 : 640;
+}
+
+/**
+ * While Characters is closed, the first cards of its grid get their sharp pictures in idle time and wear them
+ * already, so opening Characters shows them sharp at once instead of turning sharp one by one (no work, and no
+ * change on screen, as you tap). Skipped when the browser asks to save data.
+ */
+function prewarmGrid() {
+    pictures.prewarmIdle = 0;
+    if (!deps.active() || !deps.settings().sharpPictures || navigator.connection?.saveData) return;
+    const list = document.querySelector(CHARACTER_LIST);
+    // Open (or gone): the on-screen watcher does it.
+    if (!list || list.getClientRects().length || !document.body.classList.contains('charListGrid')) return;
+    const width = gridPictureWidth();
+    if (!width) return;
+    for (const img of [...document.querySelectorAll(CHARACTER_CARD_PICTURES)].slice(0, PREWARM_CARDS)) {
+        const info = thumbInfo(img.getAttribute('src') ?? '');
+        if (!info || pictures.noSharp.has(info.file)) continue;
+        if (info.type === 'avatar' && deps.settings().animatedPictures && animatedPictureFor(info.file)) continue;
+        sharpPicture(info, width).then(url => {
+            if (!img.isConnected || !thumbInfo(img.getAttribute('src') ?? '') || img.getClientRects().length) return;
+            img.dataset.ptThumb = img.getAttribute('src');
+            img.setAttribute('src', url);
+            rememberPicture(img, url);
+        }).catch(() => {});
+    }
+}
+
+function schedulePrewarm() {
+    if (pictures.prewarmTimer || pictures.prewarmIdle) return;
+    pictures.prewarmTimer = window.setTimeout(safe(SOURCE, () => {
+        pictures.prewarmTimer = 0;
+        const run = safe(SOURCE, prewarmGrid);
+        if (typeof window.requestIdleCallback === 'function') pictures.prewarmIdle = window.requestIdleCallback(run, { timeout: 3000 });
+        else run();
+    }), 1500);
+}
+
+function cancelPrewarm() {
+    window.clearTimeout(pictures.prewarmTimer);
+    pictures.prewarmTimer = 0;
+    if (pictures.prewarmIdle) window.cancelIdleCallback?.(pictures.prewarmIdle);
+    pictures.prewarmIdle = 0;
 }
 
 function scanPictures(root = document) {
@@ -347,6 +431,8 @@ export function syncPictures() {
         document.removeEventListener('error', guarded.error, { capture: true });
         pictures.observer = null;
         pictures.seen = null;
+        cancelPrewarm();
+        pictures.gridWidth = 0;
         window.clearTimeout(pictures.timer);
         pictures.timer = 0;
         window.clearTimeout(pictures.swapTimer);
@@ -426,7 +512,14 @@ export function syncPictures() {
                     pictures.addedFrame = 0;
                     const nodes = [...pictures.added];
                     pictures.added.clear();
-                    for (const node of nodes) if (node.isConnected) scanPictures(node);
+                    let characters = false;
+                    for (const node of nodes) {
+                        if (!node.isConnected) continue;
+                        scanPictures(node);
+                        if (!characters && node.closest(CHARACTER_LIST)) characters = true;
+                    }
+                    // SillyTavern drew the character list again (start-up, a filter, a new character).
+                    if (characters) schedulePrewarm();
                 }));
             }
         }));
@@ -440,6 +533,7 @@ export function syncPictures() {
         pictures.seen.observe(img);
     }
     scanPictures();
+    schedulePrewarm();
 }
 
 /** Re-check every picture of one character (after its animated picture changed). */

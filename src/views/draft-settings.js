@@ -17,7 +17,7 @@ import { numberRow } from '../ui/number.js';
  * @param {(o: { title: string, options: { value: string, label: string }[], current: string, onPick: (value: string) => void }) => void} actions.pick
  * @param {() => Promise<string[]>} actions.profiles connection profile names
  * @param {(kind: string) => string} actions.builtIn the built-in instruction, for a custom-instruction field
- * @param {() => void} actions.preview shows the note it would send now
+ * @param {() => void} actions.preview shows what it would send now
  * @param {() => void} actions.reset every setting back to its default
  * @param {() => boolean} actions.standalone the Draft Enhancer extension itself is on
  * @param {() => boolean} actions.enabled the Draft helper switch
@@ -47,21 +47,31 @@ export function draftSettingsPage(actions) {
                 actions.set(field.key, value);
                 syncShown();
             };
+            const desktop = document.documentElement.classList.contains('pt-desktop');
             for (const [title, fields] of actions.sections) {
-                const rows = [];
-                const blocks = [];
+                // In the schema's order, so a field sits right under the choice it belongs to (Language → Language
+                // name): switches and pickers go into a list, text fields into a block, each run of them in one.
+                let header = title;
+                let run = [];
+                let runIsList = true;
+                const flush = () => {
+                    if (!run.length) return;
+                    body.append(runIsList
+                        ? listGroup({ header, rows: run })
+                        : h('section', { class: 'pt-list-section pt-draft-fields' }, [header ? h('div', { class: 'pt-list-header', text: header }) : null, ...run]));
+                    header = undefined;
+                    run = [];
+                };
                 for (const field of fields) {
+                    if (field.layout === 'desktop' && !desktop) continue;
                     const node = fieldNode(field, s[field.key], value => save(field, value), actions);
                     if (field.showIf) shown.push([field, node]);
-                    (field.type === 'area' || field.type === 'text' ? blocks : rows).push(node);
+                    const isList = field.type !== 'area' && field.type !== 'text';
+                    if (isList !== runIsList) flush();
+                    runIsList = isList;
+                    run.push(node);
                 }
-                if (rows.length) body.append(listGroup({ header: title, rows }));
-                if (blocks.length) {
-                    body.append(h('section', { class: 'pt-list-section pt-draft-fields' }, [
-                        rows.length ? null : h('div', { class: 'pt-list-header', text: title }),
-                        ...blocks,
-                    ]));
-                }
+                flush();
             }
             syncShown();
 
@@ -69,7 +79,6 @@ export function draftSettingsPage(actions) {
                 button({ label: 'Preview the note', icon: 'scan-text', onClick: actions.preview }),
                 button({ label: 'Reset to defaults', icon: 'reset', onClick: actions.reset }),
             ]));
-            body.append(h('p', { class: 'pt-choice-note', text: 'In Smart mode, Draft helper uses your preset and automatically falls back to Clean mode if a preset conflicts. Pick Clean mode to bypass heavy presets and trackers altogether. The result always goes into your message box.' }));
         },
     };
 }

@@ -14,6 +14,8 @@ export const POPUP_LEGACY_IDS = ['shadow_popup', 'shadow_select_chat_popup'];
 
 /** SillyTavern's toasts (toastr's container). */
 export const TOASTS = '#toast-container';
+/** SillyTavern's top bar drawer holder (extensions append their own drawers here, often after start-up). */
+export const TOP_SETTINGS_HOLDER = '#top-settings-holder';
 /** The top bar's drawers themselves (extensions add their own). */
 export const TOP_DRAWERS = '#top-settings-holder > .drawer';
 /** Every top-bar drawer's content (each is a page while open). */
@@ -79,6 +81,8 @@ export const MAIN_API = '#main_api';
 
 /** The Chat Completion preset picker; its chosen option names the preset a connection profile saves. */
 export const CHAT_COMPLETION_PRESET = '#settings_preset_openai';
+/** Response length (tokens) for the APIs other than Chat Completion (that one is in chatCompletionSettings). */
+export const RESPONSE_LENGTH_TEXT = '#amount_gen';
 
 // ---- Chat options (SillyTavern's ☰ menu) ------------------------------------------------------
 
@@ -91,6 +95,8 @@ export const START_NEW_CHAT = '#option_start_new_chat';
 export const CHARACTER_FILTERS = '#rm_characters_block .rm_tag_filter';
 /** The list itself (a grid of cards, or rows); SillyTavern empties and fills it on every search, sort or page. */
 export const CHARACTER_LIST = '#rm_print_characters_block';
+/** The pictures on its character and group cards (not Pocket Tavern's Favorites row above them). */
+export const CHARACTER_CARD_PICTURES = `${CHARACTER_LIST} > :is(.character_select, .group_select) img`;
 /** The box above the list (toolbar, search, filters). */
 export const CHARACTER_LIST_TOP = '#charListFixedTop';
 /** SillyTavern's favourites row above the list (hidden while the Characters pages are on). */

@@ -26,23 +26,22 @@ export const SUBJECTS = [
 /** Groups of settings: [title, fields]. Labels are Pocket Tavern's words (translated on the page). */
 export const SECTIONS = [
     ['General', [
-        { key: 'shortcuts', type: 'bool', def: true, label: 'Keyboard shortcuts', hint: 'Alt+E, Alt+W, Alt+C and Alt+Z in the message box.' },
-        { key: 'actionBar', type: 'bool', def: true, label: 'Keep, Regenerate, Refine and Discard', hint: 'A bar above the message box after each result.' },
+        { key: 'subject', type: 'select', def: 'user', label: 'Write as', options: SUBJECTS, hint: 'Whose turn the message is. The + menu can change it for each character.' },
+        { key: 'rememberSubject', type: 'bool', def: true, label: 'Remember "Writing as" for each character', hint: 'Saves your last "Writing as" choice separately for each character or group.' },
         { key: 'autoSend', type: 'bool', def: false, label: 'Send automatically', hint: 'Sends the result right away.' },
-        { key: 'debug', type: 'bool', def: false, label: 'Log every request', hint: 'Writes each note and the raw reply to the browser console.' },
+        { key: 'actionBar', type: 'bool', def: true, label: 'Keep, Regenerate, Refine and Discard', hint: 'A bar above the message box after each result.', showIf: s => !s.autoSend },
+        { key: 'shortcuts', type: 'bool', def: true, label: 'Keyboard shortcuts', hint: 'Alt+E, Alt+W, Alt+C and Alt+Z in the message box.', layout: 'desktop' },
     ]],
     ['Writing', [
-        { key: 'subject', type: 'select', def: 'user', label: 'Write as', options: SUBJECTS, hint: 'Whose turn the message is. The + menu can change it for each character.' },
         { key: 'length', type: 'select', def: 'flexible', label: 'Length', options: [['flexible', 'Flexible (fits your text)'], ['short', 'Short (30–80 words)'], ['medium', 'Medium (80–180 words)'], ['long', 'Long (180–350 words)'], ['custom', 'Custom range']], hint: 'How long the drafted message should be.' },
         { key: 'lengthMin', type: 'number', def: 60, label: 'Fewest words', min: 10, max: 2000, step: 10, showIf: s => s.length === 'custom', hint: 'Minimum target word count for custom length.' },
         { key: 'lengthMax', type: 'number', def: 160, label: 'Most words', min: 10, max: 3000, step: 10, showIf: s => s.length === 'custom', hint: 'Maximum target word count for custom length.' },
         { key: 'pov', type: 'select', def: 'auto', label: 'Point of view', options: [['auto', 'Follow the chat'], ['first', 'First person (I)'], ['second', 'Second person (you)'], ['third', 'Third person (he, she, they)']], hint: 'Which perspective the draft is written in.' },
         { key: 'format', type: 'select', def: 'auto', label: 'Formatting', options: [['auto', 'Follow the chat'], ['asterisks', '*Actions* and "dialogue"'], ['plain', 'Plain prose and "dialogue"'], ['dialogue', 'Dialogue only']], hint: 'How actions and spoken dialogue are styled.' },
+        { key: 'tone', type: 'select', def: 'auto', label: 'Tone', options: [['auto', 'Follow the chat'], ['warm', 'Warm and gentle'], ['romantic', 'Romantic'], ['playful', 'Playful and teasing'], ['tense', 'Tense'], ['dark', 'Dark and serious'], ['calm', 'Calm and reflective'], ['angry', 'Angry']], hint: 'The mood and emotional tone of the draft.' },
         { key: 'language', type: 'select', def: 'auto', label: 'Language', options: [['auto', 'Same as what I typed'], ['chat', 'Same as the chat'], ['custom', 'One I name']], hint: 'Which language the draft is written in.' },
         { key: 'languageName', type: 'text', def: '', label: 'Language name', placeholder: 'e.g. English', showIf: s => s.language === 'custom', hint: 'Name of the custom language to write in.' },
         { key: 'faithfulness', type: 'select', def: 'balanced', label: 'Enhance: faithfulness', options: [['strict', 'Strict (only wording and detail)'], ['balanced', 'Balanced (small supporting beats)'], ['creative', 'Creative (develop the idea)']], hint: 'How closely Enhance stays to your original draft.' },
-        { key: 'tone', type: 'select', def: 'auto', label: 'Tone', options: [['auto', 'Follow the chat'], ['warm', 'Warm and gentle'], ['romantic', 'Romantic'], ['playful', 'Playful and teasing'], ['tense', 'Tense'], ['dark', 'Dark and serious'], ['calm', 'Calm and reflective'], ['angry', 'Angry']], hint: 'The mood and emotional tone of the draft.' },
-        { key: 'rememberSubject', type: 'bool', def: true, label: 'Remember "Writing as" for each character', hint: 'Saves your last "Writing as" choice separately for each character or group.' },
         { key: 'voiceMatch', type: 'bool', def: true, label: 'Match the writing voice', hint: 'Sends a few recent messages from that side as a style sample.' },
         { key: 'parenDirections', type: 'bool', def: true, label: '(Parentheses) and [brackets] are directions', hint: 'Not words to write.' },
         { key: 'anchor', type: 'bool', def: true, label: 'Continue exactly where the chat stopped', hint: 'Sends the last message again, right next to the task.' },
@@ -52,22 +51,22 @@ export const SECTIONS = [
     ['Model compatibility', [
         { key: 'promptMode', type: 'select', def: 'smart', label: 'Prompt mode', options: [['smart', 'Smart (preset, clean fallback)'], ['preset', 'Follow preset (Impersonate)'], ['clean', 'Clean (bypass preset)']], hint: 'Smart uses your preset and switches to clean mode if it conflicts. Clean skips heavy presets and trackers.' },
         { key: 'contextMessages', type: 'number', def: 16, label: 'Recent messages in clean mode', min: 4, max: 60, step: 2, showIf: s => s.promptMode !== 'preset', hint: 'How many recent chat messages are sent when using Clean mode.' },
+        { key: 'presetGuard', type: 'bool', def: true, label: "Skip the preset's end-of-reply extras", showIf: s => s.promptMode !== 'clean', hint: "Your preset's prose, style and content rules stay. Its headers, HTML, trackers and status panels go, and so do its rules about who may be written." },
+        { key: 'afterChat', type: 'select', def: 'smart', label: 'Preset rules after the chat', options: [['smart', 'Keep what fits a draft'], ['keep', 'Keep them all'], ['drop', 'Leave them all out']], showIf: s => s.promptMode !== 'clean', hint: "Big presets put rules for the character's reply after the chat. Kept, but without their trackers, panels and reasoning sheets. Your lorebook and Author's Note always stay in." },
         { key: 'profile', type: 'profile', def: '', label: 'Connection profile for drafting', hint: 'Draft with another API or model from the Connection Manager. Your connection is switched back afterwards.' },
         { key: 'instructionStyle', type: 'select', def: 'full', label: 'Instruction style', options: [['full', 'Full (large models)'], ['compact', 'Compact (small or local models)']], hint: 'Full gives detailed rules; Compact uses shorter instructions for smaller models.' },
-        { key: 'retries', type: 'number', def: 1, label: 'Retries on an empty result', min: 0, max: 3, step: 1, hint: 'How many times to try again if the model returns an empty reply.' },
-        { key: 'afterChat', type: 'select', def: 'smart', label: 'Preset rules after the chat', options: [['smart', 'Keep what fits a draft'], ['keep', 'Keep them all'], ['drop', 'Leave them all out']], showIf: s => s.promptMode !== 'clean', hint: "Big presets put rules for the character's reply after the chat. Kept, but without their trackers, panels and reasoning sheets. Your lorebook and Author's Note always stay in." },
-        { key: 'presetGuard', type: 'bool', def: true, label: "Skip the preset's end-of-reply extras", hint: "Your preset's prose, style and content rules stay. Its headers, HTML, trackers and status panels go, and so do its rules about who may be written." },
-        { key: 'liveClean', type: 'bool', def: true, label: 'Clean the text while it streams in', hint: 'Strips unwanted tags and wrappers as text arrives instead of waiting.' },
-        { key: 'emptyToWrite', type: 'bool', def: true, label: 'With an empty box, write something for me', hint: 'Running Enhance with an empty message box writes a fresh message instead.' },
-        { key: 'trimUnfinished', type: 'bool', def: true, label: 'Cut a reply stopped mid-sentence back to its last full sentence', hint: 'Removes an incomplete trailing sentence if the reply hits the token limit.' },
+        { key: 'retries', type: 'number', def: 1, label: 'Retries', min: 0, max: 3, step: 1, hint: 'Tries again when a reply is empty, is written for the other side, or only repeats the chat.' },
+        { key: 'debug', type: 'bool', def: false, label: 'Log every request', hint: 'Writes each note and the raw reply to the browser console.' },
     ]],
     ['Instructions', [
         { key: 'notesEnhance', type: 'area', def: '', label: 'Your notes for Enhance my draft', placeholder: 'e.g. Keep sentences short.', hint: 'Extra instructions added whenever you enhance a draft.' },
         { key: 'notesWrite', type: 'area', def: '', label: 'Your notes for Write and Continue', placeholder: 'e.g. Keep my character guarded and sarcastic.', hint: 'Extra instructions added whenever you write or continue a draft.' },
-        { key: 'templateEnhance', type: 'area', def: '', label: 'Your own instruction for Enhance (advanced)', fill: 'enhance', placeholder: 'Empty uses the built-in one. Macros: {{draft}} {{rules}} {{notes}} {{subject}} {{other}} {{min}} {{max}} {{last}}, and SillyTavern’s own such as {{user}}.', hint: 'Replaces the built-in Enhance prompt. Leave empty to use the default.' },
-        { key: 'templateWrite', type: 'area', def: '', label: 'Your own instruction for Write (advanced)', fill: 'write', placeholder: 'Empty uses the built-in one. Macros: {{direction}} {{rules}} {{notes}} {{subject}} {{other}} {{min}} {{max}} {{last}}, and SillyTavern’s own.', hint: 'Replaces the built-in Write prompt. Leave empty to use the default.' },
+        { key: 'templateEnhance', type: 'area', def: '', label: 'Your own instruction for Enhance (advanced)', fill: 'enhance', placeholder: 'Empty uses the built-in one. Macros: {{draft}} {{rules}} {{notes}} {{voice}} {{last}} {{subject}} {{other}} {{min}} {{max}}, and SillyTavern’s own such as {{user}}.', hint: 'Replaces the built-in Enhance prompt. Leave empty to use the default.' },
+        { key: 'templateWrite', type: 'area', def: '', label: 'Your own instruction for Write (advanced)', fill: 'write', placeholder: 'Empty uses the built-in one. Macros: {{direction}} {{rules}} {{notes}} {{voice}} {{last}} {{subject}} {{other}} {{min}} {{max}}, and SillyTavern’s own.', hint: 'Replaces the built-in Write prompt. Leave empty to use the default.' },
     ]],
     ['Clean-up', [
+        { key: 'liveClean', type: 'bool', def: true, label: 'Clean the text while it streams in', hint: 'Strips unwanted tags and wrappers as text arrives instead of waiting.' },
+        { key: 'trimUnfinished', type: 'bool', def: true, label: 'Cut a reply stopped mid-sentence back to its last full sentence', hint: 'Removes an incomplete trailing sentence if the reply hits the token limit.' },
         { key: 'cleanReasoning', type: 'bool', def: true, label: 'Remove reasoning blocks', hint: '<think>, <checklist> and similar.' },
         { key: 'cleanHeaders', type: 'bool', def: true, label: 'Remove scene headers', hint: '[ time | day | place ]' },
         { key: 'cleanPanels', type: 'bool', def: true, label: 'Remove status and tracker panels', hint: '<details>, <tracker>, <svt> and similar.' },
@@ -131,12 +130,30 @@ export function chatKey() {
     return avatar ? `char:${avatar}` : null;
 }
 
+/**
+ * The group member picked in + while "Remember" is off: the default then holds "the character", and the member is kept
+ * for this visit only, so the + menu can still step through every member.
+ */
+const pickedMember = new Map();
+
 /** The "Writing as" choice for the open chat. */
 export function currentSubject(s) {
     const key = chatKey();
-    const saved = s.rememberSubject && key ? s.subjectByChat?.[key] : null;
+    const saved = key ? (s.rememberSubject ? s.subjectByChat?.[key] : s.subject === 'char' ? pickedMember.get(key) : null) : null;
     if (saved && subjectChoices().includes(saved)) return saved;
-    return s.subject === 'char' && groupMembers().length ? 'char' : s.subject;
+    return s.subject;
+}
+
+/** Moves "Writing as" to `next`: per character or group when remembered, otherwise as the default. */
+export function setSubject(s, next) {
+    const key = chatKey();
+    if (s.rememberSubject && key) {
+        s.subjectByChat[key] = next;
+        return;
+    }
+    s.subject = next.startsWith('member:') ? 'char' : next;
+    if (key && next.startsWith('member:')) pickedMember.set(key, next);
+    else if (key) pickedMember.delete(key);
 }
 
 /** Turns what a slash command typed (user, char, narrator, or a group member's name) into a subject. */
@@ -195,7 +212,10 @@ export function roles(subject = 'user') {
 
 const LENGTHS = { short: [30, 80], medium: [80, 180], long: [180, 350] };
 
-/** Target word range. Flexible scales with your draft, or with how long that side of the chat usually writes. */
+/**
+ * Target word range. Flexible: Enhance grows your draft a little (a line becomes a few sentences; a long draft is
+ * polished, hardly longer); Write and Continue follow how long that side of the chat usually writes.
+ */
 function lengthRange(kind, draftWords, s, r) {
     let lo;
     let hi;
@@ -206,18 +226,50 @@ function lengthRange(kind, draftWords, s, r) {
         [lo, hi] = LENGTHS[s.length];
     } else if (kind === 'enhance') {
         const d = draftWords;
-        if (d < 15) [lo, hi] = [50, 120]; // a line or two: grow it into a full message
-        else if (d < 60) [lo, hi] = [d * 1.6, d * 2.6]; // a short paragraph: about double
-        else [lo, hi] = [d * 1.1, d * 1.6]; // already detailed: polish, little padding
+        if (d < 12) [lo, hi] = [25, 70]; // a line: a few sentences
+        else if (d < 40) [lo, hi] = [d * 1.3, d * 2.2]; // a short paragraph: a fuller one
+        else [lo, hi] = [d * 1.05, d * 1.5]; // already detailed: polished, little padding
     } else {
         const recent = storyMessages().filter(m => !!m.is_user === (r.mode === 'user')).slice(-4);
         const avg = recent.length ? recent.reduce((n, m) => n + words(clean(m.mes, CLEAN_ALL)), 0) / recent.length : 0;
-        [lo, hi] = avg ? [Math.max(30, avg * 0.8), Math.max(90, avg * 1.6)] : [60, 150];
+        [lo, hi] = avg ? [Math.max(25, avg * 0.7), Math.max(70, avg * 1.4)] : [50, 130];
     }
     if (kind === 'continue') [lo, hi] = [Math.max(20, lo - draftWords), Math.max(40, hi - draftWords)]; // only the added part
     if (kind === 'enhance') lo = Math.max(lo, draftWords); // never shorter than the draft
     hi = Math.max(hi, lo * 1.15, lo + 20);
-    return [Math.round(lo), Math.round(clamp(hi, 40, 2000))];
+    return [Math.round(lo), Math.round(clamp(hi, 40, 3000))];
+}
+
+/** The word range for a run, as the note asks for it (a selection keeps about its own size). */
+export function lengthFor(kind, text, s, extra = {}) {
+    const n = words(text);
+    if (extra.selection) return [n, Math.max(n * 2, n + 20)];
+    return lengthRange(kind, n, s, roles(extra.subject ?? s.subject));
+}
+
+/** Models keep to paragraphs better than to word counts: the range said both ways. */
+function lengthShape(hi) {
+    if (hi <= 90) return 'one paragraph of a few sentences';
+    if (hi <= 200) return 'one or two paragraphs';
+    if (hi <= 400) return 'three to five paragraphs';
+    return 'several paragraphs';
+}
+
+/**
+ * A reply far longer than a fixed Length asked for (some models ignore word counts) is cut back at the end of a
+ * paragraph or a sentence, near the most words asked for. Shorter replies are left as they are.
+ */
+export function fitLength(text, hi) {
+    const value = String(text || '');
+    if (words(value) <= hi * 1.5) return value;
+    const ends = [...value.matchAll(/[.!?…]+[*_"'”’»)\]]*(?=\s|$)|\n\s*\n/g)].map(m => m.index + m[0].length);
+    let best = 0;
+    for (const end of ends) {
+        const n = words(value.slice(0, end));
+        if (n > hi * 1.25) break;
+        if (n >= hi * 0.6) best = end;
+    }
+    return best ? value.slice(0, best).trimEnd() : value;
 }
 
 const FAITH = {
@@ -251,13 +303,16 @@ const HAS_DIRECTION = /\([^()\n]{2,}\)|\[[^[\]\n]{2,}\]/;
  */
 function buildRules(kind, text, s, r, extra = {}) {
     const fromText = kind === 'enhance' || kind === 'continue' || kind === 'refine'; // the player's text sets the style
-    let [lo, hi] = lengthRange(kind, words(text), s, r);
-    if (extra.selection) [lo, hi] = [words(text), Math.max(words(text) * 2, words(text) + 20)];
+    const [lo, hi] = lengthFor(kind, text, s, extra);
     const rules = [];
     const add = (rule, core = false) => rules.push({ text: rule, core });
     const neverUser = `Never write ${r.user}'s actions, words, thoughts or reactions; ${r.char} can only react to what ${r.user} has already done in the chat.`;
 
-    if (kind === 'enhance') add(FAITH[s.faithfulness] || FAITH.balanced, true);
+    if (kind === 'enhance') {
+        add(FAITH[s.faithfulness] || FAITH.balanced, true);
+        // A Length far above the draft: it grows by detail, not by new events.
+        if (!extra.selection && lo > words(text) * 2.5) add('To reach the length, fill out what the draft says with detail, sensation, inner thought and small beats; do not add new events.', true);
+    }
     if (r.mode === 'user') {
         add(fromText
             ? `If the text already says what ${r.other} does or says, keep that as written. Otherwise do not write for ${r.other}.`
@@ -270,7 +325,7 @@ function buildRules(kind, text, s, r, extra = {}) {
         add(`Narrate this moment as an outside storyteller. Decide from the direction and the recent messages what it needs: it may show what both ${r.user} and ${r.char} do and say in the scene (and any side characters), or it may only narrate the setting, the atmosphere and the events, without either of them acting.`, true);
     }
 
-    if (s.presetGuard) {
+    if (s.presetGuard && !extra.clean) {
         add(`Write it with the same craft the preset asks of a reply: its prose, style, voice and content rules apply. It is one message for the player, so skip everything the preset adds around a reply: scene headers, trackers, status panels or HUDs, notes, summaries, suggestions or options${s.cleanHtml ? ', and HTML or colour tags' : ''}. Ignore preset rules about who you may write for or what the player's role is (roleplay, director or persona modes), and its word count: this task decides those.`, true);
     }
     if (s.parenDirections && kind !== 'refine' && HAS_DIRECTION.test(text)) {
@@ -299,16 +354,16 @@ function buildRules(kind, text, s, r, extra = {}) {
     } else if (extra.selection) {
         add(`Length: roughly ${lo}-${hi} words, so it still fits between the text around it.`, true);
     } else if (kind === 'continue') {
-        add(`Length of the part you add: roughly ${lo}-${hi} words.`, true);
+        add(`Length of the part you add: ${lengthShape(hi)}, about ${lo}-${hi} words.`, true);
     } else if (s.length !== 'flexible') {
-        add(`Length: about ${lo}-${hi} words.`, true);
+        add(`Length: ${lengthShape(hi)}, about ${lo}-${hi} words. Keep to it, whatever length the story's other messages have.`, true);
     } else if (kind === 'enhance') {
-        add(`Length: as long as the draft's content needs, roughly ${lo}-${hi} words. A short draft becomes a full message; a detailed one is polished without padding.`, true);
+        add(`Length: ${lengthShape(hi)}, about ${lo}-${hi} words: what the draft's content needs, without padding.`, true);
     } else {
-        add(`Length: as long as this moment needs, roughly ${lo}-${hi} words.`, true);
+        add(`Length: ${lengthShape(hi)}, about ${lo}-${hi} words, like ${r.mode === 'narrator' ? 'the recent messages' : `${r.who}'s recent messages`}.`, true);
     }
 
-    if (s.noRepeat) add('Do not repeat wording or descriptions from the recent messages.');
+    if (s.noRepeat) add('Do not repeat wording or descriptions from the recent messages.', true);
     if (s.endOpen && !extra.selection) add(`Stop where ${r.mode === 'user' ? r.other : r.user} would answer, leaving the turn open.`, true);
     return { rules, lo, hi };
 }
@@ -327,17 +382,17 @@ function lastBeat(r, max) {
     return { text, speaker, yours };
 }
 
-/** A few recent messages from the side being written, so the result keeps its voice. */
-function voiceSample(r) {
+/** A few recent messages from the side being written, so the result keeps its voice (Compact: fewer, shorter). */
+function voiceSample(r, count = 3, size = 450) {
     if (r.mode === 'narrator') return '';
     const fromUser = r.mode === 'user';
     const side = storyMessages().filter(m => !!m.is_user === fromUser);
     const own = fromUser ? side : side.filter(m => m.name === r.char);
     const parts = (own.length ? own : side)
-        .slice(-3)
+        .slice(-count)
         .map(m => clean(m.mes, CLEAN_ALL))
         .filter(x => words(x) >= 4)
-        .map(x => (x.length > 450 ? `${x.slice(0, 450).replace(/\s+\S*$/, '')}…` : x));
+        .map(x => (x.length > size ? `${x.slice(0, size).replace(/\s+\S*$/, '')}…` : x));
     if (!parts.length) return '';
     const how = fromUser ? `How ${r.user} usually writes` : `How ${r.char} usually speaks and acts`;
     return `${how} (match this voice and habits, never copy the content):\n<voice>\n${parts.join('\n---\n')}\n</voice>`;
@@ -398,9 +453,20 @@ function taskLines(kind, text, r, extra) {
         ].filter(Boolean);
     }
     if (kind === 'enhance') {
-        return ['The player drafted this:', `<draft>\n${text}\n</draft>`, `Rewrite it into the finished ${r.piece}, in the style of this story.`];
+        return [
+            'The player drafted this:', `<draft>\n${text}\n</draft>`,
+            `Rewrite it into the finished ${r.piece}, in the style of this story. It stays the player's own ${r.piece}: what they wrote is its core, polished and filled out, not replaced.`,
+        ];
     }
-    return [text ? `Follow the player's direction closely:\n<direction>\n${text}\n</direction>` : ''];
+    if (text) {
+        return [
+            `What the player wants to happen in this ${r.piece} (an idea to write from, not text to polish):`, `<direction>\n${text}\n</direction>`,
+            `Write the ${r.piece} yourself, in your own words: turn the idea into ${r.mode === 'narrator' ? 'the scene, as this story would tell it' : `${r.who}'s actions, words and detail, as this story would have them`}. Do not copy the direction's wording or only tidy it up.`,
+        ];
+    }
+    return [r.mode === 'narrator'
+        ? 'Decide what happens next in reply to the last message, and narrate it.'
+        : `Decide what ${r.who} would naturally do or say next, in reply to the last message, and write it.`];
 }
 
 /**
@@ -425,13 +491,19 @@ export function buildNote(kind, text, s, extra = {}) {
     const notes = String((kind === 'enhance' ? s.notesEnhance : kind === 'refine' ? '' : s.notesWrite) || '').trim();
     const custom = String((kind === 'enhance' && !extra.selection ? s.templateEnhance : kind === 'write' ? s.templateWrite : '') || '').trim();
 
+    const part = `the ${extra.selection ? 'rewritten part' : kind === 'continue' ? 'new part' : r.piece}`;
     if (custom) {
         const map = {
             draft: text, direction: text, notes, subject: r.who, other: r.other, min: String(lo), max: String(hi),
             rules: rules.map(x => `- ${x.text}`).join('\n'),
+            voice: s.voiceMatch ? voiceSample(r) : '',
             last: lastBeat(r, 900)?.text ?? '',
         };
-        return ctx().substituteParams(custom.replace(/\{\{(\w+)\}\}/g, (whole, key) => (key in map ? map[key] : whole)));
+        const filled = custom.replace(/\{\{(\w+)\}\}/g, (whole, key) => (key in map ? map[key] : whole))
+            .replace(new RegExp(`^${escapeRe(NOTES_LABEL)}[ \t]*$`, 'gm'), '') // the notes line of the built-in one, left empty
+            .replace(/\n{3,}/g, '\n\n').trim();
+        // The markers are how the message is found in the reply, so they are asked for under your own instruction too.
+        return [ctx().substituteParams(filled), extra.marker && markerLine(r, part)].filter(Boolean).join('\n');
     }
 
     if (s.instructionStyle === 'compact') {
@@ -439,7 +511,7 @@ export function buildNote(kind, text, s, extra = {}) {
         const beat = s.anchor && lastBeat(r, 450);
         const opening = {
             enhance: `Rewrite this draft as ${who} finished ${r.piece}, in the style of this story:`,
-            write: `Write ${who} next ${r.piece}${text ? ', following this direction:' : ', continuing naturally from the last message.'}`,
+            write: `Write ${who} next ${r.piece}${text ? ' from this idea, in your own words (do not copy or only tidy its wording):' : ': decide what comes next, in reply to the last message.'}`,
             continue: `Finish ${who} ${r.piece}: write only what comes after this draft, from exactly where it stops.`,
             refine: `Revise ${who} ${r.piece}. ${extra.instruction} Keep everything else the same.`,
         }[kind];
@@ -450,9 +522,10 @@ export function buildNote(kind, text, s, extra = {}) {
             extra.selection && 'Only this part of the message is rewritten; output only the rewritten part.',
             text && `<${tag}>\n${text}\n</${tag}>`,
             rules.filter(x => x.core).map(x => x.text).join(' '),
+            s.voiceMatch && kind !== 'refine' && voiceSample(r, 2, 250),
             notes && `Notes: ${notes}`,
-            `Output only the ${extra.selection ? 'rewritten part' : kind === 'continue' ? 'new part' : r.piece} itself.`,
-            extra.marker && markerLine(r, `the ${extra.selection ? 'rewritten part' : kind === 'continue' ? 'new part' : r.piece}`),
+            `Output only ${part} itself.`,
+            extra.marker && markerLine(r, part),
         ].filter(Boolean).join('\n');
     }
 
@@ -461,13 +534,39 @@ export function buildNote(kind, text, s, extra = {}) {
         ...buildHeader(kind, r),
         ...anchorLines(kind, beat),
         ...taskLines(kind, text, r, extra),
-        kind === 'write' && !text && !beat && 'Continue naturally from the last message.',
         rules.map(x => `- ${x.text}`).join('\n'),
         s.voiceMatch && kind !== 'refine' && voiceSample(r),
-        notes && `Player's notes: ${notes}`,
-        `Output only the ${extra.selection ? 'rewritten part' : kind === 'continue' ? 'new part' : r.piece} itself: no scene header, status block, notes or reasoning.`,
-        extra.marker && markerLine(r, `the ${extra.selection ? 'rewritten part' : kind === 'continue' ? 'new part' : r.piece}`),
+        notes && `${NOTES_LABEL} ${notes}`,
+        `Output only ${part} itself: no scene header, status block, notes or reasoning.`,
+        extra.marker && markerLine(r, part),
     ].filter(Boolean).join('\n');
+}
+
+const NOTES_LABEL = "Player's notes:";
+
+/**
+ * The built-in instruction as a starting point for your own (Instructions → Insert the built-in instruction): the
+ * full note with macros in place of this chat's names, last message, rules and voice, so it works in any chat.
+ */
+export function noteTemplate(kind) {
+    const r = { mode: 'user', user: '{{subject}}', who: '{{subject}}', char: '{{other}}', cast: '{{other}}', other: '{{other}}', group: false, piece: 'message' };
+    return [
+        ...buildHeader(kind, r),
+        'The story has stopped here. The last message in the chat:',
+        '<last_message>\n{{last}}\n</last_message>',
+        'The new message follows directly after it, in the same scene, place and moment. Do not restart the scene, recap, contradict it, or jump ahead in time.',
+        ...(kind === 'enhance'
+            ? ['The player drafted this:', '<draft>\n{{draft}}\n</draft>', "Rewrite it into the finished message, in the style of this story. It stays the player's own message: what they wrote is its core, polished and filled out, not replaced."]
+            : [
+                'What the player wants to happen in this message (an idea to write from, not text to polish; when it is empty, decide what comes next):',
+                '<direction>\n{{direction}}\n</direction>',
+                "Write the message yourself, in your own words: turn the idea into {{subject}}'s actions, words and detail, as this story would have them.",
+            ]),
+        '{{rules}}',
+        '{{voice}}',
+        `${NOTES_LABEL} {{notes}}`,
+        'Output only the message itself: no scene header, status block, notes or reasoning.',
+    ].join('\n');
 }
 
 /* ------------------------------------------------------------------ */
@@ -522,7 +621,7 @@ function cardLines(ch, fallbackName, size) {
 export function buildCleanPrompt(kind, text, s, extra = {}) {
     const c = ctx();
     const r = roles(extra.subject ?? s.subject);
-    const note = buildNote(kind, text, s, { ...extra, marker: true });
+    const note = buildNote(kind, text, s, { ...extra, marker: true, clean: true });
     const between = r.group ? `${r.user} and ${r.cast}` : `${r.user} and ${r.char}`;
     const systemPrompt = [
         'You are a skilled fiction and roleplay writing assistant.',

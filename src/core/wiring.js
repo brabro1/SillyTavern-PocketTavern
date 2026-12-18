@@ -44,6 +44,7 @@ import { setupTranslate } from '../features/translate.js';
 import { buildMicButton, setupVoice, teardownVoice } from '../features/voice/voice.js';
 import { markLocalChange, setupSyncEngine } from '../features/sync/engine.js';
 import { setupFocusGuard } from '../shell/focus-guard.js';
+import { setupCharacterLibrary } from '../compat/character-library.js';
 import { setupGuidedGenerations } from '../compat/guided-generations.js';
 import { setupInputHistory } from '../compat/input-history.js';
 import { setupWorldInfoDrawer } from '../compat/world-info-drawer.js';
@@ -64,7 +65,7 @@ export function setupFeatures() {
     setupAppearance({ active: () => active, settings: () => settings, EASE: () => EASE, MOTION_LABELS: () => MOTION_LABELS, applyState, syncExtras, saveSettings, $j, isWide });
     setupStThemes({ active: () => active, settings: () => settings, context: ctx, applyAppearance, saveSettings });
     setupAppShell({ active: () => active, settings: () => settings, context: ctx, chatsHome: () => chatsHome, connection: () => connection, EASE: () => EASE, buzz, endStartWindow, ensurePhoneHome, icon, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncChatsHome, syncThemeNotes, ui });
-    setupPages({ settings: () => settings, icon, isWide, lorebookUiOn, characterFromChats: () => characterFromChats, showHomeNow });
+    setupPages({ settings: () => settings, icon, isWide, lorebookUiOn, characterFromChats: () => characterFromChats, showHomeNow, refreshShell: () => currentShell()?.update() });
     setupHistory({
         active: () => active,
         settings: () => settings,
@@ -215,6 +216,19 @@ export function setupCompat() {
     });
     setupInputHistory({ active: () => active, settings: () => settings });
     setupWorldInfoDrawer({ active: () => active, lorebookUiOn });
+    setupCharacterLibrary({
+        active: () => active && settings.appShell,
+        onOpen: () => {
+            closePages();
+            currentShell()?.update();
+            scheduleHistorySync();
+        },
+        onClose: () => {
+            syncChatsHome();
+            currentShell()?.update();
+            scheduleHistorySync();
+        },
+    });
 }
 
 /** src/st/characters.js: the Characters screens, with the switches and helpers from here. */

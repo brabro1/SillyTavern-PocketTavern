@@ -19,7 +19,7 @@ import { fillRanges } from '../st/slider-fill.js';
 import { LOREBOOK_PAGE } from '../views/lorebooks.js';
 import { composer } from '../views/message-box.js';
 import { atBottom } from '../views/messages.js';
-import { BULK_MODE_CLASS, CHARACTER_LIST, GROUP_CHATS_BLOCK, PAGE_DRAWERS, SELECTED_CHAR_BUTTON } from '../st/selectors.js';
+import { BULK_MODE_CLASS, CHARACTER_LIST, GROUP_CHATS_BLOCK, PAGE_DRAWERS, SELECTED_CHAR_BUTTON, TOP_DRAWERS, TOP_SETTINGS_HOLDER } from '../st/selectors.js';
 import { safe } from '../core/lifecycle.js';
 
 const SOURCE = 'app shell';
@@ -100,6 +100,7 @@ export function toggleFocusMode() {
 class Shell {
     constructor() {
         this.drawerObserver = null;
+        this.watchedDrawers = new WeakSet();
         this.destroyed = false;
         /** The page each place was last on (AI → Presets…), so coming back opens it again. */
         this.lastInPlace = {};
@@ -173,6 +174,7 @@ class Shell {
                     closeLoreEntry();
                     return;
                 }
+                if (!currentPageId() && closeCharacterLibrary()) return;
                 // In a chat (phone): back to the Chats home.
                 if (!currentPageId() && this.inChat) {
                     goHome();
@@ -337,11 +339,56 @@ class Shell {
         });
         document.getElementById('right-nav-panel')?.addEventListener('click', this.onPanelClick);
 
-        // Follow SillyTavern opening and closing its drawers, whoever triggers it.
+        // Follow SillyTavern and third-party extensions adding, opening, moving or closing top-bar drawers
+        // (extensions such as Every Text Line Editor append their .drawer after Pocket Tavern starts: issue #45).
         this.drawerObserver = new MutationObserver(safe(SOURCE, records => {
             // One page at a time: a drawer SillyTavern (or anyone) just opened replaces Pocket Tavern's own page.
             // (A drawer that is still closing keeps its open class for a moment; that must not count.)
-            const opened = records.some(record => record.target.classList.contains('openDrawer') && !String(record.oldValue ?? '').split(/\s+/).includes('openDrawer'));
+            let opened = false;
+            let drawersChanged = false;
+            let relevant = false;
+            for (const record of records) {
+                if (record.type === 'childList') {
+                    if (record.target.matches?.(TOP_SETTINGS_HOLDER)) {
+                        for (const node of record.addedNodes ?? []) {
+                            if (node.nodeType === 1 && node.classList?.contains('drawer')) {
+                                this.watchDrawer(node);
+                                drawersChanged = true;
+                                if (node.querySelector(':scope > .drawer-content.openDrawer')) {
+                                    opened = true;
+                                    relevant = true;
+                                }
+                            }
+                        }
+                        for (const node of record.removedNodes ?? []) {
+                            if (node.nodeType === 1 && node.classList?.contains('drawer')) {
+                                drawersChanged = true;
+                                relevant = true;
+                            }
+                        }
+                    } else if (record.target.classList?.contains('drawer')) {
+                        for (const node of record.addedNodes ?? []) {
+                            if (node.nodeType === 1 && node.classList?.contains('drawer-content')) {
+                                this.watchDrawerContent(node);
+                                relevant = true;
+                                if (node.classList.contains('openDrawer')) opened = true;
+                            }
+                        }
+                        for (const node of record.removedNodes ?? []) {
+                            if (node.nodeType === 1 && node.classList?.contains('drawer-content')) {
+                                relevant = true;
+                            }
+                        }
+                    }
+                    continue;
+                }
+                relevant = true;
+                if (record.target.classList.contains('openDrawer') && !String(record.oldValue ?? '').split(/\s+/).includes('openDrawer')) {
+                    opened = true;
+                }
+            }
+            if (drawersChanged && (currentOwnPage() === 'pt-extensions' || currentOwnPage() === 'pt-settings')) refreshOwnPage();
+            if (!relevant) return;
             // While starting with no chat, SillyTavern reopens its locked Characters panel; the Chats page
             // stays instead. This runs before the browser draws, so the panel never shows.
             const reopened = opened && Date.now() < deps.chatsHome().startUntil && deps.context().getCurrentChatId?.() === undefined
@@ -352,7 +399,7 @@ class Shell {
             }
             // If SillyTavern itself opens a drawer that is currently floated, close its floating frame cleanly.
             for (const record of records) {
-                if (record.target.classList.contains('openDrawer') && record.target.classList.contains('pt-win-drawer')) {
+                if (record.type === 'attributes' && record.target.classList.contains('openDrawer') && record.target.classList.contains('pt-win-drawer')) {
                     const drawerId = record.target.closest('.drawer')?.id;
                     if (drawerId) closeFloatingWindow(drawerId);
                 }
@@ -362,9 +409,10 @@ class Shell {
             deps.ensurePhoneHome();
             scheduleHistorySync();
         }));
-        for (const content of document.querySelectorAll(PAGE_DRAWERS)) {
-            this.drawerObserver.observe(content, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
-        }
+        const topHolder = document.querySelector(TOP_SETTINGS_HOLDER);
+        if (topHolder) this.drawerObserver.observe(topHolder, { childList: true });
+        for (const drawer of document.querySelectorAll(TOP_DRAWERS)) this.watchDrawer(drawer);
+        for (const content of document.querySelectorAll(PAGE_DRAWERS)) this.watchDrawerContent(content);
         window.addEventListener('resize', this.onResize);
         // Leaving full screen with the system's Back or Escape also leaves Focus mode.
         this.onFullscreenChange = safe(SOURCE, () => {
@@ -381,6 +429,21 @@ class Shell {
         chat?.addEventListener('wheel', this.onChatWheel, { passive: true });
         this.checkKeyboard();
         this.update();
+    }
+
+    watchDrawerContent(content) {
+        if (!content || this.watchedDrawers.has(content)) return;
+        this.watchedDrawers.add(content);
+        this.drawerObserver?.observe(content, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+    }
+
+    watchDrawer(drawer) {
+        if (!drawer || !drawer.classList?.contains('drawer') || this.watchedDrawers.has(drawer)) return;
+        this.watchedDrawers.add(drawer);
+        this.drawerObserver?.observe(drawer, { childList: true });
+        for (const content of drawer.querySelectorAll(':scope > .drawer-content')) {
+            this.watchDrawerContent(content);
+        }
     }
 
     /**
@@ -454,6 +517,7 @@ class Shell {
         this.timers.clear();
         document.getElementById('right-nav-panel')?.removeEventListener('click', this.onPanelClick);
         this.drawerObserver?.disconnect();
+        this.watchedDrawers = new WeakSet();
         window.removeEventListener('resize', this.onResize);
         for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.removeEventListener(type, this.onFullscreenChange);
         leaveFullscreen();
@@ -881,6 +945,10 @@ class Shell {
         // Opening any side panel on desktop exits Focus Mode so the rail and panel stay aligned.
         if (wide && pageId && isFocusMode()) root.classList.remove('pt-focus-mode');
         const tabId = placeOf(pageId);
+        // Closing a page back to the chat/home (e.g. an extension drawer's own Close button) forgets it so
+        // tapping its tab next time opens the place's root instead of reopening the dismissed drawer (issue #45).
+        if (!pageId && this.lastRenderedPage) delete this.lastInPlace[placeOf(this.lastRenderedPage)];
+        this.lastRenderedPage = pageId;
         if (pageId) this.lastInPlace[tabId] = pageId;
         // A place's root has its title only; a page pushed in a place gets ‹ (DESIGN.md → Headers).
         // A character's card inside Characters, an open lorebook entry (issue #28), an open prompt editor,
@@ -1016,11 +1084,32 @@ class Shell {
 
         this.lastDecoratedPage = null;
         this.lastHeadIcon = null;
-        this.appbar.classList.remove('pt-ab-page');
-        this.appbar.classList.toggle('pt-ab-chats-panel', wide && pageId === 'pt-chats');
         this.deskChat.hidden = true;
         for (const child of this.deskChat.children) child.hidden = true;
         root.classList.remove('pt-prompt-editor');
+        // Phone: Character Library's embedded panel sits between the bars, so the top bar shows ‹ and its name (issue #45).
+        // html.pt-charlib-open is kept by src/compat/character-library.js (no style read here).
+        if (!wide && !pageId && root.classList.contains('pt-charlib-open')) {
+            this.appbar.classList.add('pt-ab-page');
+            this.appbar.classList.remove('pt-ab-root', 'pt-ab-chat', 'pt-ab-chats-panel');
+            this.titleEl.textContent = t('Character Library');
+            this.subEl.textContent = '';
+            delete this.avatar.dataset.ptIcon;
+            this.avatar.replaceChildren(deps.ui('users'));
+            this.avatar.classList.add('pt-ab-avatar-icon');
+            this.who.disabled = true;
+            this.menu.hidden = true;
+            this.focusBtn.hidden = true;
+            this.popoutBtn.hidden = true;
+            this.search.hidden = true;
+            this.inChat = false;
+            if (isFocusMode()) root.classList.remove('pt-focus-mode');
+            this.syncFocusControls();
+            this.syncTuck();
+            return;
+        }
+        this.appbar.classList.remove('pt-ab-page');
+        this.appbar.classList.toggle('pt-ab-chats-panel', wide && pageId === 'pt-chats');
         this.who.disabled = false;
         const chat = this.chatHeaderInfo();
         this.titleEl.textContent = chat.name;

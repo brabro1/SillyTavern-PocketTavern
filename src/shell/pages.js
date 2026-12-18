@@ -1,5 +1,6 @@
 // Pages (DESIGN.md → Information architecture): SillyTavern's top-bar drawers and Pocket Tavern's own pages, one open at
 // a time; which place (tab) each belongs to; Back from a page to its place; Characters' list, page and card.
+import { CHARACTER_LIBRARY_BUTTON, closeCharacterLibrary } from '../compat/character-library.js';
 import { characterTarget, endCardPeek, openCharacterPage } from '../st/characters.js';
 import { closePromptEditor } from '../st/ai.js';
 import { closeLoreEntry } from '../st/lorebooks.js';
@@ -12,7 +13,7 @@ import { AI_PAGES } from '../views/ai.js';
 import { SETTINGS_OWN_PAGES, SETTINGS_PAGES, SUB_PAGES } from '../views/settings.js';
 import { LOREBOOK_PAGE } from '../views/lorebooks.js';
 
-/** @type {{ settings: () => object, icon: Function, isWide?: () => boolean, lorebookUiOn: () => boolean, characterFromChats: () => { chid: string | null }, showHomeNow?: () => boolean } | null} */
+/** @type {{ settings: () => object, icon: Function, isWide?: () => boolean, lorebookUiOn: () => boolean, characterFromChats: () => { chid: string | null }, showHomeNow?: () => boolean, refreshShell?: () => void } | null} */
 let deps = null;
 
 export function setupPages(supplied) {
@@ -122,6 +123,7 @@ export function pageInfo(drawer) {
 }
 
 export function openPage(id) {
+    if (id !== CHARACTER_LIBRARY_BUTTON) closeCharacterLibrary();
     if (handlePageOpenInWindow(id)) return;
     if (isFloatingWindowOpen(id)) {
         focusFloatingWindow(id, { uncollapse: true, pulse: true });
@@ -132,17 +134,35 @@ export function openPage(id) {
         openOwnPage(id);
         return;
     }
-    closeOwnPage(true);
     const drawer = drawerById(id);
-    if (!drawer) return;
+    if (!drawer) {
+        closeOwnPage();
+        return;
+    }
+    const content = drawer.querySelector(':scope > .drawer-content');
+    // A top-bar extension button with no drawer panel of its own (e.g. Character Library, popup or tool-panel
+    // triggers) will never fire the drawer observer: close our own page non-silently first so pt-page-open,
+    // its header and the resize edge do not stay stuck on screen (issue #45).
+    closeOwnPage(!!content);
     // One page at a time. SillyTavern leaves a locked panel (e.g. the Characters lock) open when another
     // one opens, so the page you left would stay open under the new one and its tab could not be picked
     // again. Pocket Tavern shows one page beside the chat, so a locked one closes here too.
-    for (const content of document.querySelectorAll(OPEN_PAGE)) {
-        if (content.parentElement !== drawer) content.parentElement.querySelector(':scope > .drawer-toggle')?.click();
+    for (const open of document.querySelectorAll(OPEN_PAGE)) {
+        if (open.parentElement !== drawer) open.parentElement.querySelector(':scope > .drawer-toggle')?.click();
     }
-    if (drawer.querySelector(':scope > .drawer-content')?.classList.contains('openDrawer')) return;
-    drawer.querySelector(':scope > .drawer-toggle')?.click();
+    if (content?.classList.contains('openDrawer')) {
+        deps?.refreshShell?.();
+        return;
+    }
+    const toggle = drawer.querySelector(':scope > .drawer-toggle') ?? drawer;
+    toggle.click();
+    // If a drawer's toggle did not open its .drawer-content (e.g. it opened a popup or custom overlay instead),
+    // sync the shell on the next frame so pt-page-open cannot stay stuck from the silently closed own page.
+    if (content && !content.classList.contains('openDrawer')) {
+        requestAnimationFrame(safe('pages', () => {
+            if (!currentPageId()) deps?.refreshShell?.();
+        }));
+    }
 }
 
 export function closePages() {

@@ -5,12 +5,12 @@
 // every callback it hands out is wrapped in safe().
 import { t } from '../../core/i18n.js';
 import { safe } from '../../core/lifecycle.js';
-import { CHAT_COMPLETION_PRESET, MESSAGE_BOX, SEND_BUTTON, STOP_BUTTON } from '../../st/selectors.js';
+import { CHAT_COMPLETION_PRESET, MESSAGE_BOX, RESPONSE_LENGTH_TEXT, SEND_BUTTON, STOP_BUTTON } from '../../st/selectors.js';
 import { draftBar } from '../../views/draft-bar.js';
 import {
     DEFAULTS, FIELDS, REFINES, assemble, buildCleanPrompt, buildNote, chatKey, clamp, clean, cleanPartial, currentSubject, echoesChat,
-    isBlockPartial, isThinkingPartial, looksLikeRefusal, markedDone, num, parseSubject, roles, storyLore, subjectChoices,
-    trimUnfinished, useContext, words, wrongSpeaker,
+    fitLength, isBlockPartial, isThinkingPartial, lengthFor, looksLikeRefusal, markedDone, noteTemplate, num, parseSubject, roles, setSubject, storyLore,
+    subjectChoices, trimUnfinished, useContext, words, wrongSpeaker,
 } from './engine.js';
 import { prepareChatPrompt } from './chat-prompt.js';
 
@@ -189,6 +189,19 @@ async function withProfile(name, fn) {
     }
 }
 
+/** The Response length (tokens) set for the API in use, or 0 when it cannot be read. */
+function responseTokens() {
+    const c = ctx();
+    if (c.mainApi === 'openai') return Number(c.chatCompletionSettings?.openai_max_tokens) || 0;
+    return Number(document.querySelector(RESPONSE_LENGTH_TEXT)?.value) || 0;
+}
+
+/** Tokens a reply of `maxWords` needs, with room for formatting. */
+const tokensFor = maxWords => Math.ceil(maxWords * 1.6) + 120;
+
+/** Warned once per visit that the Response length is too short for the Length picked. */
+let warnedLength = false;
+
 /* ------------------------------------------------------------------ */
 /* Generation                                                          */
 /* ------------------------------------------------------------------ */
@@ -269,7 +282,7 @@ async function generatePreset(note, r, s, display, label) {
  * Clean (preset-free) generation through SillyTavern's official generateRaw(): bypasses heavy RP presets,
  * jailbreaks, anti-impersonation system prompts, trackers and assistant prefills.
  */
-async function generateClean(kind, text, s, extra) {
+async function generateClean(kind, text, s, extra, maxWords) {
     const c = ctx();
     const field = box();
     const lore = await storyLore();
@@ -278,7 +291,10 @@ async function generateClean(kind, text, s, extra) {
     const placeholder = field?.placeholder ?? '';
     if (field) field.placeholder = '';
     try {
-        const ret = await c.generateRaw({ prompt, systemPrompt, trimNames: true });
+        // Clean mode can ask for room for the Length picked, for this request only (SillyTavern's own option).
+        const need = tokensFor(maxWords);
+        const have = responseTokens();
+        const ret = await c.generateRaw({ prompt, systemPrompt, trimNames: true, ...(have && have < need ? { responseLength: need } : {}) });
         return String(ret ?? '');
     } finally {
         if (field) field.placeholder = placeholder;
@@ -339,12 +355,10 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
     const original = opts.original ?? (box()?.value ?? '');
     const selection = kind === 'enhance' && overrideText === undefined && !opts.fromBar ? boxSelection() : opts.selection ?? null;
     let text = selection ? selection.text : String(overrideText ?? original).trim();
+    // Enhance and Continue work on your own text; writing from nothing is Write for me.
     if ((kind === 'enhance' || kind === 'continue') && !text) {
-        if (!s.emptyToWrite) {
-            toast('warning', 'Type a draft in the message box first.');
-            return null;
-        }
-        kind = 'write'; // nothing to work on: write the next message instead
+        toast('warning', 'Type a draft in the message box first, or use Write for me.');
+        return null;
     }
     if (kind === 'continue') text = String(overrideText ?? original).replace(/\s+$/, ''); // keep the draft exactly as typed
     const subject = parseSubject(overrideSubject) ?? currentSubject(s);
@@ -370,6 +384,14 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
         const hasRaw = typeof c.generateRaw === 'function';
         const mode = s.promptMode === 'clean' && hasRaw ? 'clean' : s.promptMode === 'preset' ? 'preset' : 'smart';
         const canSwitch = mode === 'smart' && hasRaw;
+        const [, maxWords] = lengthFor(kind, text, s, extra);
+        const fixedLength = s.length !== 'flexible' && kind !== 'refine' && !selection;
+        // Through the preset, the reply can be no longer than its Response length: say so once, when a fixed Length
+        // cannot fit.
+        if (fixedLength && mode !== 'clean' && !warnedLength && responseTokens() && responseTokens() < tokensFor(maxWords)) {
+            warnedLength = true;
+            toast('warning', 'Your Response length is too short for the Length picked here, so drafts may stop early. Raise it on the AI page, or pick a shorter Length.', 8000);
+        }
         const check = () => {
             if (state.cancelled || chatKey() !== startChat) throw new Cancelled();
         };
@@ -392,7 +414,7 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
                 if (i > 0) bar?.working(true, useClean && mode === 'smart' ? t('Trying clean mode…') : t('Retrying…'));
                 let raw = '';
                 try {
-                    raw = useClean ? await generateClean(kind, text, s, extra) : await generatePreset(note, r, s, display, label);
+                    raw = useClean ? await generateClean(kind, text, s, extra, maxWords) : await generatePreset(note, r, s, display, label);
                     lastError = null;
                 } catch (err) {
                     check();
@@ -415,6 +437,7 @@ export async function runDraft(kind, overrideText, overrideSubject, opts = {}) {
                 result = lastOff;
                 offTarget = true;
             }
+            if (result && fixedLength) result = fitLength(result, maxWords);
             if (result && s.trimUnfinished) result = trimUnfinished(result);
             if (!result && lastError) throw lastError;
         });
@@ -488,6 +511,9 @@ function showBar() {
 function barAction(action) {
     const last = state.lastRun;
     if (action === 'cancel') return cancelDraft();
+    // The person's own edits to the result shown stay in its place in the history (‹ ›).
+    const edited = box()?.value;
+    if (edited !== undefined && state.hIdx >= 0 && state.hIdx < state.history.length) state.history[state.hIdx] = edited;
     if (action === 'keep') {
         bar?.hide();
         const field = box();
@@ -497,11 +523,6 @@ function barAction(action) {
     if (action === 'prev' || action === 'next') {
         const i = state.hIdx + (action === 'next' ? 1 : -1);
         if (i < 0 || i >= state.history.length) return undefined;
-        // Preserve any manual edits the user made to the current draft before stepping away.
-        const edited = box()?.value;
-        if (edited !== undefined && state.hIdx >= 0 && state.hIdx < state.history.length) {
-            state.history[state.hIdx] = edited;
-        }
         state.hIdx = i;
         setBox(state.history[i]);
         return showBar();
@@ -548,32 +569,33 @@ export function cycleWritingAs() {
     const choices = subjectChoices();
     const now = currentSubject(s);
     const i = choices.indexOf(now === 'char' && choices[1]?.startsWith('member:') ? choices[1] : now);
-    const next = choices[(i + 1) % choices.length];
-    const key = chatKey();
-    if (s.rememberSubject && key) s.subjectByChat[key] = next;
-    else s.subject = next.startsWith('member:') ? 'char' : next;
+    setSubject(s, choices[(i + 1) % choices.length]);
     deps.save();
 }
 
-/** The note Enhance (or Write, with an empty box) would send right now, or '' outside a chat. */
-export function previewNote() {
+/**
+ * What Enhance (or Write, with an empty box) would send right now, or '' outside a chat: in Clean mode the whole
+ * prompt with its lorebook entries; otherwise the note, after the preset's impersonation prompt when that goes with it.
+ */
+export async function previewNote() {
     const c = ctx();
     if (c.characterId === undefined && !c.groupId) return '';
     const s = draftSettings();
     const text = (box()?.value ?? '').trim();
     const kind = text ? 'enhance' : 'write';
     const extra = { subject: currentSubject(s) };
-    if (s.promptMode === 'clean') {
-        const { systemPrompt, prompt } = buildCleanPrompt(kind, text, s, extra);
+    if (s.promptMode === 'clean' && typeof c.generateRaw === 'function') {
+        const { systemPrompt, prompt } = buildCleanPrompt(kind, text, s, { ...extra, lore: await storyLore() });
         return `[System]\n${systemPrompt}\n\n[Prompt]\n${prompt}`;
     }
-    return buildNote(kind, text, s, { ...extra, marker: c.mainApi === 'openai' });
+    const chatCompletion = c.mainApi === 'openai';
+    const note = buildNote(kind, text, s, { ...extra, marker: chatCompletion });
+    const impersonation = chatCompletion && roles(extra.subject).mode === 'user' ? String(c.substituteParams(String(c.chatCompletionSettings?.impersonation_prompt || ''))).trim() : '';
+    return impersonation ? `${impersonation}\n\n${note}` : note;
 }
 
-/** The built-in instruction for a custom-instruction field to start from. */
-export function builtInInstruction(kind) {
-    return buildNote(kind, kind === 'enhance' ? '{{draft}}' : '{{direction}}', { ...draftSettings(), templateEnhance: '', templateWrite: '' });
-}
+/** The built-in instruction for a custom-instruction field to start from, with macros instead of this chat's text. */
+export const builtInInstruction = kind => noteTemplate(kind);
 
 export { FIELDS };
 
@@ -652,8 +674,18 @@ export function startDraft() {
         state.hIdx = 0;
         state.lastRun = null;
     });
-    c.eventSource.on(c.eventTypes.CHAT_CHANGED, clearSession);
-    listeners.push(() => c.eventSource.removeListener(c.eventTypes.CHAT_CHANGED, clearSession));
+    // CHAT_CHANGED also fires again for the same chat: only another chat ends the session, and takes Undo with it
+    // (the texts to undo to were that chat's).
+    let chatId = c.getCurrentChatId?.();
+    const onChat = safe('the Draft helper', () => {
+        const now = ctx().getCurrentChatId?.();
+        if (now === chatId) return;
+        chatId = now;
+        clearSession();
+        state.undo = [];
+    });
+    c.eventSource.on(c.eventTypes.CHAT_CHANGED, onChat);
+    listeners.push(() => c.eventSource.removeListener(c.eventTypes.CHAT_CHANGED, onChat));
     if (c.eventTypes.MESSAGE_SENT) {
         c.eventSource.on(c.eventTypes.MESSAGE_SENT, clearSession);
         listeners.push(() => c.eventSource.removeListener(c.eventTypes.MESSAGE_SENT, clearSession));

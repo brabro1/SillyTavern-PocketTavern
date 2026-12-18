@@ -69,15 +69,32 @@ for (const layout of ['phone', 'desktop']) {
         });
         await page.waitForTimeout(1500);
         const before = await page.evaluate(() => SillyTavern.getContext().getCurrentChatId?.() ?? null);
+        // Sharp pictures (on by default): the first cards get theirs while Characters is still closed, so it opens
+        // sharp instead of turning sharp card by card. Pictures that SillyTavern's small thumbnail already covers
+        // (a low-density screen on desktop) stay as they are.
+        const prewarmed = await page.waitForFunction(() => {
+            const list = document.getElementById('rm_print_characters_block');
+            const img = list?.querySelector(':scope > .character_select img');
+            return !!img && !list.getClientRects().length && img.getAttribute('src').startsWith('blob:');
+        }, null, { timeout: 8000 }).then(() => true, () => false);
         await page.evaluate(() => { document.querySelector('.pt-tabs-btn')?.click(); });
         await page.waitForTimeout(300);
-        await page.evaluate(() => document.querySelector('.pt-tab[data-tab="rightNavHolder"]').click());
+        const firstFrame = await page.evaluate(() => new Promise(resolve => {
+            document.querySelector('.pt-tab[data-tab="rightNavHolder"]').click();
+            // Read at the start of the second frame: what the first paint showed.
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve((document.querySelector('#rm_print_characters_block > .character_select img')?.getAttribute('src') ?? '').startsWith('blob:'))));
+        }));
         await waitFor(page, 'Characters open', () => document.documentElement.dataset.ptPage === 'rightNavHolder');
         // SillyTavern keeps filters between visits: start from none, so every card is there.
         await page.evaluate(() => document.querySelector('#rm_characters_block .rm_tag_filter .clearAllFilters')?.click());
         await waitFor(page, 'character cards shown', () => document.querySelectorAll('#rm_print_characters_block .character_select').length > 0);
         await page.waitForTimeout(800);
         await page.screenshot({ path: `${OUT}/${layout}-list.png` });
+
+        await step('with Sharp pictures on, a phone opens Characters with its first cards already sharp', async () => {
+            if (!phone) return;
+            if (!prewarmed || !firstFrame) throw new Error(JSON.stringify({ prewarmed, firstFrame }));
+        });
 
         await step('the list is a grid of full-bleed 2:3 picture cards (name at the bottom, zero shrink); 3 columns on a phone, columns at least 120px on desktop', async () => {
             const grid = await page.evaluate(() => {

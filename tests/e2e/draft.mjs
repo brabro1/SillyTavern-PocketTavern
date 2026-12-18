@@ -329,6 +329,90 @@ for (const layout of ['phone', 'desktop']) {
             if (!result.asThem.includes('ephemeral reactions')) throw new Error('writing as the character, the agency rule went');
         });
 
+        await step('every setting reaches the note: Clean mode never mentions a preset, Compact keeps the voice and "do not repeat", your own instruction gets {{voice}} and the markers, and the built-in one uses macros', async () => {
+            const result = await page.evaluate(async () => {
+                const base = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].map(el => el.href).find(href => /PocketTavern|Mobile-UI/.test(href));
+                const engine = await import(new URL('./src/features/draft/engine.js', base).href);
+                const draft = await import(new URL('./src/features/draft/draft.js', base).href);
+                const s = { ...engine.DEFAULTS, subjectByChat: {} };
+                const clean = engine.buildCleanPrompt('enhance', 'i wave', s, { subject: 'user' });
+                const compact = engine.buildNote('enhance', 'i wave', { ...s, instructionStyle: 'compact' }, { subject: 'user' });
+                const own = engine.buildNote('write', 'go', { ...s, templateWrite: 'MINE {{direction}}\n{{voice}}' }, { subject: 'user', marker: true });
+                const built = draft.builtInInstruction('enhance');
+                const last = String(SillyTavern.getContext().chat.filter(m => !m.is_system).pop()?.mes ?? '').slice(0, 30);
+                return { cleanPrompt: clean.systemPrompt + clean.prompt, compact, own, built, last };
+            });
+            const issues = [];
+            if (/preset/i.test(result.cleanPrompt)) issues.push('Clean mode mentions the preset');
+            if (!result.compact.includes('Do not repeat') || !result.compact.includes('<voice>')) issues.push('Compact dropped a setting');
+            if (!result.own.startsWith('MINE go') || result.own.includes('{{voice}}') || !result.own.includes('<pt_draft>')) issues.push(`own instruction: ${result.own.slice(0, 200)}`);
+            if (!result.built.includes('{{draft}}') || !result.built.includes('{{rules}}') || !result.built.includes('{{last}}') || (result.last && result.built.includes(result.last))) issues.push('the built-in instruction has this chat in it');
+            if (issues.length) throw new Error(issues.join('; '));
+        });
+
+        await step('Enhance keeps your text as the core and Write writes its own from your idea; an empty box never turns Enhance into Write; Length is said as paragraphs and words, and a far too long reply is cut back', async () => {
+            const result = await page.evaluate(async () => {
+                const base = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].map(el => el.href).find(href => /PocketTavern|Mobile-UI/.test(href));
+                const engine = await import(new URL('./src/features/draft/engine.js', base).href);
+                const draft = await import(new URL('./src/features/draft/draft.js', base).href);
+                const s = { ...engine.DEFAULTS, subjectByChat: {} };
+                const enhance = engine.buildNote('enhance', 'i wave and say hi', s, { subject: 'user' });
+                const write = engine.buildNote('write', 'i wave and say hi', s, { subject: 'user' });
+                const long = engine.buildNote('enhance', 'She nods.', { ...s, length: 'long' }, { subject: 'user' });
+                const field = document.querySelector('#send_textarea');
+                field.value = '';
+                const empty = await draft.runDraft('enhance');
+                const sentence = 'I walk to the gate and look back at the glade one last time. ';
+                const cut = engine.fitLength(sentence.repeat(20), 80);
+                return {
+                    enhance, write, long, empty,
+                    enhanceRange: engine.lengthFor('enhance', 'i wave and say hi', s, { subject: 'user' }),
+                    cutWords: cut.trim().split(/\s+/).length, cutEnd: cut.trim().slice(-1),
+                };
+            });
+            const issues = [];
+            if (!result.enhance.includes("It stays the player's own message") || result.enhance.includes('not text to polish')) issues.push('Enhance note');
+            if (!result.write.includes('not text to polish') || !result.write.includes('in your own words') || result.write.includes("player's own message")) issues.push('Write note');
+            if (result.enhanceRange[1] > 80) issues.push(`a five-word draft asks for ${result.enhanceRange.join('-')} words`);
+            if (!/three to five paragraphs, about 180-350 words/.test(result.long) || !result.long.includes('do not add new events')) issues.push('Long length');
+            if (result.empty !== null) issues.push('Enhance with an empty box wrote something');
+            if (result.cutWords > 100 || result.cutWords < 48 || result.cutEnd !== '.') issues.push(`cut to ${result.cutWords} words`);
+            if (issues.length) throw new Error(issues.join('; '));
+        });
+
+        await step('"Writing as" in a group reaches every member and the narrator with Remember off; Undo stays with its chat', async () => {
+            const result = await page.evaluate(async () => {
+                const base = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].map(el => el.href).find(href => /PocketTavern|Mobile-UI/.test(href));
+                const engine = await import(new URL('./src/features/draft/engine.js', base).href);
+                const draft = await import(new URL('./src/features/draft/draft.js', base).href);
+                const c = SillyTavern.getContext();
+                const group = c.groups.find(g => g.members.filter(a => c.characters.some(ch => ch.avatar === a)).length >= 2);
+                if (!group) return { skipped: true };
+                const s = draft.draftSettings();
+                const before = { remember: s.rememberSubject, subject: s.subject };
+                document.querySelector('#send_textarea').value = 'we walk on';
+                await draft.runDraft('enhance');
+                const undoBefore = draft.canUndo();
+                await (await import('/scripts/group-chats.js')).openGroupById(group.id);
+                await new Promise(resolve => setTimeout(resolve, 2500));
+                const undoAfter = draft.canUndo();
+                s.rememberSubject = false;
+                const seen = [];
+                for (let i = 0; i < 6; i++) {
+                    draft.cycleWritingAs();
+                    seen.push(engine.currentSubject(s));
+                }
+                Object.assign(s, { rememberSubject: before.remember, subject: before.subject });
+                await c.selectCharacterById(String(c.characters.findIndex(x => x.name === 'Seraphina')));
+                await new Promise(resolve => setTimeout(resolve, 2500));
+                return { seen, undoBefore, undoAfter };
+            });
+            if (result.skipped) return;
+            const members = new Set(result.seen.filter(x => x.startsWith('member:')));
+            if (!result.seen.includes('narrator') || !result.seen.includes('user') || members.size < 2) throw new Error(`Writing as: ${JSON.stringify(result.seen)}`);
+            if (!result.undoBefore || result.undoAfter) throw new Error(`Undo: ${JSON.stringify(result)}`);
+        });
+
         await step('Settings → Pocket Tavern → Draft helper shows its groups', async () => {
             await page.evaluate(() => { document.querySelector('.pt-tabs-btn')?.click(); document.querySelector('.pt-tab[data-tab="pt-settings"]').click(); });
             await waitFor(page, 'Settings', () => document.getElementById('pt-page')?.dataset.page === 'pt-settings');
@@ -340,6 +424,17 @@ for (const layout of ['phone', 'desktop']) {
             await page.screenshot({ path: `${OUT}/${layout}-settings.png` });
             const headers = await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-header')].map(node => node.textContent));
             if (headers.join('|') !== 'General|Writing|Model compatibility|Instructions|Clean-up') throw new Error(JSON.stringify(headers));
+            // Each field sits under the choice it belongs to, and rows that mean nothing now are hidden.
+            const order = await page.evaluate(phone => {
+                const rowOf = text => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.querySelector('.pt-list-row-title')?.textContent === text);
+                const name = [...document.querySelectorAll('#pt-page label')].find(node => node.textContent.trim() === 'Language name');
+                const language = rowOf('Language');
+                const after = rowOf('Enhance: faithfulness');
+                const follows = (a, b) => !!(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+                return { languageNext: follows(language, name) && follows(name, after), shortcuts: !!rowOf('Keyboard shortcuts') };
+            }, phone);
+            if (!order.languageNext) throw new Error('Language name is not right under Language');
+            if (order.shortcuts === phone) throw new Error(`Keyboard shortcuts ${phone ? 'shown on a phone' : 'missing on desktop'}`);
         });
 
         await step('turning the Draft helper off takes away its bar and commands; on brings them back', async () => {

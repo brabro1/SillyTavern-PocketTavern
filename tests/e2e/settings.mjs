@@ -932,6 +932,128 @@ for (const layout of ['phone', 'desktop']) {
             });
         }
 
+        await step('extension menus and embedded panels: dynamic drawer, toggle-only drawer, and Character Library clean up on close (issue #45)', async () => {
+            await page.evaluate(() => {
+                const holder = document.getElementById('top-settings-holder');
+                if (!holder) return;
+                // 1. Late-added extension drawer with .drawer-content (like Every Text Line Editor).
+                const dyn = document.createElement('div');
+                dyn.id = 'pt-test-dyn-drawer';
+                dyn.className = 'drawer';
+                dyn.innerHTML = '<div class="drawer-toggle drawer-header"><div class="drawer-icon fa-solid fa-pen-to-square closedIcon" title="Test Line Editor"></div></div><div id="pt-test-dyn-panel" class="drawer-content closedDrawer"><button type="button" id="pt-test-dyn-close">Close</button></div>';
+                const dynPanel = dyn.querySelector('#pt-test-dyn-panel');
+                const toggleDyn = () => {
+                    const open = dynPanel.classList.toggle('openDrawer');
+                    dynPanel.classList.toggle('closedDrawer', !open);
+                };
+                dyn.querySelector('.drawer-toggle').addEventListener('click', toggleDyn);
+                dyn.querySelector('#pt-test-dyn-close').addEventListener('click', () => {
+                    dynPanel.classList.remove('openDrawer');
+                    dynPanel.classList.add('closedDrawer');
+                });
+                holder.append(dyn);
+
+                // 2. Toggle-only extension drawer without .drawer-content + embedded panel (like Character Library).
+                const btn = document.createElement('div');
+                btn.id = 'st-gallery-btn';
+                btn.className = 'drawer';
+                btn.innerHTML = '<div class="drawer-toggle drawer-header"><div class="drawer-icon fa-solid fa-layer-group closedIcon" title="Open Character Library"></div></div>';
+                const cl = document.createElement('div');
+                cl.id = 'charlib-embedded-container';
+                cl.style.cssText = 'position:fixed;top:40px;left:0;right:0;bottom:0;display:none;background:#1a1a2e;';
+                document.body.append(cl);
+                btn.addEventListener('click', () => {
+                    cl.style.display = cl.style.display === 'none' ? 'block' : 'none';
+                });
+                holder.append(btn);
+            });
+            try {
+                // Open the Extensions page (desktop rail or phone Settings → Extension menus).
+                if (phone) {
+                    await openSettings(page);
+                    await page.waitForTimeout(250);
+                } else {
+                    await page.locator('.pt-tab[data-tab="pt-extensions"]').click();
+                    await waitFor(page, 'Extensions page', () => document.getElementById('pt-page')?.dataset.page === 'pt-extensions');
+                    await page.waitForTimeout(250);
+                }
+                // 1. Open the late-added drawer: header must switch to its title, not stay stuck on Extensions/Settings.
+                await page.evaluate(tapRow, 'Test Line Editor');
+                await waitFor(page, 'dynamic extension drawer opens', () => document.documentElement.dataset.ptPage === 'pt-test-dyn-drawer');
+                const openDyn = await page.evaluate(() => ({
+                    title: document.querySelector('#pt-appbar .pt-ab-title')?.textContent,
+                    backVisible: getComputedStyle(document.querySelector('#pt-appbar .pt-ab-back')).display !== 'none',
+                }));
+                if (openDyn.title !== 'Test Line Editor' || !openDyn.backVisible) throw new Error(`dynamic drawer header: ${JSON.stringify(openDyn)}`);
+
+                // Close it through the extension's own close button: pt-page-open and panel edge must clear cleanly.
+                await page.locator('#pt-test-dyn-close').click();
+                await waitFor(page, 'dynamic extension drawer closes', () => !document.documentElement.classList.contains('pt-page-open'));
+                const afterDyn = await page.evaluate(() => ({
+                    ptPage: document.documentElement.dataset.ptPage ?? '',
+                    edge: getComputedStyle(document.getElementById('pt-panel-edge')).display,
+                }));
+                if (afterDyn.ptPage || (!phone && afterDyn.edge !== 'none')) throw new Error(`after dynamic close: ${JSON.stringify(afterDyn)}`);
+
+                // 2. Open toggle-only Character Library from Extensions/Settings: must clear pt-page-open and hide drag edge.
+                if (phone) {
+                    await openSettings(page);
+                    await page.waitForTimeout(250);
+                } else {
+                    await page.locator('.pt-tab[data-tab="pt-extensions"]').click();
+                    await waitFor(page, 'Extensions page again', () => document.getElementById('pt-page')?.dataset.page === 'pt-extensions');
+                    await page.waitForTimeout(250);
+                }
+                await page.evaluate(tapRow, 'Open Character Library');
+                await waitFor(page, 'Character Library opens', () => document.documentElement.classList.contains('pt-charlib-open'));
+                await page.waitForTimeout(200);
+                const clState = await page.evaluate(() => {
+                    const cl = document.getElementById('charlib-embedded-container').getBoundingClientRect();
+                    const bar = document.getElementById('pt-appbar');
+                    const edge = document.getElementById('pt-panel-edge');
+                    return {
+                        pageOpen: document.documentElement.classList.contains('pt-page-open'),
+                        ptPage: document.documentElement.dataset.ptPage ?? '',
+                        clTop: Math.round(cl.top),
+                        clHeight: Math.round(cl.height),
+                        vh: window.innerHeight,
+                        barDisplay: getComputedStyle(bar).display,
+                        barTitle: bar.querySelector('.pt-ab-title')?.textContent,
+                        backVisible: getComputedStyle(bar.querySelector('.pt-ab-back')).display !== 'none',
+                        edgeDisplay: edge ? getComputedStyle(edge).display : 'none',
+                    };
+                });
+                if (clState.pageOpen || clState.ptPage) throw new Error(`pt-page-open stuck while Character Library open: ${JSON.stringify(clState)}`);
+                if (phone) {
+                    if (clState.barTitle !== 'Character Library' || !clState.backVisible) throw new Error(`phone Character Library header: ${JSON.stringify(clState)}`);
+                    // Phone Back closes Character Library cleanly.
+                    await page.locator('#pt-appbar .pt-ab-back').click();
+                } else {
+                    if (clState.clTop !== 0 || clState.clHeight !== clState.vh || clState.barDisplay !== 'none' || clState.edgeDisplay !== 'none') {
+                        throw new Error(`desktop Character Library geometry: ${JSON.stringify(clState)}`);
+                    }
+                    // Closing Character Library itself (as its "Back to chat" button does) restores the shell cleanly.
+                    await page.evaluate(() => { document.getElementById('charlib-embedded-container').style.display = 'none'; });
+                }
+                await waitFor(page, 'Character Library closes', () => !document.documentElement.classList.contains('pt-charlib-open'));
+                await page.waitForTimeout(200);
+                const afterCl = await page.evaluate(() => ({
+                    pageOpen: document.documentElement.classList.contains('pt-page-open'),
+                    barDisplay: getComputedStyle(document.getElementById('pt-appbar')).display,
+                    edgeDisplay: getComputedStyle(document.getElementById('pt-panel-edge')).display,
+                }));
+                if (afterCl.pageOpen || afterCl.barDisplay === 'none' || (!phone && afterCl.edgeDisplay !== 'none')) {
+                    throw new Error(`after Character Library close: ${JSON.stringify(afterCl)}`);
+                }
+            } finally {
+                await page.evaluate(() => {
+                    document.getElementById('pt-test-dyn-drawer')?.remove();
+                    document.getElementById('st-gallery-btn')?.remove();
+                    document.getElementById('charlib-embedded-container')?.remove();
+                }).catch(() => {});
+            }
+        });
+
         await step('no errors from Pocket Tavern', async () => {
             if (errors.length) throw new Error(errors.join(' | '));
         });

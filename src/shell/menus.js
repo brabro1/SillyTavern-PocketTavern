@@ -80,7 +80,7 @@ function draftMenuItems() {
     return items;
 }
 
-/** Refine: the six changes, or your own. */
+/** Refine: the ready changes, or your own. */
 export function openDraftRefine() {
     const own = h('input', { type: 'text', class: 'pt-text-field pt-focus', placeholder: 'Or say what to change…', 'aria-label': 'Your change', dir: 'auto' });
     const send = () => {
@@ -107,8 +107,8 @@ export function openDraftRefine() {
 }
 
 /** Preview the note: what Enhance (or Write, with an empty box) would send right now. */
-export function openDraftPreview() {
-    const note = previewNote();
+export async function openDraftPreview() {
+    const note = await previewNote();
     showSheet(new MenuSheet({
         title: t('Preview the note'),
         subtitle: note ? '' : t('Open a chat to see the note with its names and last message.'),
