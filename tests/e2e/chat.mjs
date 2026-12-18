@@ -641,6 +641,32 @@ for (const layout of ['phone', 'desktop']) {
             }
         });
 
+        await step('the unsent message is kept even when SillyTavern reports the same chat again while you type', async () => {
+            const result = await page.evaluate(async () => {
+                const ctx = SillyTavern.getContext();
+                const settings = ctx.extensionSettings.mobileUI;
+                const was = settings.saveDrafts;
+                settings.saveDrafts = true;
+                const box = document.getElementById('send_textarea');
+                const text = `PT draft check ${Date.now()}`;
+                try {
+                    box.value = text;
+                    box.dispatchEvent(new Event('input', { bubbles: true }));
+                    // Within the 400 ms before the draft is written, SillyTavern says the same chat changed.
+                    await ctx.eventSource.emit(ctx.eventTypes.CHAT_CHANGED, ctx.getCurrentChatId());
+                    await new Promise(done => setTimeout(done, 700));
+                    const kept = Object.keys(localStorage).some(key => key.startsWith('pt_draft:') && localStorage.getItem(key) === text);
+                    return { kept };
+                } finally {
+                    box.value = '';
+                    box.dispatchEvent(new Event('input', { bubbles: true }));
+                    await new Promise(done => setTimeout(done, 500));
+                    settings.saveDrafts = was;
+                }
+            });
+            if (!result.kept) throw new Error('the draft typed just before was not saved');
+        });
+
         await step('no errors from Pocket Tavern', async () => {
             if (errors.length) throw new Error(errors.join(' | '));
         });

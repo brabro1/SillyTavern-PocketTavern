@@ -52,11 +52,12 @@ export function restoreDraft() {
     if (!deps.active() || !deps.settings().saveDrafts) return;
     const textarea = document.querySelector(MESSAGE_BOX);
     if (!textarea) return;
-    window.clearTimeout(draft.timer);
     const previous = draft.key;
     const next = draftKeyNow();
-    draft.key = next;
+    // SillyTavern also reports the same chat again: the typing waiting to be saved is still this chat's.
     if (previous && previous === next) return;
+    window.clearTimeout(draft.timer);
+    draft.key = next;
     let changed = false;
     const current = textarea.value;
     if (current.trim()) {
