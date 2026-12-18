@@ -355,7 +355,7 @@ for (const layout of ['phone', 'desktop']) {
                 const seen = await page.evaluate(async () => {
                     const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
                     const base = new URL('.', link.href).href;
-                    const engine = await import(`${base}src/features/sync/engine.js`);
+                    const engine = (await import(`${base}testing.js`)).syncEngine;
                     const ctx = SillyTavern.getContext();
                     const count = () => Object.keys(JSON.parse(localStorage.getItem('pt_sync_queue') || '{}')).length;
                     const run = engine.syncNow({ full: true, silent: true });
@@ -374,8 +374,8 @@ for (const layout of ['phone', 'desktop']) {
                 const check = await page.evaluate(async () => {
                     const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
                     const base = link ? new URL('.', link.href).href : `${location.origin}/scripts/extensions/third-party/ST-Mobile-UI/`;
-                    const engine = await import(`${base}src/features/sync/engine.js`);
-                    const adapters = await import(`${base}src/features/sync/adapters.js`);
+                    const engine = (await import(`${base}testing.js`)).syncEngine;
+                    const adapters = (await import(`${base}testing.js`)).syncAdapters;
                     const raw = await engine.exportFullBundle();
                     const parsed = JSON.parse(raw);
                     return {
@@ -506,7 +506,7 @@ for (const layout of ['phone', 'desktop']) {
                 const remotePush = await page.evaluate(async ({ avatar, name, fileName, chatArr, marker, encManifest }) => {
                     const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
                     const base = link ? new URL('.', link.href).href : `${location.origin}/scripts/extensions/third-party/ST-Mobile-UI/`;
-                    const cryptoMod = await import(`${base}src/features/sync/crypto.js`);
+                    const cryptoMod = (await import(`${base}testing.js`)).syncCrypto;
                     const vault = JSON.parse(localStorage.getItem('pt_sync_vault'));
                     const manifest = JSON.parse(await cryptoMod.decryptText(encManifest, vault.key));
 

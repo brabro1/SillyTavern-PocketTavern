@@ -1,6 +1,6 @@
 # Pocket Tavern: Agent Guide
 
-**Pocket Tavern** (`SillyTavern-PocketTavern`) is a SillyTavern extension that turns SillyTavern into one calm, fast app on phones and computers. It is plain ES modules and CSS with no build step. This file is the single source of truth for how anyone, human or AI agent, works on this repo.
+**Pocket Tavern** (`SillyTavern-PocketTavern`) is a SillyTavern extension that turns SillyTavern into one calm, fast app on phones and computers. It is ES modules and CSS, bundled by esbuild into `dist/`, the files SillyTavern loads. This file is the single source of truth for how anyone, human or AI agent, works on this repo.
 
 Read in this order:
 1. **This file**: how we work, what must never break.
@@ -18,10 +18,13 @@ Pocket Tavern 3.0.0 shipped on 2026-11-27: the 2.x app was carved into the struc
 ## 2. Repo map and ownership
 
 ```
-index.js              entry named in manifest.json; only imports src/main.js
-style.css             entry named in manifest.json; only @imports styles/
+manifest.json         names dist/index.js and dist/style.css
+dist/                 the build: what SillyTavern loads. Committed, never edited by hand
+build.mjs             builds src/ and styles/ into dist/ (npm run build, npm run watch)
+index.js              forwards to dist/index.js, for installs whose manifest named index.js
 src/
   main.js             boot: settings, decide if active, mount, register teardown
+  testing.js          a second build entry for the browser tests only
   core/               SillyTavern bridge (getContext, events), settings + migrations,
                       lifecycle (mount, teardown, safe(), crash fallback),
                       h() safe DOM builder, i18n, state, activation, start-up
@@ -38,7 +41,7 @@ src/
   themes/             themes and SillyTavern theme conversion
 locales/              one file per language, loaded only when that language is on
 styles/               tokens.css, base.css, components/, shell/, views/, st/, compat/
-                      (style.css imports them in an order that matters)
+                      (styles/index.css imports them in an order that matters)
 tests/                check.mjs, e2e/ (one file per view), ios, compat, perf,
                       capture (audit + README screenshots), brand
 docs/                 guide.md (users), development.md (developers), brand/, screenshots/
@@ -51,7 +54,7 @@ CHANGELOG.md          full release history
 |---|---|---|
 | **Design/UX** | `DESIGN.md` | Decides patterns, layouts and words. Writes the rule in `DESIGN.md` *before* a new pattern is built |
 | **UI & Styles** | `src/ui/`, `src/views/`, `src/shell/`, `styles/` (except `st/`, `compat/`) | Builds components and Pocket Tavern's own views to `DESIGN.md` |
-| **Core/ST integration** | `src/main.js`, `src/core/`, `src/st/`, `src/compat/`, `src/features/`, `src/themes/`, `styles/st/`, `styles/compat/` | Talks to SillyTavern, keeps data safe, mount and teardown, other extensions |
+| **Core/ST integration** | `build.mjs`, `package.json`, `dist/`, `src/main.js`, `src/core/`, `src/st/`, `src/compat/`, `src/features/`, `src/themes/`, `styles/st/`, `styles/compat/` | Talks to SillyTavern, keeps data safe, mount and teardown, other extensions |
 | **QA & verification** | `tests/` | Writes and runs tests, takes and inspects screenshots, files findings with a way to reproduce. Never fixes product code in the same change |
 | **Docs & localization** | `README.md`, `docs/`, `locales/`, `CHANGELOG.md`, `changelog.js`, `CONTRIBUTING.md`, `.github/` | User guide, developer guide, release notes, all six translations |
 
@@ -138,7 +141,7 @@ Never copy SillyTavern's markup into a Pocket Tavern view, and never keep a seco
 - **Compatibility with other extensions:** each patch lives in `src/compat/<extension>.js` and `styles/compat/<extension>.css`, is keyed on that extension's own markup, and does nothing when it is absent. Check it with the real extension installed in the test instance, not a stand-in.
 - **Other projects' code:** Pocket Tavern is MIT. Code may be copied only from MIT-compatible licences (MIT, BSD, ISC, Apache-2.0), with credit in the README. GPL and AGPL projects (SillyTavern itself, AstraProjecta, many extensions) are for reading and ideas only: write our own code.
 - **Words:** every visible label goes through `t()` and gets a row in every `locales/` file (`es`, `pt`, `ru`, `zh`, `ja`, `ar`). Use double quotes for English strings with apostrophes. Words follow the layout: "tap" on phones, "click" on desktop.
-- **Old Safari:** no regex lookbehind (`(?<=`, `(?<!`). It stops the whole extension loading on iPhones before iOS 16.4.
+- **Old Safari:** the build rewrites newer syntax for Safari 15 and up (`TARGET` in `build.mjs`), but it cannot rewrite a regex lookbehind (`(?<=`, `(?<!`). Never write one: it stops the whole extension loading on iPhones before iOS 16.4. `npm run check` looks in `src/` and `dist/`.
 
 ---
 
@@ -146,15 +149,16 @@ Never copy SillyTavern's markup into a Pocket Tavern view, and never keep a seco
 
 Code that has not been seen running is not done. For every change:
 
-1. `cd tests && npm run check`: offline checks (imports, theme contrast, scales, versions, locales).
-2. The e2e tests for the area you touched, against a **test** SillyTavern instance (never the owner's real data). Add `ios.mjs` in Chrome **and** `ENGINE=webkit` for anything on phones, fixed layers or the keyboard. Add `compat.mjs` for compatibility work and `perf.mjs` for typing, scrolling, streaming or opening screens. Add a test step for every fix and feature. It sets up its own data and restores settings in a `finally`.
-3. Screenshots into `tests/results/` (gitignored), and **look at every one**:
+1. `npm run build` in the repo root, and commit `dist/` with the change. SillyTavern loads only `dist/`, and people update with git, so a change that is not built does not reach anyone. `npm run watch` rebuilds on every save while you work.
+2. `cd tests && npm run check`: offline checks (imports, theme contrast, scales, versions, locales, and `dist/` matching `src/`).
+3. The e2e tests for the area you touched, against a **test** SillyTavern instance (never the owner's real data). Add `ios.mjs` in Chrome **and** `ENGINE=webkit` for anything on phones, fixed layers or the keyboard. Add `compat.mjs` for compatibility work and `perf.mjs` for typing, scrolling, streaming or opening screens. Add a test step for every fix and feature. It sets up its own data and restores settings in a `finally`.
+4. Screenshots into `tests/results/` (gitignored), and **look at every one**:
    - **Phone 390×844**, plus 360 and 412 wide for the message box, and 320 wide when tools were added.
    - **Desktop 1440×900**, plus 1024×700 with the panel and a tool panel open.
    - Light and dark themes, Arabic (RTL) when layout changed, and with Pocket Tavern turned off.
    - Look for overlap, clipping, horizontal overflow, misalignment, low contrast, and damage to native SillyTavern.
-4. Zero console errors from Pocket Tavern.
-5. Docs in the same change: `DESIGN.md` if a rule changed, `locales/` for new words, and at release time the changelogs, plus the README, guide and screenshots only where they are now wrong (section 8.1).
+5. Zero console errors from Pocket Tavern.
+6. Docs in the same change: `DESIGN.md` if a rule changed, `locales/` for new words, and at release time the changelogs, plus the README, guide and screenshots only where they are now wrong (section 8.1).
 
 Repeat fix, screenshot, inspect until clean. Delete scratch scripts before committing.
 
@@ -250,6 +254,11 @@ Each of these broke a release once, ours or another SillyTavern interface's.
 - **SillyTavern empties `#chat` when a chat loads.** Anything Pocket Tavern needs to keep through a chat switch (the loading layer, Jump to latest) lives outside `#chat`. `#chat` stays the real scroll container, so `/chat-jump`, lazy loading, editing and deleting keep working.
 - **`CHAT_CHANGED` fires during start-up and again for the same chat.** Compare the chat's id with the last one before reacting, and ignore it before `APP_READY`.
 - **After a reply ends on iOS Safari,** the message footer keeps changing size for a moment. Re-pin to the bottom over a short settle window (a few frames, ended early if the reader scrolls), and only if the reader was at the bottom when the reply ended.
+- **The build:**
+  - Every file the build makes sits straight in `dist/`: `src/core/root.js` finds Pocket Tavern's folder as the one above the running file. Never give chunks a subfolder.
+  - SillyTavern's own modules are imported by absolute path (`/script.js`, `/scripts/…`) and stay outside the bundle (`external` in `build.mjs`). A relative path to them would be bundled or break.
+  - A browser test that needs a module the app is running imports it from `dist/testing.js`, never from `src/`: a separate copy has its own state.
+  - When two branches both changed `dist/`, do not merge the built files by hand: take either side and run `npm run build`.
 - **Test hygiene:**
   - Gate on exit codes, never through a pipe (`(node e2e/x.mjs > log) || exit 1`).
   - `node --check` misses ESM errors; `check.mjs` imports for real.

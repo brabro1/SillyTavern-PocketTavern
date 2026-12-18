@@ -26,16 +26,16 @@ async function buildGallery(page, { theme, rtl }) {
     await page.evaluate(async ({ theme, rtl }) => {
         document.querySelector('.pt-test-gallery')?.remove();
         document.getElementById('pt-test-gallery-theme')?.remove();
-        let base = null;
+        // dist/testing.js sits next to the dist/index.js SillyTavern loaded, and shares its modules.
+        let testing = null;
         for (const script of document.querySelectorAll('script[src*="/third-party/"][src$="/index.js"]')) {
-            const url = new URL('src/ui/button.js', script.src).href;
-            if ((await fetch(url, { method: 'HEAD' })).ok) { base = new URL('./', script.src).href; break; }
+            const url = new URL('testing.js', script.src).href;
+            if ((await fetch(url, { method: 'HEAD' })).ok) { testing = await import(url); break; }
         }
-        if (!base) throw new Error("Pocket Tavern's folder was not found");
-        const load = path => import(new URL(path, base).href);
-        const [{ h }, { button, iconButton, setBusy }, { listRow, listGroup }, { formField, textField, searchBox, setFieldError }, { numberRow }, { toggle }, { segments }, { tag }, { statusBanner, notice, emptyState }, { avatar }, { fold }, { themeCss, findTheme }] = await Promise.all([
-            'src/core/dom.js', 'src/ui/button.js', 'src/ui/list.js', 'src/ui/field.js', 'src/ui/number.js', 'src/ui/toggle.js', 'src/ui/segments.js', 'src/ui/tag.js', 'src/ui/feedback.js', 'src/ui/avatar.js', 'src/ui/fold.js', 'src/themes/themes.js',
-        ].map(load));
+        if (!testing) throw new Error("Pocket Tavern's dist/testing.js was not found");
+        const [{ h }, { button, iconButton, setBusy }, { listRow, listGroup }, { formField, textField, searchBox, setFieldError }, { numberRow }, { toggle }, { segments }, { tag }, { statusBanner, notice, emptyState }, { avatar }, { fold }, { themeCss, findTheme }] = [
+            testing.dom, testing.button, testing.list, testing.field, testing.number, testing.toggle, testing.segments, testing.tag, testing.feedback, testing.avatar, testing.fold, testing.themes,
+        ];
 
         document.head.append(h('style', { id: 'pt-test-gallery-theme' }, [themeCss(findTheme(theme), '.pt-test-gallery')]));
         const section = (title, ...children) => h('section', { class: 'pt-test-section', style: 'display: grid; gap: 12px; margin-bottom: 24px;' }, [

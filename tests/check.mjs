@@ -4,6 +4,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const root = new URL('../', import.meta.url);
 const rootPath = fileURLToPath(root);
@@ -27,7 +28,7 @@ async function filesIn(folders, extension) {
     return found.sort();
 }
 const MODULES = ['index.js', 'changelog.js', ...await filesIn(['src/', 'locales/'], '.js')];
-const STYLESHEETS = ['style.css', ...await filesIn(['styles/'], '.css')];
+const STYLESHEETS = await filesIn(['styles/'], '.css');
 const readAll = async files => (await Promise.all(files.map(file => readFile(new URL(file, root), 'utf8')))).join('\n');
 
 for (const file of MODULES) {
@@ -89,10 +90,19 @@ try {
     if (changelog.includes(`## ${VERSION}`)) ok('CHANGELOG.md lists this version');
     else fail(`CHANGELOG.md has no "## ${VERSION}" section`);
     // SillyTavern calls manifest hooks by name after an update; a typo would silently stop the reload.
-    const index = await import(new URL('index.js', root));
-    const missing = Object.values(manifest.hooks ?? {}).filter(name => typeof index[name] !== 'function');
-    if (missing.length) fail(`manifest.json hooks name functions index.js does not export: ${missing.join(', ')}`);
-    else ok('manifest.json hooks point at exported functions');
+    // index.js forwards to the built entry for installs whose manifest still names it, so both must export them.
+    const missing = [];
+    for (const file of [manifest.js, 'index.js']) {
+        const entry = await import(new URL(file, root));
+        for (const name of Object.values(manifest.hooks ?? {})) if (typeof entry[name] !== 'function') missing.push(`${file} → ${name}`);
+    }
+    try {
+        await readFile(new URL(manifest.css, root));
+    } catch {
+        missing.push(`${manifest.css} is missing`);
+    }
+    if (missing.length) fail('manifest.json names files that exist and export its hooks', missing.join(', '));
+    else ok(`manifest.json names ${manifest.js} and ${manifest.css}, and its hooks are exported`);
 } catch (error) {
     fail('manifest.json is valid', error);
 }
@@ -345,15 +355,25 @@ try {
 
 // Older iPhones (Safari before iOS 16.4) cannot parse a regex lookbehind; one would stop the whole extension loading there.
 try {
+    // The built files too: the build cannot rewrite a lookbehind for older browsers.
     const found = [];
-    for (const file of MODULES) {
+    for (const file of [...MODULES, ...await filesIn(['dist/'], '.js')]) {
         const text = await readFile(new URL(file, root), 'utf8');
         if (/\(\?<[=!]/.test(text)) found.push(file);
     }
     if (found.length) fail('no regex lookbehind (older Safari)', found.join(', '));
-    else ok('no regex lookbehind, so older iPhones load the extension');
+    else ok('no regex lookbehind in src/ or dist/, so older iPhones load the extension');
 } catch (error) {
     fail('no regex lookbehind (older Safari)', error);
+}
+
+// dist/ is what SillyTavern loads (manifest.json): it must be exactly what the build makes from src/ today.
+{
+    const name = 'dist/ is built from the current src/ (npm run build)';
+    const run = spawnSync(process.execPath, ['build.mjs', '--verify'], { cwd: rootPath, encoding: 'utf8' });
+    const missingTools = /Cannot find (package|module) 'esbuild'/.test(run.stderr);
+    if (run.status === 0) ok(name);
+    else fail(name, missingTools ? 'the build tools are missing: run npm install in the repo root' : `${run.stderr}${run.stdout}`.trim().split('\n').slice(0, 6).join('\n      '));
 }
 
 // One icon, one meaning (DESIGN.md → Icons): the Settings hub's rows never share an icon, and every icon named in the

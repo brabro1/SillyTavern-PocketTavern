@@ -9,9 +9,7 @@ import { safe } from './lifecycle.js';
 
 const SOURCE = 'state';
 
-// This file sits two folders below Pocket Tavern's own folder (src/core/), which sits in
-// /scripts/extensions/third-party/<folder>/.
-export const EXTENSION_ROOT = new URL('../../', import.meta.url);
+export { EXTENSION_ROOT } from './root.js';
 
 const MODULE = 'mobileUI';
 const MODE_KEY = 'pt_mode';
@@ -135,7 +133,7 @@ const DEFAULTS = Object.freeze({
     pinnedMessages: {},
 });
 
-/** The motion curve, the same as --pt-ease in style.css (DESIGN.md, motion). */
+/** The motion curve, the same as --pt-ease in styles/tokens.css (DESIGN.md, motion). */
 export const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
 
 export const MOTION_LABELS = {

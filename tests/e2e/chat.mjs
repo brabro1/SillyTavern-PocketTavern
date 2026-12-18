@@ -411,7 +411,7 @@ for (const layout of ['phone', 'desktop']) {
             const ctxInfo = await page.evaluate(async () => {
                 const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
                 const base = link ? new URL('.', link.href).href : `${location.origin}/scripts/extensions/third-party/ST-Mobile-UI/`;
-                const mod = await import(`${base}src/features/context-ring.js`);
+                const mod = (await import(`${base}testing.js`)).contextRing;
                 const prev = { used: mod.meter.used, max: mod.meter.max, breakdown: mod.meter.breakdown };
                 mod.meter.used = 4600;
                 mod.meter.max = 10000;

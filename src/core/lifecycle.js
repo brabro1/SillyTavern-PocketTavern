@@ -8,10 +8,11 @@
 // - While started, a page-wide listener does the same for uncaught errors thrown from Pocket
 //   Tavern's own files: a net under safe(), for anything a wrapper misses.
 import { t } from './i18n.js';
+import { EXTENSION_ROOT } from './root.js';
 
 const LOG = '[Pocket Tavern]';
 /** Pocket Tavern's folder (…/third-party/<folder>/), to tell our errors from everyone else's. */
-const ROOT = new URL('../../', import.meta.url).href;
+const ROOT = EXTENSION_ROOT.href;
 
 /** @type {{ name: string, stop?: () => void }[]} */
 let running = [];

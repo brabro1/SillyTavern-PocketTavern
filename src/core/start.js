@@ -41,7 +41,7 @@ const SOURCE = 'start';
 /**
  * Guards against hook-only module imports while Pocket Tavern is disabled in SillyTavern (issue #35):
  * when SillyTavern updates a disabled extension, it calls `import(index.js)` to invoke `hooks.update`
- * without ever loading `style.css`. Booting then would inject unstyled DOM into vanilla SillyTavern.
+ * without ever loading the stylesheet. Booting then would inject unstyled DOM into vanilla SillyTavern.
  */
 function ownExtensionId() {
     const match = EXTENSION_ROOT.pathname.match(/\/scripts\/extensions\/(.+?)\/?$/);
@@ -49,7 +49,7 @@ function ownExtensionId() {
 }
 
 function ownStylesheetLink() {
-    const want = new URL('style.css', EXTENSION_ROOT).pathname;
+    const want = new URL('dist/style.css', EXTENSION_ROOT).pathname;
     return [...document.querySelectorAll('link[rel="stylesheet"]')].find(link => {
         try { return new URL(link.href, location.href).pathname === want; } catch { return false; }
     }) ?? null;
@@ -84,7 +84,7 @@ function init() {
     // Pick the language before anything is drawn.
     setLocale(ctx().getCurrentLocale?.() ?? navigator.language);
     buildSettings();
-    // On fresh mid-session install, wait until style.css finishes loading before activating the UI (issue #35).
+    // On fresh mid-session install, wait until the stylesheet finishes loading before activating the UI (issue #35).
     if (styleLink.sheet) {
         applyState();
     } else {

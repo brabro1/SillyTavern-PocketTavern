@@ -2876,15 +2876,15 @@ await step('a place\'s root has no ‹ and a page in it has ‹; a place reopens
 await step("an error in Pocket Tavern switches to SillyTavern's own screens for the visit, leaves only the Back pill, says so, and the pill brings it back", async () => {
     const result = await page.evaluate(async () => {
         const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-        // Pocket Tavern's folder: the one whose index.js has a src/core/lifecycle.js next to it.
-        let lifecycle = null;
+        // Pocket Tavern's built files: the dist/index.js that has a dist/testing.js next to it.
+        let testing = null;
         for (const script of document.querySelectorAll('script[src*="/third-party/"][src$="/index.js"]')) {
-            const url = new URL('src/core/lifecycle.js', script.src).href;
-            if ((await fetch(url, { method: 'HEAD' })).ok) { lifecycle = url; break; }
+            const url = new URL('testing.js', script.src).href;
+            if ((await fetch(url, { method: 'HEAD' })).ok) { testing = url; break; }
         }
-        if (!lifecycle) return { error: 'Pocket Tavern\'s lifecycle.js was not found' };
-        // The same URL gives the same module the extension is running, so this is a real crash.
-        const { crash } = await import(lifecycle);
+        if (!testing) return { error: 'Pocket Tavern\'s dist/testing.js was not found' };
+        // testing.js shares the running app's modules, so this is a real crash.
+        const { crash } = (await import(testing)).lifecycle;
         const quiet = console.error;
         console.error = () => {};
         crash('a test', new Error('forced by phone.mjs'));
@@ -2906,6 +2906,40 @@ await step("an error in Pocket Tavern switches to SillyTavern's own screens for 
     if (!/Something went wrong in Pocket Tavern/.test(result.toast)) throw new Error(`no toast said so: "${result.toast.slice(0, 120)}"`);
     if (!result.pill) throw new Error('there is no Back to Pocket Tavern pill');
     if (!result.pillTop) throw new Error('the Back to Pocket Tavern pill was not placed');
+    await page.evaluate(() => globalThis.toastr?.clear());
+    await page.locator('#pt-back-pill').click();
+    await until(() => document.documentElement.classList.contains('pt-on') && !document.getElementById('pt-back-pill'), null, 10000);
+});
+
+// The net under safe() knows Pocket Tavern's errors by the top stack frame being in its folder. The code runs
+// from the built files in dist/, so an error thrown there must still count as Pocket Tavern's.
+await step("an uncaught error thrown from Pocket Tavern's built files is recognised and switches to SillyTavern's own screens", async () => {
+    const errorsBefore = extensionErrors.length;
+    const result = await page.evaluate(async () => {
+        const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+        let testing = null;
+        for (const script of document.querySelectorAll('script[src*="/third-party/"][src$="/index.js"]')) {
+            const url = new URL('testing.js', script.src).href;
+            if ((await fetch(url, { method: 'HEAD' })).ok) { testing = url; break; }
+        }
+        if (!testing) return { error: 'Pocket Tavern\'s dist/testing.js was not found' };
+        const { list, root } = await import(testing);
+        // The folder that holds manifest.json, not one above it: that would count other extensions' errors too.
+        const folder = root.EXTENSION_ROOT.href;
+        if (folder !== new URL('../', testing).href || !(await fetch(new URL('manifest.json', folder), { method: 'HEAD' })).ok) return { error: `Pocket Tavern's folder is worked out as ${folder}` };
+        const quiet = console.error;
+        console.error = () => {};
+        // Called by the browser with no arguments, listGroup throws inside dist/, with no test code on the stack.
+        setTimeout(list.listGroup, 0);
+        await wait(800);
+        console.error = quiet;
+        return { classes: document.documentElement.className, pill: !!document.getElementById('pt-back-pill') };
+    });
+    // The error was made on purpose; it is not one of the errors the last step looks for.
+    extensionErrors.splice(errorsBefore);
+    if (result.error) throw new Error(result.error);
+    if (/(^|\s)pt-on\b/.test(result.classes)) throw new Error('Pocket Tavern kept running after an uncaught error of its own');
+    if (!result.pill) throw new Error('there is no Back to Pocket Tavern pill');
     await page.evaluate(() => globalThis.toastr?.clear());
     await page.locator('#pt-back-pill').click();
     await until(() => document.documentElement.classList.contains('pt-on') && !document.getElementById('pt-back-pill'), null, 10000);

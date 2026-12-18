@@ -4,6 +4,7 @@
 import { h } from '../core/dom.js';
 import { currentLang, isRtl } from '../core/i18n.js';
 import { safe } from '../core/lifecycle.js';
+import { EXTENSION_ROOT } from '../core/root.js';
 import { shieldFromDrawerAutoClose } from '../st/drawers.js';
 import { button, iconButton } from '../ui/button.js';
 
@@ -219,7 +220,7 @@ export function followViewport(getDialog, compactBelow) {
  * they were instead of breaking anything.
  */
 let fixToasts = null;
-import(new URL('../../../popup.js', new URL('../../', import.meta.url)).href)
+import(new URL('../../../popup.js', EXTENSION_ROOT).href)
     .then(module => { fixToasts = typeof module.fixToastrForDialogs === 'function' ? module.fixToastrForDialogs : null; })
     .catch(() => { fixToasts = null; });
 

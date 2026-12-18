@@ -335,7 +335,7 @@ for (const layout of ['phone', 'desktop']) {
 
                 const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
                 const base = link ? new URL('.', link.href).href : `${location.origin}/scripts/extensions/third-party/ST-Mobile-UI/`;
-                const { pickFromSelect } = await import(`${base}src/shell/choice-sheet.js`);
+                const { pickFromSelect } = (await import(`${base}testing.js`)).choiceSheet;
 
                 pickFromSelect(sel, created.id);
                 for (let i = 0; i < 30 && (cm.selectedProfile !== created.id || document.getElementById('main_api')?.value !== 'openai'); i++) {

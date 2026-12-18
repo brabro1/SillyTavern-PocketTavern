@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # The build tools, for checking that the committed dist/ is what src/ builds to.
+      - run: npm ci --no-audit --no-fund
       - run: node tests/check.mjs
       - name: Termux scripts are valid
         run: |
@@ -50,7 +52,7 @@ jobs:
       - name: Add Pocket Tavern to SillyTavern
         run: |
           mkdir -p st/public/scripts/extensions/third-party/SillyTavern-PocketTavern
-          rsync -a --exclude .git --exclude tests extension/ st/public/scripts/extensions/third-party/SillyTavern-PocketTavern/
+          rsync -a --exclude .git --exclude tests --exclude node_modules extension/ st/public/scripts/extensions/third-party/SillyTavern-PocketTavern/
 
       - name: Start SillyTavern
         working-directory: st

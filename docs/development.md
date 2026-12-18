@@ -1,13 +1,13 @@
 # Developing Pocket Tavern
 
-Pocket Tavern is plain ES modules and CSS. There is no build step: SillyTavern loads `index.js` and `style.css` from `manifest.json`, and you see your change as soon as you reload the page. How we work, and the rules that never bend, are in [`AGENTS.md`](../AGENTS.md). How it should look and behave is in [`DESIGN.md`](../DESIGN.md).
+Pocket Tavern is ES modules and CSS. esbuild bundles them into `dist/`, and SillyTavern loads `dist/index.js` and `dist/style.css`, which `manifest.json` names. `dist/` is committed: people install and update with git and never run a build. How we work, and the rules that never bend, are in [`AGENTS.md`](../AGENTS.md). How it should look and behave is in [`DESIGN.md`](../DESIGN.md).
 
 > [!NOTE]
-> Pocket Tavern 3.0 moved the code into the structure below (see `AGENTS.md` → History); the 2.x files are gone. `index.js` and `style.css` only import.
+> Edit `src/`, `styles/` and `locales/`, never `dist/`. Run `npm run watch` while you work: it rebuilds on every save, and you see the change when you reload SillyTavern. Commit `dist/` with your change; `npm run check` fails when it does not match.
 
 ## What you need
 
-- **Node 20+** for the checks and tests.
+- **Node 22+** for the build, the checks and the tests.
 - **A SillyTavern checkout** (1.19 or newer) used only for testing, with its **own data folder**. Never point tests at your real SillyTavern data: tests create and delete characters and change settings.
 - **Chrome** (tests use `CHROME_CHANNEL=chrome`) or Playwright's Chromium, plus Playwright's **WebKit** for iPhone and iPad checks.
   - On Linux other than Ubuntu (Arch, Fedora, …) Playwright's WebKit is an Ubuntu build that needs Ubuntu's ICU 74 and `libxml2.so.2`. Install those versions alongside your own (on Arch, the AUR has them), or run `ENGINE=webkit node ios.mjs` in an Ubuntu container.
@@ -25,7 +25,19 @@ Pocket Tavern is plain ES modules and CSS. There is no build step: SillyTavern l
 4. Open `http://127.0.0.1:8123`. Use **test data only**: SillyTavern's sample characters, plus a few characters, personas and a long lorebook you make up. Tests create what they need on a fresh instance.
 5. For compatibility work, install other extensions (Guided Generations, Input History, Quick Replies, Moonlit Echoes, …) **in this test data folder only**.
 
-Install the test tools once: `cd tests && npm install`.
+Install the tools once: `npm install` in the repo root (the build) and `cd tests && npm install` (the browser tests).
+
+## Build
+
+Run from the repo root.
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Builds `src/`, `styles/` and `locales/` into `dist/`: `index.js`, chunks shared with `testing.js`, one file per language and the voice engine (each loaded only when first needed), `style.css`, and source maps that point back at `src/` |
+| `npm run watch` | Builds again on every save. Reload SillyTavern to see the change |
+| `node build.mjs --verify` | Builds in memory and fails if `dist/` differs. `npm run check` runs it, and so does CI |
+
+The build targets Safari 15 and up (`TARGET` in `build.mjs`). It fails on any warning, such as a key written twice in a language file.
 
 ## Checks and tests
 
@@ -33,7 +45,7 @@ Run from `tests/`. Point them at your test instance with `ST_URL=http://127.0.0.
 
 | Command | What it checks | When |
 |---|---|---|
-| `npm run check` | Offline: every module imports, theme contrast, token scales, no `backdrop-filter`, versions agree, locales complete, no regex lookbehind, one icon per Settings row, and the README and newest release notes follow AGENTS.md → 8.1 (length, no process words or code) | Always. Also runs in CI |
+| `npm run check` | Offline: every module imports, `dist/` matches `src/`, theme contrast, token scales, no `backdrop-filter`, versions agree, locales complete, no regex lookbehind, one icon per Settings row, and the README and newest release notes follow AGENTS.md → 8.1 (length, no process words or code) | Always. Also runs in CI |
 | `node phone.mjs` (3.0: `node e2e/<view>.mjs`) | Walks through the interface on a phone and on desktop; turning Pocket Tavern off leaves nothing behind | Always. Also runs in CI |
 | `node e2e/components.mjs` | Every component in `src/ui/`: behaviour, touch sizes, focus ring, and screenshots on both layouts, light, dark and right-to-left (`results/components/`) | Any change to a component or `styles/tokens.css`. Also runs in CI |
 | `node e2e/chats.mjs` | The Chats place: the Assistant, chats grouped by character, a row's ⋯, Search everything, opening and leaving a chat, desktop's panel, welcome and home, start-up without a flash (`results/chats/`). Makes two throwaway chats and deletes them | Any change to the Chats page or chat rows. Also runs in CI |
@@ -61,13 +73,14 @@ To recheck a few steps, `ONLY="a–z strip|sheet has a title" node phone.mjs` ru
 ## Where things go (3.0)
 
 ```
+manifest.json    names dist/   build.mjs      builds src/ and styles/ into dist/
 src/main.js      boot          src/core/      SillyTavern bridge, settings, lifecycle, h(), i18n
 src/shell/       navigation, page stack, sheets/dialogs/popovers, keyboard
 src/ui/          components    src/views/     Chats, chat, characters, AI, lorebooks, settings
 src/st/          SillyTavern's own screens (mark, hide, restyle)
 src/compat/      other extensions             src/features/  translate, drafts, pictures, …
 src/themes/      themes        locales/       one file per language
-styles/          tokens.css, base.css, components/, views/, st/, compat/
+styles/          index.css (imports the rest in order), tokens.css, base.css, components/, views/, st/, compat/
 ```
 
 `AGENTS.md` lists who owns each folder.
@@ -76,13 +89,13 @@ styles/          tokens.css, base.css, components/, views/, st/, compat/
 
 **A new component**
 1. Write its rule in `DESIGN.md` → Components (anatomy, sizes, states, phone and desktop).
-2. Build it in `src/ui/<name>.js` with `h()`, and style it in `styles/components/<name>.css` with tokens only.
+2. Build it in `src/ui/<name>.js` with `h()`, and style it in `styles/components/<name>.css` with tokens only. Import the stylesheet from `styles/index.css`.
 3. Use it from views. Never re-style it locally in a view.
 
 **A new view or screen**
 1. Place it in the map in `DESIGN.md` → Information architecture. It needs exactly one home.
-2. Build it in `src/views/<name>.js` and `styles/views/<name>.css`. Read data with `getContext()` and events. Write through SillyTavern's own controls or functions.
-3. Register its mount and teardown in the lifecycle registry, and wrap every callback you hand to SillyTavern or the browser in `safe()`. Add an e2e test file.
+2. Build it in `src/views/<name>.js` and `styles/views/<name>.css` (imported from `styles/index.css`). Read data with `getContext()` and events. Write through SillyTavern's own controls or functions.
+3. Register its mount and teardown in the lifecycle registry, and wrap every callback you hand to SillyTavern or the browser in `safe()`. Add an e2e test file. If the test calls the view's functions in the page, export the module from `src/testing.js` and import it from `dist/testing.js`.
 
 **Restyling a SillyTavern screen:**
 - Add the SillyTavern selectors you need to `src/st/selectors.js` (nowhere else).

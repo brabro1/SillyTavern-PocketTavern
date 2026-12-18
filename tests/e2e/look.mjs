@@ -151,7 +151,7 @@ for (const layout of ['phone', 'desktop']) {
         await step('Export and import: a theme comes back as a new one, user names stay text', async () => {
             const result = await page.evaluate(async id => {
                 const script = [...document.querySelectorAll('script[src*="/third-party/"][src$="/index.js"]')].find(item => /PocketTavern/i.test(item.src)) ?? document.querySelector('script[src*="/third-party/"][src$="/index.js"]');
-                const { exportTheme, parseImport } = await import(new URL('src/themes/customize.js', script.src).href);
+                const { exportTheme, parseImport } = (await import(new URL('testing.js', script.src).href)).customize;
                 const theme = SillyTavern.getContext().extensionSettings.mobileUI.customThemes.find(item => item.id === id);
                 const text = exportTheme({ ...theme, name: '<img src=x onerror=alert(1)>' });
                 const back = parseImport(text);

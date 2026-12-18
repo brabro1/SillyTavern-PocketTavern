@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.sh text eol=lf
+# Built by build.mjs from src/ and styles/: shown folded in pull requests.
+dist/** linguist-generated=true
