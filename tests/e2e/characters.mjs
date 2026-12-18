@@ -458,12 +458,25 @@ for (const layout of ['phone', 'desktop']) {
             for (const want of ['Rename', 'Convert to Persona', 'Import Tags']) if (!rows.includes(want)) throw new Error(`More actions lacks ${want}: ${rows}`);
             if (rows.some(row => /Overrides|Gallery/.test(row))) throw new Error(`More actions offers a chat's item on a previewed card: ${rows}`);
             const renamed = `Seraphina PT ${layout}`;
+            // The character SillyTavern opens at start-up must follow the new file name, as with SillyTavern's own rename.
+            const activeBefore = await page.evaluate(async () => {
+                const st = await import('/script.js');
+                const was = st.active_character;
+                st.setActiveCharacter(SillyTavern.getContext().characters.find(character => character.name === 'Seraphina').avatar);
+                return was;
+            });
             try {
                 await rename(renamed);
                 if (await chatNow() !== start) throw new Error('Rename opened a chat');
                 const names = await page.evaluate(() => SillyTavern.getContext().characters.map(character => character.name));
                 if (!names.includes(renamed) || names.includes('Seraphina')) throw new Error(`rename did not happen: ${names}`);
+                const active = await page.evaluate(async name => {
+                    const st = await import('/script.js');
+                    return { active: st.active_character, avatar: SillyTavern.getContext().characters.find(character => character.name === name)?.avatar };
+                }, renamed);
+                if (active.active !== active.avatar) throw new Error(`the start-up character kept the old file name: ${JSON.stringify(active)}`);
             } finally {
+                await page.evaluate(async was => (await import('/script.js')).setActiveCharacter(was || null), activeBefore).catch(() => {});
                 if (await page.evaluate(() => SillyTavern.getContext().characters.some(character => character.name !== 'Seraphina' && character.name.startsWith('Seraphina PT')))) {
                     await page.keyboard.press('Escape');
                     await more();

@@ -11,6 +11,9 @@ export function unshallowCharacter(chid?: number | string): Promise<void>;
 export function renameGroupOrCharacterChat(options: { characterId?: number | string; groupId?: string; oldFileName: string; newFileName: string; loader?: boolean }): Promise<void>;
 export function updateRemoteChatName(characterId: number | string, newName: string): Promise<void>;
 export function setActiveGroup(group: string | null): void;
+/** The character SillyTavern remembers as active (its avatar file name), for the next start. */
+export let active_character: string;
+export function setActiveCharacter(entityOrKey: string | null): void;
 export function setUserName(name: string, options?: Record<string, unknown>): void;
 export function deleteCharacterChatByName(characterId: string, fileName: string): Promise<void>;
 export function setOnlineStatus(status: string): void;

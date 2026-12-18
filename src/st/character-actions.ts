@@ -96,6 +96,11 @@ async function renameCharacter(chid: string | number) {
     await context.eventSource.emit(context.eventTypes.CHARACTER_RENAMED, oldAvatar, newAvatar);
     // Reloads the list; SillyTavern keeps the open chat's character by its file name.
     await st.getCharacters();
+    // The character SillyTavern opens at start-up follows the new file name, as its own rename does.
+    if (st.active_character === oldAvatar) {
+        st.setActiveCharacter(newAvatar);
+        context.saveSettingsDebounced();
+    }
     await groups.renameGroupMember(oldAvatar, newAvatar, next);
     const index = indexOf(newAvatar);
     if (index < 0) return;
