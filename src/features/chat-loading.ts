@@ -55,7 +55,7 @@ export function watchChatLoading(inChat: () => boolean) {
         const height = bottom - box.top;
         if (box.width < 50 || height < 50) return;
         // Three still message shapes, alternating sides like a conversation.
-        const bubble = (side, lines) => h('div', { class: `pt-chat-loading-mes pt-chat-loading-mes--${side}` }, [
+        const bubble = (side: string, lines: number[]) => h('div', { class: `pt-chat-loading-mes pt-chat-loading-mes--${side}` }, [
             h('span', { class: 'pt-chat-loading-avatar' }),
             h('span', { class: 'pt-chat-loading-lines' }, lines.map(width => h('span', { class: 'pt-chat-loading-line', style: `width: ${width}%` }))),
         ]);

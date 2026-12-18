@@ -9,6 +9,7 @@ import { filterField } from '../ui/filter.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { choiceSetting } from '../ui/segments.ts';
 import type { PageSpec } from '../shell/page.ts';
+import type { VoiceConfig } from '../features/voice/engine.ts';
 
 const ENGINES = [
     { value: 'browser', label: 'Browser voice' },
@@ -40,20 +41,28 @@ const POLISH_NOTES: Record<string, string> = {
     auto: 'Runs your active AI connection after speaking to fix names, homophones and RP formatting.',
 };
 
-/**
- * @param actions.get returns the merged voice config
- * @param actions.set updates one voice config key and saves
- * @param actions.setMany updates multiple voice config keys and saves
- * @param actions.reset resets voice config to defaults
- * @param actions.refresh re-renders the page
- * @returns */
-export function voiceSettingsPage(actions: { enabled: () => boolean; setEnabled: (on: boolean) => void; get: () => object; set: (key: string, value: any) => void; setMany: (patch: object) => void; reset: () => void; pick: (opts: { title: string; options: { value: string; label: string; }[]; current: string; onPick: (value: string) => void; }) => void; refresh: () => void; }): PageSpec {
+/** Settings → Pocket Tavern → Voice input; every action is supplied by the shell. */
+export function voiceSettingsPage(actions: {
+    enabled: () => boolean;
+    setEnabled: (on: boolean) => void;
+    /** The voice settings as saved (missing keys take VOICE_DEFAULTS). */
+    get: () => Partial<VoiceConfig> | null | undefined;
+    /** Updates one voice setting and saves. */
+    set: (key: keyof VoiceConfig, value: VoiceConfig[keyof VoiceConfig]) => void;
+    /** Updates several voice settings and saves. */
+    setMany: (patch: Partial<VoiceConfig>) => void;
+    /** Back to the defaults. */
+    reset: () => void;
+    pick: (opts: { title: string; options: { value: string; label: string }[]; current: string; onPick: (value: string) => void }) => void;
+    /** Draws the page again. */
+    refresh: () => void;
+}): PageSpec {
     return {
         title: 'Voice input',
         long: 'Speak to type with chat context',
         icon: 'mic',
         render: (body: HTMLElement) => {
-            const cfg = { ...VOICE_DEFAULTS, ...(actions.get() || {}) };
+            const cfg: VoiceConfig = { ...VOICE_DEFAULTS, ...(actions.get() || {}) };
             body.append(filterField(body));
 
             body.append(listGroup({ rows: [
@@ -170,7 +179,7 @@ export function voiceSettingsPage(actions: { enabled: () => boolean; setEnabled:
                     },
                 })));
 
-                const makeField = (label, type, value, placeholder, onInput) => {
+                const makeField = (label: string, type: string, value: string, placeholder: string, onInput: (value: string) => void) => {
                     const input = h('input', {
                         type,
                         class: 'pt-text-field pt-focus',
@@ -191,7 +200,7 @@ export function voiceSettingsPage(actions: { enabled: () => boolean; setEnabled:
                     presetChips,
                     makeField('Endpoint URL', 'url', cfg.whisperUrl, 'https://api.openai.com/v1/audio/transcriptions', (v: string) => actions.set('whisperUrl', v.trim())),
                     makeField('Model', 'text', cfg.whisperModel, 'whisper-1', (v: string) => actions.set('whisperModel', v.trim())),
-                    makeField('API key', 'password', getVoiceApiKey(), 'Optional for local Whisper servers', v => setVoiceApiKey(v)),
+                    makeField('API key', 'password', getVoiceApiKey(), 'Optional for local Whisper servers', (v: string) => setVoiceApiKey(v)),
                     h('p', { class: 'pt-choice-note', text: 'Your API key stays only on this device and is never synced. Active character names and recent chat lines are sent as the Whisper context prompt.' }),
                 ]));
             }

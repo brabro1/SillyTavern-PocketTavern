@@ -41,7 +41,7 @@ function rgbToHex(r: number, g: number, b: number) {
 }
 
 /** Picks a vibrant, calm representative hue from an already-loaded image via a 16x16 canvas. */
-function sampleImage(img) {
+function sampleImage(img: HTMLImageElement) {
     try {
         const canvas = document.createElement('canvas');
         canvas.width = 16;

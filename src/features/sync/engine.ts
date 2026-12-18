@@ -19,6 +19,7 @@ import {
 } from './crypto.ts';
 import { createProvider } from './providers.ts';
 import { loadDeviceSnapshot, saveDeviceSnapshot } from './snapshots.ts';
+import type { SyncState } from './store.ts';
 import {
     clearOfflineQueue,
     DEFAULT_CATEGORIES,
@@ -33,12 +34,21 @@ import {
 } from './store.ts';
 
 import type { AppDeps } from '../../core/deps.ts';
+import type { ApiJson, SyncItem, VaultConfig, VaultProvider } from './types.ts';
+import type { SnapshotItem } from './snapshots.ts';
+
+/** One item in the vault's manifest: where its encrypted file is and the hash of what it holds. */
+type ManifestItem = { kind: string; hash: string; updatedAt: number; path: string; sha?: string; [key: string]: unknown };
+/** A local item, the vault's copy, or both, waiting to go up or come down. */
+type SyncEntry = { key: string; local?: SyncItem | null; remote: ManifestItem };
+/** A local item going up to the vault. */
+type PushEntry = { key: string; local: SyncItem; remote?: ManifestItem | null };
 const SOURCE = 'sync';
 const MANIFEST_PATH = 'manifest.enc';
 const DEBOUNCE_MS = 1500;
 const CHUNK_MAX_FILES = 80;
 const CHUNK_MAX_BYTES = 3 * 1024 * 1024;
-const SNAPSHOT_CATEGORIES = Object.freeze({
+const SNAPSHOT_CATEGORIES: Readonly<Record<string, boolean>> = Object.freeze({
     chats: true,
     characters: false,
     lorebooks: true,
@@ -53,6 +63,9 @@ let deps: Pick<AppDeps, 'active' | 'ctx' | 'editorOpen' | 'generating'> & {
     onSettingsRestored: (incoming: unknown) => void;
 } = null!;
 
+/** Called with a fresh status snapshot whenever sync's status changes. */
+interface StatusListener { (snapshot: SyncSnapshot): void }
+
 /** Live runtime state (observed by the Sync page UI). */
 const runtime = {
     wired: false,
@@ -63,20 +76,20 @@ const runtime = {
     again: false,
     switching: false,
     checking: false,
-    activeSyncPromise: null,
+    activeSyncPromise: null as Promise<unknown> | null,
     progress: '',
     reloadNeeded: false,
     suppressUntil: 0,
     online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
     debounceTimer: 0,
     pollTimer: 0,
-    listeners: new Set(),
-    stHandlers: [],
-    winHandlers: [],
+    listeners: new Set<StatusListener>(),
+    stHandlers: [] as [string, () => void][],
+    winHandlers: [] as [EventTarget, string, () => void][],
 };
 
-async function runPool(items, concurrency, fn) {
-    const out = new Array(items.length);
+async function runPool<T, R>(items: T[], concurrency: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
+    const out: R[] = new Array(items.length);
     let next = 0;
     const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
         while (next < items.length) {
@@ -93,7 +106,7 @@ export function setupSyncEngine(supplied: typeof deps) {
 }
 
 /** Subscribe to live sync status updates (returns an unsubscribe function). */
-export function onSyncStatus(fn: unknown) {
+export function onSyncStatus(fn: StatusListener) {
     runtime.listeners.add(fn);
     return () => runtime.listeners.delete(fn);
 }
@@ -118,8 +131,8 @@ function maybeApplyPtSettings(payloadJson: string) {
     } catch { /* ignore */ }
 }
 
-async function saveSnapshotFromScanned(localItems, slot) {
-    const items = [];
+async function saveSnapshotFromScanned(localItems: Map<string, SyncItem>, slot: string) {
+    const items: SnapshotItem[] = [];
     for (const [key, entry] of localItems.entries()) {
         if (!SNAPSHOT_CATEGORIES[entry.kind]) continue;
         const payload = await entry.loadPayload();
@@ -134,21 +147,21 @@ async function saveSnapshotFromScanned(localItems, slot) {
     return { ...saved, items };
 }
 
-async function captureDeviceSnapshot(ctx, slot, onProgress) {
+async function captureDeviceSnapshot(ctx: SillyTavernContext, slot: string, onProgress?: (label: string) => void) {
     const localItems = await scanLocalItems(ctx, SNAPSHOT_CATEGORIES, onProgress);
     const saved = await saveSnapshotFromScanned(localItems, slot);
-    const byKey = new Map();
+    const byKey = new Map<string, string>();
     for (const [key, entry] of localItems.entries()) byKey.set(key, entry.hash);
     return { ...saved, byKey };
 }
 
-async function restoreDeviceSnapshot(ctx, slot, currentByKey, onProgress) {
+async function restoreDeviceSnapshot(ctx: SillyTavernContext, slot: string, currentByKey: Map<string, string> | null, onProgress?: (label: string) => void) {
     const snap = await loadDeviceSnapshot(slot);
     if (!snap?.items?.length) return { restored: 0, needsReload: false };
     const rank = (k: string) => (k.startsWith('wi:') ? 0 : k.startsWith('group:') ? 1 : k.startsWith('chat:') || k.startsWith('gchat:') ? 2 : k.startsWith('presets:') ? 3 : 4);
     const diff = snap.items
-        .filter(item => !currentByKey || currentByKey.get(item.key) !== item.hash)
-        .sort((a, b) => rank(a.key || '') - rank(b.key || ''));
+        .filter((item: SnapshotItem) => !currentByKey || currentByKey.get(item.key) !== item.hash)
+        .sort((a: SnapshotItem, b: SnapshotItem) => rank(a.key || '') - rank(b.key || ''));
     if (!diff.length) return { restored: 0, needsReload: false };
 
     const deviceId = getDeviceId();
@@ -157,13 +170,13 @@ async function restoreDeviceSnapshot(ctx, slot, currentByKey, onProgress) {
     runtime.suppressUntil = Date.now() + 5000;
 
     // Apply changed items (fast parallel pool for lorebooks/chats, then presets & settings).
-    const parallelizable = diff.filter(item => item.key !== 'settings:main' && item.key !== 'presets:bundle');
-    const sequential = diff.filter(item => item.key === 'presets:bundle' || item.key === 'settings:main');
+    const parallelizable = diff.filter((item: SnapshotItem) => item.key !== 'settings:main' && item.key !== 'presets:bundle');
+    const sequential = diff.filter((item: SnapshotItem) => item.key === 'presets:bundle' || item.key === 'settings:main');
 
     let done = 0;
     const total = diff.length;
     if (parallelizable.length) {
-        await runPool(parallelizable, 6, async item => {
+        await runPool(parallelizable, 6, async (item: SnapshotItem) => {
             const res = await applyRemoteItem(ctx, item.payload, { deviceId, allowConflictCopy: false });
             done++;
             onProgress?.(`Restoring ${done}/${total}…`);
@@ -189,6 +202,8 @@ async function restoreDeviceSnapshot(ctx, slot, currentByKey, onProgress) {
 }
 
 /** Current status snapshot for the UI (Settings row subtitle + Sync dashboard). */
+export type SyncSnapshot = ReturnType<typeof getSyncSnapshot>;
+
 export function getSyncSnapshot() {
     const vault = loadVaultConfig();
     const state = loadSyncState();
@@ -209,7 +224,7 @@ export function getSyncSnapshot() {
         mode,
         vault: vault ? {
             type: vault.type,
-            label: vault.type === 'github' ? `${vault.owner}/${vault.repo}` : vault.url.replace(/^https?:\/\//i, ''),
+            label: vault.type === 'github' ? `${vault.owner}/${vault.repo}` : vault.url!.replace(/^https?:\/\//i, ''),
             branch: vault.branch || 'main',
         } : null,
         status,
@@ -230,7 +245,7 @@ export function getSyncSnapshot() {
     };
 }
 
-export function setSyncPref(patch) {
+export function setSyncPref(patch: Partial<SyncState>) {
     const state = loadSyncState();
     const next = {
         ...state,
@@ -244,9 +259,9 @@ export function setSyncPref(patch) {
 }
 
 /** Connects and auto-creates a private GitHub Sync Vault with 1 button. */
-export async function connectGitHubVault({ token, repo = 'pocket-tavern-sync' }) {
+export async function connectGitHubVault({ token, repo = 'pocket-tavern-sync' }: { token: string; repo?: string }) {
     if (!hasWebCrypto()) throw new Error('Encrypted sync requires 127.0.0.1, localhost, or HTTPS.');
-    const provider = createProvider({ type: 'github', token, repo });
+    const provider = createProvider({ type: 'github', token, repo })!;
     const ready = await provider.ensureReady();
     const existingVault = loadVaultConfig();
     const sameVaultKey = existingVault?.type === 'github' && existingVault.owner === ready.owner && existingVault.repo === ready.repo && existingVault.key
@@ -259,7 +274,7 @@ export async function connectGitHubVault({ token, repo = 'pocket-tavern-sync' })
         }
     }
     const key = sameVaultKey || generateSyncKey();
-    const config = { type: 'github', token: token.trim(), owner: ready.owner, repo: ready.repo, branch: ready.branch, key };
+    const config: VaultConfig = { type: 'github', token: token.trim(), owner: ready.owner, repo: ready.repo, branch: ready.branch, key };
     saveVaultConfig(config);
     saveSyncState({ ...loadSyncState(), mode: 'sync', lastError: '' });
     emitStatus();
@@ -269,13 +284,13 @@ export async function connectGitHubVault({ token, repo = 'pocket-tavern-sync' })
 }
 
 /** Connects a WebDAV vault (Nextcloud, Koofr, Synology, self-hosted). */
-export async function connectWebDavVault({ url, username = '', password = '', passphrase }) {
+export async function connectWebDavVault({ url, username = '', password = '', passphrase }: { url: string; username?: string; password?: string; passphrase: string }) {
     if (!hasWebCrypto()) throw new Error('Encrypted sync requires 127.0.0.1, localhost, or HTTPS.');
     if (!passphrase || String(passphrase).trim().length < 6) throw new Error('Sync passphrase must be at least 6 characters.');
     const key = await deriveKeyFromPassphrase(passphrase.trim());
-    const provider = createProvider({ type: 'webdav', url, username, password });
+    const provider = createProvider({ type: 'webdav', url, username, password })!;
     const ready = await provider.ensureReady();
-    const config = { type: 'webdav', url: ready.url, username, password, key };
+    const config: VaultConfig = { type: 'webdav', url: ready.url, username, password, key };
     saveVaultConfig(config);
     saveSyncState({ ...loadSyncState(), mode: 'sync', lastError: '' });
     emitStatus();
@@ -285,10 +300,10 @@ export async function connectWebDavVault({ url, username = '', password = '', pa
 }
 
 /** Pairs a second device in 1 tap using a `PTSYNC1:...` Pairing Code from the first device. */
-export async function connectWithPairingCode(code) {
+export async function connectWithPairingCode(code: string) {
     if (!hasWebCrypto()) throw new Error('Encrypted sync requires 127.0.0.1, localhost, or HTTPS.');
     const config = decodePairingCode(code);
-    const provider = createProvider(config);
+    const provider = createProvider(config)!;
     await provider.ensureReady();
     saveVaultConfig(config);
     // Reset local baseline and prefer vault data on initial pairing so Phone's settings/presets/cards pull cleanly!
@@ -369,7 +384,7 @@ export async function switchToLocalCopy() {
         if (restored > 0) runtime.suppressUntil = Date.now() + 1200;
         return { ok: true, restored, needsReload };
     } catch (error) {
-        const message = String(error?.message ?? error ?? 'Could not switch to normal local copy');
+        const message = String((error as Error | null)?.message ?? error ?? 'Could not switch to normal local copy');
         console.warn('[Pocket Tavern] Switch to local copy failed:', error);
         return { ok: false, reason: 'error', error: message };
     } finally {
@@ -427,7 +442,7 @@ export async function switchToSyncedCopy() {
         const syncResult = runtime.online ? await syncNow({ full: false, silent: false }) : { ok: false, reason: 'offline' };
         return { ok: true, restored, needsReload, syncResult };
     } catch (error) {
-        const message = String(error?.message ?? error ?? 'Could not switch back to Sync');
+        const message = String((error as Error | null)?.message ?? error ?? 'Could not switch back to Sync');
         console.warn('[Pocket Tavern] Switch to synced copy failed:', error);
         return { ok: false, reason: 'error', error: message };
     } finally {
@@ -453,11 +468,11 @@ export function disconnectVault() {
 
 function isNetworkError(error: unknown) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
-    const msg = String(error?.message ?? error ?? '');
+    const msg = String((error as Error | null)?.message ?? error ?? '');
     return /Failed to fetch|NetworkError|Load failed|ERR_INTERNET|fetch failed/i.test(msg);
 }
 
-function cleanChatName(name) {
+function cleanChatName(name: unknown) {
     return String(name ?? '').trim().replace(/\.jsonl$/i, '');
 }
 
@@ -465,7 +480,7 @@ function cleanChatName(name) {
  * Live-refreshes SillyTavern's open chat, character list, and Chats home without a full page reload.
  * Never interrupts active generation or an open inline message editor.
  */
-async function refreshLiveUi(ctx, live) {
+async function refreshLiveUi(ctx: SillyTavernContext, live: { chats: Set<string>; groupChats: Set<string>; characters: boolean }) {
     if (!ctx) return;
     if (live.characters) {
         try { await ctx.getCharacters?.(); } catch { /* ignore */ }
@@ -524,9 +539,9 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
     const run = (async () => {
     const state = loadSyncState();
     const deviceId = getDeviceId();
-    const provider = createProvider(vault);
+    const provider = createProvider(vault)!;
     const stats = { pushed: 0, pulled: 0, conflicts: 0, total: 0, needsReload: false };
-    const live = { chats: new Set(), groupChats: new Set(), characters: false };
+    const live = { chats: new Set<string>(), groupChats: new Set<string>(), characters: false };
 
     try {
         const categories = { ...DEFAULT_CATEGORIES, ...(state.categories || {}) };
@@ -543,7 +558,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         if (full || !hasBaseline) {
             await provider.loadTreeIndex?.();
         }
-        let remoteManifest = { version: 1, updatedAt: 0, items: {} };
+        let remoteManifest: { version: number; updatedAt: number; items: Record<string, ManifestItem> } = { version: 1, updatedAt: 0, items: {} };
         const rawManifest = await provider.getFile(MANIFEST_PATH);
         if (rawManifest?.text) {
             const plain = await decryptText(rawManifest.text, vault.key);
@@ -555,7 +570,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         //    - Remote-only pull: 0 local disk reads!
         //    - Targeted dirty push: scans ONLY the 1 dirty chat / character / category!
         //    - Full sync: full parallel scan.
-        let localItems = new Map();
+        let localItems = new Map<string, SyncItem>();
         if (useTargeted) {
             localItems = await scanTargetedItems(ctx, categories, queueEntries, (label: string) => {
                 runtime.progress = label;
@@ -568,16 +583,16 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
             });
         }
 
-        const nextManifestItems = { ...(remoteManifest.items || {}) };
+        const nextManifestItems: Record<string, ManifestItem> = { ...(remoteManifest.items || {}) };
         const allKeys = new Set([...localItems.keys(), ...Object.keys(nextManifestItems)]);
         stats.total = allKeys.size;
 
         const orderRank = (k: string) => (k.startsWith('char:') ? 0 : k.startsWith('group:') ? 1 : k.startsWith('wi:') ? 2 : k.startsWith('chat:') || k.startsWith('gchat:') ? 3 : 4);
         const orderedKeys = [...allKeys].sort((a, b) => orderRank(a) - orderRank(b));
 
-        const toPush = [];
-        const toPull = [];
-        const toMergeChat = [];
+        const toPush: PushEntry[] = [];
+        const toPull: SyncEntry[] = [];
+        const toMergeChat: SyncEntry[] = [];
 
         for (const key of orderedKeys) {
             const local = localItems.get(key) || null;
@@ -704,8 +719,8 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
                 });
 
                 // Group prepared items into resumable checkpoint chunks.
-                const chunks = [];
-                let curChunk = [];
+                const chunks: (typeof prepared)[] = [];
+                let curChunk: typeof prepared = [];
                 let curBytes = 0;
                 for (const item of prepared) {
                     const size = item.encrypted.length;
@@ -812,7 +827,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
             saveSyncState({ ...loadSyncState(), lastError: '' });
             return { ok: false, reason: 'offline' };
         }
-        const message = String(error?.message ?? error ?? 'Sync failed');
+        const message = String((error as Error | null)?.message ?? error ?? 'Sync failed');
         saveSyncState({ ...loadSyncState(), lastError: message });
         if (!silent) console.warn('[Pocket Tavern] Sync failed:', error);
         return { ok: false, reason: 'error', error: message };
@@ -836,12 +851,12 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
  * Exports a single offline `.ptsync` full snapshot file containing ALL selected SillyTavern data
  * (characters, chats, groups, lorebooks, presets, themes, personas, settings) — zero account required.
  */
-export async function exportFullBundle(onProgress) {
+export async function exportFullBundle(onProgress?: (label: string) => void) {
     const ctx = deps?.ctx?.();
     if (!ctx) throw new Error('SillyTavern context is not available.');
     const state = loadSyncState();
     const localItems = await scanLocalItems(ctx, state.categories, onProgress);
-    const items = [];
+    const items: { key: string; kind: string; payload: ApiJson }[] = [];
     let count = 0;
     for (const [key, entry] of localItems.entries()) {
         count++;
@@ -853,14 +868,14 @@ export async function exportFullBundle(onProgress) {
 }
 
 /** Imports a `.ptsync` full snapshot file through SillyTavern's official REST APIs (conflict-safe, additive). */
-export async function importFullBundle(rawText, onProgress) {
+export async function importFullBundle(rawText: string, onProgress?: (label: string) => void) {
     const ctx = deps?.ctx?.();
     if (!ctx) throw new Error('SillyTavern context is not available.');
     const parsed = JSON.parse(rawText);
     if (parsed?.format !== 'ptsync-bundle' || !Array.isArray(parsed.items)) {
         throw new Error('Not a valid Pocket Tavern full backup (.ptsync) file.');
     }
-    const ordered = [...parsed.items].sort((a, b) => {
+    const ordered = [...parsed.items].sort((a: ApiJson, b: ApiJson) => {
         const rank = (k: string) => (k.startsWith('char:') ? 0 : k.startsWith('group:') ? 1 : k.startsWith('wi:') ? 2 : 3);
         return rank(a.key || '') - rank(b.key || '');
     });
@@ -880,7 +895,7 @@ export async function importFullBundle(rawText, onProgress) {
 }
 
 /** Queues a targeted local change (persisted across reloads/offline periods) and schedules fast background auto-sync. */
-export function markLocalChange(kind: string, id = 'all', explicitMeta = null) {
+export function markLocalChange(kind: string, id = 'all', explicitMeta: Record<string, string> | null = null) {
     if (!loadVaultConfig() || isSyncPaused() || runtime.applying || runtime.switching || Date.now() < runtime.suppressUntil) return;
     // A change made while a sync runs is queued too (it was lost before): that sync is followed by one more.
     if (runtime.syncing) runtime.again = true;
@@ -937,7 +952,7 @@ export async function checkAndSync() {
     }
     runtime.checking = true;
     try {
-        const provider = createProvider(vault);
+        const provider = createProvider(vault)!;
         const probe = await provider.checkRemoteChanged?.(state.lastHeadRef || '', state.lastHeadEtag || '');
         if (probe && !probe.changed) {
             if ((probe.ref && probe.ref !== state.lastHeadRef) || (probe.etag && probe.etag !== state.lastHeadEtag)) {

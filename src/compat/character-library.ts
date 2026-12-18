@@ -10,7 +10,7 @@ import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'character-library';
 const PANEL = '#charlib-embedded-container';
 const ROOT_CLASS = 'pt-charlib-open';
-/** Its embedded panel (it follows Safari's keyboard like a page: src/core/activation.js). */
+/** Its embedded panel (it follows Safari's keyboard like a page: src/core/activation.ts). */
 export const CHARACTER_LIBRARY_PANEL = PANEL;
 const TOGGLE = '#st-gallery-btn, #charlib-launcher-dropdown [data-action="library"]';
 /** Its own top-bar button's id: opening it must not close the panel it is about to open. */
@@ -96,5 +96,5 @@ export function closeCharacterLibrary() {
     return true;
 }
 
-/** Its panel as one of the layers Back closes (src/shell/history.js → OVERLAYS). */
+/** Its panel as one of the layers Back closes (src/shell/history.ts → OVERLAYS). */
 export const CHARACTER_LIBRARY_OVERLAY = { selector: PANEL, close: () => closeCharacterLibrary() };

@@ -4,10 +4,25 @@
 // 2) Whisper API (OpenAI / Groq / local /v1/audio/transcriptions) — MediaRecorder + chat-context prompt injection.
 import { applyLocalContextCorrection, buildWhisperPrompt, extractChatContext, polishTranscriptWithAI } from './context.ts';
 import { safe } from '../../core/lifecycle.ts';
+import type { ChatContext } from './context.ts';
 
 export const VOICE_API_KEY_STORAGE = 'pt_voice_api_key';
 
-export const VOICE_DEFAULTS = Object.freeze({
+/** Voice input's settings (`settings.voice`). */
+export type VoiceConfig = {
+    engine: 'browser' | 'whisper';
+    language: string;
+    pressMode: 'tap' | 'hold';
+    fixNames: boolean;
+    spokenCommands: boolean;
+    aiPolish: 'manual' | 'auto';
+    autoStopSilence: boolean;
+    autoSend: boolean;
+    whisperUrl: string;
+    whisperModel: string;
+};
+
+export const VOICE_DEFAULTS: Readonly<VoiceConfig> = Object.freeze({
     engine: 'browser', // 'browser' | 'whisper'
     language: 'auto',
     pressMode: 'tap', // 'tap' | 'hold'
@@ -48,7 +63,7 @@ export function getVoiceApiKey() {
     try { return localStorage.getItem(VOICE_API_KEY_STORAGE) || ''; } catch { return ''; }
 }
 
-export function setVoiceApiKey(key) {
+export function setVoiceApiKey(key: string) {
     try {
         const clean = String(key || '').trim();
         if (clean) localStorage.setItem(VOICE_API_KEY_STORAGE, clean);
@@ -65,14 +80,14 @@ export function hasBrowserSpeech() {
 }
 
 export function hasAudioCapture() {
-    return !!(navigator.mediaDevices?.getUserMedia && typeof globalThis.MediaRecorder === 'function');
+    return !!(navigator.mediaDevices?.getUserMedia as unknown && typeof globalThis.MediaRecorder === 'function');
 }
 
-export function voiceConfig(settings) {
+export function voiceConfig(settings: { voice?: Partial<VoiceConfig> } | null | undefined): VoiceConfig {
     return { ...VOICE_DEFAULTS, ...(settings?.voice || {}) };
 }
 
-function resolveLang(lang, context) {
+function resolveLang(lang: string, context: SillyTavernContext | null | undefined) {
     if (lang && lang !== 'auto') return lang;
     return context?.getCurrentLocale?.() || navigator.language || 'en-US';
 }
@@ -95,7 +110,19 @@ function extForMime(mime: string | string[]) {
  * Starts one voice dictation session. Returns `{ stop, cancel }` to finish early or abort cleanly.
  * Guarantees every MediaStream track, AudioContext, timer and AbortController is cleaned up.
  */
-export function createVoiceSession({ config, context, currentDraft, onInterim, onLevel, onBusy, onResult, onError }) {
+/** What a voice session reports while it runs. */
+export type VoiceSessionOptions = {
+    config: VoiceConfig;
+    context: SillyTavernContext | null | undefined;
+    currentDraft: string;
+    onInterim: (text: string) => void;
+    onLevel: (level: number) => void;
+    onBusy: (label: string) => void;
+    onResult: (result: { text: string; raw: string; polished: boolean; chatCtx: ChatContext }) => void;
+    onError: (message: string, code: string) => void;
+};
+
+export function createVoiceSession({ config, context, currentDraft, onInterim, onLevel, onBusy, onResult, onError }: VoiceSessionOptions) {
     const chatCtx = extractChatContext(context);
     let closed = false;
     let stopFn = () => {};
@@ -137,7 +164,7 @@ export function createVoiceSession({ config, context, currentDraft, onInterim, o
             onError('Browser voice is not available here. Switch to Whisper API in Voice input settings.', 'unsupported');
             return { stop: () => {}, cancel: () => {} };
         }
-        let rec = null;
+        let rec: SpeechRecognition | null = null;
         let finalSegments: string[] = [];
         let lastInterim = '';
         let stopping = false;
@@ -163,7 +190,7 @@ export function createVoiceSession({ config, context, currentDraft, onInterim, o
         const startRecognizer = () => {
             if (closed || stopping) return;
             rec = new Ctor();
-            rec.continuous = true;
+            rec!.continuous = true;
             rec.interimResults = true;
             rec.maxAlternatives = 1;
             rec.lang = resolveLang(config.language, context);
@@ -243,7 +270,7 @@ export function createVoiceSession({ config, context, currentDraft, onInterim, o
             } catch (err) {
                 clearSilence();
                 closed = true;
-                onError(err?.message || 'Could not start voice recognition.', 'start-failed');
+                onError((err as Error | null)?.message || 'Could not start voice recognition.', 'start-failed');
             }
         };
 
@@ -327,7 +354,7 @@ export function createVoiceSession({ config, context, currentDraft, onInterim, o
         const prompt = buildWhisperPrompt(chatCtx, currentDraft);
         if (prompt) form.append('prompt', prompt);
 
-        const headers = {};
+        const headers: Record<string, string> = {};
         const apiKey = getVoiceApiKey();
         if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
@@ -352,9 +379,9 @@ export function createVoiceSession({ config, context, currentDraft, onInterim, o
             const text = typeof data === 'string' ? data : (data?.text ?? '');
             await finalizeText(text);
         } catch (err) {
-            if (closed || err?.name === 'AbortError') return;
+            if (closed || (err as Error | null)?.name === 'AbortError') return;
             closed = true;
-            onError(`Transcription failed: ${err?.message || 'network error'}`, 'api');
+            onError(`Transcription failed: ${(err as Error | null)?.message || 'network error'}`, 'api');
         }
     };
 

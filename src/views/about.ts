@@ -12,7 +12,7 @@ const REPO = 'https://github.com/brabro1/SillyTavern-PocketTavern';
  * @param actions.updatePocketTavern shows its progress in the row's value
  * @param actions.installApp null once it is installed
  * @param actions.openLink opens a page in a new tab
- * @returns */
+ */
 export function aboutPage(actions: { version: string; openWhatsNew: () => void; updatePocketTavern: (row: HTMLElement) => void; openSillyTavernUpdates: () => void; installApp: () => ((() => void) | null); openLink: (url: string) => void; }): PageSpec {
     return {
         title: 'About',

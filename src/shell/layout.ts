@@ -17,7 +17,7 @@ const IS_IOS = /iP(hone|ad|od)/.test(globalThis.navigator?.userAgent ?? '')
 /**
  * The layout for a preference (Appearance → Layout).
  * @param preference unknown values count as auto
- * @returns */
+ */
 export function resolveLayout(preference: 'auto' | 'phone' | 'desktop' | string): 'phone' | 'desktop' {
     if (preference === 'phone') return 'phone';
     if (preference === 'desktop') return matchMedia(FORCED_DESKTOP).matches ? 'desktop' : 'phone';
@@ -27,7 +27,7 @@ export function resolveLayout(preference: 'auto' | 'phone' | 'desktop' | string)
 /**
  * Sets `html.pt-desktop` or `html.pt-phone` (exactly one while Pocket Tavern is on, neither when off).
  * @param on whether Pocket Tavern's layout is in use
- * @returns */
+ */
 export function applyLayout(on: boolean, preference: string): 'phone' | 'desktop' | null {
     const root = document.documentElement;
     const layout = on ? resolveLayout(preference) : null;

@@ -9,7 +9,6 @@ import { t } from '../core/i18n.ts';
 import { CONNECTION_PROFILE_BUTTONS, CONNECTION_PROFILES, LOREBOOK_BUTTONS, QUICK_REPLY_BUTTONS, QUICK_REPLY_SET, WORLD_INFO_DRAWER } from './selectors.ts';
 
 import type { AppDeps } from '../core/deps.ts';
-/** What start-up hands over (src/core/wiring.js). @type {Record<string, any> | null} */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'MenuSheet' | 'actionRow' | 'active' | 'buzz' | 'closeSheet' | 'lorebookUiOn' | 'settings' | 'showSheet' | 'ui'> = null!;
 

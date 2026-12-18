@@ -14,16 +14,6 @@ import { BULK_EDIT_BUTTON, BULK_MODE_CLASS, CHARACTER_FILTERS, CHARACTER_LIST, C
 
 import type { AppDeps } from '../core/deps.ts';
 import type { MenuSheet } from '../shell/sheet.ts';
-/**
- * @typedef {object} ListDeps
- * @property context SillyTavern's getContext()
- * @property showSheet
- * @property closeSheet
- * @property menuSheet makes a sheet (src/shell/sheet.js)
- * @property openCharacterPage
- * @property cardMenu the character's menu
- * @property closePages
- */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'closePages' | 'closeSheet' | 'context' | 'isWide' | 'settings' | 'showSheet'> & {
     cardMenu: (chid: number | string, anchor?: HTMLElement | null) => void;
@@ -273,7 +263,7 @@ function narrowed(list: HTMLElement) {
 
 /**
  * Puts the Favorites row and the "All characters" header first in the list. SillyTavern empties the list on
- * every search, sort and page, so this runs again after each (src/st/characters.js → its list observer).
+ * every search, sort and page, so this runs again after each (src/st/characters.ts → its list observer).
  */
 export function syncListTop() {
     const list = document.querySelector(CHARACTER_LIST);

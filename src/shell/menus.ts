@@ -1,6 +1,6 @@
 // The message box's + and the chat's ⋯ (DESIGN.md → The chat): SillyTavern's ☰ and wand items and other extensions'
 // tools in +, with the Draft helper's Enhance, Write and Continue; the chat's own actions in ⋯; the picture and help
-// sheets. The menus' layout is src/views/plus-menu.js and src/views/chat-menu.js; this file fills them.
+// sheets. The menus' layout is src/views/plus-menu.ts and src/views/chat-menu.ts; this file fills them.
 import { scenePulseRow } from '../compat/scenepulse.ts';
 import { toggleVoice } from '../features/voice/voice.ts';
 import { h } from '../core/dom.ts';
@@ -45,7 +45,7 @@ const PLUS_ELSEWHERE = new Set(['option_select_chat', 'option_start_new_chat', '
 /** The wand's file item belongs with Reply: it goes with your next message. */
 const PLUS_ATTACH = 'attachFile';
 
-// -- the Draft helper (src/features/draft/draft.js)
+// -- the Draft helper (src/features/draft/draft.ts)
 
 /** On while Pocket Tavern and the Draft helper switch are on, and the Draft Enhancer extension itself is not. */
 export function syncDraft() {
@@ -118,7 +118,7 @@ export async function openDraftPreview() {
     }));
 }
 
-/** The + menu (src/views/plus-menu.js): SillyTavern's ☰ and wand items, and other extensions' tools. */
+/** The + menu (src/views/plus-menu.ts): SillyTavern's ☰ and wand items, and other extensions' tools. */
 function openPlusMenu(anchor: HTMLElement) {
     const options = document.getElementById('options');
     const wand = document.getElementById('extensionsMenu');
@@ -264,7 +264,7 @@ const CHAT_MENU_ITEMS = [
     { id: 'option_convert_to_group', icon: 'users', note: 'Turn this chat into a group chat', when: () => !deps.context().groupId },
 ];
 
-/** The chat's ⋯ menu (src/views/chat-menu.js) with SillyTavern's own controls behind each row. */
+/** The chat's ⋯ menu (src/views/chat-menu.ts) with SillyTavern's own controls behind each row. */
 export function openChatMenu() {
     const options = document.getElementById('options');
     const press = (id: string) => () => pressMenuItem(document.getElementById(id));

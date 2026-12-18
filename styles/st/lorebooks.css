@@ -1,6 +1,6 @@
 /* SillyTavern's World Info page as a lorebook's page or as Activation settings (DESIGN.md → Lorebooks;
    html[data-pt-wi] is set by the shell while the page is open). The Lorebooks page itself is Pocket
-   Tavern's own (src/views/lorebooks.js). The !important rules beat SillyTavern's display rules and the
+   Tavern's own (src/views/lorebooks.ts). The !important rules beat SillyTavern's display rules and the
    legacy restyle of this screen. */
 
 /* A lorebook's page: only that lorebook's editor. Active lorebooks, activation settings, New and Import
@@ -1186,7 +1186,7 @@ html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs-si
     min-width: 0;
 }
 
-/* A lorebook's toolbar (src/st/toolbars.js): New entry and ⋯ replace SillyTavern's nine icons; search, sort
+/* A lorebook's toolbar (src/st/toolbars.ts): New entry and ⋯ replace SillyTavern's nine icons; search, sort
    and pages stay. Only while a lorebook is open; otherwise SillyTavern's buttons show as they were. */
 html.pt-on:not([data-pt-wi="book"].pt-wi-book) .pt-tb--lorebook {
     display: none;

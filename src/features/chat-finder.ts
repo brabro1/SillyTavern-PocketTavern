@@ -16,7 +16,7 @@ export function setupChatFinder(supplied: typeof deps) {
     deps = supplied;
 }
 
-const finder = { bar: null as HTMLDivElement | null, hits: [], index: -1, marks: [], seq: 0, timer: 0 };
+const finder = { bar: null as HTMLDivElement | null, hits: [] as number[], index: -1, marks: [] as HTMLElement[], seq: 0, timer: 0 };
 
 export function chatFinderOpen() {
     return !!finder.bar;
@@ -41,26 +41,26 @@ export function closeChatFinder() {
 }
 
 function clearFinderMarks() {
-    const parents = new Set();
+    const parents = new Set<HTMLElement>();
     for (const mark of finder.marks) {
         if (!mark.isConnected) continue;
         if (mark.parentElement) parents.add(mark.parentElement);
-        mark.replaceWith(document.createTextNode(mark.textContent));
+        mark.replaceWith(document.createTextNode(mark.textContent ?? ''));
     }
     for (const parent of parents) parent.normalize?.();
     finder.marks = [];
 }
 
-function markInMessage(mes, words) {
+function markInMessage(mes: HTMLElement, words: string[]) {
     if (!words.length) return;
     const text = mes.querySelector('.mes_text');
     if (!text) return;
     const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
-    const nodes: Node[] = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode);
+    const nodes: Text[] = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode as Text);
     const pattern = new RegExp(words.map((word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
     for (const node of nodes) {
-        const value = node.nodeValue;
+        const value = node.nodeValue!;
         const norm = deps.normalizeText(value);
         const searchIn = norm.length === value.length ? norm : value;
         pattern.lastIndex = 0;
@@ -70,7 +70,7 @@ function markInMessage(mes, words) {
         let last = 0;
         for (const match of searchIn.matchAll(pattern)) {
             if (!match[0].length) break;
-            const start = match.index;
+            const start = match.index!;
             const end = start + match[0].length;
             fragment.append(document.createTextNode(value.slice(last, start)));
             const mark = h('mark', { class: 'pt-find-mark', raw: value.slice(start, end) });
@@ -88,7 +88,7 @@ async function showFinderHit(index: number) {
     const token = ++finder.seq;
     finder.index = (index + finder.hits.length) % finder.hits.length;
     const id = finder.hits[finder.index];
-    finder.bar.querySelector('.pt-find-count').textContent = `${finder.index + 1}/${finder.hits.length}`;
+    finder.bar.querySelector('.pt-find-count')!.textContent = `${finder.index + 1}/${finder.hits.length}`;
     // Older messages may not be on the page yet: ask SillyTavern to load more.
     for (let tries = 0; tries < 60 && !document.querySelector(`${CHAT} .mes[mesid="${id}"]`); tries++) {
         if (finder.seq !== token || !finder.bar || !deps.active()) return;
@@ -105,7 +105,7 @@ async function showFinderHit(index: number) {
         if (id >= (deps.context().chat?.length ?? 0)) runChatSearch();
         return;
     }
-    const words = deps.normalizeText(finder.bar.querySelector('input').value).split(/\s+/).filter(Boolean);
+    const words = deps.normalizeText(finder.bar.querySelector('input')!.value).split(/\s+/).filter(Boolean);
     if (!words.length) return;
     markInMessage(mes, words);
     unfold(mes);
@@ -130,7 +130,7 @@ function runChatSearch() {
             if (words.every(word => text.includes(word))) finder.hits.push(id);
         });
     }
-    const count = finder.bar.querySelector('.pt-find-count');
+    const count = finder.bar!.querySelector('.pt-find-count')!;
     if (!words.length) count.textContent = '';
     else if (!finder.hits.length) count.textContent = t('None');
     if (finder.hits.length) showFinderHit(finder.hits.length - 1);
@@ -139,7 +139,7 @@ function runChatSearch() {
 
 export function openChatFinder() {
     if (finder.bar) {
-        finder.bar.querySelector('input').focus();
+        finder.bar.querySelector('input')!.focus();
         return;
     }
     const input = h('input', { type: 'search', class: 'text_pole', placeholder: t('Search this chat'), 'aria-label': t('Search this chat'), enterkeyhint: 'search' });
@@ -166,7 +166,7 @@ export function openChatFinder() {
             closeChatFinder();
         }
     }));
-    const button = (iconName, label, onclick) => h('button', { type: 'button', class: 'pt-find-btn', 'aria-label': label, title: label, onclick }, [deps.ui(iconName)]);
+    const button = (iconName: string, label: string, onclick: () => void) => h('button', { type: 'button', class: 'pt-find-btn', 'aria-label': label, title: label, onclick }, [deps.ui(iconName)]);
     finder.bar = h('div', { class: 'pt-chat-finder', role: 'search' }, [
         input,
         h('span', { class: 'pt-find-count' }),

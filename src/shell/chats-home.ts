@@ -1,6 +1,6 @@
 // The Chats home (DESIGN.md → Chats): the Chats page's recent and pinned chats, its search over everything
 // (chats, characters, lorebooks, settings), SillyTavern's welcome screen kept in step, and opening a chat from there.
-// The page itself is src/views/chats.js; this file feeds it from SillyTavern.
+// The page itself is src/views/chats.ts; this file feeds it from SillyTavern.
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { characterLibraryOpen } from '../compat/character-library.ts';
@@ -445,7 +445,7 @@ export function syncChatsWelcome() {
 
 /**
  * Back (or Home) from a chat: the Chats home shows in this frame, and SillyTavern closes the chat just after
- * (src/shell/pages.js → goHome), so its own work on closing (a few hundred ms on a phone) happens behind the
+ * (src/shell/pages.ts → goHome), so its own work on closing (a few hundred ms on a phone) happens behind the
  * finished screen instead of on an empty chat. False when SillyTavern will refuse: a reply is still coming.
  */
 export function showHomeNow() {

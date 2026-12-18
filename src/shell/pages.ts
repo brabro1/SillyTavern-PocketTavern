@@ -246,7 +246,7 @@ export function goHome() {
     closePages();
     // SillyTavern's own "Close chat" (it waits until a reply has finished).
     const close = () => document.getElementById('option_close_chat')?.click();
-    // The Chats home is painted first (src/shell/chats-home.js → showHomeNow), then SillyTavern closes the chat.
+    // The Chats home is painted first (src/shell/chats-home.ts → showHomeNow), then SillyTavern closes the chat.
     if (deps?.showHomeNow?.()) requestAnimationFrame(safe('pages', () => window.setTimeout(safe('pages', close), 0)));
     else close();
 }

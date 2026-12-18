@@ -104,7 +104,7 @@ export type AppearanceActions = {
     yourColors: () => ThemeColors;
     /** SillyTavern's themes made to fit; null while loading. */
     stThemes: () => { id: string; theme: Theme; raw: StTheme }[] | null;
-    loadStThemes: () => Promise<void>;
+    loadStThemes: () => Promise<unknown>;
     pickTheme: (id: string, raw: StTheme | null, origin: HTMLElement) => void;
     /** Null when SillyTavern has no import. */
     importTheme: ((done: () => void) => void) | null;

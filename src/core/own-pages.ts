@@ -1,6 +1,7 @@
 // Pocket Tavern's own pages (DESIGN.md → Information architecture): Chats, Characters, AI, Lorebooks and Settings,
 // each defined once with what it reads from SillyTavern and what its buttons do.
 import { findTheme, isBuiltInTheme, themeFromSillyTavern } from '../themes/themes.ts';
+import type { Theme } from '../themes/themes.ts';
 import { t } from './i18n.ts';
 import { h } from './dom.ts';
 import { VERSION } from '../../changelog.ts';
@@ -47,6 +48,7 @@ import { openDraftPreview, openDraftRefine } from '../shell/menus.ts';
 import { afterOpening, assistantEntry, chatOwner, ensurePhoneHome, isOpenChat, isPinnedChat, loadStartModules, openChatFile, openHomeChatMenu, recentChatsForHome, searchIndexForHome, syncChatsWelcome } from '../shell/chats-home.ts';
 import { pickChatLook, setAppearance, stChatStyleName } from '../themes/appearance.ts';
 import { currentTheme, importSillyTavernTheme, loadSillyTavernThemes, stThemes } from '../themes/st-themes.ts';
+import type { StTheme } from '../themes/st-themes.ts';
 import { currentShell } from '../shell/app-shell.ts';
 import { extensionDrawers, openPage, showCharacterList } from '../shell/pages.ts';
 import { scheduleHistorySync } from '../shell/history.ts';
@@ -65,10 +67,10 @@ import { FA_MAP, svgIcon } from '../ui/icons.ts';
 const SOURCE = 'own-pages';
 
 /** A character's page opened from Chats (a quick pick, a chat's picture): Back returns to Chats. */
-export const characterFromChats = { chid: null };
+export const characterFromChats: { chid: string | null } = { chid: null };
 
 /** Opens a chat's character's page, without opening the chat. */
-function showCharacterFromChats(chat) {
+function showCharacterFromChats(chat: { avatar?: string }) {
     const chid = (ctx().characters ?? []).findIndex(character => character.avatar === chat.avatar);
     if (chid < 0) return;
     characterFromChats.chid = String(chid);
@@ -76,7 +78,7 @@ function showCharacterFromChats(chat) {
 }
 
 /** Defines every page. `useSillyTavernForNow` comes from start.js (Settings → Pocket Tavern offers it). */
-export function registerOwnPages({ useSillyTavernForNow }) {
+export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNow: () => void }) {
     definePage('pt-chats', chatsPage({
         recentChats: recentChatsForHome,
         owner: chatOwner,
@@ -230,10 +232,10 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         set: (key: string, value: unknown, origin?: Element | null) => setAppearance(key, value, origin),
         theme: () => (findTheme(settings.theme) || String(settings.theme).startsWith('st:')) ? String(settings.theme) : 'st',
         yourColors: yourThemeColors,
-        stThemes: () => stThemes.list ? stThemes.list.map(raw => ({ raw, theme: themeFromSillyTavern(raw) })).filter(item => item.theme).map(item => ({ ...item, id: `st:${item.raw.name}` })) : null,
+        stThemes: () => stThemes.list ? stThemes.list.map(raw => ({ raw, theme: themeFromSillyTavern(raw) })).filter((item): item is { raw: StTheme; theme: Theme } => !!item.theme).map(item => ({ ...item, id: `st:${item.raw.name}` })) : null,
         loadStThemes: () => loadSillyTavernThemes(),
         pickTheme,
-        importTheme: document.getElementById('ui_preset_import_button') ? done => importSillyTavernTheme(done) : null,
+        importTheme: document.getElementById('ui_preset_import_button') ? (done: () => void) => importSillyTavernTheme(done) : null,
         chatLook: () => { const stStyle = stChatStyleName(); return { look: stStyle ? '' : (settings.chatLook || 'cards'), stStyle }; },
         pickChatLook,
         desktop: isWide,
@@ -241,9 +243,9 @@ export function registerOwnPages({ useSillyTavernForNow }) {
             const source = document.getElementById<HTMLInputElement>('chat_width_slider');
             return source ? { min: Number(source.min || 25), max: Number(source.max || 100), value: Number(source.value) } : null;
         },
-        setChatWidth: value => { const source = document.getElementById('chat_width_slider'); if (source) $j()(source).val(value).trigger('input', { forced: true }); },
-        avatarShape: () => document.getElementById('avatar_style')?.value ?? '',
-        setAvatarShape: value => { const select = document.getElementById<HTMLSelectElement>('avatar_style'); if (select && select.value !== value) $j()(select).val(value).trigger('change'); },
+        setChatWidth: (value: number) => { const source = document.getElementById('chat_width_slider'); if (source) $j()(source).val(value).trigger('input', { forced: true }); },
+        avatarShape: () => document.getElementById<HTMLSelectElement>('avatar_style')?.value ?? '',
+        setAvatarShape: (value: string) => { const select = document.getElementById<HTMLSelectElement>('avatar_style'); if (select && select.value !== value) $j()(select).val(value).trigger('change'); },
         openBackgrounds: () => openPage('backgrounds-button'),
         ...lookActions,
         messageSwitches: () => SWITCH_GROUPS.find(group => group.page === 'messages')?.switches ?? [],
@@ -358,7 +360,7 @@ export function registerOwnPages({ useSillyTavernForNow }) {
         sections: DRAFT_SECTIONS,
         settings: draftSettings,
         set: (key, value) => {
-            draftSettings()[key] = value;
+            (draftSettings() as Record<string, unknown>)[key] = value;
             saveDraftSettings();
         },
         pick: openChoiceSheet,
@@ -403,15 +405,10 @@ export function registerOwnPages({ useSillyTavernForNow }) {
     definePage('pt-about', aboutPage({
         version: VERSION,
         openWhatsNew: () => openWhatsNew(),
-        updatePocketTavern: row => updatePocketTavern(row),
+        updatePocketTavern: row => updatePocketTavern(row as HTMLButtonElement),
         openSillyTavernUpdates: () => openSillyTavernUpdates(),
         installApp: () => isStandalone() ? null : () => installApp(),
         openLink: url => window.open(url, '_blank', 'noopener'),
-        confirm: async text => {
-            const context = ctx();
-            const answer = await context.callGenericPopup(h('div', { raw: text }), context.POPUP_TYPE.CONFIRM);
-            return answer === context.POPUP_RESULT.AFFIRMATIVE || answer === true;
-        },
     }));
     onPageChange(() => {
         currentShell()?.update();

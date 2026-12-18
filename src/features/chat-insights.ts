@@ -64,7 +64,7 @@ function computeInsights(chat: StMessage[]) {
 export function openChatInsights() {
     const context = deps?.context?.();
     const chat = Array.isArray(context?.chat) ? context.chat : [];
-    const name = context?.groupId ? t('Group chat') : (context?.characters?.[context?.characterId]?.name ?? t('Chat'));
+    const name = context?.groupId ? t('Group chat') : (context?.characters?.[context?.characterId as number]?.name ?? t('Chat'));
     const stats = computeInsights(chat);
 
     const kpi = (value: string, label: string) => h('div', { class: 'pt-insight-card' }, [

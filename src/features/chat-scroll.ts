@@ -48,7 +48,7 @@ export function primeChatSizes(delay = 0) {
  * the chat ended up far above the newest message. For a moment after a chat
  * opens, keep it at the newest message, until you scroll yourself.
  */
-export const newest = { until: 0, started: null, timers: new Set() };
+export const newest = { until: 0, started: null as (() => boolean) | null, timers: new Set<number>() };
 
 export function keepAtNewest() {
     if (!deps.active()) return;
@@ -79,7 +79,7 @@ export function holdAtNewest(ms = 2500) {
  * listeners on the chat (added once), so opening chats does not pile up more.
  * Returns a check: has the user scrolled since this call?
  */
-const userScroll = { at: 0, wired: null };
+const userScroll = { at: 0, wired: null as HTMLElement | null };
 
 function userScrollSince() {
     const chat = document.querySelector(CHAT);

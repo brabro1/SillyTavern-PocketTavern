@@ -1,14 +1,18 @@
 // The Draft helper's Chat Completion prompt (DESIGN.md → The chat → Message box → Draft helper → Big presets): the
-// prompt SillyTavern assembled for Impersonate, with the preset fitted to a draft (src/features/draft/preset-filter.js),
+// prompt SillyTavern assembled for Impersonate, with the preset fitted to a draft (src/features/draft/preset-filter.ts),
 // the impersonation prompt and trailing prefills sorted out, and the note added as the last user turn.
 import { draftContext as ctx, groupMembers, storyMessages } from './engine.ts';
 import { filterPresetText } from './preset-filter.ts';
+import type { DraftSettings, Roles } from './engine.ts';
+
+/** One message of a Chat Completion prompt; `content` may be parts (pictures) instead of text. */
+export type PromptMessage = { role: string; content: unknown; [key: string]: unknown };
 
 /**
  * Takes the preset's impersonation prompt ("write as {{user}}, never as {{char}}") out of an assembled prompt and
  * returns it (or '' when it is not there).
  */
-function stripImpersonationPrompt(messages) {
+function stripImpersonationPrompt(messages: PromptMessage[]) {
     const c = ctx();
     const needle = String(c.substituteParams(String(c.chatCompletionSettings?.impersonation_prompt || ''))).trim();
     if (!needle) return '';
@@ -28,13 +32,13 @@ function inChatInserts() {
     const prompts = ctx().extensionPrompts || {};
     return Object.values(prompts)
         .filter(p => p && Number(p.position) === 1 && typeof p.value === 'string' && p.value.trim())
-        .map(p => p.value.trim().slice(0, 200));
+        .map(p => (p.value as string).trim().slice(0, 200));
 }
 
 /** True for a message that holds lorebook or Author's Note text (kept whatever its size). */
-const holdsStoryText = (content, inserts) => inserts.some(part => content.includes(part));
+const holdsStoryText = (content: string, inserts: string[]) => inserts.some(part => content.includes(part));
 
-const contentOf = message => (typeof message?.content === 'string' ? message.content : JSON.stringify(message?.content ?? ''));
+const contentOf = (message: PromptMessage | undefined) => (typeof message?.content === 'string' ? message.content : JSON.stringify(message?.content ?? ''));
 
 /**
  * Where the chat history is in the prompt: from the first prompt message that holds one of the chat's messages to
@@ -42,9 +46,9 @@ const contentOf = message => (typeof message?.content === 'string' ? message.con
  * but many as user or assistant messages too. Without a match (macros or regex scripts changed the text), the
  * system messages at the very end count as "after the chat", and nothing as the chat.
  */
-function chatRegion(messages) {
+function chatRegion(messages: PromptMessage[]) {
     const all = storyMessages();
-    const snippet = m => String(m.mes).trim().slice(0, 80);
+    const snippet = (m: StMessage) => String(m.mes).trim().slice(0, 80);
     const recent = all.slice(-3).map(snippet).filter(part => part.length >= 12);
     let end = -1;
     for (let i = messages.length - 1; i >= 0 && end < 0; i--) {
@@ -71,14 +75,14 @@ function chatRegion(messages) {
 function storyTexts() {
     const c = ctx();
     const members = groupMembers();
-    const ch = c.characterId !== undefined ? c.characters?.[c.characterId] : null;
+    const ch = c.characterId !== undefined ? c.characters?.[c.characterId as number] : null;
     const cards = members.length ? members : ch ? [ch] : [];
     const texts = [
         ...cards.flatMap(x => [x.description, x.personality, x.scenario, x.mes_example, x.first_mes]),
         c.powerUserSettings?.persona_description,
         c.chatMetadata?.note_prompt,
         ...Object.values(c.extensionPrompts || {}).map(p => p?.value),
-    ].filter(x => typeof x === 'string' && x.trim());
+    ].filter(x => typeof x === 'string' && x.trim()) as string[];
     return texts.map(x => {
         try {
             return c.substituteParams(x);
@@ -89,14 +93,14 @@ function storyTexts() {
 }
 
 /**
- * Makes the preset fit a draft (src/features/draft/preset-filter.js). With "Skip the preset's end-of-reply extras"
+ * Makes the preset fit a draft (src/features/draft/preset-filter.ts). With "Skip the preset's end-of-reply extras"
  * every preset message loses its extras and the rules that conflict with the person being written; the rest (prose,
  * voice, jailbreak, content rules) stays. "Preset rules after the chat": `smart` filters the messages after the chat
  * the same way even with that switch off, `drop` leaves them all out, `keep` leaves them as they are. The chat, and any
  * message holding lorebook or Author's Note text, are never changed.
  * @returns what was taken out, for the log
  */
-function fitPreset(messages, r, s): { removed: number; dropped: number; } {
+function fitPreset(messages: PromptMessage[], r: Roles, s: DraftSettings): { removed: number; dropped: number } {
     const out = { removed: 0, dropped: 0 };
     const { start, end, recent } = chatRegion(messages);
     const inserts = [...inChatInserts(), ...recent];
@@ -138,7 +142,7 @@ function fitPreset(messages, r, s): { removed: number; dropped: number; } {
  * 4. The note is merged into a trailing user message instead of making two user turns in a row (HTTP 400 on
  *    Mistral, Gemma, DeepSeek Reasoner and strict proxies).
  */
-export function prepareChatPrompt(messages, note, r, s) {
+export function prepareChatPrompt(messages: PromptMessage[], note: string, r: Roles, s: DraftSettings) {
     // Writing as you, the preset's own way of writing your turn stays, as the start of the note (one user turn, not
     // two in a row). Writing as the character or the narrator, it would contradict the note.
     const impersonation = stripImpersonationPrompt(messages);

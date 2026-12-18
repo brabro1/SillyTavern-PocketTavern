@@ -5,7 +5,7 @@
 //   npm run watch            build again on every change (reload SillyTavern to see it)
 //   node build.mjs --verify  build in memory and fail if dist/ is not exactly that (CI and npm run check)
 //
-// - Every file goes straight into dist/, never deeper: src/core/root.js finds Pocket Tavern's folder as
+// - Every file goes straight into dist/, never deeper: src/core/root.ts finds Pocket Tavern's folder as
 //   the one above the file it runs from.
 // - The languages in locales/ and the voice engine stay separate files, loaded only when first needed.
 // - SillyTavern's own modules (/script.js, /scripts/…) are not bundled: they are imported from SillyTavern.

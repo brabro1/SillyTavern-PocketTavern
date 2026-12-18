@@ -39,23 +39,26 @@ function sectionVerdict(name: string, inner: string) {
 }
 
 /** The sections at the top level of a text: [{ start, end, name, open, inner }], matched with their own closing tag. */
-function topSections(text) {
-    const out = [];
+function topSections(text: string) {
+    const out: { start: number; end: number; name: string; inner: string; head: string; tail: string }[] = [];
     const open = /<([a-z][\w-]*)(?:\s[^<>]*)?>/gi;
-    let m;
+    let m: RegExpExecArray | null;
     while ((m = open.exec(text))) {
         const name = m[1];
         const tag = new RegExp(`<(/?)${name.replace(/-/g, '\\-')}(?:\\s[^<>]*)?>`, 'gi');
         tag.lastIndex = m.index + m[0].length;
         let depth = 1;
-        let t;
+        let t: RegExpExecArray | null = null;
         while (depth && (t = tag.exec(text))) depth += t[1] ? -1 : 1;
         if (depth) continue; // never closed: plain text
-        out.push({ start: m.index, end: tag.lastIndex, name, inner: text.slice(m.index + m[0].length, t.index), head: m[0], tail: t[0] });
+        out.push({ start: m.index, end: tag.lastIndex, name, inner: text.slice(m.index + m[0].length, t!.index), head: m[0], tail: t![0] });
         open.lastIndex = tag.lastIndex;
     }
     return out;
 }
+
+/** What one run of the filter carries: what it removed, the rules about your character, the story's own texts. */
+type FilterContext = { removed: number; agency: RegExp[] | null; isProtected: (piece: string) => boolean };
 
 const RULE_START = /^\s*(?:[*\-•+]|\d+[.)]|#{1,6})\s*/;
 const SPEAKS_TO_MODEL = /\b(?:I|I'm|I'll|my|me|you|your|we|the (?:ai|assistant|model|narrator|writer))\b/i;
@@ -86,7 +89,7 @@ function agencyPatterns(u: string) {
  * A rule line without its clauses that keep the model off your character, or null when nothing is left of it but
  * its label ("* force:"). The line as it was when none of its clauses does that.
  */
-function withoutAgency(line, patterns) {
+function withoutAgency(line: string, patterns: RegExp[]) {
     if (FRAMING.test(line) || !patterns.some(re => re.test(line))) return line;
     const [, lead, body] = line.match(/^(\s*(?:[*\-•+]|\d+[.)])?\s*(?:[\w\s'-]{1,30}:\s)?)([\s\S]*)$/) || [null, '', line];
     const clauses = body.replace(/([;.])\s+/g, '$1\u0000').split('\u0000').filter(clause => !patterns.some(re => re.test(clause)));
@@ -104,9 +107,9 @@ const isRule = (line: string) => RULE_START.test(line) || IMPERATIVE.test(line) 
  * Filters plain text line by line: markdown sections about extras, rules about extras, the preset's length rule,
  * and (writing as you or the narrator) rules that keep the model off your character.
  */
-function filterLines(text, ctx) {
+function filterLines(text: string, ctx: FilterContext) {
     const lines = text.split('\n');
-    const kept = [];
+    const kept: string[] = [];
     let skipLevel = 0;
     for (const line of lines) {
         const heading = line.match(/^\s*(#{1,6})\s+(.+)$/);
@@ -144,10 +147,10 @@ function filterLines(text, ctx) {
  * From a section that goes, the markdown parts headed as the preset's framing or its last reminders ("# My truth",
  * "### before I write"), each up to the next heading, filtered like any other text.
  */
-function rescueHeadings(text, ctx) {
+function rescueHeadings(text: string, ctx: FilterContext) {
     let out = '';
     let taking = false;
-    let part = [];
+    let part: string[] = [];
     const flush = () => {
         if (part.length) out += `${filterLines(part.join('\n'), ctx).trim()}\n\n`;
         part = [];
@@ -165,7 +168,7 @@ function rescueHeadings(text, ctx) {
 }
 
 /** Filters one text: sections first (recursively), then the lines between them. */
-function filterText(text, ctx) {
+function filterText(text: string, ctx: FilterContext): string {
     let out = '';
     let at = 0;
     for (const section of topSections(text)) {
@@ -194,7 +197,7 @@ const letters = (text: string) => String(text ?? '').toLowerCase().replace(/\s+/
  * @param options.user your persona's name
  * @param options.freeUser writing as you or the narrator: rules keeping the model off you go
  * @param [options.story] the card, persona, lorebook and Author's Note texts: never touched
- * @returns */
+ */
 export function filterPresetText(text: string, { user, freeUser, story = [] }: { user: string; freeUser: boolean; story?: string[]; }): { text: string; removed: number; } {
     const storyText = letters(story.join('\n'));
     const escaped = String(user || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

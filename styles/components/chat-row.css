@@ -1,4 +1,4 @@
-/* Chat rows (DESIGN.md → Cards → Chat row; src/ui/chat-row.js): the Chats home, the chat history and a
+/* Chat rows (DESIGN.md → Cards → Chat row; src/ui/chat-row.ts): the Chats home, the chat history and a
    character's chats. */
 
 .pt-rc-body {

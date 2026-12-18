@@ -1,4 +1,4 @@
-/* SillyTavern's AI screens while Pocket Tavern is on (DESIGN.md → Key screens → AI; src/st/ai.js): Connection
+/* SillyTavern's AI screens while Pocket Tavern is on (DESIGN.md → Key screens → AI; src/st/ai.ts): Connection
    settings, the Presets page (Parameters and Prompts tabs, trigger chips), the prompt editor, and Formatting in
    sections. Moved from styles/legacy.css (M4) in their original order; rules shared with the Settings pages stay
    there until M5. The rules that use !important beat SillyTavern's own page styles. */
@@ -902,7 +902,7 @@ html.pt-touch .drawer-content .flex-container.flexFlowRow.pt-range-row > * {
 }
 
 /* -- Context template, Instruct template, System prompt (DESIGN.md → AI → Formatting) ----------
-   Pocket Tavern's own top rows (src/st/formatting.js): a switch row for Instruct mode and the System
+   Pocket Tavern's own top rows (src/st/formatting.ts): a switch row for Instruct mode and the System
    prompt, and a note that only shows with Chat Completion, which does not use these screens. */
 html.pt-afnav #AdvancedFormatting .pt-fmt-top {
     display: flex;
@@ -921,7 +921,7 @@ html.pt-afnav #AdvancedFormatting .pt-fmt-cc {
     gap: var(--pt-space-2);
 }
 
-/* Shown only with Chat Completion (src/st/formatting.js); a :has() test on the whole top bar re-ran on every
+/* Shown only with Chat Completion (src/st/formatting.ts); a :has() test on the whole top bar re-ran on every
    change inside the pages. */
 html.pt-afnav #AdvancedFormatting .pt-fmt-cc[hidden] {
     display: none;
@@ -1138,7 +1138,7 @@ html.pt-touch #rm_api_block .view_secrets_button {
     font-weight: 600;
 }
 
-/* Labelled toolbars (src/st/toolbars.js; DESIGN.md → Components → Labelled toolbar). The row reuses the
+/* Labelled toolbars (src/st/toolbars.ts; DESIGN.md → Components → Labelled toolbar). The row reuses the
    Presets card's pills; ⋯ is a round 44px button at its end. */
 .pt-tb {
     margin-top: var(--pt-space-2);
@@ -1168,7 +1168,7 @@ html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .prompt
     height: 44px !important;
 }
 
-/* Formatting's template pickers (src/st/toolbars.js): the picker alone on its row, then Save, Save as and ⋯.
+/* Formatting's template pickers (src/st/toolbars.ts): the picker alone on its row, then Save, Save as and ⋯.
    The icons' own row goes as a whole; !important beats SillyTavern's `.flex-container` display. */
 html.pt-touch #AdvancedFormatting select[data-preset-manager-for] + .flex-container.pt-tb-managed {
     display: none !important;

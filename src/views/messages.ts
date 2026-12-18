@@ -14,16 +14,6 @@ import type { AppDeps } from '../core/deps.ts';
 /** Longer than this (characters), an older message folds. */
 const LONG_MESSAGE = 2500;
 
-/**
- * What the shell supplies, set once by setupMessages().
- * @typedef {object} MessageDeps
- * @property context SillyTavern's getContext()
- * @property enabled which parts are on
- * @property generating a reply is being written
- * @property motion animations are allowed
- * @property buzz a short vibration
- * @property heightsChanged messages changed height (folding); the shell re-measures
- */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'buzz' | 'context' | 'generating' | 'motion'> & {
     drafting: () => boolean;

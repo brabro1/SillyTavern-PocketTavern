@@ -25,13 +25,16 @@ function currentChatKey() {
     return `${owner}|${chatId}`;
 }
 
-function storeMap() {
+/** A pinned message: its index, who wrote it, a preview, and when it was sent and pinned. */
+export type Pin = { mesId: number; name: string; preview: string; sendDate: string | number; at: number };
+
+function storeMap(): Record<string, Pin[]> {
     const s = deps?.settings?.();
     if (!s) return {};
     if (!s.pinnedMessages || typeof s.pinnedMessages !== 'object' || Array.isArray(s.pinnedMessages)) {
         s.pinnedMessages = {};
     }
-    return s.pinnedMessages;
+    return s.pinnedMessages as Record<string, Pin[]>;
 }
 
 /** Pins for the open chat, sorted by message order. */
@@ -48,7 +51,7 @@ export function isMessagePinned(mesId: number) {
     return currentPins().some(pin => pin.mesId === id);
 }
 
-export function toggleMessagePin(mes) {
+export function toggleMessagePin(mes: HTMLElement) {
     const key = currentChatKey();
     if (!key || !mes) return false;
     const mesId = Number(mes.getAttribute('mesid'));
@@ -56,7 +59,7 @@ export function toggleMessagePin(mes) {
     const map = storeMap();
     const list = Array.isArray(map[key]) ? [...map[key]] : [];
     const existing = list.findIndex(pin => pin.mesId === mesId);
-    let pinned;
+    let pinned: boolean;
     if (existing >= 0) {
         list.splice(existing, 1);
         pinned = false;
@@ -84,14 +87,14 @@ export function reconcilePinsOnDelete() {
     const list = map[key];
     if (!Array.isArray(list) || !list.length) return;
     const chat = deps.context().chat ?? [];
-    const snippet = msg => ((msg?.extra?.display_text ?? msg?.mes ?? '') || '').replace(/\s+/g, ' ').trim().slice(0, 140);
-    const matches = (pin, msg) => {
+    const snippet = (msg: StMessage | undefined) => ((msg?.extra?.display_text ?? msg?.mes ?? '') || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    const matches = (pin: Pin, msg: StMessage | undefined) => {
         if (!msg) return false;
         if (pin.sendDate && msg.send_date && pin.sendDate === msg.send_date) return true;
         return !!pin.preview && snippet(msg) === pin.preview;
     };
     let changed = false;
-    const next = [];
+    const next: Pin[] = [];
     for (const pin of list) {
         if (matches(pin, chat[pin.mesId])) {
             next.push(pin);

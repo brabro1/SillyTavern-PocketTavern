@@ -1,4 +1,4 @@
-/* Chat insights sheet and Story Moments pinned messages (src/features/chat-insights.js, message-pins.js). */
+/* Chat insights sheet and Story Moments pinned messages (src/features/chat-insights.ts, message-pins.js). */
 
 .pt-insights-grid {
     display: grid;

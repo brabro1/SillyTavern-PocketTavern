@@ -9,6 +9,42 @@ import { button, setBusy } from '../ui/button.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import type { PageSpec } from '../shell/page.ts';
+import type * as SyncEngine from '../features/sync/engine.ts';
+
+type SyncSnapshot = SyncEngine.SyncSnapshot;
+type NotifyKind = 'success' | 'info' | 'warning' | 'error';
+
+/** What the Sync page needs from the app: the sync engine, plus copying, toasts and settings import/export. */
+/** The parts of the connected view that change with sync's status. */
+type LiveRefs = {
+    dot: HTMLElement; titleEl: HTMLElement; detailEl: HTMLElement; progressWrap: HTMLElement; badgeEl: HTMLElement;
+    syncBtn: HTMLButtonElement; resumeSyncBtn: HTMLButtonElement; syncedModeTab: HTMLButtonElement; localModeTab: HTMLButtonElement;
+    reloadBox: HTMLElement; reloadDescEl: HTMLElement;
+};
+
+export type SyncActions = {
+    origin: () => string;
+    isLocalhost: () => boolean;
+    snapshot: typeof SyncEngine.getSyncSnapshot;
+    onStatus: typeof SyncEngine.onSyncStatus;
+    connectGitHub: typeof SyncEngine.connectGitHubVault;
+    connectWebDav: typeof SyncEngine.connectWebDavVault;
+    connectCode: typeof SyncEngine.connectWithPairingCode;
+    pairingCode: typeof SyncEngine.getPairingCode;
+    disconnect: typeof SyncEngine.disconnectVault;
+    switchToLocal: typeof SyncEngine.switchToLocalCopy;
+    switchToSynced: typeof SyncEngine.switchToSyncedCopy;
+    syncNow: () => ReturnType<typeof SyncEngine.syncNow>;
+    setPref: typeof SyncEngine.setSyncPref;
+    exportFullBundle: typeof SyncEngine.exportFullBundle;
+    importFullBundle: typeof SyncEngine.importFullBundle;
+    copy: (text: string, label: string) => void;
+    notify: (kind: NotifyKind, message: string) => void;
+    exportJson: () => string;
+    importJson: (raw: unknown) => boolean;
+    openLink: (url: string) => void;
+    confirm: (text: string) => Promise<boolean>;
+};
 
 const GITHUB_TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=repo&description=Pocket+Tavern+Sync';
 const DEFAULT_REPO_NAME = 'pocket-tavern-sync';
@@ -27,7 +63,7 @@ const SYNC_CATEGORIES = [
 
 function formatRelativeTime(ts: string | number | Date) {
     if (!ts) return t('Not synced yet');
-    const diffSec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+    const diffSec = Math.max(0, Math.round((Date.now() - (ts as number)) / 1000));
     if (diffSec < 15) return t('Just now');
     if (diffSec < 60) return t('{count}s ago', { count: diffSec });
     const diffMin = Math.round(diffSec / 60);
@@ -37,7 +73,7 @@ function formatRelativeTime(ts: string | number | Date) {
     return new Date(ts).toLocaleDateString();
 }
 
-function statusMeta(snap) {
+function statusMeta(snap: SyncSnapshot) {
     switch (snap.status) {
         case 'switching':
             return {
@@ -98,7 +134,7 @@ function statusMeta(snap) {
     }
 }
 
-function downloadBlob(text, filename, mime = 'application/json') {
+function downloadBlob(text: string, filename: string, mime = 'application/json') {
     const blob = new Blob([text], { type: mime });
     const url = URL.createObjectURL(blob);
     const link = h('a', { href: url, download: filename });
@@ -108,9 +144,7 @@ function downloadBlob(text, filename, mime = 'application/json') {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/**
- * @returns */
-export function syncPage(actions: object): PageSpec {
+export function syncPage(actions: SyncActions): PageSpec {
     return {
         title: 'Sync across devices',
         long: 'Automatic encrypted sync & full backups',
@@ -119,13 +153,13 @@ export function syncPage(actions: object): PageSpec {
             const vaultSlot = h('div', { class: 'pt-sync-slot' });
             body.append(vaultSlot);
 
-            let renderedConnected: null = null;
-            let liveRefs = null;
+            let renderedConnected: boolean | null = null;
+            let liveRefs: LiveRefs | null = null;
             let setupMode = 'first'; // 'first' | 'pair'
             let webdavOpen = false;
             let pairingOpen = false;
 
-            function buildConnectedView(snap) {
+            function buildConnectedView(snap: SyncSnapshot) {
                 const dot = h('span', { class: 'pt-sync-dot', 'aria-hidden': 'true' });
                 const titleEl = h('div', { class: 'pt-sync-card-title', role: 'heading', 'aria-level': '2' });
                 const badgeEl = h('span', { class: 'pt-sync-badge pt-sync-badge--lock' }, [
@@ -191,8 +225,8 @@ export function syncPage(actions: object): PageSpec {
                         try {
                             const res = await actions.syncNow();
                             if (res?.ok) {
-                                const msg = res.stats.pushed || res.stats.pulled
-                                    ? t('Synced (↑ {pushed}, ↓ {pulled})', { pushed: res.stats.pushed, pulled: res.stats.pulled })
+                                const msg = res.stats!.pushed || res.stats!.pulled
+                                    ? t('Synced (↑ {pushed}, ↓ {pulled})', { pushed: res.stats!.pushed, pulled: res.stats!.pulled })
                                     : t('Everything is up to date');
                                 actions.notify('success', msg);
                             } else if (res?.reason === 'offline') {
@@ -311,7 +345,7 @@ export function syncPage(actions: object): PageSpec {
                 return [card, behaviorGroup, categoryGroup, disconnectGroup];
             }
 
-            function updateLiveConnected(snap) {
+            function updateLiveConnected(snap: SyncSnapshot) {
                 if (!liveRefs) return;
                 const meta = statusMeta(snap);
                 const isLocal = snap.mode === 'local';
@@ -343,7 +377,7 @@ export function syncPage(actions: object): PageSpec {
                 else if (liveRefs.resumeSyncBtn.classList.contains('pt-button--busy')) setBusy(liveRefs.resumeSyncBtn, false);
             }
 
-            function buildDisconnectedView(snap) {
+            function buildDisconnectedView(snap: SyncSnapshot) {
                 liveRefs = null;
                 const errorBanner = h('p', { class: 'pt-sync-error', hidden: true });
                 const showError = (msg: string | null) => {
@@ -409,7 +443,7 @@ export function syncPage(actions: object): PageSpec {
                                 ? t('Private sync vault created and synced.')
                                 : t('Connected to your encrypted sync vault.'));
                         } catch (err) {
-                            showError(String(err?.message ?? err ?? t('Could not connect to GitHub.')));
+                            showError(String((err as Error | null)?.message ?? err ?? t('Could not connect to GitHub.')));
                         } finally {
                             setBusy(ghConnectBtn, false);
                         }
@@ -438,7 +472,7 @@ export function syncPage(actions: object): PageSpec {
                             });
                             actions.notify('success', t('Connected to your WebDAV sync vault.'));
                         } catch (err) {
-                            showError(String(err?.message ?? err ?? t('Could not connect to WebDAV.')));
+                            showError(String((err as Error | null)?.message ?? err ?? t('Could not connect to WebDAV.')));
                         } finally {
                             setBusy(davConnectBtn, false);
                         }
@@ -522,7 +556,7 @@ export function syncPage(actions: object): PageSpec {
                                 ? t('Device paired and synced (↓ {pulled}, ↑ {pushed})', { pulled: s.pulled, pushed: s.pushed })
                                 : t('Device paired and synced.'));
                         } catch (err) {
-                            showError(String(err?.message ?? err ?? t('Could not pair with that code.')));
+                            showError(String((err as Error | null)?.message ?? err ?? t('Could not pair with that code.')));
                         } finally {
                             setBusy(pairConnectBtn, false);
                         }
@@ -587,7 +621,7 @@ export function syncPage(actions: object): PageSpec {
                 return [card];
             }
 
-            function renderVault(snap) {
+            function renderVault(snap: SyncSnapshot) {
                 if (renderedConnected === snap.connected) {
                     if (snap.connected) updateLiveConnected(snap);
                     return;
@@ -597,7 +631,7 @@ export function syncPage(actions: object): PageSpec {
             }
 
             renderVault(actions.snapshot());
-            const unsub = actions.onStatus(snap => {
+            const unsub = actions.onStatus((snap: SyncSnapshot) => {
                 if (!body.isConnected) {
                     unsub();
                     return;
@@ -612,8 +646,8 @@ export function syncPage(actions: object): PageSpec {
                 accept: '.ptsync,application/json,.json',
                 class: 'pt-sync-file',
                 onchange: safe('sync: import full bundle', async event => {
-                    const file = event.target.files?.[0];
-                    event.target.value = '';
+                    const file = (event.target as HTMLInputElement).files?.[0];
+                    (event.target as HTMLInputElement).value = '';
                     if (!file) return;
                     bundleStatus.hidden = false;
                     bundleStatus.textContent = t('Reading backup file…');
@@ -625,7 +659,7 @@ export function syncPage(actions: object): PageSpec {
                         bundleStatus.textContent = t('Restored {count} items safely.', { count: res.imported });
                         actions.notify('success', t('Backup restored ({count} items)', { count: res.imported }));
                     } catch (err) {
-                        bundleStatus.textContent = String(err?.message ?? err ?? t('Could not restore backup.'));
+                        bundleStatus.textContent = String((err as Error | null)?.message ?? err ?? t('Could not restore backup.'));
                         actions.notify('error', bundleStatus.textContent);
                     }
                 }),
@@ -652,7 +686,7 @@ export function syncPage(actions: object): PageSpec {
                                 bundleStatus.textContent = t('Full backup saved.');
                                 actions.notify('success', t('Full backup exported'));
                             } catch (err) {
-                                bundleStatus.textContent = String(err?.message ?? err ?? t('Backup failed.'));
+                                bundleStatus.textContent = String((err as Error | null)?.message ?? err ?? t('Backup failed.'));
                                 actions.notify('error', bundleStatus.textContent);
                             }
                         }),
@@ -674,8 +708,8 @@ export function syncPage(actions: object): PageSpec {
                 accept: 'application/json,.json',
                 class: 'pt-sync-file',
                 onchange: safe('sync: import file', async event => {
-                    const file = event.target.files?.[0];
-                    event.target.value = '';
+                    const file = (event.target as HTMLInputElement).files?.[0];
+                    (event.target as HTMLInputElement).value = '';
                     if (!file) return;
                     const text = await file.text();
                     actions.importJson(text);

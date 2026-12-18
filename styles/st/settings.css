@@ -450,7 +450,7 @@ html.pt-setnav #settingsSearch {
     order: 0;
 }
 
-/* Search settings (src/st/setting-search.js): its results take the place of the rows below it while there is text. */
+/* Search settings (src/st/setting-search.ts): its results take the place of the rows below it while there is text. */
 .pt-setting-search {
     margin: 0 4px 12px;
 }
@@ -495,7 +495,7 @@ html.pt-setnav #version_display {
     text-align: start;
 }
 
-/* Quick section pill bar (src/st/settings.js → PageSections): switch between sibling sections in
+/* Quick section pill bar (src/st/settings.ts → PageSections): switch between sibling sections in
    SillyTavern Settings or Formatting with 1 tap/click while Back still returns straight to the hub. */
 .pt-sec-pills {
     position: sticky;

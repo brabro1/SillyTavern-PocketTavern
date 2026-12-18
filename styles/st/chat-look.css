@@ -444,7 +444,7 @@ html.pt-chat[data-pt-look="bubbles"]:not(.pt-editing) body:not(.bubblechat):not(
     min-height: 0;
 }
 
-/* The model that wrote a reply (src/views/messages.js → syncModelNames): a quiet label right after the name. */
+/* The model that wrote a reply (src/views/messages.ts → syncModelNames): a quiet label right after the name. */
 html.pt-chat #chat .mes .ch_name .pt-model {
     grid-row: 1;
     overflow: hidden;

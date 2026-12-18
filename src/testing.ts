@@ -27,3 +27,4 @@ export * as draftPresetFilter from './features/draft/preset-filter.ts';
 export * as syncEngine from './features/sync/engine.ts';
 export * as syncAdapters from './features/sync/adapters.ts';
 export * as syncCrypto from './features/sync/crypto.ts';
+export * as pictures from './features/pictures.ts';

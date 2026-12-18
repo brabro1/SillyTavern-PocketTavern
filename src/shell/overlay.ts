@@ -1,6 +1,6 @@
 // Sheets and dialogs (DESIGN.md → Components → Overlays): their header, the ways to close them, and
 // fitting them to the part of the screen you can see. Styles in styles/components/overlay.css.
-// Which sheet is open is kept by src/shell/sheet.js (showSheet / closeSheet).
+// Which sheet is open is kept by src/shell/sheet.ts (showSheet / closeSheet).
 import { h } from '../core/dom.ts';
 import { currentLang, isRtl } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
@@ -14,7 +14,7 @@ import { button, iconButton } from '../ui/button.ts';
  * drag handle sits above it. The title is a div with role="heading" (SillyTavern styles h1–h3).
  * @param options.title (translated)
  * @param [options.subtitle] (translated)
- * @returns */
+ */
 export function overlayHead({ title, subtitle, onClose, save }: { title: string; subtitle?: string; onClose: () => void; save?: { label?: string; onClick: () => void; }; }): { head: HTMLElement; title: HTMLElement; subtitle: HTMLElement; text: HTMLElement; } {
     const titleEl = h('div', { class: 'pt-overlay-title', role: 'heading', 'aria-level': '2', text: title });
     const subtitleEl = h('div', { class: 'pt-overlay-subtitle', text: subtitle ?? '' });

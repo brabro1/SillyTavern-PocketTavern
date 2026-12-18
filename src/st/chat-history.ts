@@ -1,4 +1,4 @@
-// SillyTavern's Chat history (the list of a character's chats) as Pocket Tavern's chat rows (src/ui/chat-row.js),
+// SillyTavern's Chat history (the list of a character's chats) as Pocket Tavern's chat rows (src/ui/chat-row.ts),
 // grouped under date headers, each with a ⋯ menu that presses SillyTavern's own buttons for that chat (Settings →
 // Pocket Tavern → Chat list helpers). SillyTavern's rows stay in place, restyled.
 import { h } from '../core/dom.ts';

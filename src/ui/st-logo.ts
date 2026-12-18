@@ -7,7 +7,7 @@ import { safe } from '../core/lifecycle.ts';
 const SOURCE = 'logo';
 const PICTURE = 'img/logo.png';
 
-/** @type {Map<string, string>} data URLs by "accent|text" */
+/** Data URLs by "accent|text". */
 const drawn: Map<string, string> = new Map();
 let picture: Promise<HTMLImageElement> | null = null;
 

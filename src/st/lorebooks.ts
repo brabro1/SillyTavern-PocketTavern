@@ -1,9 +1,9 @@
 // Lorebooks while Pocket Tavern is on (DESIGN.md → Key screens → Lorebooks): the lorebook picker and its sheet
-// (also used for long dropdowns), the Lorebooks shortcut under +, what the Lorebooks page (src/views/lorebooks.js)
+// (also used for long dropdowns), the Lorebooks shortcut under +, what the Lorebooks page (src/views/lorebooks.ts)
 // reads and opens, the World Info page as a lorebook's page or as Activation settings, and entry cards with
 // keyword chips. SillyTavern's nodes are marked, restyled (styles/st/lorebooks.css) and pressed, never moved.
 // Moved here from the 2.x app (M5); every callback it hands out goes through safe()
-// (src/core/lifecycle.js).
+// (src/core/lifecycle.ts).
 import { t } from '../core/i18n.ts';
 import { h } from '../core/dom.ts';
 import { overlayHead, wireOverlay } from '../shell/overlay.ts';
@@ -18,7 +18,7 @@ import type { SheetLike } from '../shell/sheet.ts';
 const SOURCE = 'lorebooks';
 
 /**
- * What start-up hands over (src/core/wiring.js) (set once by setupLorebookScreens()).
+ * What start-up hands over (src/core/wiring.ts) (set once by setupLorebookScreens()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, '$j' | 'active' | 'closeSheet' | 'ctx' | 'currentPageId' | 'highlight' | 'icon' | 'lorebookUiOn' | 'normalizeText' | 'openPage' | 'scheduleHistorySync' | 'settings' | 'sheet' | 'shell' | 'showSheet' | 'syncEditorState' | 'wireOnce'> = null!;
@@ -134,8 +134,6 @@ class Picker {
     declare multi: boolean;
     declare config: PickerConfig;
     declare select: HTMLSelectElement;
-    /**
-     */
     constructor(select: HTMLSelectElement, config: PickerConfig) {
         this.select = select;
         this.config = config;
@@ -324,8 +322,6 @@ class Sheet implements SheetLike {
     declare filter: string;
     declare query: string;
     declare picker: Picker;
-    /**
-     */
     constructor(picker: Picker, options: { filter?: 'all' | 'selected'; } = {}) {
         this.picker = picker;
         this.query = '';
@@ -796,7 +792,7 @@ export function openLorebook(name: string) {
     syncFloatingWindowHeaders();
 }
 
-// -- the Lorebooks place (src/views/lorebooks.js)
+// -- the Lorebooks place (src/views/lorebooks.ts)
 
 /** Which part of SillyTavern's World Info page shows: one lorebook's editor, or the activation settings. */
 export const wiPage = { mode: 'book', observer: null as MutationObserver | null, timer: 0 };

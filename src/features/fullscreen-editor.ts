@@ -16,13 +16,19 @@ export function setupFullscreenEditor(supplied: typeof deps) {
     deps = supplied;
 }
 
+/**
+ * The field being edited: a textarea or input, or a contenteditable element. Typed as a textarea so
+ * its value, placeholder and readOnly can be read; on a contenteditable element they read undefined.
+ */
+type EditorSource = HTMLTextAreaElement;
+
 const state = {
-    overlay: null,
-    textarea: null,
-    counter: null,
-    source: null,
+    overlay: null as HTMLElement | null,
+    textarea: null as HTMLTextAreaElement | null,
+    counter: null as HTMLElement | null,
+    source: null as EditorSource | null,
     contentEditable: false,
-    returnFocus: null,
+    returnFocus: null as HTMLElement | null,
 };
 
 export function fullscreenEditorOpen() {
@@ -30,8 +36,8 @@ export function fullscreenEditorOpen() {
 }
 
 /** Finds a clear human title for the source field from its label, heading or placeholder. */
-function fieldTitle(source, trigger) {
-    const clean = (text: string) => String(text ?? '').replace(/\s+/g, ' ').trim();
+function fieldTitle(source: EditorSource, trigger: Element | null) {
+    const clean = (text: string | null) => String(text ?? '').replace(/\s+/g, ' ').trim();
     if (source.id) {
         const linked = document.querySelector(`label[for="${CSS.escape(source.id)}"]`);
         if (linked) {
@@ -41,7 +47,7 @@ function fieldTitle(source, trigger) {
     }
     const row = trigger?.parentElement;
     if (row) {
-        const clone = row.cloneNode(true);
+        const clone = row.cloneNode(true) as HTMLElement;
         clone.querySelectorAll('.editor_maximize, .menu_button, button, i, .fa-solid, .fa-regular, .pt-skip, .pt-help, small').forEach(node => node.remove());
         const text = clean(clone.textContent);
         if (text && text.length <= 60) return text;
@@ -96,7 +102,7 @@ export function closeFullscreenEditor() {
     return true;
 }
 
-export function openFullscreenEditor(source: HTMLElement | null, trigger = null) {
+export function openFullscreenEditor(source: EditorSource | null, trigger: HTMLElement | null = null) {
     if (!deps?.active() || !source) return false;
     closeFullscreenEditor();
 
@@ -201,12 +207,12 @@ export function openFullscreenEditor(source: HTMLElement | null, trigger = null)
 }
 
 /** Capture-phase handler for SillyTavern's .editor_maximize buttons. */
-export function onEditorMaximizeClick(event) {
+export function onEditorMaximizeClick(event: MouseEvent) {
     if (!deps?.active() || !deps.settings().touchSizing) return;
-    const trigger = (event.target as Element).closest?.(EDITOR_MAXIMIZE);
+    const trigger = (event.target as Element).closest?.<HTMLElement>(EDITOR_MAXIMIZE);
     if (!trigger) return;
     const broId = trigger.getAttribute('data-for');
-    const source = broId ? document.getElementById(broId) : null;
+    const source = broId ? document.getElementById<EditorSource>(broId) : null;
     if (!source) return;
     event.preventDefault();
     event.stopPropagation();

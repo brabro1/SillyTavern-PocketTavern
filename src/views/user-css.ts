@@ -64,12 +64,12 @@ export function fillTokens(body: HTMLElement, valueOf: (name: string) => string,
 }
 
 /**
- * @param actions supplied by src/core/customize-pages.js
+ * @param actions supplied by src/core/customize-pages.ts
  * @param actions.menu Rename, Duplicate, Delete
  * @param actions.add a new, empty piece
  * @param actions.stCssWithThemes SillyTavern's Custom CSS also applies with Pocket Tavern's themes
  * @param actions.openStCss opens SillyTavern's Custom CSS section
- * @returns */
+ */
 export function userCssPage(actions: { snippets: () => { id: string; name: string; on: boolean; css: string; }[]; setOn: (id: string, on: boolean) => void; edit: (id: string) => void; menu: (id: string, anchor: HTMLElement) => void; add: () => void; addExample: (example: { name: string; css: string; }) => void; showTokens: () => void; stCssWithThemes: () => boolean; setStCssWithThemes: (on: boolean) => void; openStCss: () => void; }): PageSpec {
     return {
         title: 'Your CSS',
@@ -123,7 +123,7 @@ export function userCssPage(actions: { snippets: () => { id: string; name: strin
  * @param actions.target what is being edited
  * @param actions.input every change (CSS: applied and saved shortly after)
  * @param actions.apply JSON: returns '' when applied, else what is wrong
- * @returns */
+ */
 export function codePage(actions: { target: () => ({ title?: string; rawTitle?: string; kind: 'css' | 'json'; text: string; } | null); input: (text: string) => void; apply: (text: string) => string; tokens: (anchor: HTMLElement, insert: (text: string) => void) => void; }): PageSpec {
     return {
         title: 'Code',

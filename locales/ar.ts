@@ -1,5 +1,5 @@
 // Arabic translations of Pocket Tavern's own labels. The English text is the key.
-// Loaded only when SillyTavern is set to this language (src/core/i18n.js). Every file has the
+// Loaded only when SillyTavern is set to this language (src/core/i18n.ts). Every file has the
 // same keys in the same sections; each area (lane) adds its rows to its own section.
 export default {
     // Tabs and pages

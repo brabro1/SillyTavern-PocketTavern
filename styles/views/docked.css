@@ -118,7 +118,7 @@ html.pt-chat.pt-docked.pt-compact #nonQRFormItems {
 /* Docked on desktop (DESIGN.md → Message box): one bar along the bottom of the whole chat area, not only the
    chat column, so it reads as part of the window like a messaging app's. Its contents keep the column's width,
    on one row: your persona, the field, the tools, Send. SillyTavern's chat column clips anything reaching out
-   of it, so the bar's surface is Pocket Tavern's own layer (#pt_dock_bar, as tall as the box; src/views/message-box.js
+   of it, so the bar's surface is Pocket Tavern's own layer (#pt_dock_bar, as tall as the box; src/views/message-box.ts
    → watchFormHeight) just under the column. !important beats the box's own pinned border and surface (above),
    and the pinned two-row grid. */
 .pt-dock-bar {

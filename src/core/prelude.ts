@@ -1,4 +1,4 @@
-// What has to happen before the rest of Pocket Tavern loads (src/main.js imports this first, and imports run
+// What has to happen before the rest of Pocket Tavern loads (src/main.ts imports this first, and imports run
 // in the order they are written): storage keys moved to their new names, and the translations loaded.
 import { loadLocale } from './i18n.ts';
 import { migrateStorageKeys } from './settings.ts';

@@ -1,4 +1,4 @@
-/* The AI place (DESIGN.md → Key screens → AI; src/views/ai.js). */
+/* The AI place (DESIGN.md → Key screens → AI; src/views/ai.ts). */
 
 /* The status card: the API and model, a status-coloured dot, and Connect while nothing is connected. */
 .pt-ai-status {
@@ -80,7 +80,7 @@
     line-height: 1.45;
 }
 
-/* The AI tab's dot while nothing is connected (src/core/activation.js → syncConnectionBanner). */
+/* The AI tab's dot while nothing is connected (src/core/activation.ts → syncConnectionBanner). */
 .pt-tab.pt-tab-alert .pt-tab-icon {
     position: relative;
 }

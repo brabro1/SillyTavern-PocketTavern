@@ -1,5 +1,5 @@
 // Chat Completion Tabs (another extension, by RivelleDays): Parameters and Prompts as two tabs at the top of the
-// Presets page. While it is there, Pocket Tavern's own tabs step aside (src/st/ai.js → syncPresetTabs) and its
+// Presets page. While it is there, Pocket Tavern's own tabs step aside (src/st/ai.ts → syncPresetTabs) and its
 // tabs are styled as Pocket Tavern's segmented bar (styles/compat/chat-completion-tabs.css).
 
 const BAR = '.openai-tab-buttons';

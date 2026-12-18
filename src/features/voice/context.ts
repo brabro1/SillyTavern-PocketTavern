@@ -43,7 +43,7 @@ export function phoneticKey(word: string) {
 }
 
 /** Normalized Levenshtein similarity in [0, 1]. */
-export function similarity(a, b) {
+export function similarity(a: string, b: string) {
     const x = String(a || '').toLowerCase();
     const y = String(b || '').toLowerCase();
     if (!x || !y) return 0;
@@ -76,7 +76,7 @@ function cleanSnippet(raw: string, maxLen = 280) {
 }
 
 /** Pulls capitalized proper-noun candidates from prose (skipping sentence-initial common words). */
-function extractProperNouns(text: string, outSet: Set<unknown>) {
+function extractProperNouns(text: string, outSet: Set<string>) {
     const clean = String(text || '');
     const regex = /\b([A-Z][a-z'’-]{2,}(?:\s+[A-Z][a-z'’-]{2,})?)\b/g;
     let match;
@@ -97,23 +97,33 @@ function extractProperNouns(text: string, outSet: Set<unknown>) {
     }
 }
 
+/** What dictation knows about the chat: names and terms to listen for, and the last few turns. */
+export type ChatContext = {
+    userName: string;
+    charNames: string[];
+    loreTerms: string[];
+    lexicon: { term: string; lower: string; key: string; priority: number; words: number }[];
+    recentTurns: { speaker: string; isUser: boolean; text: string }[];
+    usesAsterisks: boolean;
+};
+
 /**
  * Extracts active chat context from SillyTavern's getContext():
  * character(s), persona, lorebook keywords, recent turns, and ranked proper-noun lexicon.
  */
-export function extractChatContext(context) {
+export function extractChatContext(context: SillyTavernContext | null | undefined): ChatContext {
     if (!context) {
         return { userName: '', charNames: [], loreTerms: [], lexicon: [], recentTurns: [], usesAsterisks: false };
     }
     const userName = String(context.name1 || '').trim();
     const charNames: string[] = [];
     const loreTerms: string[] = [];
-    const primaryNames = new Set();
-    const secondaryNames = new Set();
+    const primaryNames = new Set<string>();
+    const secondaryNames = new Set<string>();
 
     if (userName) primaryNames.add(userName);
 
-    const pushCharacter = char => {
+    const pushCharacter = (char: StCharacter | undefined) => {
         if (!char) return;
         const name = String(char.name || '').trim();
         if (name) {
@@ -145,8 +155,8 @@ export function extractChatContext(context) {
         for (const avatar of group?.members || []) {
             pushCharacter((context.characters || []).find(c => c.avatar === avatar));
         }
-    } else if (context.characterId !== undefined && context.characters?.[context.characterId]) {
-        pushCharacter(context.characters[context.characterId]);
+    } else if (context.characterId !== undefined && context.characters?.[context.characterId as number]) {
+        pushCharacter(context.characters[context.characterId as number]);
     } else if (context.name2) {
         const name = String(context.name2).trim();
         if (name) {
@@ -174,7 +184,7 @@ export function extractChatContext(context) {
     }
 
     // Deduplicate ranked lexicon: primary names (character, persona, lorebook keys) first, then scene nouns.
-    const seenLower = new Set();
+    const seenLower = new Set<string>();
     const lexicon: { term: string; lower: string; key: string; priority: number; words: number; }[] = [];
     const addLex = (term: unknown, priority: number) => {
         const t = String(term || '').trim();
@@ -201,7 +211,7 @@ export function extractChatContext(context) {
  * Builds a concise Whisper API `prompt` string (kept under ~700 chars / ~180 tokens so it stays well
  * inside Whisper's 224-token prompt window) containing character names, lore terms, and recent context.
  */
-export function buildWhisperPrompt(chatCtx, currentDraft = '') {
+export function buildWhisperPrompt(chatCtx: ChatContext, currentDraft = '') {
     const parts: string[] = [];
     const names = [...new Set([chatCtx.userName, ...(chatCtx.charNames || []), ...(chatCtx.loreTerms || []).slice(0, 10)].filter(Boolean))];
     if (names.length) parts.push(`Names and terms: ${names.join(', ')}.`);
@@ -245,13 +255,13 @@ export function applySpokenCommands(input: string) {
  * Matches a spoken token (or pair of tokens joined together, e.g. "sara fina" → "Seraphina")
  * against the active chat's proper-noun lexicon using phonetic key + Levenshtein similarity.
  */
-function bestLexiconMatch(rawWord, lexicon) {
+function bestLexiconMatch(rawWord: string, lexicon: ChatContext['lexicon']) {
     const clean = rawWord.replace(/^[^A-Za-z\u00C0-\u024F]+|[^A-Za-z\u00C0-\u024F]+$/g, '');
     if (clean.length < 3) return null;
     const low = clean.toLowerCase();
     if (COMMON_WORDS.has(low)) return null;
     const key = phoneticKey(clean);
-    let best = null;
+    let best: string | null = null;
     let bestScore = 0;
 
     for (const entry of lexicon) {
@@ -277,7 +287,7 @@ function bestLexiconMatch(rawWord, lexicon) {
  * 2) Character, persona, and lorebook name restoration (including split 2-word mishearings like "Sara fina")
  * 3) Clean capitalization and spacing
  */
-export function applyLocalContextCorrection(transcript, chatCtx, options = {}) {
+export function applyLocalContextCorrection(transcript: string, chatCtx: ChatContext, options: { spokenCommands?: boolean; fixNames?: boolean } = {}) {
     let text = String(transcript || '').trim();
     if (!text) return '';
     if (options.spokenCommands !== false) text = applySpokenCommands(text);
@@ -296,8 +306,8 @@ export function applyLocalContextCorrection(transcript, chatCtx, options = {}) {
             // Check 2-word split mishearing first (e.g. "Sara fina" → "Seraphina").
             if (i + 2 < parts.length && parts[i + 1] === ' ') {
                 const nextToken = parts[i + 2];
-                const lead = token.match(/^([^A-Za-z\u00C0-\u024F]*)/)[1];
-                const trail = nextToken.match(/([^A-Za-z\u00C0-\u024F]*)$/)[1];
+                const lead = token.match(/^([^A-Za-z\u00C0-\u024F]*)/)![1];
+                const trail = nextToken.match(/([^A-Za-z\u00C0-\u024F]*)$/)![1];
                 const leftCore = token.slice(lead.length);
                 const rightCore = nextToken.slice(0, nextToken.length - trail.length);
                 if (/^[A-Za-z\u00C0-\u024F]{2,}$/.test(leftCore) && /^[A-Za-z\u00C0-\u024F]{2,}$/.test(rightCore)) {
@@ -334,7 +344,7 @@ export function applyLocalContextCorrection(transcript, chatCtx, options = {}) {
 }
 
 /** Strips reasoning blocks, code fences, and chatty preambles from an AI-polished transcript. */
-function cleanPolishedOutput(raw) {
+function cleanPolishedOutput(raw: unknown) {
     let text = String(raw || '')
         .replace(/<(think|thinking|reasoning|thought)[^>]*>[\s\S]*?<\/\1>/gi, '')
         .replace(/^```[^\n]*\n?|\n?```$/g, '')
@@ -353,7 +363,7 @@ function cleanPolishedOutput(raw) {
  * fixes misheard names, homophones, punctuation and natural RP formatting using the active chat,
  * while strictly preserving the speaker's exact meaning and length.
  */
-export async function polishTranscriptWithAI(rawText, chatCtx, currentDraft, context) {
+export async function polishTranscriptWithAI(rawText: string, chatCtx: ChatContext, currentDraft: string, context: SillyTavernContext | null | undefined) {
     const clean = String(rawText || '').trim();
     if (!clean) return '';
     if (typeof context?.generateRaw !== 'function') {

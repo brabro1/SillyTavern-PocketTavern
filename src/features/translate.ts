@@ -11,8 +11,6 @@ import type { AppDeps } from '../core/deps.ts';
 const LOG = '[Pocket Tavern]';
 const SOURCE = 'translate';
 
-/**
- */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'buzz' | 'closeSheet' | 'context' | 'normalizeText' | 'saveSettings' | 'settings' | 'shell' | 'showSheet' | 'ui' | 'primeChatSizes'> = null!;
 
@@ -44,7 +42,10 @@ async function translatorModule() {
     }
 }
 
-function translateSettings() {
+/** SillyTavern's Chat Translation settings: only what Pocket Tavern reads and sets. */
+type TranslateSettings = { provider?: string; target_language?: string; auto_mode?: string };
+
+function translateSettings(): TranslateSettings | null {
     return deps.context().extensionSettings?.translate ?? null;
 }
 
@@ -54,23 +55,23 @@ function languageOptions() {
     return FALLBACK_LANGUAGES.map(([value, label]) => ({ value, label }));
 }
 
-function languageName(code: unknown) {
+function languageName(code: string) {
     return languageOptions().find(language => language.value === code)?.label ?? code;
 }
 
 /** The language the chat is shown in right now, or null for the original. */
-function chatLanguage() {
+function chatLanguage(): string | null {
     const chat = deps.context().chat ?? [];
     const translated = chat.find(message => message?.extra?.display_text);
     if (!translated) return null;
-    return translated.extra.pt_lang ?? translateSettings()?.target_language ?? null;
+    return (translated.extra!.pt_lang as string | undefined) ?? translateSettings()?.target_language ?? null;
 }
 
 function setTargetLanguage(code: string) {
     const options = translateSettings();
     if (options) {
         options.target_language = code;
-        const select = document.getElementById('translation_target_language');
+        const select = document.getElementById<HTMLSelectElement>('translation_target_language');
         if (select) select.value = code;
         deps.context().saveSettingsDebounced?.();
     }
@@ -78,7 +79,7 @@ function setTargetLanguage(code: string) {
     deps.saveSettings();
 }
 
-/** The translation's progress as a banner (src/shell/banners.js), with Stop while it runs. */
+/** The translation's progress as a banner (src/shell/banners.ts), with Stop while it runs. */
 function translateStatus(text: string, { done = false, failed = false } = {}) {
     showBanner('translate', {
         status: done ? (failed ? 'warn' : 'ok') : 'info',
@@ -120,7 +121,7 @@ function toTranslatable(text: string) {
     return { html, kept };
 }
 
-function fromTranslated(html, kept) {
+function fromTranslated(html: string, kept: string[]) {
     // Keep code placeholders protected until after tag/entity/space normalization so
     // code indentation and literal <b>/<i>/<br>/entities inside code blocks stay intact.
     let text = String(html)
@@ -142,7 +143,7 @@ function fromTranslated(html, kept) {
     return text.trim();
 }
 
-async function googleTranslateBatch(texts, code) {
+async function googleTranslateBatch(texts: string[], code: string): Promise<unknown[]> {
     const body = new URLSearchParams();
     for (const text of texts) body.append('q', text);
     const response = await fetch(GOOGLE_URL + encodeURIComponent(code), { method: 'POST', body });
@@ -150,7 +151,7 @@ async function googleTranslateBatch(texts, code) {
     const data = await response.json();
     // One text may come back as ["…", "en"]; several as [["…", "en"], …].
     const list = texts.length === 1 && !Array.isArray(data[0]) ? [data] : data;
-    return list.map(item => (Array.isArray(item) ? item[0] : item));
+    return list.map((item: unknown) => (Array.isArray(item) ? item[0] : item));
 }
 
 function messageSource(message: StMessage) {
@@ -158,7 +159,7 @@ function messageSource(message: StMessage) {
     return context.substituteParams ? context.substituteParams(message.mes, { name2Override: message.name }) : message.mes;
 }
 
-function applyTranslation(id, message, code, text) {
+function applyTranslation(id: number, message: StMessage, code: string, text: string) {
     if (typeof message.extra !== 'object' || !message.extra) message.extra = {};
     message.extra.display_text = text;
     message.extra.pt_lang = code;
@@ -169,12 +170,12 @@ function applyTranslation(id, message, code, text) {
  * Translates the messages `ids` (newest first) into `code`.
  * Calls onProgress(done) as batches land and returns how many failed.
  */
-async function translateMessages(ids: unknown[], code: unknown, { onProgress = () => {}, isCancelled = () => false } = {}) {
+async function translateMessages(ids: number[], code: string, { onProgress = () => {}, isCancelled = () => false }: { onProgress?: (done: number) => void; isCancelled?: () => boolean } = {}) {
     const provider = translateSettings()?.provider ?? 'google';
     let done = 0;
     let failed = 0;
     // Providers other than Google, or Google when the direct route fails: SillyTavern's own route.
-    const slowRoute = async list => {
+    const slowRoute = async (list: number[]) => {
         const module = await translatorModule();
         if (!module) {
             failed += list.length;
@@ -207,8 +208,8 @@ async function translateMessages(ids: unknown[], code: unknown, { onProgress = (
         return failed;
     }
     // Pack messages into batches of about BATCH_CHARS, newest first.
-    const batches: { id: unknown; prepared: { html: string; kept: string[]; }; }[][] = [];
-    let current: { id: unknown; prepared: { html: string; kept: string[]; }; }[] = [];
+    const batches: { id: number; prepared: { html: string; kept: string[] } }[][] = [];
+    let current: { id: number; prepared: { html: string; kept: string[] } }[] = [];
     let size = 0;
     for (const id of ids) {
         const message = deps.context().chat?.[id];
@@ -249,7 +250,7 @@ async function translateMessages(ids: unknown[], code: unknown, { onProgress = (
     return failed;
 }
 
-async function translateChat(code: unknown) {
+async function translateChat(code: string) {
     if (translation.running) return;
     const provider = translateSettings()?.provider ?? 'google';
     if (provider !== 'google' && !(await translatorModule())) {
@@ -298,10 +299,10 @@ async function translateChat(code: unknown) {
 }
 
 /** New, edited and swiped messages follow the chat's language while "Translate new messages too" is on. */
-const autoQueue = new Set();
+const autoQueue = new Set<number>();
 let autoTimer = 0;
 
-export function queueAutoTranslate(id) {
+export function queueAutoTranslate(id: number | string) {
     if (!deps.active() || !deps.settings().autoTranslate) return;
     const code = chatLanguage();
     const chatId = deps.context().getCurrentChatId?.();
@@ -328,7 +329,7 @@ export function queueAutoTranslate(id) {
 }
 
 /** An edited or swiped message must not keep showing its old translation. */
-export function dropTranslation(id) {
+export function dropTranslation(id: number | string) {
     const message = deps.context().chat?.[Number(id)];
     if (!message?.extra?.pt_lang) return;
     delete message.extra.display_text;
@@ -360,7 +361,7 @@ function setAutoTranslate(on: boolean) {
     const options = translateSettings();
     if (options && options.auto_mode !== 'none') {
         options.auto_mode = 'none';
-        const select = document.getElementById('translation_auto_mode');
+        const select = document.getElementById<HTMLSelectElement>('translation_auto_mode');
         if (select) select.value = 'none';
         deps.context().saveSettingsDebounced?.();
     }
@@ -396,7 +397,7 @@ function quickTranslate() {
  * time. While Pocket Tavern is on, that item translates the whole chat in one tap
  * (or shows the original again), in the last language picked.
  */
-export function onWandTranslateClick(event) {
+export function onWandTranslateClick(event: MouseEvent) {
     if (!deps.active() || !(event.target instanceof Element) || !(event.target as Element).closest(TRANSLATE_CHAT)) return;
     event.preventDefault();
     event.stopPropagation();
@@ -439,7 +440,7 @@ export function openTranslateSheet() {
 
             const all = languageOptions();
             const recent = (deps.settings().recentLanguages ?? []).map(code => all.find(language => language.value === code)).filter(Boolean);
-            const languageRow = language => h('button', {
+            const languageRow = (language: { value: string; label: string }) => h('button', {
                 type: 'button',
                 class: `pt-menu-row pt-choice ${language.value === current ? 'pt-choice-on' : ''}`,
                 'data-search': deps.normalizeText(`${language.label} ${language.value}`),
@@ -458,7 +459,7 @@ export function openTranslateSheet() {
                 const words = deps.normalizeText(search.value).split(/\s+/).filter(Boolean);
                 let shown = 0;
                 for (const row of allRows) {
-                    const ok = words.every(word => row.dataset.search.includes(word));
+                    const ok = words.every(word => row.dataset.search!.includes(word));
                     row.hidden = !ok;
                     if (ok) shown++;
                 }
@@ -467,7 +468,7 @@ export function openTranslateSheet() {
             }));
             body.append(h('p', { class: 'pt-menu-heading', text: t('Languages') }), search, ...recentBlock, allHeading, h('div', { class: 'pt-menu-list' }, allRows), empty);
             const provider = translateSettings()?.provider ?? 'google';
-            const providerName = { google: 'Google Translate', deepl: 'DeepL', bing: 'Bing', yandex: 'Yandex', libre: 'LibreTranslate', lingva: 'Lingva', deeplx: 'DeepLX', oneringtranslator: 'OneRingTranslator' }[provider] ?? provider;
+            const providerName = ({ google: 'Google Translate', deepl: 'DeepL', bing: 'Bing', yandex: 'Yandex', libre: 'LibreTranslate', lingva: 'Lingva', deeplx: 'DeepLX', oneringtranslator: 'OneRingTranslator' } as Record<string, string>)[provider] ?? provider;
             body.append(h('p', { class: 'pt-menu-foot', text: t('Tip: tap the translate button to switch between your language and the original. Hold it to open this list.') }));
             // Google is asked straight from this browser (see GOOGLE_URL); the others go through SillyTavern's server.
             body.append(h('p', {

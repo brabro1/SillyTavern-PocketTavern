@@ -1,5 +1,5 @@
 /* The "Back to Pocket Tavern" pill on SillyTavern's own interface: a 44px pill at the end side. Its top is
-   set by src/shell/native.js, just above SillyTavern's message area, so it never covers Send or the quick
+   set by src/shell/native.ts, just above SillyTavern's message area, so it never covers Send or the quick
    replies. Under SillyTavern's popups and toasts. (`top`, not `bottom`: with Pocket Tavern off,
    SillyTavern's transform on <html> makes `bottom` the bottom of the page, not the screen.) */
 

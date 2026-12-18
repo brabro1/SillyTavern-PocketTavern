@@ -1,5 +1,5 @@
-// Starts Pocket Tavern (AGENTS.md → Rules, 10): src/core/start.js waits for SillyTavern and wires every part;
-// src/core/lifecycle.js starts it all or nothing and falls back to SillyTavern after an error.
+// Starts Pocket Tavern (AGENTS.md → Rules, 10): src/core/start.ts waits for SillyTavern and wires every part;
+// src/core/lifecycle.ts starts it all or nothing and falls back to SillyTavern after an error.
 //
 // Order matters: imports run in the order they are written, so the prelude (storage keys,
 // translations) is done before the rest loads.

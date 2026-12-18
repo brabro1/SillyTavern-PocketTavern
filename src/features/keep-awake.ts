@@ -11,7 +11,7 @@ export function setupKeepAwake(supplied: typeof deps) {
     deps = supplied;
 }
 
-const wake = { lock: null, pending: false, timer: 0 };
+const wake = { lock: null as WakeLockSentinel | null, pending: false, timer: 0 };
 
 export async function setAwake(on: boolean) {
     window.clearTimeout(wake.timer);

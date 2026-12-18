@@ -192,7 +192,7 @@ export function setupFeatures() {
     });
 }
 
-/** src/st/personas.js: the Personas page, with the switches and helpers from here. */
+/** src/st/personas.ts: the Personas page, with the switches and helpers from here. */
 export function setupPersonaScreens() {
     setupPersonas({ active: () => active, settings: () => settings, context: ctx, ui, showSheet, closeSheet, MenuSheet, updatePersonaButton });
 }
@@ -230,7 +230,7 @@ export function setupCompat() {
     });
 }
 
-/** src/st/characters.js: the Characters screens, with the switches and helpers from here. */
+/** src/st/characters.ts: the Characters screens, with the switches and helpers from here. */
 export function setupCharacterScreens() {
     setupCharacters({
         context: ctx,
@@ -257,7 +257,7 @@ export function setupCharacterScreens() {
     });
 }
 
-/** src/st/ai.js: SillyTavern's AI screens, with the switches and helpers from here. */
+/** src/st/ai.ts: SillyTavern's AI screens, with the switches and helpers from here. */
 export function setupAiScreenHelpers() {
     setupAiScreens({
         context: ctx,

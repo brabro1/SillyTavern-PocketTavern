@@ -1,9 +1,9 @@
 // SillyTavern's AI screens while Pocket Tavern is on (DESIGN.md → Key screens → AI): the prompt editor (full
 // screen, asks before it drops changes), the Presets page's Parameters and Prompts tabs and its trigger chips,
-// and what the AI page (src/views/ai.js) reads: the API, model and preset, through SillyTavern's own controls.
+// and what the AI page (src/views/ai.ts) reads: the API, model and preset, through SillyTavern's own controls.
 // SillyTavern's nodes are marked, restyled (styles/st/ai.css) and pressed, never moved.
 // Moved here from the 2.x app (M4); every callback it hands out goes through safe()
-// (src/core/lifecycle.js).
+// (src/core/lifecycle.ts).
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { refreshOwnPage } from '../shell/page.ts';
@@ -15,7 +15,7 @@ import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'ai';
 
 /**
- * What start-up hands over (src/core/wiring.js) (set once by setupAiScreens()).
+ * What start-up hands over (src/core/wiring.ts) (set once by setupAiScreens()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'MenuSheet' | 'actionRow' | 'active' | 'buzz' | 'closeSheet' | 'context' | 'currentPageId' | 'icon' | 'inActiveSection' | 'isConnected' | 'openChoiceSheet' | 'openPage' | 'pickFromSelect' | 'settings' | 'shell' | 'showSheet' | 'ui'> = null!;
@@ -594,7 +594,7 @@ export function syncTriggerChips() {
     }, [option.textContent.trim()])), h('small', { class: 'pt-trigger-note', text: none ? t('None picked: used for every kind of reply.') : '' }));
 }
 
-// -- the AI page (src/views/ai.js): what SillyTavern is connected to, read from its own controls
+// -- the AI page (src/views/ai.ts): what SillyTavern is connected to, read from its own controls
 
 /** The preset dropdown for each API (SillyTavern keeps one per API). */
 const PRESET_SELECTS: Record<string, string> = {

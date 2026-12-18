@@ -1,4 +1,4 @@
-/* Character Library (src/compat/character-library.js): its embedded panel takes a page's place.
+/* Character Library (src/compat/character-library.ts): its embedded panel takes a page's place.
    Keyed on the extension's own markup, so without it nothing here matches (AGENTS.md → Engineering
    standards → Compatibility). !important here beats the extension's own rules, as each comment says. */
 

@@ -1,7 +1,7 @@
-/* Picks (src/ui/picks.js): pictures with names in a row that scrolls sideways, on Chats home and in Characters. */
+/* Picks (src/ui/picks.ts): pictures with names in a row that scrolls sideways, on Chats home and in Characters. */
 
 /* A row that scrolls sideways (the quick picks): ‹ and › sit over its ends on desktop while there is more to
-   see; the wheel and a mouse drag scroll it too (src/ui/picks.js → scrollRow). */
+   see; the wheel and a mouse drag scroll it too (src/ui/picks.ts → scrollRow). */
 .pt-scroll-row {
     position: relative;
 }

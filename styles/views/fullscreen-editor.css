@@ -1,4 +1,4 @@
-/* Universal full-screen editor (src/features/fullscreen-editor.js): replaces SillyTavern's
+/* Universal full-screen editor (src/features/fullscreen-editor.ts): replaces SillyTavern's
    plain modal popup when expanding any textarea (.editor_maximize) with a calm distraction-free
    writing surface that keeps the active Pocket Tavern theme and iOS keyboard geometry. */
 

@@ -11,7 +11,7 @@ export function setupDrafts(supplied: typeof deps) {
 }
 
 /** The pending write and the chat the box's text belongs to. */
-const draft = { timer: 0, key: null };
+const draft = { timer: 0, key: null as string | null };
 
 function draftKeyNow() {
     const context = deps.context();
@@ -39,10 +39,10 @@ function writeDraft(key: string | null, value: string) {
     }
 }
 
-export function onDraftInput(event) {
+export function onDraftInput(event: Event) {
     if (!deps.active() || !deps.settings().saveDrafts || !(event.target as Element | null)?.matches?.(MESSAGE_BOX)) return;
     window.clearTimeout(draft.timer);
-    const value = event.target.value;
+    const value = (event.target as HTMLTextAreaElement).value;
     const key = draft.key ?? draftKeyNow();
     draft.timer = window.setTimeout(safe('drafts', () => writeDraft(key, value)), 400);
 }

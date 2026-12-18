@@ -1,6 +1,6 @@
 // Settings → Interface, the theme editor, Your CSS and the code editor (DESIGN.md → Settings inventory), and what
 // Appearance does with your themes and your whole look. Everything is saved under extension_settings.mobileUI (customThemes,
-// userCss and the look's keys) and put on the page by src/themes/customize.js through applyAppearance().
+// userCss and the look's keys) and put on the page by src/themes/customize.ts through applyAppearance().
 import { h } from './dom.ts';
 import { t } from './i18n.ts';
 import { safe } from './lifecycle.ts';
@@ -75,8 +75,8 @@ function storeThemes(list: Theme[]) {
 }
 
 /** Adds a theme, uses it and opens the editor. */
-function addTheme(raw: Record<string, unknown>) {
-    const theme = completeTheme(raw, { id: newThemeId() });
+function addTheme(raw: Record<string, unknown> | Theme) {
+    const theme = completeTheme(raw as Record<string, unknown>, { id: newThemeId() });
     if (!theme) return;
     settings.customThemes = [...yourThemes(), theme];
     settings.theme = theme.id;
@@ -427,7 +427,7 @@ export function defineCustomizePages() {
     definePage('pt-theme-edit', themeEditorPage({
         theme: editedTheme,
         update: updateEdited,
-        setMode: mode => { const theme = editedTheme(); if (theme && theme.mode !== mode) remake(theme.accent, mode); },
+        setMode: mode => { const theme = editedTheme(); if (theme && theme.mode !== mode) remake(theme.accent, mode as 'dark' | 'light'); },
         fromColor: anchor => pickColor(anchor, t('Make from one colour'), (color: string) => remake(color, editedTheme()?.mode ?? 'dark')),
         contrast: contrastOf,
         splitTint,

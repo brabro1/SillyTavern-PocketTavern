@@ -1,4 +1,4 @@
-/* The context ring and the Context sheet (src/features/context-ring.js). Moved from styles/legacy.css in M7. */
+/* The context ring and the Context sheet (src/features/context-ring.ts). Moved from styles/legacy.css in M7. */
 
 .pt-ctx-ring {
     position: relative;

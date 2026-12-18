@@ -12,7 +12,7 @@ import { listGroup, listRow } from '../ui/list.ts';
  *        SillyTavern's own items for this chat that it shows right now (checkpoint, branch, group)
  * @param actions.chatFiles every saved chat with this character: export, rename or delete
  * @param actions.deleteMessages pick messages to delete (SillyTavern's own mode)
- * @returns */
+ */
 export function chatMenu(actions: { search: () => void; pins?: (() => void) | null; pinCount?: number; insights?: (() => void) | null; focus?: (() => void) | null; focused?: boolean; translate: (() => void) | null; rename: () => void; chatItems: { label: string; subtitle?: string; icon: string; run: () => void; }[]; chatFiles: () => void; deleteMessages: (() => void) | null; }): HTMLElement[] {
     const pinCount = Number(actions.pinCount) || 0;
     const groups = [

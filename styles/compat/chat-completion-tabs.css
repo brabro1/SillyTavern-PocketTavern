@@ -1,4 +1,4 @@
-/* Chat Completion Tabs (src/compat/chat-completion-tabs.js): its two tabs on the Presets page as a segmented bar.
+/* Chat Completion Tabs (src/compat/chat-completion-tabs.ts): its two tabs on the Presets page as a segmented bar.
    Keyed on the extension's own markup, so without it nothing here matches (AGENTS.md → Engineering
    standards → Compatibility). !important here beats the extension's own rules, as each comment says. */
 

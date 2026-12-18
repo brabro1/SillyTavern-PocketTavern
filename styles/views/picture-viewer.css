@@ -1,4 +1,4 @@
-/* The picture viewer (src/features/picture-viewer.js; DESIGN.md → Avatars and pictures). */
+/* The picture viewer (src/features/picture-viewer.ts; DESIGN.md → Avatars and pictures). */
 
 .pt-viewer {
     --pt-viewer-fade: 1;

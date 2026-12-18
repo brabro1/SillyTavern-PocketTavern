@@ -19,7 +19,7 @@ export function setupMissingAvatars(supplied: typeof deps) {
 
 function nameHue(name: string) {
     let hash = 0;
-    for (const char of name) hash = (hash * 31 + char.codePointAt(0)) | 0;
+    for (const char of name) hash = (hash * 31 + char.codePointAt(0)!) | 0;
     return Math.abs(hash) % 360;
 }
 
@@ -47,7 +47,7 @@ export function markMissingAvatars(root = document.querySelector(CHAT)) {
     }
 }
 
-export function onAvatarError(event) {
+export function onAvatarError(event: Event) {
     const img = event.target;
     if (!deps.active() || !deps.settings().chatStyle || !(img instanceof HTMLImageElement)) return;
     const mes = img.closest(`${CHAT} .mes`);

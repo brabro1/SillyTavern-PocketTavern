@@ -96,7 +96,7 @@ function onSendClick(event: MouseEvent) {
     if (button) playSendFx(button);
 }
 
-// -- keep the screen on while a reply streams in (src/features/keep-awake.js does the lock)
+// -- keep the screen on while a reply streams in (src/features/keep-awake.ts does the lock)
 
 export function onGenerating(on: boolean, type = '') {
     extras.generating = !!on;
@@ -399,10 +399,10 @@ function releaseKeptOpen() {
     for (const drawer of keptOpen.splice(0)) drawer.classList.remove('pinnedOpen');
 }
 
-/** The SillyTavern popup watch (src/st/popup-watch.js) while Pocket Tavern is on; the shell takes it over in M1c. */
+/** The SillyTavern popup watch (src/st/popup-watch.ts) while Pocket Tavern is on; the shell takes it over in M1c. */
 let stopPopupWatch: (() => void) | null = null;
 let stopViewportFollow: (() => void) | null = null;
-/** Placeholder messages while a chat loads (src/features/chat-loading.js). */
+/** Placeholder messages while a chat loads (src/features/chat-loading.ts). */
 export let chatLoading: ReturnType<typeof watchChatLoading> | null = null;
 
 export function applyState() {
@@ -478,5 +478,5 @@ export function syncConnectionBanner() {
 }
 
 /** Pocket Tavern's own pages (AI, Settings) with the actions they need from here. */
-/** src/views/messages.js: versions, folding and Jump to latest, with the switches and helpers from here. */
+/** src/views/messages.ts: versions, folding and Jump to latest, with the switches and helpers from here. */
 /** src/features/: features with the switches and helpers from here. */

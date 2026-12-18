@@ -25,7 +25,7 @@ export function setupFormatBar(supplied: typeof deps) {
     deps = supplied;
 }
 
-function wrapSelection(box, before, after) {
+function wrapSelection(box: HTMLTextAreaElement, before: string, after: string) {
     const start = box.selectionStart ?? box.value.length;
     const end = box.selectionEnd ?? box.value.length;
     const selected = box.value.slice(start, end);
@@ -65,12 +65,12 @@ function hideBar(immediate = false) {
     }), 120);
 }
 
-function onFocusIn(event) {
+function onFocusIn(event: FocusEvent) {
     if (!bar) return;
     if ((event.target as Element | null)?.matches?.(MESSAGE_BOX)) showBar();
 }
 
-function onFocusOut(event) {
+function onFocusOut(event: FocusEvent) {
     if (!bar) return;
     if ((event.target as Element | null)?.matches?.(MESSAGE_BOX)) hideBar(false);
 }

@@ -125,7 +125,7 @@ export function watchOverlays(on: boolean) {
     nav.observer?.disconnect();
     nav.observer = null;
     if (!on) return;
-    // Guided Generations adds its popups to <body> and shows or hides them with their style (src/compat/guided-generations.js).
+    // Guided Generations adds its popups to <body> and shows or hides them with their style (src/compat/guided-generations.ts).
     const watchGuidedPopup = (popup: Node) => nav.observer!.observe(popup, { attributes: true, attributeFilter: ['style'] });
     nav.observer = new MutationObserver(safe(SOURCE, records => {
         let relevant = false;

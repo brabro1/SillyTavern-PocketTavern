@@ -20,12 +20,12 @@ export function setupMessageMenu(supplied: typeof deps) {
 const MESSAGE_ACTION_ORDER = ['mes_copy', 'mes_edit', 'mes_swipe_picker', 'mes_create_branch', 'mes_create_bookmark', 'mes_bookmark', 'mes_hide', 'mes_unhide', 'mes_translate', 'mes_narrate', 'sd_message_gen', 'mes_embed', 'mes_prompt'];
 /** The menu's groups (DESIGN.md → Menus): the message itself, where the story branches, then tools. Delete is last, alone. */
 const MESSAGE_ACTION_GROUPS = [['mes_copy', 'mes_edit', 'mes_swipe_picker'], ['mes_create_branch', 'mes_create_bookmark', 'mes_bookmark']];
-const actionGroup = (button: unknown) => {
+const actionGroup = (button: Element) => {
     const index = MESSAGE_ACTION_GROUPS.findIndex(names => names.some(name => button.classList.contains(name)));
     return index === -1 ? MESSAGE_ACTION_GROUPS.length : index;
 };
 
-function messageActionLabel(button: unknown) {
+function messageActionLabel(button: Element) {
     const title = (button.getAttribute('title') || '').split('\n')[0].trim();
     if (title) return title;
     if (button.classList.contains('mes_bookmark')) return 'Open checkpoint';
@@ -39,7 +39,7 @@ function messageActionLabel(button: unknown) {
  */
 let passEditCopy = false;
 
-export function onEditCopyClick(event) {
+export function onEditCopyClick(event: MouseEvent) {
     if (!deps.active() || !deps.settings().messageMenu) return;
     const button = (event.target as Element).closest?.(`${CHAT} .mes_edit_copy`);
     if (!button) return;
@@ -51,7 +51,7 @@ export function onEditCopyClick(event) {
     event.stopImmediatePropagation();
     deps.buzz(8);
     const message = button.closest('.mes');
-    const textOf = () => message?.querySelector('.edit_textarea, #curEditTextarea')?.value ?? '';
+    const textOf = () => (message?.querySelector('.edit_textarea, #curEditTextarea') as HTMLTextAreaElement | null)?.value ?? '';
     deps.showSheet(new deps.MenuSheet({
         title: 'Copy',
         subtitle: 'What would you like to do?',
@@ -99,7 +99,7 @@ export function onEditCopyClick(event) {
     }));
 }
 
-export function onMessageMenuClick(event) {
+export function onMessageMenuClick(event: MouseEvent) {
     if (!deps.active() || !deps.settings().messageMenu) return;
     const hint = (event.target as Element).closest?.(`${CHAT} .extraMesButtonsHint`);
     if (!hint) return;
@@ -115,7 +115,7 @@ export function onMessageMenuClick(event) {
  * Copies text even where the browser has no clipboard API: SillyTavern opened by a
  * network address (http://192.168...) is not a "secure" page, so Chrome hides it.
  */
-function copyWithFallback(text) {
+function copyWithFallback(text: string) {
     const area = h('textarea', { readonly: '', 'aria-hidden': 'true', 'data-pt-copy': '1' });
     area.value = text;
     // Off screen, 16px so Android does not zoom, inside the topmost open dialog so it can be focused.
@@ -148,7 +148,7 @@ export async function copyText(text: string) {
 }
 
 /** SillyTavern's own Copy reads the raw message text; do the same. */
-async function copyMessage(message) {
+async function copyMessage(message: Element) {
     const id = Number(message.getAttribute('mesid'));
     const text = deps.context().chat?.[id]?.mes ?? message.querySelector('.mes_text')?.innerText ?? '';
     const ok = await copyText(text);
@@ -167,7 +167,7 @@ export function patchClipboard() {
             configurable: true,
             value: {
                 pt: true,
-                writeText: text => (copyWithFallback(String(text)) ? Promise.resolve() : Promise.reject(new Error('Copy failed'))),
+                writeText: (text: unknown) => (copyWithFallback(String(text)) ? Promise.resolve() : Promise.reject(new Error('Copy failed'))),
                 // Reading needs a secure page; fail the way a browser would instead of throwing "not a function".
                 readText: () => Promise.reject(new DOMException('Reading the clipboard needs HTTPS', 'NotAllowedError')),
             },
@@ -179,18 +179,18 @@ export function patchClipboard() {
 
 /** Turning Pocket Tavern off takes back the stand-in clipboard. */
 export function unpatchClipboard() {
-    if (!navigator.clipboard?.pt) return;
+    if (!(navigator.clipboard as (Clipboard & { pt?: boolean }) | undefined)?.pt) return;
     try {
-        delete navigator.clipboard;
+        delete (navigator as { clipboard?: Clipboard }).clipboard;
     } catch {
         // Could not be removed; it only copies text, so leaving it is harmless.
     }
 }
 
-export function openMessageMenu(message) {
+export function openMessageMenu(message: HTMLElement) {
     const name = message.getAttribute('ch_name') || 'Message';
     const preview = (message.querySelector('.mes_text')?.textContent ?? '').replace(/\s+/g, ' ').trim();
-    const run = (button: unknown) => {
+    const run = (button: HTMLElement) => {
         deps.closeSheet(true);
         if (button.classList.contains('mes_copy')) {
             copyMessage(message);
@@ -210,15 +210,15 @@ export function openMessageMenu(message) {
             }
             const shown = Array.from(message.querySelectorAll('.mes_buttons .mes_button'))
                 .filter(button => !button.classList.contains('extraMesButtonsHint') && getComputedStyle(button).display !== 'none');
-            // Message Summarize's buttons get a group of their own, with short names (src/compat/message-summarize.js).
+            // Message Summarize's buttons get a group of their own, with short names (src/compat/message-summarize.ts).
             const summary = summaryButtons(shown);
             const buttons = shown.filter(button => !summary.includes(button));
-            const rank = (button: unknown) => {
+            const rank = (button: Element) => {
                 const index = MESSAGE_ACTION_ORDER.findIndex(name => button.classList.contains(name));
                 return index === -1 ? 50 : index;
             };
             buttons.sort((a, b) => rank(a) - rank(b));
-            const groups = MESSAGE_ACTION_GROUPS.map(() => []).concat([[]]);
+            const groups = MESSAGE_ACTION_GROUPS.map((): HTMLElement[] => []).concat([[]]);
             for (const button of buttons) {
                 const faClass = Array.from(button.classList).find(name => name.startsWith('fa-') && !['fa-solid', 'fa-regular', 'fa-fw', 'fa-xs', 'fa-sm', 'fa-lg'].includes(name));
                 groups[actionGroup(button)].push(h('button', { type: 'button', class: 'pt-menu-row', onclick: () => run(button) }, [
@@ -286,7 +286,8 @@ export function openMessageMenu(message) {
             for (const group of groups) if (group.length) body.append(h('div', { class: 'pt-menu-list' }, group));
             if (summary.length) {
                 body.append(h('p', { class: 'pt-menu-heading', text: 'Summary' }), h('div', { class: 'pt-menu-list' }, summary.map(button => {
-                    const action = summaryAction(button);
+                    // summaryButtons picked these because they match an action.
+                    const action = summaryAction(button)!;
                     const faClass = Array.from(button.classList).find(name => name.startsWith('fa-') && name !== 'fa-solid');
                     return deps.actionRow(faClass ? deps.ui(faClass, 'pt-menu-row-icon') : deps.ui('note', 'pt-menu-row-icon'), t(action.label), t(action.note), () => run(button));
                 })));
@@ -305,7 +306,7 @@ function setPressListeners(on: boolean) {
     if (press.listening === on) return;
     press.listening = on;
     const method = on ? 'addEventListener' : 'removeEventListener';
-    document[method]('pointermove', guardedPressMove, true);
+    document[method]('pointermove', guardedPressMove as EventListener, true);
     document[method]('pointerup', guardedPressEnd, true);
     document[method]('pointercancel', guardedPressEnd, true);
     document[method]('scroll', guardedPressEnd, true);
@@ -318,7 +319,7 @@ export function cancelPress() {
     setPressListeners(false);
 }
 
-export function onMessagePressStart(event) {
+export function onMessagePressStart(event: PointerEvent) {
     if (!deps.active() || !deps.settings().messageMenu || !deps.settings().longPress || event.pointerType === 'mouse') return;
     if (document.documentElement.classList.contains('pt-del-mode')) return;
     const message = (event.target as Element).closest?.(`${CHAT} .mes`);
@@ -339,7 +340,7 @@ export function onMessagePressStart(event) {
     }), 520);
 }
 
-export function onMessagePressMove(event) {
+export function onMessagePressMove(event: PointerEvent) {
     if (press.timer && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) {
         window.clearTimeout(press.timer);
         press.timer = 0;
@@ -355,7 +356,7 @@ export function onMessagePressEnd() {
 }
 
 /** After a long-press opened the menu, swallow the stray tap/contextmenu on the chat (never inside the opened sheet). */
-export function onPressAfterEffects(event) {
+export function onPressAfterEffects(event: Event) {
     if (press.fired && Date.now() - press.fired < 700) {
         if (event.target instanceof Element && (event.target as Element).closest('#pt-sheet')) return;
         event.preventDefault();

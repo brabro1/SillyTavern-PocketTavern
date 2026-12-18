@@ -324,6 +324,37 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, 'the list', () => !document.getElementById('pt-page') && document.documentElement.dataset.ptPage === 'rightNavHolder');
         });
 
+        await step('picking a new still picture for a character, with Sharp pictures on, keeps Pocket Tavern running', async () => {
+            await page.evaluate(tapCharacter, 'Seraphina');
+            await waitFor(page, 'the page', () => document.getElementById('pt-page')?.dataset.page === 'pt-character');
+            await page.locator('#pt-page .pt-character-actions .pt-button', { hasText: 'Edit' }).click();
+            await waitFor(page, 'their card', () => document.getElementById('character_name_pole')?.value === 'Seraphina' && document.documentElement.classList.contains('pt-card-peek'));
+            const result = await page.evaluate(async () => {
+                const settings = SillyTavern.getContext().extensionSettings.mobileUI;
+                const was = settings.sharpPictures;
+                settings.sharpPictures = true;
+                try {
+                    const testing = await import('/scripts/extensions/third-party/SillyTavern-PocketTavern/dist/testing.js');
+                    const canvas = document.createElement('canvas');
+                    canvas.width = canvas.height = 8;
+                    const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
+                    const file = new File([blob], 'still.png', { type: 'image/png' });
+                    // SillyTavern's own picker input is not touched: a stand-in with its id and the picked file.
+                    await testing.pictures.onAvatarPicked({ target: { id: 'add_avatar_button', files: [file] } });
+                    // Pocket Tavern refreshes that character's pictures about a second later.
+                    await new Promise(done => setTimeout(done, 1800));
+                    return { on: document.documentElement.classList.contains('pt-on') };
+                } finally {
+                    settings.sharpPictures = was;
+                }
+            });
+            if (!result.on) throw new Error('Pocket Tavern stopped after a picture was picked');
+            await page.locator('#pt-appbar .pt-ab-back').click();
+            await waitFor(page, "back on Seraphina's page", () => document.getElementById('pt-page')?.dataset.page === 'pt-character' && !document.documentElement.classList.contains('pt-card-peek'));
+            await page.locator('#pt-appbar .pt-ab-back').click();
+            await waitFor(page, 'the list', () => !document.getElementById('pt-page') && document.documentElement.dataset.ptPage === 'rightNavHolder');
+        });
+
         await step(phone ? '‹ on the page goes back to the list' : 'Escape on the page goes back to the list', async () => {
             await page.evaluate(tapCharacter, 'Seraphina');
             await waitFor(page, 'the page again', () => document.getElementById('pt-page')?.dataset.page === 'pt-character');

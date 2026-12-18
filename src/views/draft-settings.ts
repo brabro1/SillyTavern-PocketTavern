@@ -1,6 +1,6 @@
 // Settings → Pocket Tavern → Draft helper (DESIGN.md → The chat → Message box → Draft helper): its settings in
 // groups (General, Writing, Model compatibility, Instructions, Clean-up), then Preview the note and Reset. The
-// fields come from the engine's schema (src/features/draft/engine.js); every change is saved at once.
+// fields come from the engine's schema (src/features/draft/engine.ts); every change is saved at once.
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { button } from '../ui/button.ts';
@@ -9,20 +9,34 @@ import { filterField } from '../ui/filter.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { numberRow } from '../ui/number.ts';
 import type { PageSpec } from '../shell/page.ts';
+import type { DraftField, DraftSettings } from '../features/draft/engine.ts';
 
-/**
- * @param actions supplied by the shell
- * @param actions.sections the schema's groups
- * @param actions.settings the Draft helper's settings
- * @param actions.set saves one setting
- * @param actions.profiles connection profile names
- * @param actions.builtIn the built-in instruction, for a custom-instruction field
- * @param actions.preview shows what it would send now
- * @param actions.reset every setting back to its default
- * @param actions.standalone the Draft Enhancer extension itself is on
- * @param actions.enabled the Draft helper switch
- * @returns */
-export function draftSettingsPage(actions: { sections: [string, object[]][]; settings: () => Record<string, any>; set: (key: string, value: any) => void; pick: (o: { title: string; options: { value: string; label: string; }[]; current: string; onPick: (value: string) => void; }) => void; profiles: () => Promise<string[]>; builtIn: (kind: string) => string; preview: () => void; reset: () => void; standalone: () => boolean; enabled: () => boolean; setEnabled: (on: boolean) => void; }): PageSpec {
+/** What the Draft helper's settings page reads and does; supplied by the shell. */
+type DraftSettingsActions = {
+    /** The schema's groups. */
+    sections: [string, DraftField[]][];
+    /** The Draft helper's settings. */
+    settings: () => DraftSettings;
+    /** Saves one setting. */
+    set: (key: string, value: unknown) => void;
+    pick: (o: { title: string; options: { value: string; label: string }[]; current: string; onPick: (value: string) => void }) => void;
+    /** Connection profile names. */
+    profiles: () => Promise<string[]>;
+    /** The built-in instruction, for a custom-instruction field. */
+    builtIn: (kind: string) => string;
+    /** Shows what it would send now. */
+    preview: () => void;
+    /** Every setting back to its default. */
+    reset: () => void;
+    /** The Draft Enhancer extension itself is on. */
+    standalone: () => boolean;
+    /** The Draft helper switch. */
+    enabled: () => boolean;
+    setEnabled: (on: boolean) => void;
+};
+
+/** Settings → Pocket Tavern → Draft helper. */
+export function draftSettingsPage(actions: DraftSettingsActions): PageSpec {
     return {
         title: 'Draft helper',
         long: 'Enhance, write or continue your message',
@@ -37,11 +51,11 @@ export function draftSettingsPage(actions: { sections: [string, object[]][]; set
             ] }));
 
             const s = actions.settings();
-            const shown: object[][] = [];
+            const shown: [DraftField, HTMLElement][] = [];
             const syncShown = () => {
-                for (const [field, node] of shown) node.hidden = !field.showIf(actions.settings());
+                for (const [field, node] of shown) node.hidden = !field.showIf!(actions.settings());
             };
-            const save = (field, value) => {
+            const save = (field: DraftField, value: unknown) => {
                 actions.set(field.key, value);
                 syncShown();
             };
@@ -49,7 +63,7 @@ export function draftSettingsPage(actions: { sections: [string, object[]][]; set
             for (const [title, fields] of actions.sections) {
                 // In the schema's order, so a field sits right under the choice it belongs to (Language → Language
                 // name): switches and pickers go into a list, text fields into a block, each run of them in one.
-                let header = title;
+                let header: string | undefined = title;
                 let run: HTMLElement[] = [];
                 let runIsList = true;
                 const flush = () => {
@@ -82,7 +96,7 @@ export function draftSettingsPage(actions: { sections: [string, object[]][]; set
 }
 
 /** One setting as a row (switch, picker, number) or a field (text, text area). */
-function fieldNode(field, value, onChange, actions) {
+function fieldNode(field: DraftField, value: unknown, onChange: (value: unknown) => void, actions: DraftSettingsActions) {
     if (field.type === 'bool') {
         return listRow({ title: field.label, subtitle: field.hint, end: 'toggle', checked: !!value, onToggle: onChange });
     }
@@ -92,19 +106,19 @@ function fieldNode(field, value, onChange, actions) {
         return row;
     }
     if (field.type === 'select' || field.type === 'profile') {
-        const label = current => {
+        const label = (current: string) => {
             if (field.type === 'profile') return current || t('Same as the chat');
-            const option = field.options.find(([v]) => v === current);
+            const option = field.options!.find(([v]) => v === current);
             // The row shows the short name; the choices keep the explanation in brackets.
             return option ? t(option[1]).replace(/\s*[(（].*$/, '') : current;
         };
-        let current = value;
+        let current = value as string;
         const row = listRow({ title: field.label, subtitle: field.hint, end: 'picker', value: label(current), onClick: async () => {
             const options = field.type === 'profile'
                 ? [{ value: '', label: t('Same as the chat') }, ...(await actions.profiles()).map(name => ({ value: name, label: name }))]
-                : field.options.map(([v, text]) => ({ value: v, label: t(text) }));
+                : field.options!.map(([v, text]) => ({ value: v, label: t(text) }));
             if (field.type === 'profile' && current && !options.some(o => o.value === current)) options.push({ value: current, label: current });
-            actions.pick({ title: t(field.label), options, current, onPick: picked => {
+            actions.pick({ title: t(field.label), options, current, onPick: (picked: string) => {
                 current = picked;
                 const shownValue = row.querySelector('.pt-list-row-value');
                 if (shownValue) shownValue.textContent = label(picked);
@@ -117,7 +131,7 @@ function fieldNode(field, value, onChange, actions) {
     const wrap = formField({ label: field.label, control, help: field.hint });
     if (field.fill) {
         wrap.append(button({ label: 'Insert the built-in instruction', icon: 'file-plus', onClick: () => {
-            control.value = actions.builtIn(field.fill);
+            control.value = actions.builtIn(field.fill!);
             control.dispatchEvent(new Event('input', { bubbles: true }));
             onChange(control.value);
         } }));

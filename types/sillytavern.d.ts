@@ -122,8 +122,14 @@ interface StPopup {
 }
 
 interface StSlashCommandParser {
-    commands: Record<string, unknown>;
+    commands: Record<string, { name?: string; [key: string]: unknown }>;
+    addCommandObject?(command: unknown): void;
     [key: string]: unknown;
+}
+
+/** SillyTavern's slash command classes: each builds one from a plain object of properties. */
+interface StSlashCommandFactory {
+    fromProps(props: Record<string, unknown>): unknown;
 }
 
 /** A persona's own settings in power_user.persona_descriptions. */
@@ -187,6 +193,10 @@ interface SillyTavernContext {
     POPUP_TYPE: Record<string, number>;
     POPUP_RESULT: Record<string, number>;
     SlashCommandParser: StSlashCommandParser;
+    SlashCommand: StSlashCommandFactory;
+    SlashCommandArgument: StSlashCommandFactory;
+    SlashCommandNamedArgument: StSlashCommandFactory;
+    ARGUMENT_TYPE: Record<string, string>;
 
     getCurrentChatId(): string | undefined;
     getRequestHeaders(options?: { omitContentType?: boolean }): Record<string, string>;
@@ -195,6 +205,7 @@ interface SillyTavernContext {
     getCharacters(): Promise<void>;
     getTokenCountAsync(text: string, padding?: number): Promise<number>;
     getChatCompletionModel?(source?: string): string;
+    getPresetManager?(apiId?: string): { updateList?(name: string, preset: unknown): void; [key: string]: unknown } | undefined;
     getWorldInfoPrompt?(chat: string[], maxContext: number, isDryRun: boolean): Promise<{ worldInfoString?: string; [key: string]: unknown }>;
     loadWorldInfo(name: string): Promise<{ entries: Record<string, Record<string, any>>; [key: string]: unknown } | null>; // reason: lorebook entries carry many SillyTavern fields
     saveSettingsDebounced(): void;
@@ -203,7 +214,8 @@ interface SillyTavernContext {
     renameChat?(oldName: string, newName: string): Promise<void>;
     openCharacterChat(fileName: string): Promise<void>;
     selectCharacterById(id: number | string, options?: Record<string, unknown>): Promise<void>;
-    substituteParams(text: string, name1?: string, name2?: string, original?: string, group?: string): string;
+    /** Fills in {{macros}}. The options object is the current form; SillyTavern still reads the old positional form when the second argument is a string. */
+    substituteParams(text: string, options?: { name1Override?: string; name2Override?: string; original?: string; groupOverride?: string; replaceCharacterCard?: boolean }): string;
     stopGeneration(): boolean;
     generate(type: string, options?: Record<string, unknown>, dryRun?: boolean): Promise<unknown>;
     generateRaw(options: Record<string, unknown>): Promise<string>;

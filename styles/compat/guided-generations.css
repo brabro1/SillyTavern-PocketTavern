@@ -1,4 +1,4 @@
-/* Guided Generations (src/compat/guided-generations.js): its row, the Guide button beside Send, its menus and popups.
+/* Guided Generations (src/compat/guided-generations.ts): its row, the Guide button beside Send, its menus and popups.
    Keyed on the extension's own markup, so without it nothing here matches (AGENTS.md → Engineering
    standards → Compatibility). !important here beats the extension's own rules, as each comment says. */
 

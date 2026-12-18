@@ -4,6 +4,7 @@
 //     to upload up to 150 files / 4 MB per single atomic commit (50x faster, zero rate limits!).
 //  2. WebDAV (Nextcloud, Koofr, Synology, self-hosted — parallel Basic auth GET/PUT/MKCOL).
 import { base64ToBytes, bytesToBase64 } from './crypto.ts';
+import type { VaultConfig, VaultProvider } from './types.ts';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -17,8 +18,8 @@ function encodePathSegments(filePath: string) {
 }
 
 /** Runs async `worker` over `items` with bounded concurrency. */
-async function mapPool(items, concurrency, worker) {
-    const results = new Array(items.length);
+async function mapPool<T, R>(items: T[], concurrency: number, worker: (item: T, index: number) => Promise<R>): Promise<R[]> {
+    const results: R[] = new Array(items.length);
     let next = 0;
     const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
         while (next < items.length) {
@@ -34,21 +35,20 @@ async function mapPool(items, concurrency, worker) {
  * GitHub Private Repository Vault: stores gzipped AES-256-GCM `.enc` blobs + `manifest.enc` in a private repo.
  * Uses Git Data API inline trees so an entire initial sync commits in 1-3 HTTP calls (~2 seconds total!).
  */
-export class GitHubVault {
+export class GitHubVault implements VaultProvider {
     declare lastHeadEtag: string;
     declare lastHeadRef: string;
-    declare treeShas: Map<any, any>;
+    declare treeShas: Map<string, string>;
     declare branch: string;
     declare repo: string;
     declare owner: string;
     declare token: string;
-    /** @param {{ token: string, owner?: string, repo?: string, branch?: string }} config */
     constructor(config: { token: string; owner?: string; repo?: string; branch?: string; }) {
         this.token = String(config.token ?? '').trim();
         this.owner = String(config.owner ?? '').trim();
         this.repo = String(config.repo ?? 'pocket-tavern-sync').trim() || 'pocket-tavern-sync';
         this.branch = String(config.branch ?? 'main').trim() || 'main';
-        /** @type {Map<string, string>} path -> blob sha from recursive tree index */
+        // path -> blob sha from recursive tree index
         this.treeShas = new Map();
         this.lastHeadRef = '';
         this.lastHeadEtag = '';
@@ -59,7 +59,7 @@ export class GitHubVault {
      * Sends `If-None-Match` so GitHub returns `304 Not Modified` with ZERO API rate-limit cost when idle!
      */
     async checkRemoteChanged(lastRef = '', lastEtag = '') {
-        const headers = {};
+        const headers: Record<string, string> = {};
         if (lastEtag) headers['If-None-Match'] = lastEtag;
         const res = await fetch(`${GH_API}${this.repoBase()}/git/ref/heads/${encodeURIComponent(this.branch)}`, {
             headers: this.headers(headers),
@@ -86,7 +86,7 @@ export class GitHubVault {
         return `/repos/${encodeURIComponent(this.owner)}/${encodeURIComponent(this.repo)}`;
     }
 
-    headers(extra = {}) {
+    headers(extra: HeadersInit = {}) {
         return {
             Accept: 'application/vnd.github+json',
             Authorization: `Bearer ${this.token}`,
@@ -95,7 +95,7 @@ export class GitHubVault {
         };
     }
 
-    async api(endpoint: string, options = {}) {
+    async api(endpoint: string, options: RequestInit = {}) {
         return fetch(`${GH_API}${endpoint}`, {
             ...options,
             headers: this.headers(options.headers),
@@ -196,7 +196,7 @@ export class GitHubVault {
     }
 
     /** Creates one Git blob (only needed for individual files > 1.5 MB). */
-    async createBlob(text) {
+    async createBlob(text: string) {
         const res = await this.api(`${this.repoBase()}/git/blobs`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -212,7 +212,7 @@ export class GitHubVault {
     }
 
     /** Commits one chunk of tree entries atomically onto the branch head. */
-    async commitTreeChunk(chunk, message) {
+    async commitTreeChunk(chunk: { path: string; text: string }[], message: string) {
         const treeEntries = await mapPool(chunk, 4, async file => {
             if (file.text.length > MAX_INLINE_FILE_BYTES) {
                 const sha = await this.createBlob(file.text);
@@ -267,7 +267,7 @@ export class GitHubVault {
             if (patchRes.ok) {
                 this.lastHeadRef = newCommit.sha;
                 this.lastHeadEtag = '';
-                const out = new Map();
+                const out = new Map<string, string>();
                 for (const node of (Array.isArray(treeData?.tree) ? treeData.tree : [])) {
                     if (node?.path && node?.sha) {
                         out.set(node.path, node.sha);
@@ -287,9 +287,9 @@ export class GitHubVault {
     /**
      * Uploads ALL files + manifest in minimal atomic Git commits (inline trees up to 4 MB / 150 files per commit).
      * For most users, an entire initial sync uploads in ONE single 3-request commit (~2 seconds!).
-     * @returns */
-    async putBatch(files: { path: string; text: string; }[], message: string = 'Pocket Sync update', onProgress: (done: number, total: number) => void): Promise<Map<string, string>> {
-        const shaMap = new Map();
+     */
+    async putBatch(files: { path: string; text: string; }[], message: string = 'Pocket Sync update', onProgress?: (done: number, total: number) => void): Promise<Map<string, string>> {
+        const shaMap = new Map<string, string>();
         if (!files.length) return shaMap;
 
         // Keep manifest.enc in the very last chunk so the vault is always consistent.
@@ -324,10 +324,10 @@ export class GitHubVault {
     }
 
     /** Single-file write fallback (Contents API). */
-    async putFile(filePath: string, text: string | undefined, sha = '', message = 'Pocket Sync update') {
+    async putFile(filePath: string, text: string, sha = '', message = 'Pocket Sync update') {
         const encoded = bytesToBase64(encoder.encode(text));
         const attempt = async (currentSha: string) => {
-            const body = { message, content: encoded, branch: this.branch };
+            const body: { message: string; content: string; branch: string; sha?: string } = { message, content: encoded, branch: this.branch };
             if (currentSha) body.sha = currentSha;
             return this.api(`${this.repoBase()}/contents/${encodePathSegments(filePath)}`, {
                 method: 'PUT',
@@ -353,14 +353,13 @@ export class GitHubVault {
  * WebDAV Sync Vault (Nextcloud, Koofr, Synology, self-hosted).
  * Stores gzipped AES-256-GCM `.enc` blobs under `<baseUrl>/pocket-tavern-sync/`.
  */
-export class WebDavVault {
+export class WebDavVault implements VaultProvider {
     declare lastHeadEtag: string;
     declare lastHeadRef: string;
-    declare createdDirs: Set<unknown>;
+    declare createdDirs: Set<string>;
     declare password: string;
     declare username: string;
     declare baseUrl: string;
-    /** @param {{ url: string, username?: string, password?: string }} config */
     constructor(config: { url: string; username?: string; password?: string; }) {
         this.baseUrl = String(config.url ?? '').trim().replace(/\/+$/g, '');
         this.username = String(config.username ?? '');
@@ -368,8 +367,8 @@ export class WebDavVault {
         this.createdDirs = new Set();
     }
 
-    headers(extra = {}) {
-        const headers = { ...extra };
+    headers(extra: Record<string, string> = {}) {
+        const headers: Record<string, string> = { ...extra };
         if (this.username || this.password) {
             headers.Authorization = `Basic ${bytesToBase64(encoder.encode(`${this.username}:${this.password}`))}`;
         }
@@ -391,7 +390,7 @@ export class WebDavVault {
         if (res.status === 401 || res.status === 403) throw new Error('WebDAV authentication failed. Check username and password.');
     }
 
-    async ensureDirs(filePath) {
+    async ensureDirs(filePath: string) {
         await this.mkcol('');
         const parts = String(filePath).split('/').filter(Boolean);
         parts.pop();
@@ -425,14 +424,14 @@ export class WebDavVault {
         return { changed: !lastRef || !ref || ref !== lastRef, ref, etag: ref };
     }
 
-    async getFile(filePath: string | undefined) {
+    async getFile(filePath: string) {
         const res = await fetch(this.fullUrl(filePath), { method: 'GET', headers: this.headers(), cache: 'no-store' });
         if (res.status === 404) return null;
         if (!res.ok) throw new Error(`WebDAV read failed for ${filePath} (HTTP ${res.status}).`);
         return { text: await res.text(), sha: res.headers.get('etag') || '' };
     }
 
-    async putFile(filePath, text) {
+    async putFile(filePath: string, text: string) {
         await this.ensureDirs(filePath);
         const res = await fetch(this.fullUrl(filePath), {
             method: 'PUT',
@@ -444,8 +443,8 @@ export class WebDavVault {
     }
 
     /** Uploads all data files in parallel, then writes manifest.enc last so the vault stays consistent. */
-    async putBatch(files, _message, onProgress) {
-        const shaMap = new Map();
+    async putBatch(files: { path: string; text: string }[], _message: string, onProgress?: (done: number, total: number) => void) {
+        const shaMap = new Map<string, string>();
         const manifest = files.find(f => f.path === 'manifest.enc');
         const others = files.filter(f => f.path !== 'manifest.enc');
         let done = 0;
@@ -468,9 +467,9 @@ export class WebDavVault {
 }
 
 /** Instantiates the right vault provider for a saved vault config. */
-export function createProvider(vault) {
+export function createProvider(vault: (Partial<VaultConfig> & { type: string }) | null): VaultProvider | null {
     if (!vault) return null;
-    if (vault.type === 'github') return new GitHubVault(vault);
-    if (vault.type === 'webdav') return new WebDavVault(vault);
+    if (vault.type === 'github') return new GitHubVault(vault as VaultConfig & { token: string });
+    if (vault.type === 'webdav') return new WebDavVault(vault as VaultConfig & { url: string });
     throw new Error(`Unsupported vault type: ${vault.type}`);
 }

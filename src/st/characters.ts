@@ -2,9 +2,9 @@
 // Character page and editor): the list as picture cards with labelled tools
 // strip; a character's page before their chat; their card in the editor (tabs, Chat and Recent chats, Export)
 // without opening their chat. SillyTavern's own nodes are marked, restyled (styles/st/characters.css) and
-// pressed, never moved. The page itself is src/views/character.js.
+// pressed, never moved. The page itself is src/views/character.ts.
 // Moved here from the 2.x app (M3); every callback it hands out goes through safe()
-// (src/core/lifecycle.js).
+// (src/core/lifecycle.ts).
 import { h } from '../core/dom.ts';
 import { shieldFromDrawerAutoClose } from './drawers.ts';
 import { t } from '../core/i18n.ts';
@@ -25,7 +25,7 @@ const SOURCE = 'characters';
 const LOG = '[Pocket Tavern]';
 
 /**
- * What start-up hands over (src/core/wiring.js) (set once by setupCharacters()).
+ * What start-up hands over (src/core/wiring.ts) (set once by setupCharacters()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'buzz' | 'closePages' | 'closeSheet' | 'context' | 'currentPageId' | 'currentSheet' | 'icon' | 'isConnected' | 'isShown' | 'isWide' | 'normalizeText' | 'openChoiceSheet' | 'openPage' | 'pickFromSelect' | 'settings' | 'shell' | 'showSheet' | 'ui' | 'wireOnce'> = null!;
@@ -167,7 +167,7 @@ export function onExportClick(event: Event) {
 // -- characters page: a character's sheet before its chat
 
 /**
- * Tapping a character in the list opens their page (src/views/character.js): pushed over the list on a
+ * Tapping a character in the list opens their page (src/views/character.ts): pushed over the list on a
  * phone, in the panel on a computer. Nothing changes until you pick something. Groups, bulk select and
  * the favourite star keep SillyTavern's own behaviour.
  */
@@ -321,7 +321,7 @@ export function peekedChid() {
  * Ends the card-only view. Flushes any unsaved form edit to the peeked character BEFORE putting
  * SillyTavern's form back on the character whose chat is open, so quick Back taps never lose edits.
  * Resolves once the edit is saved (callers that change the character next wait for it).
- * @returns */
+ */
 export function endCardPeek({ flush = true } = {}): Promise<void> {
     const had = !!chars.peek;
     const shouldFlush = flush && had && chars.peekDirty && peekedChid() !== null;
@@ -656,14 +656,14 @@ export function aboutCharacter(character: StCharacter) {
         .replace(/\n{3,}/g, '\n\n')
         .trim();
     try {
-        if (text && typeof context.substituteParams === 'function') text = context.substituteParams(text, undefined, character.name);
+        if (text && typeof context.substituteParams === 'function') text = context.substituteParams(text, { name2Override: character.name });
     } catch {
         // Keep the text as written.
     }
     return text;
 }
 
-/** The character the character page shows (src/views/character.js), plus where Back returns. */
+/** The character the character page shows (src/views/character.ts), plus where Back returns. */
 export const characterTarget = { chid: null as string | null, from: 'characters', editFromPage: false };
 
 export function openCharacterPage(chid: string | number, { from = 'characters' } = {}) {

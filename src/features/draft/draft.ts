@@ -1,7 +1,7 @@
 // The Draft helper (DESIGN.md → The chat → Message box → Draft helper): Enhance my draft, Write for me, Continue my
 // draft and Refine, built in from the Draft Enhancer extension. Every request runs through SillyTavern's Impersonate
-// with one note added (src/features/draft/engine.js); the result lands in the message box and nothing is sent until
-// the person sends it. Started and stopped by src/core/activation.js (syncExtras) (while Pocket Tavern is on and the switch is on);
+// with one note added (src/features/draft/engine.ts); the result lands in the message box and nothing is sent until
+// the person sends it. Started and stopped by src/core/activation.ts (syncExtras) (while Pocket Tavern is on and the switch is on);
 // every callback it hands out is wrapped in safe().
 import { t } from '../../core/i18n.ts';
 import { safe } from '../../core/lifecycle.ts';
@@ -13,6 +13,8 @@ import {
     subjectChoices, trimUnfinished, useContext, words, wrongSpeaker,
 } from './engine.ts';
 import { prepareChatPrompt } from './chat-prompt.ts';
+import type { DraftExtra, DraftRun, DraftSelection, DraftSettings, Roles } from './engine.ts';
+import type { PromptMessage } from './chat-prompt.ts';
 
 import type { AppDeps } from '../../core/deps.ts';
 const TITLE = 'Draft helper';
@@ -26,23 +28,23 @@ const COMMANDS = [
     ['continue-draft', 'continuedraft', 'continue', 'Finishes the draft you started, following your preset.', 'draft (defaults to the message box)'],
 ];
 
-/** What start-up hands over (src/core/wiring.js): context(), settings() (Pocket Tavern's), save(). */
+/** What start-up hands over (src/core/wiring.ts): context(), settings() (Pocket Tavern's), save(). */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'context' | 'settings'> & {
-    onBusyChange: () => void;
+    onBusyChange: (busy: boolean) => void;
     onVoiceCancel: () => void;
     openRefine: () => void;
     save: () => void;
 } = null!;
 let running = false;
-let bar: { show: (at: { index: number; count: number; }) => void; hide: () => void; working: (on: boolean) => void; destroy: () => void; } | null = null;
-const listeners = [];
+let bar: ReturnType<typeof draftBar> | null = null;
+const listeners: (() => void)[] = [];
 const state = {
     busy: false,
     cancelled: false,
-    undo: [], // earlier box texts, newest last
-    lastRun: null, // { kind, text, subject, original, selection, instruction }: what Regenerate and Discard act on
-    history: [], // results of the current Regenerate / Refine chain
+    undo: [] as string[], // earlier box texts, newest last
+    lastRun: null as DraftRun | null, // what Regenerate and Discard act on
+    history: [] as string[], // results of the current Regenerate / Refine chain
     hIdx: 0,
     lastPrompt: '',
     ownStop: false, // the Draft helper itself stopped the reply (the message was complete): not a cancel
@@ -52,25 +54,25 @@ class Cancelled extends Error {}
 
 const ctx = () => deps.context();
 const box = () => document.querySelector(MESSAGE_BOX);
-const toast = (kind: string, text: string, timeOut: number | undefined) => globalThis.toastr?.[kind]?.(t(text), t(TITLE), timeOut ? { timeOut } : undefined);
+const toast = (kind: 'success' | 'info' | 'warning' | 'error', text: string, timeOut?: number) => globalThis.toastr?.[kind]?.(t(text), t(TITLE), timeOut ? { timeOut } : undefined);
 
 /** True while the Draft Enhancer extension itself is loaded: then the built-in one stays off. */
 export function standaloneInstalled() {
-    return !!globalThis.DraftEnhancer || !!document.getElementById('de_button');
+    return !!(globalThis as { DraftEnhancer?: unknown }).DraftEnhancer || !!document.getElementById('de_button');
 }
 
 /** The Draft helper's settings (Pocket Tavern's `draft`), with defaults filled in and old keys dropped. */
-export function draftSettings() {
+export function draftSettings(): DraftSettings {
     const all = deps.settings();
     if (!all.draft || typeof all.draft !== 'object') {
         // First time: take over what the Draft Enhancer extension had saved, if anything.
         const theirs = ctx().extensionSettings?.[STANDALONE_KEY];
         all.draft = theirs && typeof theirs === 'object' ? structuredClone(theirs) : {};
     }
-    const s = all.draft;
+    const s = all.draft as Record<string, unknown>;
     for (const key of Object.keys(s)) if (!(key in DEFAULTS)) delete s[key];
     for (const [key, value] of Object.entries(DEFAULTS)) if (s[key] === undefined) s[key] = structuredClone(value);
-    return s;
+    return s as DraftSettings;
 }
 
 export function saveDraftSettings() {
@@ -89,7 +91,7 @@ export function resetDraftSettings() {
  */
 const mayFocusBox = (field: Element | null) => document.activeElement === field || document.documentElement.classList.contains('pt-desktop');
 
-function setBox(text, focus = true) {
+function setBox(text: string, focus = true) {
     const field = box();
     if (!field) return;
     field.value = text;
@@ -101,7 +103,7 @@ function setBox(text, focus = true) {
 }
 
 /** Puts a new text in the box and remembers the old one for Undo. */
-function changeBox(text) {
+function changeBox(text: string) {
     const old = box()?.value ?? '';
     if (old !== text) state.undo = [...state.undo, old].slice(-20);
     setBox(text);
@@ -123,7 +125,10 @@ async function slash(command: string) {
 
 const quoteArg = (value: string) => `"${String(value).replace(/"/g, '\\"')}"`;
 
-async function profileInfo(name: string) {
+/** A saved connection profile, as /profile-get gives it. */
+type Profile = { name: string; mode?: string; api?: string; model?: string; 'api-url'?: string; preset?: string };
+
+async function profileInfo(name: string): Promise<Profile | null> {
     try {
         return JSON.parse(await slash(`/profile-get ${quoteArg(name)}`));
     } catch {
@@ -155,9 +160,9 @@ function liveConnection() {
 }
 
 /** True when the connection is set up the way the saved profile says (fields the profile does not save are ignored). */
-function matchesProfile(profile) {
+function matchesProfile(profile: Profile | null) {
     const live = liveConnection();
-    const same = (a, b) => !a || String(a) === String(b ?? '');
+    const same = (a: unknown, b: unknown) => !a || String(a) === String(b ?? '');
     return profile?.mode === 'cc' && same(profile.api, live.api) && same(profile.model, live.model)
         && (live.url === undefined || same(profile['api-url'], live.url)) && same(profile.preset, live.preset);
 }
@@ -167,7 +172,7 @@ function matchesProfile(profile) {
  * is exactly a saved profile: switching back loads that profile, so anything changed since it was saved would be
  * lost. In every other case the current connection is used, with a warning.
  */
-async function withProfile(name, fn) {
+async function withProfile<T>(name: string, fn: () => Promise<T>): Promise<T> {
     const c = ctx();
     if (!name || !c.SlashCommandParser?.commands?.profile) return fn();
     const current = await slash('/profile').catch(() => '');
@@ -181,8 +186,8 @@ async function withProfile(name, fn) {
     const target = await profileInfo(name);
     if (target?.mode !== 'cc' || c.mainApi !== 'openai') return warn('That connection profile was not found, or is not a Chat Completion profile. Drafting with the current connection.');
 
-    const applied = async profile => {
-        await slash(`/profile await=true timeout=8000 ${quoteArg(profile.name)}`);
+    const applied = async (profile: Profile | null) => {
+        await slash(`/profile await=true timeout=8000 ${quoteArg(profile!.name)}`);
         // The profile is applied in steps; wait until the connection really is the profile before generating.
         for (let i = 0; i < 40 && !(matchesProfile(profile) && ctx().onlineStatus !== 'no_connection'); i++) await new Promise(resolve => setTimeout(resolve, 200));
         return matchesProfile(profile);
@@ -219,22 +224,22 @@ let warnedLength = false;
  * injected at depth 0. While the reply streams in, the box shows it cleaned and put together with the rest (`display`).
  */
 /** Accurate single-line status for the busy pill — always names what the user is drafting, never the AI character by mistake. */
-function busyLabel(kind, r) {
+function busyLabel(kind: string, r: Roles) {
     if (kind === 'enhance') return t('Enhancing draft…');
     if (kind === 'continue') return t('Continuing draft…');
     if (kind === 'refine') return t('Refining…');
     return r.mode === 'narrator' ? t('Writing as Narrator…') : t('Writing as {name}…', { name: r.who });
 }
 
-async function generatePreset(note, r, s, display, label) {
+async function generatePreset(note: string, r: Roles, s: DraftSettings, display: (partial: string) => string, label: string) {
     const c = ctx();
-    const field = box();
+    const field = box()!;
     state.lastPrompt = note;
     const event = c.eventTypes.CHAT_COMPLETION_PROMPT_READY;
     const chatCompletion = c.mainApi === 'openai' && !!event;
-    const onReady = safe('the Draft helper', data => {
+    const onReady = safe('the Draft helper', (data: { dryRun?: boolean; chat?: PromptMessage[] }) => {
         if (data?.dryRun || !Array.isArray(data?.chat)) return;
-        const trimmed = prepareChatPrompt(data.chat, note, r, s);
+        const trimmed = prepareChatPrompt(data.chat!, note, r, s);
         if (s.debug && trimmed?.removed) console.log('[Pocket Tavern]', `Draft helper: fitted the preset to the draft (${trimmed.removed} part(s) taken out, ${trimmed.dropped} message(s) left out).`);
     });
 
@@ -289,7 +294,7 @@ async function generatePreset(note, r, s, display, label) {
  * Clean (preset-free) generation through SillyTavern's official generateRaw(): bypasses heavy RP presets,
  * jailbreaks, anti-impersonation system prompts, trackers and assistant prefills.
  */
-async function generateClean(kind, text, s, extra, maxWords) {
+async function generateClean(kind: string, text: string, s: DraftSettings, extra: DraftExtra, maxWords: number) {
     const c = ctx();
     const field = box();
     const lore = await storyLore();
@@ -319,7 +324,7 @@ export function cancelDraft() {
 }
 
 /** The part of the box that is selected, when Enhance should work on that part only. */
-function boxSelection() {
+function boxSelection(): DraftSelection | null {
     const field = box();
     if (!field || field.selectionStart === field.selectionEnd) return null;
     const value = field.value;
@@ -328,8 +333,8 @@ function boxSelection() {
     return {
         before: value.slice(0, field.selectionStart),
         after: value.slice(field.selectionEnd),
-        lead: picked.match(/^\s*/)[0],
-        trail: picked.match(/\s*$/)[0],
+        lead: picked.match(/^\s*/)![0],
+        trail: picked.match(/\s*$/)![0],
         text: picked.trim(),
     };
 }
@@ -342,7 +347,7 @@ function boxSelection() {
  * opts.selection      for Enhance: the selected part of the box and the text around it
  * opts.instruction    for Refine: the change to make
  */
-export async function runDraft(kind: string, overrideText?: string, overrideSubject?: string, opts: { restoreOnError?: string; fromBar?: boolean; selection?: { start: number; end: number; before: string; text: string; after: string }; instruction?: string } = {}) {
+export async function runDraft(kind: string, overrideText?: string, overrideSubject?: string, opts: { original?: string; restoreOnError?: string; fromBar?: boolean; selection?: DraftSelection | null; instruction?: string } = {}) {
     if (!running) return null;
     const s = draftSettings();
     if (state.busy) {
@@ -370,7 +375,7 @@ export async function runDraft(kind: string, overrideText?: string, overrideSubj
     if (kind === 'continue') text = String(overrideText ?? original).replace(/\s+$/, ''); // keep the draft exactly as typed
     const subject = parseSubject(overrideSubject) ?? currentSubject(s);
     const r = roles(subject);
-    const runInfo = { kind, text, subject, original, selection, instruction: opts.instruction };
+    const runInfo: DraftRun = { kind, text, subject, original, selection, instruction: opts.instruction };
     const restore = opts.restoreOnError ?? box()?.value ?? original;
 
     const label = busyLabel(kind, r);
@@ -384,10 +389,10 @@ export async function runDraft(kind: string, overrideText?: string, overrideSubj
     try {
         let result = '';
         let offTarget = false;
-        const extra = { subject, selection, instruction: opts.instruction };
+        const extra: DraftExtra = { subject, selection, instruction: opts.instruction };
         // With Chat Completion the message is asked for between markers, so whatever a preset adds around it goes.
         const note = buildNote(kind, text, s, { ...extra, marker: c.mainApi === 'openai' });
-        const display = partial => (partial && chatKey() === startChat ? assemble(runInfo, partial) : '');
+        const display = (partial: string) => (partial && chatKey() === startChat ? assemble(runInfo, partial) : '');
         const hasRaw = typeof c.generateRaw === 'function';
         const mode = s.promptMode === 'clean' && hasRaw ? 'clean' : s.promptMode === 'preset' ? 'preset' : 'smart';
         const canSwitch = mode === 'smart' && hasRaw;
@@ -465,7 +470,7 @@ export async function runDraft(kind: string, overrideText?: string, overrideSubj
             showBar();
         } else {
             bar?.hide();
-            toast('success', { enhance: 'Draft enhanced', write: 'Message written', continue: 'Draft continued', refine: 'Message refined' }[kind], 1500);
+            toast('success', ({ enhance: 'Draft enhanced', write: 'Message written', continue: 'Draft continued', refine: 'Message refined' } as Record<string, string>)[kind], 1500);
         }
         return full;
     } catch (error) {
@@ -480,7 +485,7 @@ export async function runDraft(kind: string, overrideText?: string, overrideSubj
             if (chatKey() === startChat) toast('info', 'Cancelled', 1500);
         } else {
             console.error('[Pocket Tavern]', 'Draft helper:', error);
-            globalThis.toastr?.error?.(String(error?.message || error), t(TITLE));
+            globalThis.toastr?.error?.(String((error as Error | null)?.message || error), t(TITLE));
         }
         return null;
     } finally {
@@ -496,7 +501,7 @@ export function undoDraft() {
         toast('info', 'Nothing to undo.', 1500);
         return;
     }
-    setBox(state.undo.pop());
+    setBox(state.undo.pop()!);
 }
 
 export const canUndo = () => state.undo.length > 0;
@@ -610,9 +615,9 @@ export { FIELDS };
 /* Start and stop                                                      */
 /* ------------------------------------------------------------------ */
 
-function listen(target, type, handler, options) {
-    target.addEventListener(type, handler, options);
-    listeners.push(() => target.removeEventListener(type, handler, options));
+function listen(target: EventTarget, type: string, handler: (event: never) => void, options?: boolean | AddEventListenerOptions) {
+    target.addEventListener(type, handler as EventListener, options);
+    listeners.push(() => target.removeEventListener(type, handler as EventListener, options));
 }
 
 function registerCommands() {
@@ -622,7 +627,7 @@ function registerCommands() {
         SlashCommandParser.addCommandObject(SlashCommand.fromProps({
             name,
             aliases: [alias],
-            callback: safe('a Draft helper command', async (args, value) => (await runDraft(kind, String(value || '').trim() || undefined, args?.as ? String(args.as) : undefined)) ?? ''),
+            callback: safe('a Draft helper command', async (args: { as?: unknown } | undefined, value: unknown) => (await runDraft(kind, String(value || '').trim() || undefined, args?.as ? String(args.as) : undefined)) ?? ''),
             returns: 'the text placed in the message box',
             namedArgumentList: [SlashCommandNamedArgument.fromProps({
                 name: 'as', description: "who to write as, for this run only: user, char, narrator, or a group member's name", typeList: [ARGUMENT_TYPE.STRING],
@@ -657,17 +662,17 @@ export function startDraft() {
     draftSettings();
     bar = draftBar({ onAction: safe('the Draft helper bar', barAction) });
     // Keep the focus, the selection and the phone keyboard in the message box when a bar button is pressed.
-    listen(window, 'mousedown', safe('the Draft helper', event => {
+    listen(window, 'mousedown', safe('the Draft helper', (event: MouseEvent) => {
         if (event.target instanceof Element && (event.target as Element).closest('#pt-draft-bar button')) event.preventDefault();
     }), true);
-    listen(window, 'click', safe('the Draft helper', event => {
+    listen(window, 'click', safe('the Draft helper', (event: MouseEvent) => {
         if (event.target instanceof Element && (event.target as Element).closest(SEND_BUTTON)) bar?.hide(); // the message is on its way
     }), true);
-    listen(document, 'keydown', safe('the Draft helper', event => {
+    listen(document, 'keydown', safe('the Draft helper', (event: KeyboardEvent) => {
         if (!(event.target instanceof Element) || !(event.target as Element).matches(MESSAGE_BOX)) return;
         if (!draftSettings().shortcuts || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         // By physical key position, so any keyboard layout works.
-        const fn = { KeyE: () => runDraft('enhance'), KeyW: () => runDraft('write'), KeyC: () => runDraft('continue'), KeyZ: undoDraft }[event.code];
+        const fn = ({ KeyE: () => runDraft('enhance'), KeyW: () => runDraft('write'), KeyC: () => runDraft('continue'), KeyZ: undoDraft } as Record<string, () => unknown>)[event.code];
         if (!fn) return;
         event.preventDefault();
         fn();

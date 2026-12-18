@@ -86,7 +86,7 @@ html.pt-chat.pt-compact #qr--bar .qr--button {
 }
 
 /* ==========================================================================
-   Quick Reply's set editor (Extensions → Quick Reply; src/st/toolbars.js): "Edit Quick Replies" on its own
+   Quick Reply's set editor (Extensions → Quick Reply; src/st/toolbars.ts): "Edit Quick Replies" on its own
    line, the set picker across the width, then New set and ⋯ in place of SillyTavern's six icons. The icons
    are hidden by `.pt-tb-managed > .menu_button` (styles/st/ai.css).
    ========================================================================== */

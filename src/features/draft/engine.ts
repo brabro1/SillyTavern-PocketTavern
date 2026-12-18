@@ -3,19 +3,98 @@
 // (MIT, by the same author). Pure functions: the open chat is read through the context getter set by useContext().
 // The note itself is written for the model, in English, and is never translated.
 
-/** @type {() => any} SillyTavern's getContext(), set by the runtime (src/features/draft/draft.js). */
-let ctx: () => any = () => globalThis.SillyTavern.getContext();
+/** SillyTavern's getContext(), set by the runtime (src/features/draft/draft.ts). */
+let ctx: () => SillyTavernContext = () => globalThis.SillyTavern.getContext();
 
-export function useContext(getter) {
+export function useContext(getter: () => SillyTavernContext) {
     ctx = getter;
 }
 
-/** The context getter, for the Draft helper's other pure parts (src/features/draft/chat-prompt.js). */
+/** The context getter, for the Draft helper's other pure parts (src/features/draft/chat-prompt.ts). */
 export const draftContext = () => ctx();
 
 /* ------------------------------------------------------------------ */
 /* Settings schema: the settings page and the defaults are built from it */
 /* ------------------------------------------------------------------ */
+
+/** The Draft helper's settings (`settings.draft`), one key per field of SECTIONS, and "Writing as" per chat. */
+export type DraftSettings = {
+    subject: string;
+    rememberSubject: boolean;
+    autoSend: boolean;
+    actionBar: boolean;
+    shortcuts: boolean;
+    length: string;
+    lengthMin: number;
+    lengthMax: number;
+    pov: string;
+    format: string;
+    tone: string;
+    language: string;
+    languageName: string;
+    faithfulness: string;
+    voiceMatch: boolean;
+    parenDirections: boolean;
+    anchor: boolean;
+    noRepeat: boolean;
+    endOpen: boolean;
+    promptMode: string;
+    contextMessages: number;
+    presetGuard: boolean;
+    afterChat: string;
+    profile: string;
+    instructionStyle: string;
+    retries: number;
+    debug: boolean;
+    notesEnhance: string;
+    notesWrite: string;
+    templateEnhance: string;
+    templateWrite: string;
+    liveClean: boolean;
+    trimUnfinished: boolean;
+    cleanReasoning: boolean;
+    cleanHeaders: boolean;
+    cleanPanels: boolean;
+    cleanHtml: boolean;
+    cleanPreamble: boolean;
+    cleanCustom: string;
+    subjectByChat: Record<string, string>;
+};
+
+/** One field of the settings page. */
+export type DraftField = {
+    key: keyof DraftSettings;
+    type: 'select' | 'bool' | 'number' | 'text' | 'area' | 'profile';
+    def: string | number | boolean;
+    label: string;
+    hint: string;
+    options?: string[][];
+    min?: number;
+    max?: number;
+    step?: number;
+    placeholder?: string;
+    /** A built-in instruction the field can be filled with ('enhance' or 'write'). */
+    fill?: string;
+    showIf?: (s: DraftSettings) => boolean;
+    /** Shown only in this layout. */
+    layout?: string;
+};
+
+/** What a run asks for besides the settings: who writes, a selection, a Refine change, Clean mode's parts. */
+export type DraftExtra = {
+    subject?: string;
+    selection?: DraftSelection | null;
+    instruction?: string;
+    marker?: boolean;
+    clean?: boolean;
+    lore?: string;
+};
+
+/** The selected part of the message box, and the text around it. */
+export type DraftSelection = { before: string; after: string; lead: string; trail: string; text: string };
+
+/** One run of the Draft helper, as Regenerate and Discard need it. */
+export type DraftRun = { kind: string; text: string; subject: string; original: string; selection: DraftSelection | null; instruction?: string };
 
 export const SUBJECTS = [
     ['user', 'You (your persona)'],
@@ -24,7 +103,7 @@ export const SUBJECTS = [
 ];
 
 /** Groups of settings: [title, fields]. Labels are Pocket Tavern's words (translated on the page). */
-export const SECTIONS = [
+export const SECTIONS: [string, DraftField[]][] = [
     ['General', [
         { key: 'subject', type: 'select', def: 'user', label: 'Write as', options: SUBJECTS, hint: 'Whose turn the message is. The + menu can change it for each character.' },
         { key: 'rememberSubject', type: 'bool', def: true, label: 'Remember "Writing as" for each character', hint: 'Saves your last "Writing as" choice separately for each character or group.' },
@@ -78,7 +157,7 @@ export const SECTIONS = [
 
 export const FIELDS = SECTIONS.flatMap(([, fields]) => fields);
 // subjectByChat is not on the page: the + menu fills it ("Writing as" per character or group).
-export const DEFAULTS = { ...Object.fromEntries(FIELDS.map(f => [f.key, f.def])), subjectByChat: {} };
+export const DEFAULTS = { ...Object.fromEntries(FIELDS.map(f => [f.key, f.def])), subjectByChat: {} } as DraftSettings;
 
 /** Refine choices: [id, label, the change for the model]. */
 export const REFINES = [
@@ -100,7 +179,7 @@ const KIND_TITLES: Record<string, string> = { enhance: 'Enhance my draft', write
 
 export const words = (text: string) => (String(text || '').match(/\S+/g) || []).length;
 export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-export const num = (value, def) => (Number.isFinite(Number(value)) ? Number(value) : def);
+export const num = (value: unknown, def: number) => (Number.isFinite(Number(value)) ? Number(value) : def);
 
 /** Chat messages that are part of the story, oldest first. */
 export const storyMessages = () => (ctx().chat || []).filter(m => m && !m.is_system && String(m.mes || '').trim());
@@ -126,7 +205,7 @@ export function subjectChoices() {
 export function chatKey() {
     const c = ctx();
     if (c.groupId) return `group:${c.groupId}`;
-    const avatar = c.characters?.[c.characterId]?.avatar;
+    const avatar = c.characters?.[c.characterId as number]?.avatar;
     return avatar ? `char:${avatar}` : null;
 }
 
@@ -134,10 +213,10 @@ export function chatKey() {
  * The group member picked in + while "Remember" is off: the default then holds "the character", and the member is kept
  * for this visit only, so the + menu can still step through every member.
  */
-const pickedMember = new Map();
+const pickedMember = new Map<string, string>();
 
 /** The "Writing as" choice for the open chat. */
-export function currentSubject(s: unknown) {
+export function currentSubject(s: DraftSettings) {
     const key = chatKey();
     const saved = key ? (s.rememberSubject ? s.subjectByChat?.[key] : s.subject === 'char' ? pickedMember.get(key) : null) : null;
     if (saved && subjectChoices().includes(saved)) return saved;
@@ -145,7 +224,7 @@ export function currentSubject(s: unknown) {
 }
 
 /** Moves "Writing as" to `next`: per character or group when remembered, otherwise as the default. */
-export function setSubject(s: unknown, next: string) {
+export function setSubject(s: DraftSettings, next: string) {
     const key = chatKey();
     if (s.rememberSubject && key) {
         s.subjectByChat[key] = next;
@@ -179,19 +258,22 @@ export function lastSpeaker() {
 }
 
 /** "A", "A and B", "A, B and C" */
-const listNames = names => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+const listNames = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
 /**
  * Who the message belongs to, and who must be left alone. In a group chat, "the character" is the member who
  * spoke last (or the member being written), and `others` names every member, so the rules talk about the people
  * really in the scene instead of SillyTavern's empty name2.
  */
+/** Who the message belongs to (roles()). */
+export type Roles = ReturnType<typeof roles>;
+
 export function roles(subject = 'user') {
     const c = ctx();
     const user = c.name1 || 'User';
     const members = groupMembers();
     let char = (members.length ? lastSpeaker()?.name : c.name2) || c.name2 || 'the character';
-    let member = null;
+    let member: StCharacter | null = null;
     if (String(subject).startsWith('member:')) {
         member = members.find(m => `member:${m.avatar}` === subject) ?? null;
         char = member?.name || char;
@@ -210,15 +292,15 @@ export function roles(subject = 'user') {
 /* The task note                                                       */
 /* ------------------------------------------------------------------ */
 
-const LENGTHS = { short: [30, 80], medium: [80, 180], long: [180, 350] };
+const LENGTHS: Record<string, number[]> = { short: [30, 80], medium: [80, 180], long: [180, 350] };
 
 /**
  * Target word range. Flexible: Enhance grows your draft a little (a line becomes a few sentences; a long draft is
  * polished, hardly longer); Write and Continue follow how long that side of the chat usually writes.
  */
-function lengthRange(kind, draftWords, s, r) {
-    let lo;
-    let hi;
+function lengthRange(kind: string, draftWords: number, s: DraftSettings, r: Roles) {
+    let lo: number;
+    let hi: number;
     if (s.length === 'custom') {
         lo = num(s.lengthMin, 60);
         hi = Math.max(num(s.lengthMax, 160), lo + 20);
@@ -241,7 +323,7 @@ function lengthRange(kind, draftWords, s, r) {
 }
 
 /** The word range for a run, as the note asks for it (a selection keeps about its own size). */
-export function lengthFor(kind: string, text: string, s: unknown, extra = {}) {
+export function lengthFor(kind: string, text: string, s: DraftSettings, extra: DraftExtra = {}) {
     const n = words(text);
     if (extra.selection) return [n, Math.max(n * 2, n + 20)];
     return lengthRange(kind, n, s, roles(extra.subject ?? s.subject));
@@ -290,7 +372,7 @@ const FORMAT: Record<string, string> = {
     dialogue: 'Write spoken dialogue only, with no narration or action lines.',
 };
 
-const TONE = {
+const TONE: Record<string, string> = {
     warm: 'warm and gentle', romantic: 'romantic', playful: 'playful and teasing', tense: 'tense',
     dark: 'dark and serious', calm: 'calm and reflective', angry: 'angry',
 };
@@ -301,7 +383,7 @@ const HAS_DIRECTION = /\([^()\n]{2,}\)|\[[^[\]\n]{2,}\]/;
  * The rules from the settings. Only rules that say something are included; `core` marks the ones the compact
  * instruction style keeps. `extra.selection` narrows Enhance to a part of the message.
  */
-function buildRules(kind, text, s, r, extra = {}) {
+function buildRules(kind: string, text: string, s: DraftSettings, r: Roles, extra: DraftExtra = {}) {
     const fromText = kind === 'enhance' || kind === 'continue' || kind === 'refine'; // the player's text sets the style
     const [lo, hi] = lengthFor(kind, text, s, extra);
     const rules: { text: string; core: boolean; }[] = [];
@@ -372,18 +454,18 @@ function buildRules(kind, text, s, r, extra = {}) {
  * The last message of the chat. Big presets put pages of instructions between the chat history and the end of the
  * prompt, so the model can lose the thread; repeating it next to the task keeps the message on the current moment.
  */
-function lastBeat(r, max) {
+function lastBeat(r: Roles, max: number) {
     const msg = storyMessages().pop();
     let text = msg ? clean(msg.mes, CLEAN_ALL) : '';
     if (!text) return null;
     if (text.length > max) text = `…${text.slice(-max).replace(/^\S*\s/, '')}`; // the end matters most
-    const speaker = msg.name || (msg.is_user ? r.user : r.char);
-    const yours = r.mode === 'user' ? !!msg.is_user : r.mode === 'char' && !msg.is_user && speaker === r.char;
+    const speaker = msg!.name || (msg!.is_user ? r.user : r.char);
+    const yours = r.mode === 'user' ? !!msg!.is_user : r.mode === 'char' && !msg!.is_user && speaker === r.char;
     return { text, speaker, yours };
 }
 
 /** A few recent messages from the side being written, so the result keeps its voice (Compact: fewer, shorter). */
-function voiceSample(r, count = 3, size = 450) {
+function voiceSample(r: Roles, count = 3, size = 450) {
     if (r.mode === 'narrator') return '';
     const fromUser = r.mode === 'user';
     const side = storyMessages().filter(m => !!m.is_user === fromUser);
@@ -399,7 +481,7 @@ function voiceSample(r, count = 3, size = 450) {
 }
 
 /** Lines that tell the model whose turn this is. */
-function buildHeader(kind, r) {
+function buildHeader(kind: string, r: Roles) {
     const title = KIND_TITLES[kind];
     if (r.mode === 'user') {
         return [
@@ -419,7 +501,7 @@ function buildHeader(kind, r) {
     ];
 }
 
-function anchorLines(kind, beat) {
+function anchorLines(kind: string, beat: ReturnType<typeof lastBeat>) {
     if (!beat) return [];
     return [
         `The story has stopped here. The last message in the chat, from ${beat.speaker}:`,
@@ -432,7 +514,7 @@ function anchorLines(kind, beat) {
 }
 
 /** What the model is asked to do with the player's text. */
-function taskLines(kind, text, r, extra) {
+function taskLines(kind: string, text: string, r: Roles, extra: DraftExtra) {
     if (kind === 'refine') {
         return [`The current version of the ${r.piece}:`, `<message>\n${text}\n</message>`, `Revise it. ${extra.instruction} Keep everything else: what happens, who does what, point of view, tense, formatting and language.`];
     }
@@ -477,7 +559,7 @@ function taskLines(kind, text, r, extra) {
 export const MARK = 'pt_draft';
 
 /** The last line of the note when the message is asked to come between the markers. */
-function markerLine(r, part) {
+function markerLine(r: Roles, part: string) {
     return `Put ${part} between <${MARK}> and </${MARK}>, and nothing else between them: no header, status block, HTML, CSS, notes or reasoning. It is ${r.mode === 'narrator' ? "the narrator's" : `${r.who}'s`} ${r.piece}, never ${r.mode === 'user' ? `${r.cast}'s reply` : `${r.user}'s`}.`;
 }
 
@@ -485,7 +567,7 @@ function markerLine(r, part) {
  * The note for the model. `extra.marker` asks for the message between <pt_draft> markers (Chat Completion and
  * Clean mode): clean() then keeps only what is between them.
  */
-export function buildNote(kind, text, s, extra = {}) {
+export function buildNote(kind: string, text: string, s: DraftSettings, extra: DraftExtra = {}) {
     const r = roles(extra.subject ?? s.subject);
     const { rules, lo, hi } = buildRules(kind, text, s, r, extra);
     const notes = String((kind === 'enhance' ? s.notesEnhance : kind === 'refine' ? '' : s.notesWrite) || '').trim();
@@ -493,7 +575,7 @@ export function buildNote(kind, text, s, extra = {}) {
 
     const part = `the ${extra.selection ? 'rewritten part' : kind === 'continue' ? 'new part' : r.piece}`;
     if (custom) {
-        const map = {
+        const map: Record<string, string> = {
             draft: text, direction: text, notes, subject: r.who, other: r.other, min: String(lo), max: String(hi),
             rules: rules.map(x => `- ${x.text}`).join('\n'),
             voice: s.voiceMatch ? voiceSample(r) : '',
@@ -549,7 +631,7 @@ const NOTES_LABEL = "Player's notes:";
  * full note with macros in place of this chat's names, last message, rules and voice, so it works in any chat.
  */
 export function noteTemplate(kind: string) {
-    const r = { mode: 'user', user: '{{subject}}', who: '{{subject}}', char: '{{other}}', cast: '{{other}}', other: '{{other}}', group: false, piece: 'message' };
+    const r = { mode: 'user', user: '{{subject}}', who: '{{subject}}', char: '{{other}}', cast: '{{other}}', other: '{{other}}', group: false, piece: 'message' } as Roles;
     return [
         ...buildHeader(kind, r),
         'The story has stopped here. The last message in the chat:',
@@ -573,7 +655,7 @@ export function noteTemplate(kind: string) {
 /* Clean (preset-free) prompt builder for generateRaw                  */
 /* ------------------------------------------------------------------ */
 
-const trimCap = (value: string, max: number | undefined) => {
+const trimCap = (value: string | undefined, max: number) => {
     const text = String(value || '').replace(/\r\n/g, '\n').trim();
     if (!text) return '';
     return text.length > max ? `${text.slice(0, max).replace(/\s+\S*$/, '')}…` : text;
@@ -603,7 +685,7 @@ export async function storyLore(max = 2400) {
 }
 
 /** A character's card, short: name, description, personality, scenario. */
-function cardLines(ch, fallbackName, size) {
+function cardLines(ch: StCharacter, fallbackName: string, size: number) {
     return [
         `Name: ${ch.name || fallbackName}`,
         trimCap(ch.description, size) && `Description: ${trimCap(ch.description, size)}`,
@@ -618,7 +700,7 @@ function cardLines(ch, fallbackName, size) {
  * In a group chat every member gets a short card (the one being written a longer one). `lore` is what
  * storyLore() found for this moment.
  */
-export function buildCleanPrompt(kind, text, s, extra = {}) {
+export function buildCleanPrompt(kind: string, text: string, s: DraftSettings, extra: DraftExtra = {}) {
     const c = ctx();
     const r = roles(extra.subject ?? s.subject);
     const note = buildNote(kind, text, s, { ...extra, marker: true, clean: true });
@@ -638,7 +720,7 @@ export function buildCleanPrompt(kind, text, s, extra = {}) {
             if (lines.length > 1) parts.push(`<character>\n${lines.join('\n')}\n</character>`);
         }
     } else {
-        const ch = c.characterId !== undefined ? c.characters?.[c.characterId] : null;
+        const ch = c.characterId !== undefined ? c.characters?.[c.characterId as number] : null;
         const lines = ch ? cardLines(ch, r.char, 900) : [];
         if (lines.length > 1) parts.push(`<character>\n${lines.join('\n')}\n</character>`);
     }
@@ -646,7 +728,7 @@ export function buildCleanPrompt(kind, text, s, extra = {}) {
     if (personaDesc) parts.push(`<user_persona name="${r.user}">\n${personaDesc}\n</user_persona>`);
     const lore = trimCap(extra.lore, 2400);
     if (lore) parts.push(`<lore>\n${lore}\n</lore>`);
-    const authorNote = trimCap(c.chatMetadata?.note_prompt, 400);
+    const authorNote = trimCap(c.chatMetadata?.note_prompt as string | undefined, 400);
     if (authorNote) parts.push(`<authors_note>\n${authorNote}\n</authors_note>`);
 
     const maxMsgs = clamp(num(s.contextMessages, 16), 4, 60);
@@ -727,13 +809,13 @@ function stripLeadingBlocks(text: string) {
     for (let i = 0; i < 6; i++) {
         const m = t.match(/^<([a-z][\w-]*)\b[^>]*>/i);
         const tag = m?.[1].toLowerCase();
-        if (!m || KEEP_TAGS.has(tag)) break;
+        if (!m || KEEP_TAGS.has(tag!)) break;
         const close = new RegExp(`</${m[1]}\\s*>`, 'i').exec(t);
         if (!close) break;
         const inner = t.slice(m[0].length, close.index).replace(/<[^>]*>/g, '').trim();
         const after = t.slice(close.index + close[0].length).trimStart();
         if (!after) break; // the whole reply is that block: leave it to the other steps
-        if (BOX_TAGS.has(tag) && (inner.length > 240 || inner.split('\n').length > 4)) break;
+        if (BOX_TAGS.has(tag!) && (inner.length > 240 || inner.split('\n').length > 4)) break;
         t = after;
     }
     return t;
@@ -814,20 +896,20 @@ function extractMarked(text: string) {
 const escapeRe = (text: string) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The people who may not speak in the message being written: the other side's names. */
-function otherSpeakers(r) {
+function otherSpeakers(r: Roles) {
     if (r.mode === 'user') return [...new Set([r.char, ...groupMembers().map(m => m.name)])].filter(n => n && n !== r.user);
     if (r.mode === 'char') return r.user ? [r.user] : [];
     return [];
 }
 
 /** A "Name:" label at the start of a line, for one of these names. */
-const labelRe = (names, flags = 'i') => new RegExp(`^[ \\t]*(?:\\*\\*|__)?(?:${names.map(escapeRe).join('|')})(?:\\*\\*|__)?[ \\t]*[:：]`, flags);
+const labelRe = (names: string[], flags = 'i') => new RegExp(`^[ \\t]*(?:\\*\\*|__)?(?:${names.map(escapeRe).join('|')})(?:\\*\\*|__)?[ \\t]*[:：]`, flags);
 
 /**
  * True when the reply is the other side's message: it starts with their "Name:" label (the model wrote the
  * character's reply instead of yours, or the other way round). Such a reply is tried again (Smart mode: in Clean mode).
  */
-export function wrongSpeaker(raw, r) {
+export function wrongSpeaker(raw: string, r: Roles) {
     const others = otherSpeakers(r);
     if (!others.length) return false;
     let t = String(raw ?? '').replace(reThinkPair, '').replace(reThinkBefore, '');
@@ -850,7 +932,7 @@ export function echoesChat(text: string, draft = '') {
 }
 
 /** Removes reasoning, preset extras and wrapper noise, according to the clean-up settings. */
-export function clean(raw: string, s: unknown, activeRoles = null) {
+export function clean(raw: string, s: Partial<DraftSettings>, activeRoles: Roles | null = null) {
     // Presets space their output with the braille blank (U+2800) and zero-width marks: plain spaces in a message.
     let t = String(raw ?? '').replace(/\u2800/g, ' ').replace(/[\u200B-\u200D\uFEFF]/g, '');
     if (s.cleanReasoning) {
@@ -920,7 +1002,7 @@ export function clean(raw: string, s: unknown, activeRoles = null) {
 }
 
 /** The same clean-up for text that is still streaming in: a half-written tag at the end is hidden too. */
-export const cleanPartial = (raw: string, s: unknown, activeRoles = null) => clean(String(raw ?? '').replace(/<[^>\n]*$/, ''), s, activeRoles);
+export const cleanPartial = (raw: string, s: Partial<DraftSettings>, activeRoles: Roles | null = null) => clean(String(raw ?? '').replace(/<[^>\n]*$/, ''), s, activeRoles);
 
 /**
  * A reply that hit the token limit stops mid-sentence. Cuts it back to the last full sentence, but only when the
@@ -949,7 +1031,7 @@ export function joinContinuation(draft: string, added: string) {
 }
 
 /** Puts a result back together with what stayed in the box: the draft for Continue, the text around a selection. */
-export function assemble(run, result) {
+export function assemble(run: DraftRun, result: string) {
     if (run.kind === 'continue') return joinContinuation(run.text, result);
     if (run.selection) return run.selection.before + run.selection.lead + result + run.selection.trail + run.selection.after;
     return result;

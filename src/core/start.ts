@@ -1,5 +1,5 @@
 // Start-up (AGENTS.md → Rules, 10): waits for SillyTavern, loads the settings, wires every part, listens to
-// SillyTavern's events, and starts, pauses, stops and resumes Pocket Tavern for src/main.js and src/core/lifecycle.js.
+// SillyTavern's events, and starts, pauses, stops and resumes Pocket Tavern for src/main.ts and src/core/lifecycle.ts.
 import { setLocale, applyLanguage } from './i18n.ts';
 import { IS_IOS, resolveLayout } from '../shell/layout.ts';
 import { refreshOwnPage } from '../shell/page.ts';
@@ -329,7 +329,7 @@ function stopApp() {
 }
 
 /**
- * Starts Pocket Tavern (called by src/main.js through the lifecycle) and returns its stop.
+ * Starts Pocket Tavern (called by src/main.ts through the lifecycle) and returns its stop.
  * If starting throws halfway, it steps aside before passing the error on.
  */
 export function startApp() {

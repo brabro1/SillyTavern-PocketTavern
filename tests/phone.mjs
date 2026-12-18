@@ -1267,7 +1267,7 @@ await step('a long lorebook shows every entry, and the Details tab keeps the tab
         }, name);
         await showTabs();
         await openLorebookPage(name);
-        // New entry is Pocket Tavern's labelled button (src/st/toolbars.js); it presses SillyTavern's hidden one.
+        // New entry is Pocket Tavern's labelled button (src/st/toolbars.ts); it presses SillyTavern's hidden one.
         await until(() => document.querySelector('.pt-tb--lorebook .pt-preset-act--primary')?.offsetParent, null, 10000);
         // SillyTavern stopped the editor at the screen's height, so entries past the third or fourth could not be reached.
         for (let i = 0; i < 12; i++) {
@@ -2384,7 +2384,7 @@ await step("with SillyTavern's blur on, the message editor and an opened loreboo
         }, book);
         await showTabs();
         await openLorebookPage(book);
-        // New entry is Pocket Tavern's labelled button (src/st/toolbars.js); it presses SillyTavern's hidden one.
+        // New entry is Pocket Tavern's labelled button (src/st/toolbars.ts); it presses SillyTavern's hidden one.
         await until(() => document.querySelector('.pt-tb--lorebook .pt-preset-act--primary')?.offsetParent, null, 10000);
         for (let i = 0; i < 12; i++) {
             await page.evaluate(() => document.querySelector('.pt-tb--lorebook .pt-preset-act--primary').click());

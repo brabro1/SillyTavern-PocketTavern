@@ -10,8 +10,6 @@ import { CHAT } from '../st/selectors.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'picture viewer';
 
-/**
- */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'active' | 'buzz' | 'icon' | 'motionAllowed' | 'scheduleHistorySync' | 'settings' | 'ui'> = null!;
 
@@ -30,7 +28,7 @@ export function viewerOpen() {
 let viewer: Viewer | null = null;
 
 /** The full-size picture behind a chat thumbnail, where SillyTavern serves one. */
-function fullImageUrl(thumb: string | URL) {
+function fullImageUrl(thumb: string) {
     try {
         const url = new URL(thumb, location.href);
         if (url.pathname.endsWith('/thumbnail')) {
@@ -45,7 +43,7 @@ function fullImageUrl(thumb: string | URL) {
     return thumb;
 }
 
-export function onAvatarClick(event) {
+export function onAvatarClick(event: MouseEvent) {
     if (!deps.active() || !deps.settings().imageViewer) return;
     const avatar = (event.target as Element).closest?.(`${CHAT} .mes .avatar`);
     const img = avatar?.querySelector('img');
@@ -54,8 +52,8 @@ export function onAvatarClick(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
     deps.buzz(8);
-    const message = avatar.closest('.mes');
-    const shown = img.getAttribute('src');
+    const message = avatar!.closest('.mes');
+    const shown = img.getAttribute('src')!;
     // Sharp pictures put a small scaled copy (a blob: URL) in the avatar; the
     // thumbnail SillyTavern asked for still tells us which original to open.
     const source = shown.startsWith('blob:') && img.dataset.ptThumb ? img.dataset.ptThumb : shown;
@@ -66,24 +64,27 @@ export function onAvatarClick(event) {
     });
 }
 
+/** The picture shown first, the full-size one loaded behind it, and the title. */
+type ViewerOptions = { thumb: string; full: string; title: string };
+
 class Viewer {
-    declare returnFocus: any;
+    declare returnFocus: HTMLElement | null;
     declare dismissY: number;
-    declare drag: { x: any; y: any; sx: any; sy: any; };
-    declare pinch: { dist: number; scale: any; };
+    declare drag: { x: number; y: number; sx: number; sy: number } | null;
+    declare pinch: { dist: number; scale: number } | null;
     declare moved: boolean;
-    declare dialog: HTMLElement;
+    declare dialog: HTMLDialogElement;
     declare stage: HTMLElement;
     declare zoomButton: HTMLElement;
-    declare img: HTMLElement;
+    declare img: HTMLImageElement;
     declare tapTimer: number;
-    declare lastTap: { t: number; x: number; y: number; };
-    declare pointers: Map<any, any>;
-    declare state: { scale: number; x: number; y: number; rot: number; };
+    declare lastTap: { t: number; x: number; y: number };
+    declare pointers: Map<number, { x: number; y: number }>;
+    declare state: { scale: number; x: number; y: number; rot: number };
     declare closing: boolean;
-    declare title: any;
-    declare full: any;
-    constructor({ thumb, full, title }) {
+    declare title: string;
+    declare full: string;
+    constructor({ thumb, full, title }: ViewerOptions) {
         this.full = full;
         this.title = title;
         this.closing = false;
@@ -100,7 +101,7 @@ class Viewer {
             };
             loader.src = full;
         }
-        const button = (iconName, label, onclick, extra = '') => h('button', {
+        const button = (iconName: string, label: string, onclick: () => void, extra = '') => h('button', {
             type: 'button', class: `pt-viewer-btn ${extra}`, 'aria-label': label, title: label, onclick,
         }, [ui(iconName)]);
         this.zoomButton = button('zoom-in', 'Zoom in', () => this.toggleZoom());
@@ -125,7 +126,7 @@ class Viewer {
         }));
         this.stage.addEventListener('pointerdown', safe(SOURCE, event => this.down(event)));
         this.stage.addEventListener('pointermove', safe(SOURCE, event => this.move(event)));
-        for (const type of ['pointerup', 'pointercancel', 'pointerleave']) this.stage.addEventListener(type, safe(SOURCE, event => this.up(event)));
+        for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) this.stage.addEventListener(type, safe(SOURCE, (event: PointerEvent) => this.up(event)));
         this.stage.addEventListener('wheel', safe(SOURCE, event => {
             event.preventDefault();
             this.zoomAt(this.state.scale * (event.deltaY < 0 ? 1.2 : 1 / 1.2), event.clientX, event.clientY);
@@ -252,7 +253,7 @@ class Viewer {
         }
     }
 
-    up(event) {
+    up(event: PointerEvent) {
         if (!this.pointers.has(event.pointerId)) return;
         this.pointers.delete(event.pointerId);
         if (this.pointers.size < 2) this.pinch = null;
@@ -289,7 +290,7 @@ class Viewer {
     }
 }
 
-function openViewer(options) {
+function openViewer(options: ViewerOptions) {
     const previousFocus = viewer ? viewer.returnFocus : (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     closeViewer(true);
     viewer = new Viewer(options);

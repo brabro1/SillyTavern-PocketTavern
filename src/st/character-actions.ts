@@ -2,7 +2,7 @@
 // Editing without opening the chat). SillyTavern runs most of these on the open chat's character; here each one
 // is given the character it is for, through SillyTavern's own functions and endpoints, the same calls its
 // handlers make. Nothing points SillyTavern's current character elsewhere, so the open chat never saves into
-// the wrong folder. Used by src/st/characters.js for a card that is only previewed.
+// the wrong folder. Used by src/st/characters.ts for a card that is only previewed.
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 
@@ -12,7 +12,6 @@ const plain = (value: string) => String(value ?? '').replace(/[&<>"']/g, ch => (
 
 const LOG = '[Pocket Tavern]';
 
-/** What src/st/characters.js hands over. @type {Record<string, any> | null} */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'MenuSheet' | 'context' | 'listGroup' | 'listRow' | 'showSheet'> & {
     pickLorebook: (chid: number | string | null) => void;

@@ -1,6 +1,6 @@
 // The Draft helper's result bar (DESIGN.md → The chat → Message box → Draft helper), right above the message box:
 // ‹ 2/3 › (earlier results), Keep, Regenerate, Refine, Discard. While a request runs it says "Writing…" with Cancel.
-// Styles in styles/views/draft.css. Every press goes to `onAction` (src/features/draft/draft.js).
+// Styles in styles/views/draft.css. Every press goes to `onAction` (src/features/draft/draft.ts).
 import { h } from '../core/dom.ts';
 import { safe } from '../core/lifecycle.ts';
 import { t } from '../core/i18n.ts';

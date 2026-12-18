@@ -89,7 +89,7 @@ export function setFocusMode(on: boolean) {
     shell?.syncFocusControls();
     if (!wide) shell?.syncTuck(true);
     if (!want && wide) shell?.placeRailPill();
-    // Back ends Focus mode (src/shell/history.js counts it as a layer).
+    // Back ends Focus mode (src/shell/history.ts counts it as a layer).
     scheduleHistorySync();
 }
 
@@ -1147,7 +1147,7 @@ class Shell {
         for (const child of this.deskChat.children as HTMLCollectionOf<HTMLElement>) child.hidden = true;
         root.classList.remove('pt-prompt-editor');
         // Phone: Character Library's embedded panel sits between the bars, so the top bar shows ‹ and its name (issue #45).
-        // html.pt-charlib-open is kept by src/compat/character-library.js (no style read here).
+        // html.pt-charlib-open is kept by src/compat/character-library.ts (no style read here).
         if (!wide && !pageId && root.classList.contains('pt-charlib-open')) {
             this.appbar.classList.add('pt-ab-page');
             this.appbar.classList.remove('pt-ab-root', 'pt-ab-chat', 'pt-ab-chats-panel');

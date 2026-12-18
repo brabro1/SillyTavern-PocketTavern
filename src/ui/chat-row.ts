@@ -29,7 +29,7 @@ export type RecentChat = {
  * colour, "dialogue" in the quote colour, **bold**. A preview cut at its start ("…she smiles.* Then")
  * or end ("*She takes") keeps the half it is in.
  * @param text the message (user data)
- * @returns */
+ */
 export function formatPreview(text: string): DocumentFragment {
     const out = document.createDocumentFragment();
     let str = String(text ?? '').replace(/\s+/g, ' ').trim();
@@ -83,7 +83,7 @@ export function messageCount(count: number | undefined) {
  * The name to show for a chat: its own name when it was renamed, otherwise when it was started
  * ("Seraphina - 2023-5-12 @21h 32m 29s 224ms" reads as "Chat from 12 May 2023"). Branches and other
  * names stay as they are. `raw` means the text is the user's, never translated.
- * @returns */
+ */
 export function chatTitle(fileName: string): { text: string; raw: boolean; } {
     const name = String(fileName ?? '').replace(/\.jsonl$/i, '').trim();
     const match = name.match(/(?:^|\s-\s)(\d{4})-(\d{1,2})-(\d{1,2})\s?@\s?(\d{1,2})h\s?(\d{1,2})m\s?(\d{1,2})s(?:\s?\d+\s?ms)?$/);
@@ -121,7 +121,7 @@ export function rowMenuButton(onOpen: (button: HTMLElement) => void, label = 'Ch
 /**
  * Parses a timestamp from SillyTavern (ms number, numeric string, ISO string, human date string,
  * or SillyTavern's "YYYY-M-D @HHh MMm SSs" format). Returns ms since 1970, or 0 when unreadable.
- * @returns */
+ */
 export function parseChatTime(value: number | string | null | undefined): number {
     if (value == null || value === '') return 0;
     if (typeof value === 'number') {
@@ -162,7 +162,7 @@ export function chatWhen(time: number | string | undefined) {
  * One chat on the Chats home: avatar, who, when, ⋯; the last message preview; the chat's own
  * name and how many messages. The open chat gets an accent edge and "Open now".
  * @param options.who the character's or group's name (user data)
- * @param options.picture an avatar (src/ui/avatar.js)
+ * @param options.picture an avatar (src/ui/avatar.ts)
  * @param options.fileName the chat file's name
  * @param options.preview the last message (user data)
  * @param [options.count] how many messages

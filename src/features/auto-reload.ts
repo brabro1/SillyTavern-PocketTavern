@@ -8,8 +8,6 @@ import { MESSAGE_BOX } from '../st/selectors.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'auto reload';
 
-/**
- */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'context' | 'editorOpen' | 'generating' | 'settings'> & {
     sheetOpen: () => boolean;

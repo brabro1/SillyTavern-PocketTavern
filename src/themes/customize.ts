@@ -12,7 +12,7 @@ type LookSettings = Record<string, unknown>;
 /** One of your CSS snippets. */
 export type Snippet = { id: string; name: string; on: boolean; css: string };
 
-/** Customize's own settings and their defaults (also in src/core/state.js). */
+/** Customize's own settings and their defaults (also in src/core/state.ts). */
 export const LOOK_DEFAULTS = Object.freeze({
     edges: 'shadows',
     depth: 'soft',
@@ -143,7 +143,7 @@ function styleElement(id: string) {
  * @param options.active Pocket Tavern is on
  * @param options.theme the theme in use (null: "Your theme")
  */
-export function applyCustomize({ active, settings, theme }: { active: boolean; settings: Record<string, any>; theme: (Theme & { css?: string; }) | null; }) {
+export function applyCustomize({ active, settings, theme }: { active: boolean; settings: LookSettings; theme: (Theme & { css?: string; }) | null; }) {
     const root = document.documentElement;
     const attrs = {
         ptEdges: lookValue(settings, 'edges'),

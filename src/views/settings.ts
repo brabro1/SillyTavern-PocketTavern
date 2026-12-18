@@ -29,7 +29,7 @@ export const SUB_PAGES: Record<string, string> = {
  * @param [actions.iconFor] builds a 20px icon node for a drawer icon name
  * @param [actions.separateExtensions] true while Extensions has its own navigation button (issue #18)
  * @param actions.themeName the theme in use (may be a SillyTavern theme's own name)
- * @returns */
+ */
 export function settingsPage(actions: { openPage: (id: string) => void; openSection?: (section: string) => void; searchField?: () => HTMLElement; sillyTavernSections?: { id: string; icon: string; title: string; note: string; }[]; desktop?: () => boolean; extensionPages: () => { id: string; title: string; icon: string; }[]; iconFor?: (name: string) => Node | undefined; separateExtensions?: () => boolean; themeName: () => string; version: string; }): PageSpec {
     return {
         title: 'Settings',
@@ -99,7 +99,7 @@ export function settingsPage(actions: { openPage: (id: string) => void; openSect
 /**
  * The optional Extensions place (when Settings → Pocket Tavern → Extensions button is on; issue #18):
  * groups third-party extension menus first, then All extensions (SillyTavern's Extensions screen).
- * @returns */
+ */
 export function extensionsPage(actions: { openPage: (id: string) => void; extensionPages: () => { id: string; title: string; icon: string; }[]; iconFor?: (name: string) => Node | undefined; }): PageSpec {
     return {
         title: 'Extensions',

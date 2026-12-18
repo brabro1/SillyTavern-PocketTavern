@@ -8,6 +8,7 @@ import { MESSAGE_BOX, SEND_BUTTON, STOP_BUTTON } from '../../st/selectors.ts';
 import { voiceBar } from '../../views/voice-bar.ts';
 
 import type { AppDeps } from '../../core/deps.ts';
+import type { ChatContext } from './context.ts';
 const SOURCE = 'voice';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'active' | 'buzz' | 'context' | 'dismissDraftBar' | 'isDrafting' | 'settings' | 'ui'> & {
@@ -16,18 +17,21 @@ let deps: Pick<AppDeps, 'active' | 'buzz' | 'context' | 'dismissDraftBar' | 'isD
 let enginePromise: Promise<typeof import('./engine.ts')> | null = null;
 const loadEngine = () => (enginePromise ??= import('./engine.ts'));
 
+/** The last dictation put in the box, so Undo and Polish can find it again. */
+type Insertion = { before: string; selEnd: number; inserted: string; start: number; end: number; raw: string; chatCtx: ChatContext };
+
 const state = {
     listening: false,
     busy: false,
     polishing: false,
-    session: null,
-    bar: null,
-    micBtn: null,
+    session: null as { stop: () => void; cancel: () => void } | null,
+    bar: null as ReturnType<typeof voiceBar> | null,
+    micBtn: null as HTMLButtonElement | null,
     timerId: 0,
     startedAt: 0,
-    lastInsertion: null, // { before, selEnd, inserted, start, end, raw, chatCtx }
+    lastInsertion: null as Insertion | null,
     holdActive: false,
-    holdPointerId: null,
+    holdPointerId: null as number | null,
 };
 
 export function setupVoice(supplied: typeof deps) {
@@ -47,7 +51,7 @@ function isReplyGenerating() {
     return !!stop && getComputedStyle(stop).display !== 'none';
 }
 
-function canUseAiPolish(context) {
+function canUseAiPolish(context: SillyTavernContext | null | undefined) {
     if (typeof context?.generateRaw !== 'function') return false;
     if (context.onlineStatus === 'no_connection' || context.onlineStatus === '') return false;
     return !isReplyGenerating();
@@ -187,7 +191,7 @@ async function handleBarAction(action: string) {
             state.polishing = false;
             // Keep Undo and retry accessible on the result bar instead of wiping them with an error row.
             bar.result({ polished: false, canPolish: canUseAiPolish(deps.context()) });
-            globalThis.toastr?.error?.(String(err?.message || t('Could not polish transcript with AI.')), t('Voice input'));
+            globalThis.toastr?.error?.(String((err as Error | null)?.message || t('Could not polish transcript with AI.')), t('Voice input'));
         }
     }
 }
@@ -281,7 +285,7 @@ export async function startVoice() {
         state.busy = false;
         stopTimer();
         setMicVisual(false);
-        bar.error(err?.message || t('Could not start voice input.'), true, !!err?.message);
+        bar.error((err as Error | null)?.message || t('Could not start voice input.'), true, !!(err as Error | null)?.message);
     }
 }
 

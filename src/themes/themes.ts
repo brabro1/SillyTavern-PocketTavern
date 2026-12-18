@@ -176,7 +176,7 @@ export const ACCENT_PRESETS = [
     { id: 'crimson', name: 'Crimson', color: '#e55d5d' },
 ];
 
-/** Your themes (Settings → Customize), set from the settings each time the look is applied (src/themes/custom-themes.js). */
+/** Your themes (Settings → Customize), set from the settings each time the look is applied (src/themes/custom-themes.ts). */
 let customThemes: Theme[] = [];
 
 export function setCustomThemes(list: Theme[]) {
@@ -196,7 +196,7 @@ export function isBuiltInTheme(id: string) {
 /**
  * Returns a copy of `theme` with a custom (or adaptive character) accent colour, automatically
  * adjusted to keep WCAG AA contrast against the theme's surfaces and button label.
- * @returns */
+ */
 export function withAccent(theme: Theme, accentHex: string): Theme {
     if (!theme || !accentHex) return theme;
     const raw = parseColor(accentHex);
@@ -275,7 +275,7 @@ const readable = (fg: Rgba, bg: Rgba, min: number): Rgba => {
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
-/** The colour helpers, for making and checking your themes (src/themes/custom-themes.js). */
+/** The colour helpers, for making and checking your themes (src/themes/custom-themes.ts). */
 export const colorMath = { parseColor, over, mixRgb, luminance, contrast, hex, rgba, readable, BLACK, WHITE };
 
 /**

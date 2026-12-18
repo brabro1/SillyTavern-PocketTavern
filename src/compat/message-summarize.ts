@@ -4,7 +4,7 @@
 // editor and its progress bar are styled in styles/compat/message-summarize.css. Keyed on its own qvink_memory
 // markup, so without the extension nothing here matches. (Its code is AGPL: read for its markup only.)
 
-/** Its progress bar over the chat (it follows Safari's keyboard like the chat: src/core/activation.js). */
+/** Its progress bar over the chat (it follows Safari's keyboard like the chat: src/core/activation.ts). */
 export const SUMMARY_PROGRESS = '#sheld > .qvink_progress_bar';
 
 const ACTIONS = [
@@ -15,11 +15,11 @@ const ACTIONS = [
 ];
 
 /** Its action for one of a message's buttons: a short name and a note (Pocket Tavern's words), or null. */
-export function summaryAction(button) {
+export function summaryAction(button: Element) {
     return ACTIONS.find(action => button.classList.contains(action.cls)) ?? null;
 }
 
 /** Its buttons, in the order of ACTIONS, out of a message's buttons. */
-export function summaryButtons(buttons) {
+export function summaryButtons(buttons: HTMLElement[]) {
     return ACTIONS.map(action => buttons.find(button => button.classList.contains(action.cls))).filter(Boolean);
 }

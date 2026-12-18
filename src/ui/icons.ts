@@ -286,7 +286,7 @@ export const FA_MAP: Record<string, string> = {
     'fa-crown': 'crown',
     'fa-hat-wizard': 'sparkles',
     'fa-person-circle-question': 'user-plus',
-    // Message Summarize's message buttons (src/compat/message-summarize.js).
+    // Message Summarize's message buttons (src/compat/message-summarize.ts).
     'fa-brain': 'bulb', 'fa-ban': 'eye-off', 'fa-pen-fancy': 'pencil', 'fa-quote-left': 'note',
 };
 

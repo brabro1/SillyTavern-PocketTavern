@@ -11,21 +11,6 @@ import { MESSAGE_BOX, SEND_BUTTON, SEND_FORM, SEND_FORM_RIGHT } from '../st/sele
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'guided generations';
 
-/**
- * @typedef {object} GuidedDeps
- * @property active
- * @property settings Pocket Tavern's settings (chatStyle, ggButton, ggLast)
- * @property saveSettings
- * @property ui an icon
- * @property buzz
- * @property showSheet
- * @property closeSheet
- * @property MenuSheet
- * @property actionRow
- * @property faIcon
- * @property itemLabel
- * @property openPage
- */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'MenuSheet' | 'actionRow' | 'active' | 'buzz' | 'closeSheet' | 'faIcon' | 'itemLabel' | 'openPage' | 'saveSettings' | 'settings' | 'showSheet' | 'ui'> = null!;
 
@@ -34,13 +19,13 @@ export function setupGuidedGenerations(supplied: typeof deps) {
 }
 
 const ui = (...args: Parameters<typeof deps.ui>) => deps.ui(...args);
-const buzz = (pattern: number | number[] | undefined) => deps.buzz(pattern);
-const showSheet = instance => deps.showSheet(instance);
-const closeSheet = (immediate: boolean | undefined) => deps.closeSheet(immediate);
+const buzz = (...args: Parameters<typeof deps.buzz>) => deps.buzz(...args);
+const showSheet = (...args: Parameters<typeof deps.showSheet>) => deps.showSheet(...args);
+const closeSheet = (...args: Parameters<typeof deps.closeSheet>) => deps.closeSheet(...args);
 const actionRow = (...args: Parameters<typeof deps.actionRow>) => deps.actionRow(...args);
-const faIcon = (element: Element) => deps.faIcon(element);
-const itemLabel = (element: Element) => deps.itemLabel(element);
-const openPage = (id: string | null | undefined) => deps.openPage(id);
+const faIcon = (...args: Parameters<typeof deps.faIcon>) => deps.faIcon(...args);
+const itemLabel = (...args: Parameters<typeof deps.itemLabel>) => deps.itemLabel(...args);
+const openPage = (...args: Parameters<typeof deps.openPage>) => deps.openPage(...args);
 /*
  * Guided Generations (another extension) adds a row of icon buttons to the
  * message box and two small pop-up menus that open above them. When it is
@@ -133,8 +118,8 @@ function updateGuideCount() {
     if (!guided.button) return;
     const count = guideCount();
     const text = count ? String(count) : '';
-    if (guided.count.textContent !== text) guided.count.textContent = text;
-    guided.count.hidden = !count;
+    if (guided.count!.textContent !== text) guided.count!.textContent = text;
+    guided.count!.hidden = !count;
     const label = count ? t('Guided Generations, {count} guides active', { count }) : t('Guided Generations');
     if (guided.button.getAttribute('aria-label') !== label) {
         guided.button.setAttribute('aria-label', label);
@@ -143,13 +128,13 @@ function updateGuideCount() {
 }
 
 /** A tap opens the sheet; holding runs the last action again. */
-function wireGuideButton(button) {
+function wireGuideButton(button: HTMLButtonElement) {
     let timer = 0;
     const stop = () => {
         window.clearTimeout(timer);
         timer = 0;
     };
-    button.addEventListener('pointerdown', safe(SOURCE, event => {
+    button.addEventListener('pointerdown', safe(SOURCE, (event: PointerEvent) => {
         if (event.button !== 0) return;
         guided.held = false;
         stop();
@@ -183,7 +168,7 @@ function lastGuidedAction() {
 }
 
 /** Presses one of its buttons or menu items, after the sheet is gone. */
-function runGuided(element: Element | null, id: string) {
+function runGuided(element: HTMLElement, id: string) {
     if (id && deps.settings().ggLast !== id) {
         deps.settings().ggLast = id;
         deps.saveSettings();
@@ -219,7 +204,7 @@ function openGuidedSheet() {
                 .filter(action => action.group === group)
                 .map(action => ({ action, element: document.getElementById(action.id) }))
                 .filter(({ element }) => element && row.contains(element))
-                .map(({ action, element }) => actionRow(ui(action.icon, 'pt-menu-row-icon'), t(action.label), t(action.note), () => runGuided(element, action.id)));
+                .map(({ action, element }) => actionRow(ui(action.icon, 'pt-menu-row-icon'), t(action.label), t(action.note), () => runGuided(element!, action.id)));
             const reply = rowsFor('reply');
             const mine = rowsFor('mine');
             if (reply.length) body.append(h('p', { class: 'pt-menu-heading', text: 'Steer the reply' }), h('div', { class: 'pt-menu-list' }, reply));
@@ -255,7 +240,7 @@ function openGuidedSheet() {
 /** Font Awesome classes sit on the button itself; faIcon looks for them inside an element. */
 function wrapIcon(button: HTMLElement) {
     const holder = document.createElement('span');
-    const copy = button.cloneNode(false);
+    const copy = button.cloneNode(false) as HTMLElement;
     copy.removeAttribute('id');
     holder.append(copy);
     return holder;
@@ -310,13 +295,13 @@ export function openGuidedPopups() {
 /** Closes one the way its own × does. */
 export function closeGuidedPopup(popup: HTMLElement) {
     const close = popup.querySelector('.gg-popup-close, .gg-close-button');
-    if (close) close.click();
+    if (close) (close as HTMLElement).click();
     else popup.style.display = 'none';
 }
 
 /** Guided Generations adds its popups to <body>: is this one of them? */
 export function isGuidedPopup(node: Node) {
-    return !!node?.classList?.contains('gg-popup');
+    return !!(node as Element)?.classList?.contains('gg-popup');
 }
 
 /** Its popups already on the page. */

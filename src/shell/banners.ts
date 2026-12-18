@@ -22,7 +22,7 @@ function ensureHost() {
 /**
  * Shows the banner for `key`, or updates it.
  * @param key e.g. 'server', 'connection', 'translate'
- * @param options as for statusBanner (src/ui/feedback.js)
+ * @param options as for statusBanner (src/ui/feedback.ts)
  * @param options.text one sentence (Pocket Tavern's own words)
  * @param [options.hideAfter] ms; for a banner that only says a problem is gone ("Back online")
  */

@@ -3,6 +3,7 @@
 // settings, and backgrounds ONLY through SillyTavern's own local /api/* endpoints with its CSRF headers.
 // Never touches files directly, never touches secrets.json, and never auto-deletes user data.
 import { base64ToBytes, bytesToBase64, contentHash } from './crypto.ts';
+import type { ApiJson, QueueEntry, SyncCategories, SyncItem } from './types.ts';
 
 const MAX_BG_BYTES = 6 * 1024 * 1024; // 6 MB cap per background image to keep cloud sync fast.
 
@@ -19,7 +20,7 @@ const OBJECT_PRESET_SOURCES = [
     { apiId: 'reasoning', key: 'reasoning' },
 ];
 
-async function runPool(items, concurrency, fn) {
+async function runPool<T>(items: T[], concurrency: number, fn: (item: T, index: number) => Promise<unknown>) {
     let next = 0;
     const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
         while (next < items.length) {
@@ -30,7 +31,7 @@ async function runPool(items, concurrency, fn) {
     await Promise.all(workers);
 }
 
-function authHeaders(ctx, json = true) {
+function authHeaders(ctx: SillyTavernContext, json = true): Record<string, string> {
     const base = typeof ctx?.getRequestHeaders === 'function' ? ctx.getRequestHeaders() : {};
     if (json) return { 'Content-Type': 'application/json', ...base };
     const copy = { ...base };
@@ -39,7 +40,7 @@ function authHeaders(ctx, json = true) {
     return copy;
 }
 
-async function postJson(ctx, url, body = {}) {
+async function postJson(ctx: SillyTavernContext, url: string, body: unknown = {}): Promise<ApiJson> {
     const res = await fetch(url, {
         method: 'POST',
         headers: authHeaders(ctx, true),
@@ -52,7 +53,7 @@ async function postJson(ctx, url, body = {}) {
 }
 
 /** Strips volatile per-device keys from settings so phone & desktop don't ping-pong settings hashes. */
-function normalizeSettingsForSync(raw) {
+function normalizeSettingsForSync(raw: ApiJson) {
     const copy = structuredClone(raw);
     delete copy.active_character;
     delete copy.active_group;
@@ -66,7 +67,7 @@ function normalizeSettingsForSync(raw) {
 }
 
 /** Strips volatile timestamps (`create_date`, `date_added`) so imported characters hash identically across devices! */
-function characterFingerprint(ch) {
+function characterFingerprint(ch: ApiJson) {
     const dataCopy = ch.data && typeof ch.data === 'object' ? { ...ch.data } : ch.data;
     if (dataCopy && typeof dataCopy === 'object') delete dataCopy.create_date;
     return JSON.stringify({
@@ -87,8 +88,8 @@ function characterFingerprint(ch) {
  * Presets, themes & quick replies are bundled into ONE compressed item (`presets:bundle`) instead of
  * 180+ separate files, making initial sync 20-50x faster!
  */
-export async function scanLocalItems(ctx, categories, onProgress) {
-    const items = new Map();
+export async function scanLocalItems(ctx: SillyTavernContext, categories: SyncCategories, onProgress?: (label: string) => void) {
+    const items = new Map<string, SyncItem>();
     const step = (label: string) => onProgress?.(label);
 
     // 1. Settings + Presets/Themes/Quick Replies (single /api/settings/get call!)
@@ -118,7 +119,7 @@ export async function scanLocalItems(ctx, categories, onProgress) {
     }
 
     if (categories.presets && settingsBundle) {
-        const presets = [];
+        const presets: { apiId: string; name: string; preset: ApiJson }[] = [];
         for (const src of PRESET_SOURCES) {
             const names = Array.isArray(settingsBundle[src.namesKey]) ? settingsBundle[src.namesKey] : [];
             const list = Array.isArray(settingsBundle[src.listKey]) ? settingsBundle[src.listKey] : [];
@@ -140,9 +141,9 @@ export async function scanLocalItems(ctx, categories, onProgress) {
             }
         }
         const themes = (Array.isArray(settingsBundle.themes) ? settingsBundle.themes : [])
-            .filter(th => String(th?.name ?? '').trim());
+            .filter((th: ApiJson) => String(th?.name ?? '').trim());
         const quickReplies = (Array.isArray(settingsBundle.quickReplyPresets) ? settingsBundle.quickReplyPresets : [])
-            .filter(qr => String(qr?.name ?? '').trim());
+            .filter((qr: ApiJson) => String(qr?.name ?? '').trim());
 
         if (presets.length || themes.length || quickReplies.length) {
             const payload = JSON.stringify({ kind: 'presets_bundle', presets, themes, quickReplies });
@@ -335,9 +336,9 @@ export async function scanLocalItems(ctx, categories, onProgress) {
  * Scans ONLY the specific dirty chat / character / category queued by recent SillyTavern events
  * instead of re-reading every chat, character, lorebook, and preset on disk (~15ms vs 10s!).
  */
-export async function scanTargetedItems(ctx, categories, queueEntries, onProgress) {
-    const items = new Map();
-    const fullCats = {
+export async function scanTargetedItems(ctx: SillyTavernContext, categories: SyncCategories, queueEntries: QueueEntry[], onProgress?: (label: string) => void) {
+    const items = new Map<string, SyncItem>();
+    const fullCats: Record<string, boolean> = {
         chats: false,
         characters: false,
         lorebooks: false,
@@ -353,7 +354,7 @@ export async function scanTargetedItems(ctx, categories, queueEntries, onProgres
     for (const entry of queueEntries) {
         const kind = entry?.kind || '';
         if (!kind || categories[kind] === false) continue;
-        const meta = entry?.meta || null;
+        const meta: ApiJson = entry?.meta || null;
         if (kind === 'chats') {
             if (meta?.groupId) {
                 groupTargets.add(String(meta.groupId));
@@ -472,7 +473,7 @@ export async function scanTargetedItems(ctx, categories, queueEntries, onProgres
  * Checks whether two chat message arrays have diverged (neither is a prefix/extension of the other).
  * Returns `'remote'` if remote is a clean superset, `'local'` if local is a clean superset, or `'diverged'`.
  */
-export function compareChats(localChat, remoteChat) {
+export function compareChats(localChat: ApiJson[], remoteChat: ApiJson[]) {
     if (!Array.isArray(localChat) || !localChat.length) return 'remote';
     if (!Array.isArray(remoteChat) || !remoteChat.length) return 'local';
     const min = Math.min(localChat.length, remoteChat.length);
@@ -486,7 +487,7 @@ export function compareChats(localChat, remoteChat) {
  * Applies a single decrypted payload into local SillyTavern via its official REST APIs.
  * Returns `{ applied: boolean, needsReload?: boolean, conflict?: string }`.
  */
-export async function applyRemoteItem(ctx, payloadJson, { deviceId = 'device', allowConflictCopy = true } = {}) {
+export async function applyRemoteItem(ctx: SillyTavernContext, payloadJson: string, { deviceId = 'device', allowConflictCopy = true } = {}) {
     const item = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
     if (!item?.kind) return { applied: false };
 
@@ -592,12 +593,12 @@ export async function applyRemoteItem(ctx, payloadJson, { deviceId = 'device', a
                 }
             }
 
-            const changedPresets = presets.filter(p => localPresets.get(`${p.apiId}::${p.name}`) !== JSON.stringify(p.preset));
-            const changedThemes = themes.filter(th => localThemes.get(th.name) !== JSON.stringify(th));
-            const changedQrs = quickReplies.filter(qr => localQrs.get(qr.name) !== JSON.stringify(qr));
+            const changedPresets = presets.filter((p: ApiJson) => localPresets.get(`${p.apiId}::${p.name}`) !== JSON.stringify(p.preset));
+            const changedThemes = themes.filter((th: ApiJson) => localThemes.get(th.name) !== JSON.stringify(th));
+            const changedQrs = quickReplies.filter((qr: ApiJson) => localQrs.get(qr.name) !== JSON.stringify(qr));
 
             let allPresetsLive = true;
-            await runPool(changedPresets, 8, async p => {
+            await runPool(changedPresets, 8, async (p: ApiJson) => {
                 await postJson(ctx, '/api/presets/save', { apiId: p.apiId, name: p.name, preset: p.preset }).catch(() => {});
                 try {
                     const pm = ctx?.getPresetManager?.(p.apiId);
@@ -675,7 +676,7 @@ export async function applyRemoteItem(ctx, payloadJson, { deviceId = 'device', a
             }
             await postJson(ctx, '/api/settings/save', merged);
             // If ONLY Pocket Tavern's own settings (extension_settings.mobileUI) changed, live-apply handles it with ZERO reload!
-            const stripMobileUi = obj => {
+            const stripMobileUi = (obj: ApiJson) => {
                 const copy = normalizeSettingsForSync(obj);
                 if (copy.extension_settings) {
                     const ext = { ...copy.extension_settings };

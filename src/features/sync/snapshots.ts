@@ -12,13 +12,19 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 /** In-memory fallback when IndexedDB is unavailable (e.g. restricted private contexts). */
-const memoryFallback = new Map();
+/** One item of a snapshot: what a sync would upload for it. */
+export type SnapshotItem = { key: string; kind: string; hash: string; payload: string; [key: string]: unknown };
+
+/** A saved snapshot as IndexedDB keeps it. */
+type SnapshotRecord = { slot: string; savedAt: number; count: number; compressed: boolean; data: Uint8Array<ArrayBuffer> };
+
+const memoryFallback = new Map<string, SnapshotRecord>();
 
 function hasGzip() {
     return typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 }
 
-async function gzipBytes(bytes) {
+async function gzipBytes(bytes: Uint8Array<ArrayBuffer>) {
     const cs = new CompressionStream('gzip');
     const writer = cs.writable.getWriter();
     writer.write(bytes);
@@ -26,7 +32,7 @@ async function gzipBytes(bytes) {
     return new Uint8Array(await new Response(cs.readable).arrayBuffer());
 }
 
-async function gunzipBytes(bytes) {
+async function gunzipBytes(bytes: Uint8Array<ArrayBuffer>) {
     const ds = new DecompressionStream('gzip');
     const writer = ds.writable.getWriter();
     writer.write(bytes);
@@ -35,7 +41,7 @@ async function gunzipBytes(bytes) {
 }
 
 function openDb() {
-    return new Promise((resolve, reject) => {
+    return new Promise<IDBDatabase>((resolve, reject) => {
         if (typeof indexedDB === 'undefined') {
             reject(new Error('IndexedDB unavailable'));
             return;
@@ -52,10 +58,10 @@ function openDb() {
     });
 }
 
-async function idbPut(record) {
+async function idbPut(record: SnapshotRecord) {
     try {
         const db = await openDb();
-        await new Promise((resolve, reject) => {
+        await new Promise<void>((resolve, reject) => {
             const tx = db.transaction(STORE_NAME, 'readwrite');
             tx.objectStore(STORE_NAME).put(record);
             tx.oncomplete = () => resolve();
@@ -70,7 +76,7 @@ async function idbPut(record) {
 async function idbGet(slot: string) {
     try {
         const db = await openDb();
-        const record = await new Promise((resolve, reject) => {
+        const record = await new Promise<SnapshotRecord | null>((resolve, reject) => {
             const tx = db.transaction(STORE_NAME, 'readonly');
             const req = tx.objectStore(STORE_NAME).get(slot);
             req.onsuccess = () => resolve(req.result || null);
@@ -87,11 +93,11 @@ async function idbGet(slot: string) {
  * Compresses and saves a snapshot `{ items: Array<{ key, kind, hash, payload }> }` under `'local'` or `'synced'`.
  * Returns `{ savedAt, count }`.
  */
-export async function saveDeviceSnapshot(slot, items) {
+export async function saveDeviceSnapshot(slot: string, items: SnapshotItem[]) {
     const savedAt = Date.now();
     const json = JSON.stringify({ version: 1, savedAt, items });
     const raw = encoder.encode(json);
-    let data = raw;
+    let data: Uint8Array<ArrayBuffer> = raw;
     let compressed = false;
     if (hasGzip() && raw.length > 512) {
         try {

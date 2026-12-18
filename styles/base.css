@@ -38,7 +38,7 @@ html.pt-motion-off .pt-press {
     }
 }
 
-/* Pocket Tavern's line icons (src/ui/icons.js) are 1em by default. Components size them with their own
+/* Pocket Tavern's line icons (src/ui/icons.ts) are 1em by default. Components size them with their own
    class, which loads after this, so a component's size wins. */
 .pt-svg {
     display: block;

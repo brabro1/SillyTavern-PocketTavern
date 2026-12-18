@@ -48,11 +48,11 @@ export const HOTSWAP_ENABLED = '#hotswapEnabled' as Selector<HTMLInputElement>;
 export const EDITOR_MAXIMIZE = '.editor_maximize';
 
 /** Where SillyTavern (and Pocket Tavern) put text you edit: a box there that takes focus right after a tap
- *  elsewhere keeps the keyboard down (src/shell/focus-guard.js). */
+ *  elsewhere keeps the keyboard down (src/shell/focus-guard.ts). */
 export const EDIT_AREAS = '#chat, #WorldInfo, #world_popup, #completion_prompt_manager_popup, #persona-management-block, #rm_ch_create_block, #pt-sheet, #pt-fs-editor';
 
 /** Search fields SillyTavern focuses by itself when their screen opens (Chat files): on a phone that pops the
- *  keyboard up over the list, so they take focus only when tapped (src/shell/focus-guard.js). */
+ *  keyboard up over the list, so they take focus only when tapped (src/shell/focus-guard.ts). */
 export const SELF_FOCUSING_SEARCHES = '#select_chat_search' as Selector<HTMLInputElement>;
 
 /** The wand menu's Translate chat (SillyTavern's translation extension). */
@@ -96,7 +96,7 @@ export const CHARACTER_FILTERS = '#rm_characters_block .rm_tag_filter';
 /** The list itself (a grid of cards, or rows); SillyTavern empties and fills it on every search, sort or page. */
 export const CHARACTER_LIST = '#rm_print_characters_block';
 /** The pictures on its character and group cards (not Pocket Tavern's Favorites row above them). */
-export const CHARACTER_CARD_PICTURES = `${CHARACTER_LIST} > :is(.character_select, .group_select) img`;
+export const CHARACTER_CARD_PICTURES = `${CHARACTER_LIST} > :is(.character_select, .group_select) img` as Selector<HTMLImageElement>;
 /** The box above the list (toolbar, search, filters). */
 export const CHARACTER_LIST_TOP = '#charListFixedTop';
 /** SillyTavern's favourites row above the list (hidden while the Characters pages are on). */
@@ -159,7 +159,7 @@ export const TOOL_PANEL_CLOSE = '.floating_panel_close, #logprobsViewerClose, .d
 // ---- Keyboard and tab bar followers ------------------------------------------------------------
 
 /** SillyTavern's elements that size themselves to the visible screen while Safari's keyboard is up
-    (src/core/activation.js → the iPhone keyboard variables; styles/shell/ios.css). */
+    (src/core/activation.ts → the iPhone keyboard variables; styles/shell/ios.css). */
 export const KEYBOARD_FOLLOWERS = [
     '#sheld', '#top-settings-holder .drawer-content', '#character_popup', '#completion_prompt_manager_popup',
     '#toast-container', '#world_popup_entries_list .pt-entry-open', '#options', '#options .options-content', '#extensionsMenu',

@@ -9,7 +9,7 @@ const KINDS = ['primary', 'secondary', 'quiet', 'danger', 'danger-filled'];
  * A labelled pill button.
  * @param options.label Pocket Tavern's own words (translated)
  * @param [options.kind] primary is the one main action of a screen
- * @param [options.icon] a 20px leading icon from src/ui/icons.js
+ * @param [options.icon] a 20px leading icon from src/ui/icons.ts
  */
 export function button({ label, kind = 'secondary', icon, onClick, disabled = false, type = 'button' }: { label: string; kind?: 'primary' | 'secondary' | 'quiet' | 'danger' | 'danger-filled'; icon?: string; onClick?: (event: MouseEvent) => void; disabled?: boolean; type?: 'button' | 'submit'; }) {
     const variant = KINDS.includes(kind) ? kind : 'secondary';

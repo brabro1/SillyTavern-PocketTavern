@@ -3,7 +3,7 @@
 // each setting's help as a line under it, − and + beside sliders, the Extensions panel's Pocket Tavern switches,
 // the theme and SillyTavern-section actions behind Appearance, and About's updates, install and What's new.
 // SillyTavern's nodes are marked, restyled and pressed, never moved. Moved here from the 2.x app (M5);
-// every callback it hands out goes through safe() (src/core/lifecycle.js).
+// every callback it hands out goes through safe() (src/core/lifecycle.ts).
 import { t } from '../core/i18n.ts';
 import { CHANGES, VERSION } from '../../changelog.ts';
 import { h } from '../core/dom.ts';
@@ -31,7 +31,7 @@ const COMPOSER_STYLES = { floating: 'Floating', docked: 'Docked' };
 const TEXT_SIZES = { xs: 'Extra small', small: 'Small', normal: 'Normal', large: 'Large', xl: 'Extra large' };
 
 /**
- * What start-up hands over (src/core/wiring.js) (set once by setupSettingsScreens()).
+ * What start-up hands over (src/core/wiring.ts) (set once by setupSettingsScreens()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, '$j' | 'EXTENSION_ROOT' | 'LOG' | 'MOTION_LABELS' | 'MenuSheet' | 'active' | 'applyAppearance' | 'applyState' | 'buzz' | 'closeSheet' | 'copyText' | 'ctx' | 'currentPageId' | 'detectPhone' | 'drawerById' | 'hideBackPill' | 'icon' | 'inActiveSection' | 'isWide' | 'motionAllowed' | 'normalizeText' | 'openPage' | 'pageInfo' | 'paused' | 'readMode' | 'reloadWhenIdle' | 'saveSettings' | 'scheduleHistorySync' | 'setAppearance' | 'setPaused' | 'settings' | 'sheet' | 'shell' | 'showSheet' | 'stThemeColors' | 'ui' | 'updateReload' | 'writeMode'> = null!;
@@ -1098,7 +1098,7 @@ function compareVersions(a: string, b: string) {
     return 0;
 }
 
-export function openWhatsNew(since: string | undefined) {
+export function openWhatsNew(since?: string) {
     const entries = CHANGES.filter(entry => !since || compareVersions(entry.version, since) > 0);
     showSheet(new deps.MenuSheet({
         title: t("What's new"),

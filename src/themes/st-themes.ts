@@ -1,5 +1,5 @@
 // SillyTavern's UI themes as Pocket Tavern themes (Settings → Appearance → From SillyTavern): its saved themes, read
-// the way SillyTavern reads them, made to fit Pocket Tavern's look (src/themes/themes.js → themeFromSillyTavern).
+// the way SillyTavern reads them, made to fit Pocket Tavern's look (src/themes/themes.ts → themeFromSillyTavern).
 import { findTheme, ST_THEME_COLORS, themeFromSillyTavern } from './themes.ts';
 import type { Theme } from './themes.ts';
 import type { StThemeColors } from '../core/state.ts';

@@ -1,6 +1,6 @@
 // Settings → Interface (DESIGN.md → Settings inventory → Interface): everything around the chat. The layout and
 // density, the shape and depth of surfaces, the interface font and icons, the tab bar and the animations. Every value
-// is read and saved through the shell's actions (src/core/own-pages.js).
+// is read and saved through the shell's actions (src/core/own-pages.ts).
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { filterField } from '../ui/filter.ts';
@@ -56,8 +56,8 @@ const MOTION_NOTES: Record<string, string> = {
  * @param actions.get a setting, with its default
  * @param actions.set saves and applies it
  * @param actions.desktop the desktop layout is on
- * @returns */
-export function interfacePage(actions: { get: (key: string) => any; set: (key: string, value: any) => void; pickFont: () => void; setFontName: (name: string) => void; desktop: () => boolean; openSillyTavernLook: () => void; }): PageSpec {
+ */
+export function interfacePage(actions: { get: (key: string) => unknown; set: (key: string, value: unknown) => void; pickFont: () => void; setFontName: (name: string) => void; desktop: () => boolean; openSillyTavernLook: () => void; }): PageSpec {
     return {
         title: 'Interface',
         long: 'Layout, shape, font and motion',
@@ -65,20 +65,20 @@ export function interfacePage(actions: { get: (key: string) => any; set: (key: s
         render: (body: HTMLElement) => {
             body.append(filterField(body));
 
-            body.append(choiceSetting({ title: 'Layout', options: LAYOUTS, value: actions.get('layout') || 'auto', note: value => LAYOUT_NOTES[value], onChange: value => actions.set('layout', value) }));
-            body.append(choiceSetting({ title: 'Density', options: DENSITIES, value: actions.get('uiSize') || 'auto', note: value => DENSITY_NOTES[value], onChange: value => actions.set('uiSize', value) }));
+            body.append(choiceSetting({ title: 'Layout', options: LAYOUTS, value: (actions.get('layout') as string) || 'auto', note: value => LAYOUT_NOTES[value], onChange: value => actions.set('layout', value) }));
+            body.append(choiceSetting({ title: 'Density', options: DENSITIES, value: (actions.get('uiSize') as string) || 'auto', note: value => DENSITY_NOTES[value], onChange: value => actions.set('uiSize', value) }));
 
             // Shape and depth.
-            body.append(choiceSetting({ title: 'Edges', options: EDGES, value: actions.get('edges'), note: value => EDGE_NOTES[value], onChange: value => actions.set('edges', value) }));
-            body.append(rangeSetting({ title: 'Corners', min: 4, max: 24, value: actions.get('corners'), unit: 'px', note: 'How round cards, fields and sheets are. Buttons stay round.', onChange: value => actions.set('corners', value) }));
-            body.append(choiceSetting({ title: 'Depth', options: DEPTHS, value: actions.get('depth'), note: value => DEPTH_NOTES[value], onChange: value => actions.set('depth', value) }));
+            body.append(choiceSetting({ title: 'Edges', options: EDGES, value: actions.get('edges') as string, note: value => EDGE_NOTES[value], onChange: value => actions.set('edges', value) }));
+            body.append(rangeSetting({ title: 'Corners', min: 4, max: 24, value: actions.get('corners') as number, unit: 'px', note: 'How round cards, fields and sheets are. Buttons stay round.', onChange: value => actions.set('corners', value) }));
+            body.append(choiceSetting({ title: 'Depth', options: DEPTHS, value: actions.get('depth') as string, note: value => DEPTH_NOTES[value], onChange: value => actions.set('depth', value) }));
 
             // Letters and icons.
             const font = UI_FONTS.find(item => item.value === actions.get('uiFont')) ?? UI_FONTS[0];
             const rows = [listRow({ title: 'Interface font', subtitle: font.note, icon: 'font', end: 'picker', value: t(font.label), onClick: actions.pickFont })];
             if (font.value === 'custom') {
                 const name = h('input', { type: 'text', class: 'pt-text-field pt-font-name', placeholder: 'e.g. Atkinson Hyperlegible', 'aria-label': 'Font name', spellcheck: 'false', autocomplete: 'off' });
-                name.value = actions.get('uiFontName');
+                name.value = actions.get('uiFontName') as string;
                 name.addEventListener('change', () => actions.setFontName(name.value));
                 rows.push(h('div', { class: 'pt-list-row pt-list-row--field' }, [name]));
             }
@@ -86,8 +86,8 @@ export function interfacePage(actions: { get: (key: string) => any; set: (key: s
             body.append(listGroup({ rows }));
 
             // The tab bar (phones only) and motion.
-            if (!actions.desktop()) body.append(choiceSetting({ title: 'Tab labels', options: TAB_LABELS, value: actions.get('tabLabels'), note: value => TAB_LABEL_NOTES[value], onChange: value => actions.set('tabLabels', value) }));
-            body.append(choiceSetting({ title: 'Animations', options: MOTIONS, value: actions.get('motion'), note: value => MOTION_NOTES[value], onChange: value => actions.set('motion', value) }));
+            if (!actions.desktop()) body.append(choiceSetting({ title: 'Tab labels', options: TAB_LABELS, value: actions.get('tabLabels') as string, note: value => TAB_LABEL_NOTES[value], onChange: value => actions.set('tabLabels', value) }));
+            body.append(choiceSetting({ title: 'Animations', options: MOTIONS, value: actions.get('motion') as string, note: value => MOTION_NOTES[value], onChange: value => actions.set('motion', value) }));
 
             body.append(listGroup({ rows: [
                 listRow({ title: "SillyTavern's look", subtitle: 'Font scale and the rest of its Look settings', icon: 'monitor', onClick: actions.openSillyTavernLook }),

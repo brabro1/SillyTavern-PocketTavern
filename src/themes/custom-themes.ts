@@ -34,7 +34,7 @@ function inkOn(accent: Rgba) {
  * A full theme from whatever is given: missing or broken colours are made from the ones there (from the mode's
  * defaults when even the background or text is missing). Names are plain text, trimmed and cut to 40 characters.
  * @param [options] keep or give the id
- * @returns */
+ */
 export function completeTheme(raw: Record<string, unknown>, { id }: { id?: string; } = {}): Theme & { css: string; } | null {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const mode = raw.mode === 'light' ? 'light' : 'dark';
@@ -89,6 +89,7 @@ export function themeFromColor(color: string, mode: 'dark' | 'light', name: stri
     const lifted = light ? raised : mixRgb(raised, text, 0.05);
     let accent = seed;
     for (const surface of [bg, lifted]) accent = readable(accent, surface, light ? 4.5 : 3.6);
+    // completeTheme refuses only what is not an object, so this is never null.
     return completeTheme({
         name,
         mode,
@@ -98,7 +99,7 @@ export function themeFromColor(color: string, mode: 'dark' | 'light', name: stri
         accent: hex(accent),
         user: rgba(accent, light ? 0.1 : 0.16),
         bot: rgba(text, light ? 0.035 : 0.05),
-    });
+    })!;
 }
 
 /**

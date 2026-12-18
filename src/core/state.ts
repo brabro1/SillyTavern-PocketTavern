@@ -46,7 +46,7 @@ const DEFAULTS = Object.freeze({
     /** 'system' | 'serif' | 'mono' | 'st' */
     readingFont: 'system',
     customIcons: true,
-    /** Customize (src/themes/customize.js → LOOK_DEFAULTS): your themes, your CSS snippets and the look's choices. */
+    /** Customize (src/themes/customize.ts → LOOK_DEFAULTS): your themes, your CSS snippets and the look's choices. */
     customThemes: [],
     userCss: [],
     /** 'shadows' | 'lines' */
@@ -191,7 +191,7 @@ export const COMPACT_BELOW = 520;
 // Set by loadSettings() before any part of Pocket Tavern starts; nothing reads it earlier.
 export let settings: Settings = null!;
 export let active = false;
-/** Stopped for this visit by src/core/lifecycle.js (after an error); SillyTavern's own screens show. */
+/** Stopped for this visit by src/core/lifecycle.ts (after an error); SillyTavern's own screens show. */
 export let paused = false;
 
 // ---------------------------------------------------------------- utilities
@@ -318,7 +318,7 @@ export function motionAllowed() {
 }
 
 /** A short vibration. Android only allows it right after a tap. */
-export function buzz(pattern = 10) {
+export function buzz(pattern: VibratePattern = 10) {
     // Chrome logs an error for vibrate() without a real tap (for example a scripted click).
     if (active && settings.haptics && navigator.userActivation?.isActive !== false) {
         try {
