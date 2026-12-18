@@ -8,6 +8,9 @@
         "watch": "node build.mjs --watch"
     },
     "devDependencies": {
-        "esbuild": "0.28.2"
+        "@types/jquery": "3.5.33",
+        "@types/toastr": "2.1.43",
+        "esbuild": "0.28.2",
+        "typescript": "7.1.2"
     }
 }

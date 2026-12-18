@@ -45,7 +45,7 @@ const shared = {
 
 const jsOptions = {
     ...shared,
-    entryPoints: { index: 'src/main.js', testing: 'src/testing.js' },
+    entryPoints: { index: 'src/main.ts', testing: 'src/testing.ts' },
     outdir: 'dist',
     entryNames: '[name]',
     chunkNames: '[name]-[hash]',
@@ -130,7 +130,7 @@ if (verify) {
         esbuild.context({ ...cssOptions, plugins: [report('css')] }),
     ]);
     await Promise.all(contexts.map(context => context.watch()));
-    console.log('Watching src/, styles/, locales/ and changelog.js. Ctrl+C stops.');
+    console.log('Watching src/, styles/, locales/ and changelog.ts. Ctrl+C stops.');
 } else {
     await mkdir(OUT, { recursive: true });
     const results = await buildAll();

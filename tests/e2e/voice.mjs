@@ -5,7 +5,7 @@
 //   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/voice.mjs
 import { chromium, devices } from 'playwright';
 import { mkdirSync } from 'node:fs';
-import { applyLocalContextCorrection, applySpokenCommands, buildWhisperPrompt, extractChatContext } from '../../src/features/voice/context.js';
+import { applyLocalContextCorrection, applySpokenCommands, buildWhisperPrompt, extractChatContext } from '../../src/features/voice/context.ts';
 
 const ST_URL = process.env.ST_URL || 'http://127.0.0.1:8123';
 const OUT = 'results/voice';

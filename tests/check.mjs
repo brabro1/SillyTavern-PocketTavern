@@ -27,7 +27,7 @@ async function filesIn(folders, extension) {
     }
     return found.sort();
 }
-const MODULES = ['index.js', 'changelog.js', ...await filesIn(['src/', 'locales/'], '.js')];
+const MODULES = ['index.js', 'changelog.ts', ...await filesIn(['src/', 'locales/'], '.ts')];
 const STYLESHEETS = await filesIn(['styles/'], '.css');
 const readAll = async files => (await Promise.all(files.map(file => readFile(new URL(file, root), 'utf8')))).join('\n');
 
@@ -43,7 +43,7 @@ for (const file of MODULES) {
 // Every theme meets DESIGN.md's contrast rule (including generated --pt-text-muted and --pt-danger) and stays flat.
 let defaultThemeBg = null;
 try {
-    const { THEMES, themeCss } = await import(new URL('src/themes/themes.js', root));
+    const { THEMES, themeCss } = await import(new URL('src/themes/themes.ts', root));
     defaultThemeBg = THEMES[0]?.bg ?? null;
     const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
     const lum = hex => {
@@ -83,7 +83,7 @@ try {
 const json = async file => JSON.parse(await readFile(new URL(file, root), 'utf8'));
 try {
     const manifest = await json('manifest.json');
-    const { VERSION } = await import(new URL('changelog.js', root));
+    const { VERSION } = await import(new URL('changelog.ts', root));
     if (manifest.version === VERSION) ok(`version ${VERSION} matches the changelog`);
     else fail(`manifest.json version ${manifest.version} differs from changelog ${VERSION}`);
     const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');
@@ -110,7 +110,7 @@ try {
 // What people read (AGENTS.md → 8.1): the README stays short, What's new stays a short pick, and the newest
 // release's notes speak about the app, not about how it was made.
 try {
-    const { CHANGES } = await import(new URL('changelog.js', root));
+    const { CHANGES } = await import(new URL('changelog.ts', root));
     const readme = await readFile(new URL('README.md', root), 'utf8');
     const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');
     const start = changelog.indexOf('\n## ');
@@ -162,7 +162,7 @@ try {
 }
 
 try {
-    const { ICONS, FA_MAP } = await import(new URL('src/ui/icons.js', root));
+    const { ICONS, FA_MAP } = await import(new URL('src/ui/icons.ts', root));
     const bad = Object.entries(FA_MAP).filter(([, name]) => !Object.hasOwn(ICONS, name)).map(([fa, name]) => `${fa}->${name}`);
     if (bad.length) fail(`FA_MAP references missing icons: ${bad.join(', ')}`);
     else ok(`${Object.keys(ICONS).length} icons and ${Object.keys(FA_MAP).length} Font Awesome mappings are valid`);
@@ -171,8 +171,8 @@ try {
 }
 
 try {
-    const { t, setLocale, loadLocale, LANGUAGES } = await import(new URL('src/core/i18n.js', root));
-    const files = (await filesIn(['locales/'], '.js')).map(file => file.replace(/^locales\/|\.js$/g, ''));
+    const { t, setLocale, loadLocale, LANGUAGES } = await import(new URL('src/core/i18n.ts', root));
+    const files = (await filesIn(['locales/'], '.ts')).map(file => file.replace(/^locales\/|\.ts$/g, ''));
     const indexSource = await readAll(MODULES.filter(file => file.startsWith('src/')));
     const issues = [];
     const placeholders = str => [...str.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
@@ -180,7 +180,7 @@ try {
 
     // Every language file has the same keys, none empty, with the same {placeholders}.
     const dictionaries = {};
-    for (const code of LANGUAGES) dictionaries[code] = (await import(new URL(`locales/${code}.js`, root))).default;
+    for (const code of LANGUAGES) dictionaries[code] = (await import(new URL(`locales/${code}.ts`, root))).default;
     const keys = Object.keys(dictionaries[LANGUAGES[0]]);
     for (const code of LANGUAGES) {
         const dict = dictionaries[code];
@@ -272,7 +272,7 @@ try {
 
 // 3.0 copies the 2.x storage keys (stmui_*) to their new names (pt_*) once, and never overwrites a newer value.
 try {
-    const { migrateStorageKeys } = await import(new URL('src/core/settings.js', root));
+    const { migrateStorageKeys } = await import(new URL('src/core/settings.ts', root));
     const store = new Map([['stmui_mode', 'phones'], ['stmui_draft:Seraphina:chat 1', 'Hello'], ['pt_panel_w', '400'], ['stmui_panel_w', '300'], ['other', 'x']]);
     const storage = { get length() { return store.size; }, key: i => [...store.keys()][i] ?? null, getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
     migrateStorageKeys(storage);
@@ -292,7 +292,7 @@ try {
 
 // Settings saved by 2.x (no version) come up to the current version; unknown keys stay; newer ones are left alone.
 try {
-    const { migrateSettings, SETTINGS_VERSION } = await import(new URL('src/core/settings.js', root));
+    const { migrateSettings, SETTINGS_VERSION } = await import(new URL('src/core/settings.ts', root));
     const problems = [];
     const old = migrateSettings({ enabled: false, someFutureKey: 1 });
     if (old.settingsVersion !== SETTINGS_VERSION || old.enabled !== false || old.someFutureKey !== 1) problems.push(`2.x settings came out as ${JSON.stringify(old)}`);
@@ -306,7 +306,7 @@ try {
 
 // The lifecycle starts all or nothing, stops in reverse, and an error in a wrapped callback stops everything once.
 try {
-    const { startAll, stopAll, restartAll, safe, hasCrashed } = await import(new URL('src/core/lifecycle.js', root));
+    const { startAll, stopAll, restartAll, safe, hasCrashed } = await import(new URL('src/core/lifecycle.ts', root));
     const quiet = console.error;
     console.error = () => {};
     const log = [];
@@ -379,16 +379,16 @@ try {
 // One icon, one meaning (DESIGN.md → Icons): the Settings hub's rows never share an icon, and every icon named in the
 // code exists in the set (an unknown name draws nothing).
 try {
-    const { ICONS } = await import(new URL('src/ui/icons.js', root));
-    const hub = await readFile(new URL('src/views/settings.js', root), 'utf8');
-    const stSettings = await readFile(new URL('src/st/settings.js', root), 'utf8');
+    const { ICONS } = await import(new URL('src/ui/icons.ts', root));
+    const hub = await readFile(new URL('src/views/settings.ts', root), 'utf8');
+    const stSettings = await readFile(new URL('src/st/settings.ts', root), 'utf8');
     const own = [...hub.slice(hub.indexOf('const pocketRows'), hub.indexOf('if (!desktop)')).matchAll(/icon: '([a-z0-9-]+)'/g)].map(m => m[1]);
     const sections = [...stSettings.slice(stSettings.indexOf('SETTINGS_SECTIONS = ['), stSettings.indexOf('];', stSettings.indexOf('SETTINGS_SECTIONS = ['))).matchAll(/\{ id: '([a-z]+)', icon: '([a-z0-9-]+)'/g)]
         .filter(m => m[1] !== 'css').map(m => m[2]);
     const hubIcons = [...own, 'smile', 'puzzle', ...sections];
     const shared = hubIcons.filter((name, index) => hubIcons.indexOf(name) !== index);
     const unknown = new Set();
-    for (const file of await filesIn(['src'], '.js')) {
+    for (const file of await filesIn(['src'], '.ts')) {
         const text = await readFile(new URL(file, root), 'utf8');
         for (const m of text.matchAll(/(?:\bicon: |svgIcon\(|\bui\(|menuIcon\(|nav\.row\()'([a-z][a-z0-9-]*)'/g)) {
             if (!m[1].startsWith('fa-') && !ICONS[m[1]]) unknown.add(`${m[1]} (${file})`);
@@ -405,7 +405,7 @@ try {
 
 // A SillyTavern theme's message cards keep its own User Message and AI Message colours (GitHub issue #5).
 try {
-    const { themeFromSillyTavern } = await import(new URL('src/themes/themes.js', root));
+    const { themeFromSillyTavern } = await import(new URL('src/themes/themes.ts', root));
     const st = {
         name: 'Same tints', main_text_color: 'rgba(220, 220, 210, 1)', quote_text_color: 'rgba(165, 140, 115, 1)',
         italics_text_color: 'rgba(235, 215, 190, 1)', blur_tint_color: 'rgba(23, 23, 23, 1)', chat_tint_color: 'rgba(23, 23, 23, 1)',
