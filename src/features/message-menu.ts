@@ -188,7 +188,7 @@ export function unpatchClipboard() {
 }
 
 export function openMessageMenu(message: HTMLElement) {
-    const name = message.getAttribute('ch_name') || 'Message';
+    const name = message.getAttribute('ch_name') || t('Message');
     const preview = (message.querySelector('.mes_text')?.textContent ?? '').replace(/\s+/g, ' ').trim();
     const run = (button: HTMLElement) => {
         deps.closeSheet(true);
@@ -201,8 +201,8 @@ export function openMessageMenu(message: HTMLElement) {
         button.click();
     };
     deps.showSheet(new deps.MenuSheet({
-        title: name,
-        subtitle: preview.length > 90 ? `${preview.slice(0, 90)}…` : preview,
+        rawTitle: name,
+        rawSubtitle: preview.length > 90 ? `${preview.slice(0, 90)}…` : preview,
         fill: body => {
             if (!message.isConnected) {
                 body.append(h('p', { class: 'pt-menu-foot', text: 'This message is no longer in the chat.' }));

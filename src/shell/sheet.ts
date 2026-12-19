@@ -43,15 +43,17 @@ export class MenuSheet implements SheetLike {
     declare picker: null;
     /**
      *        anchor: the button that opened it; on desktop the sheet is then a popover beside it
+     *        rawTitle, rawSubtitle: user data (a name, a message) shown as it is, in place of title and subtitle
      */
-    constructor({ title, subtitle, anchor, fill }: { title: string; subtitle?: string; anchor?: Element | null; fill: (body: HTMLElement) => void; }) {
+    constructor({ title = '', subtitle, rawTitle, rawSubtitle, anchor, fill }: { title?: string; subtitle?: string; rawTitle?: string; rawSubtitle?: string; anchor?: Element | null; fill: (body: HTMLElement) => void; }) {
         this.picker = null;
         this.anchor = anchor ?? null;
         this.closing = false;
         this.fill = fill;
-        this.dialog = h('dialog', { id: 'pt-sheet', class: 'pt-sheet pt-menu-sheet', 'aria-label': title });
+        this.dialog = h('dialog', { id: 'pt-sheet', class: 'pt-sheet pt-menu-sheet', 'aria-label': rawTitle === undefined ? title : false });
+        if (rawTitle !== undefined) this.dialog.setAttribute('aria-label', rawTitle);
         this.panel = h('div', { class: 'pt-panel', tabindex: '-1' });
-        Object.assign(this, overlayHead({ title, subtitle, onClose: () => closeSheet() }));
+        Object.assign(this, overlayHead({ title, subtitle, rawTitle, rawSubtitle, onClose: () => closeSheet() }));
         this.body = h('div', { class: 'pt-menu-body' });
         this.panel.append(this.head, this.body);
         this.dialog.append(this.panel);

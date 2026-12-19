@@ -4,6 +4,8 @@
 // dist/testing.js reaches the very modules the running app uses (the same state, the same crash switch),
 // not fresh copies of them.
 export * as dom from './core/dom.ts';
+export * as i18n from './core/i18n.ts';
+export * as overlay from './shell/overlay.ts';
 export * as lifecycle from './core/lifecycle.ts';
 export * as root from './core/root.ts';
 export * as button from './ui/button.ts';

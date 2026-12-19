@@ -74,7 +74,7 @@ export function openChatInsights() {
 
     deps.showSheet(new deps.MenuSheet({
         title: t('Chat insights'),
-        subtitle: name,
+        rawSubtitle: name,
         fill: body => {
             if (!stats.totalMessages) {
                 body.append(h('p', { class: 'pt-menu-foot', text: 'Send a message first to see stats for this chat.' }));

@@ -109,7 +109,7 @@ export function leavePromptEditor(then?: () => void) {
     const name = document.getElementById<HTMLInputElement>('completion_prompt_manager_popup_entry_form_name')?.value?.trim();
     showSheet(new deps.MenuSheet({
         title: t('Leave without saving?'),
-        subtitle: name || t('New prompt'),
+        ...(name ? { rawSubtitle: name } : { subtitle: t('New prompt') }),
         fill: body => body.append(h('div', { class: 'pt-menu-list' }, [
             actionRow(ui('save', 'pt-menu-row-icon'), t('Save'), t('Save the prompt, then go on.'), () => {
                 closeSheet(true);

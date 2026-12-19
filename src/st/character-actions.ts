@@ -320,7 +320,7 @@ export function pickExternalMedia(chid: string | number | null) {
     };
     const sheet = new deps.MenuSheet({
         title: t('Pictures from the web'),
-        subtitle: character.name,
+        rawSubtitle: character.name,
         fill: body => {
             const now = current();
             const row = (value: string, title: string, subtitle: string) => deps.listRow({

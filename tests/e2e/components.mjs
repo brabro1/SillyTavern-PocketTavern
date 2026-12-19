@@ -272,6 +272,30 @@ for (const layout of ['phone', 'desktop']) {
             await screenshot(page, `${layout}-rtl`, width);
         });
 
+        await step("a sheet titled with someone's name shows the name as written, even when it matches a translated label", async () => {
+            const shown = await page.evaluate(async () => {
+                let testing = null;
+                for (const script of document.querySelectorAll('script[src*="/third-party/"][src$="/index.js"]')) {
+                    const url = new URL('testing.js', script.src).href;
+                    if ((await fetch(url, { method: 'HEAD' })).ok) { testing = await import(url); break; }
+                }
+                const { i18n, overlay } = testing;
+                const was = i18n.currentLang();
+                // A made-up language where "Settings" has a translation; a character could be called "Settings".
+                i18n.addDictionary('qq', { Settings: 'QQ-Settings' });
+                i18n.setLocale('qq');
+                try {
+                    const head = overlay.overlayHead({ rawTitle: 'Settings', rawSubtitle: 'Settings {name}', onClose() {} });
+                    const label = overlay.overlayHead({ title: 'Settings', onClose() {} });
+                    return { title: head.title.textContent, subtitle: head.subtitle.textContent, label: label.title.textContent };
+                } finally {
+                    i18n.setLocale(was);
+                }
+            });
+            if (shown.title !== 'Settings' || shown.subtitle !== 'Settings {name}') throw new Error(`a name was translated: ${JSON.stringify(shown)}`);
+            if (shown.label !== 'QQ-Settings') throw new Error(`labels stopped being translated: ${JSON.stringify(shown)}`);
+        });
+
         await step('no errors from Pocket Tavern', async () => {
             if (errors.length) throw new Error(errors.join(' | '));
         });

@@ -14,10 +14,12 @@ import { button, iconButton } from '../ui/button.ts';
  * drag handle sits above it. The title is a div with role="heading" (SillyTavern styles h1–h3).
  * @param options.title (translated)
  * @param [options.subtitle] (translated)
+ * @param [options.rawTitle] user data (a name) shown as it is, in place of title (AGENTS.md → Rules, 6)
+ * @param [options.rawSubtitle] user data shown as it is, in place of subtitle
  */
-export function overlayHead({ title, subtitle, onClose, save }: { title: string; subtitle?: string; onClose: () => void; save?: { label?: string; onClick: () => void; }; }): { head: HTMLElement; title: HTMLElement; subtitle: HTMLElement; text: HTMLElement; } {
-    const titleEl = h('div', { class: 'pt-overlay-title', role: 'heading', 'aria-level': '2', text: title });
-    const subtitleEl = h('div', { class: 'pt-overlay-subtitle', text: subtitle ?? '' });
+export function overlayHead({ title = '', subtitle, rawTitle, rawSubtitle, onClose, save }: { title?: string; subtitle?: string; rawTitle?: string; rawSubtitle?: string; onClose: () => void; save?: { label?: string; onClick: () => void; }; }): { head: HTMLElement; title: HTMLElement; subtitle: HTMLElement; text: HTMLElement; } {
+    const titleEl = h('div', { class: 'pt-overlay-title', role: 'heading', 'aria-level': '2', ...(rawTitle !== undefined ? { raw: rawTitle } : { text: title }) });
+    const subtitleEl = h('div', { class: 'pt-overlay-subtitle', ...(rawSubtitle !== undefined ? { raw: rawSubtitle } : { text: subtitle ?? '' }) });
     const text = h('div', { class: 'pt-overlay-text' }, [titleEl, subtitleEl]);
     const close = iconButton({ icon: 'x', label: 'Close', onClick: () => onClose() });
     close.classList.add('pt-overlay-close');

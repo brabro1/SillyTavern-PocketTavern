@@ -502,7 +502,7 @@ async function pickPeekedTags(chid: string | number | null) {
     const allTags = Array.isArray(context.tags) ? context.tags : [];
     const sheet = new deps.MenuSheet({
         title: t('Tags'),
-        subtitle: character.name,
+        rawSubtitle: character.name,
         fill: body => {
             const currentIds = new Set(context.tagMap?.[character.avatar] ?? []);
             if (!allTags.length) {
