@@ -11,14 +11,13 @@ import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'picture viewer';
 
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'buzz' | 'icon' | 'motionAllowed' | 'scheduleHistorySync' | 'settings' | 'ui'> = null!;
+let deps: Pick<AppDeps, 'active' | 'buzz' | 'motionAllowed' | 'scheduleHistorySync' | 'settings' | 'ui'> = null!;
 
 export function setupPictureViewer(supplied: typeof deps) {
     deps = supplied;
 }
 
 const ui = (...args: Parameters<typeof deps.ui>) => deps.ui(...args);
-const icon = (...args: Parameters<typeof deps.icon>) => deps.icon(...args);
 
 /** A viewer is open (Back closes it first). */
 export function viewerOpen() {

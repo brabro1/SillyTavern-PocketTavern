@@ -34,7 +34,7 @@ const TEXT_SIZES = { xs: 'Extra small', small: 'Small', normal: 'Normal', large:
  * What start-up hands over (src/core/wiring.ts) (set once by setupSettingsScreens()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, '$j' | 'EXTENSION_ROOT' | 'LOG' | 'MOTION_LABELS' | 'MenuSheet' | 'active' | 'applyAppearance' | 'applyState' | 'buzz' | 'closeSheet' | 'copyText' | 'ctx' | 'currentPageId' | 'detectPhone' | 'drawerById' | 'hideBackPill' | 'icon' | 'inActiveSection' | 'isWide' | 'motionAllowed' | 'normalizeText' | 'openPage' | 'pageInfo' | 'paused' | 'readMode' | 'reloadWhenIdle' | 'saveSettings' | 'scheduleHistorySync' | 'setAppearance' | 'setPaused' | 'settings' | 'sheet' | 'shell' | 'showSheet' | 'stThemeColors' | 'ui' | 'updateReload' | 'writeMode'> = null!;
+let deps: Pick<AppDeps, '$j' | 'EXTENSION_ROOT' | 'LOG' | 'MOTION_LABELS' | 'MenuSheet' | 'active' | 'applyAppearance' | 'applyState' | 'buzz' | 'closeSheet' | 'copyText' | 'ctx' | 'currentPageId' | 'detectPhone' | 'drawerById' | 'hideBackPill' | 'inActiveSection' | 'isWide' | 'motionAllowed' | 'normalizeText' | 'openPage' | 'pageInfo' | 'paused' | 'readMode' | 'reloadWhenIdle' | 'saveSettings' | 'scheduleHistorySync' | 'setAppearance' | 'setPaused' | 'settings' | 'sheet' | 'shell' | 'showSheet' | 'stThemeColors' | 'ui' | 'updateReload' | 'writeMode'> = null!;
 
 export function setupSettingsScreens(supplied: typeof deps) {
     deps = supplied;
@@ -50,7 +50,6 @@ const ctx = (...args: Parameters<typeof deps.ctx>) => deps.ctx(...args);
 const currentPageId = (...args: Parameters<typeof deps.currentPageId>) => deps.currentPageId(...args);
 const detectPhone = (...args: Parameters<typeof deps.detectPhone>) => deps.detectPhone(...args);
 const drawerById = (...args: Parameters<typeof deps.drawerById>) => deps.drawerById(...args);
-const icon = (...args: Parameters<typeof deps.icon>) => deps.icon(...args);
 const inActiveSection = (...args: Parameters<typeof deps.inActiveSection>) => deps.inActiveSection(...args);
 const isWide = (...args: Parameters<typeof deps.isWide>) => deps.isWide(...args);
 const motionAllowed = (...args: Parameters<typeof deps.motionAllowed>) => deps.motionAllowed(...args);

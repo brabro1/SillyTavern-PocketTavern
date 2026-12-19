@@ -38,7 +38,6 @@ import { copyText } from '../features/message-menu.ts';
 import { SECTIONS as DRAFT_SECTIONS } from '../features/draft/engine.ts';
 import { builtInInstruction, draftSettings, profileNames, resetDraftSettings, saveDraftSettings, setupDraft, standaloneInstalled } from '../features/draft/draft.ts';
 import { onVoiceChatReset } from '../features/voice/voice.ts';
-import { chatMenu } from '../views/chat-menu.ts';
 import { chatsPage } from '../views/chats.ts';
 import { characterPage } from '../views/character.ts';
 import { aiStatus, aiQuickRows, aiQuickSliders, openPresetsOn } from '../st/ai.ts';

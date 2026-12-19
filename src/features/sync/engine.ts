@@ -34,7 +34,7 @@ import {
 } from './store.ts';
 
 import type { AppDeps } from '../../core/deps.ts';
-import type { ApiJson, SyncItem, VaultConfig, VaultProvider } from './types.ts';
+import type { ApiJson, SyncItem, VaultConfig } from './types.ts';
 import type { SnapshotItem } from './snapshots.ts';
 
 /** One item in the vault's manifest: where its encrypted file is and the hash of what it holds. */

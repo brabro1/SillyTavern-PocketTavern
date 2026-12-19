@@ -28,7 +28,7 @@ const LOG = '[Pocket Tavern]';
  * What start-up hands over (src/core/wiring.ts) (set once by setupCharacters()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'buzz' | 'closePages' | 'closeSheet' | 'context' | 'currentPageId' | 'currentSheet' | 'icon' | 'isConnected' | 'isShown' | 'isWide' | 'normalizeText' | 'openChoiceSheet' | 'openPage' | 'pickFromSelect' | 'settings' | 'shell' | 'showSheet' | 'ui' | 'wireOnce'> = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'buzz' | 'closePages' | 'closeSheet' | 'context' | 'currentPageId' | 'currentSheet' | 'isShown' | 'isWide' | 'openPage' | 'pickFromSelect' | 'settings' | 'shell' | 'showSheet' | 'ui' | 'wireOnce'> = null!;
 
 export function setupCharacters(supplied: typeof deps) {
     deps = supplied;
@@ -70,9 +70,7 @@ function showCharacterAgain(chid: string | number | null) {
 
 const ctx = () => deps.context();
 const isWide = () => deps.isWide();
-const icon = (...args: Parameters<typeof deps.icon>) => deps.icon(...args);
 const ui = (...args: Parameters<typeof deps.ui>) => deps.ui(...args);
-const normalizeText = (text: unknown) => deps.normalizeText(text);
 const wireOnce = (...args: Parameters<typeof deps.wireOnce>) => deps.wireOnce(...args);
 const showSheet = (instance: SheetLike) => deps.showSheet(instance);
 const closeSheet = (immediate: boolean | undefined) => deps.closeSheet(immediate);
@@ -81,9 +79,7 @@ const currentPageId = () => deps.currentPageId();
 const openPage = (id: string | null | undefined) => deps.openPage(id);
 const closePages = () => deps.closePages();
 const buzz = (ms: number | undefined) => deps.buzz(ms);
-const openChoiceSheet = (...args: Parameters<typeof deps.openChoiceSheet>) => deps.openChoiceSheet(...args);
 const pickFromSelect = (...args: Parameters<typeof deps.pickFromSelect>) => deps.pickFromSelect(...args);
-const isConnected = () => deps.isConnected();
 // -- characters page: labeled card tools, tabs, the list's toolbar
 
 const CARD_TOOLS = [

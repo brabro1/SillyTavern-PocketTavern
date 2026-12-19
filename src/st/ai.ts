@@ -18,14 +18,13 @@ const SOURCE = 'ai';
  * What start-up hands over (src/core/wiring.ts) (set once by setupAiScreens()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'actionRow' | 'active' | 'buzz' | 'closeSheet' | 'context' | 'currentPageId' | 'icon' | 'inActiveSection' | 'isConnected' | 'openChoiceSheet' | 'openPage' | 'pickFromSelect' | 'settings' | 'shell' | 'showSheet' | 'ui'> = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'actionRow' | 'active' | 'buzz' | 'closeSheet' | 'context' | 'currentPageId' | 'inActiveSection' | 'isConnected' | 'openChoiceSheet' | 'openPage' | 'pickFromSelect' | 'settings' | 'shell' | 'showSheet' | 'ui'> = null!;
 
 export function setupAiScreens(supplied: typeof deps) {
     deps = supplied;
 }
 
 const ctx = () => deps.context();
-const icon = (...args: Parameters<typeof deps.icon>) => deps.icon(...args);
 const ui = (...args: Parameters<typeof deps.ui>) => deps.ui(...args);
 const showSheet = (...args: Parameters<typeof deps.showSheet>) => deps.showSheet(...args);
 const closeSheet = (immediate?: boolean) => deps.closeSheet(immediate);

@@ -54,8 +54,7 @@ import { migrateSettings } from './settings.ts';
 import { safe } from './lifecycle.ts';
 import { $j, active, buzz, COMPACT_BELOW, ctx, detectPhone, EASE, EXTENSION_ROOT, highlight, icon, isWide, LOG, lorebookUiOn, MOTION_LABELS, motionAllowed, normalizeText, paused, readMode, saveSettings, setOnSettingsSaved, setPaused, settings, ui, wireOnce, writeMode } from './state.ts';
 import { hideBackPill } from '../shell/native.ts';
-import { applyState, connection, extras, isConnected, syncExtras } from './activation.ts';
-import { characterFromChats } from './own-pages.ts';
+import { applyState, extras, isConnected, syncExtras } from './activation.ts';
 
 export function setupFeatures() {
     setupKeys({ active: () => active, isWide });
@@ -160,7 +159,7 @@ export function setupFeatures() {
     setupKeepAwake({ active: () => active, settings: () => settings, generating: () => extras.generating });
     setupServerWatch({ active: () => active, settings: () => settings, context: ctx, isWide, buzz });
     setupDrafts({ active: () => active, settings: () => settings, context: ctx });
-    setupPictureViewer({ active: () => active, settings: () => settings, buzz, ui, icon, scheduleHistorySync, motionAllowed });
+    setupPictureViewer({ active: () => active, settings: () => settings, buzz, ui, scheduleHistorySync, motionAllowed });
     setupFullscreenEditor({ active: () => active, settings: () => settings, $j, ui, buzz, scheduleHistorySync });
     setupPictures({ active: () => active, settings: () => settings, context: ctx, isShown, shell: currentShell });
     setupTranslate({ active: () => active, settings: () => settings, context: ctx, shell: currentShell, buzz, ui, normalizeText, saveSettings, primeChatSizes, showSheet, closeSheet, MenuSheet });
@@ -239,9 +238,7 @@ export function setupCharacterScreens() {
         currentSheet,
         shell: currentShell,
         isWide,
-        icon,
         ui,
-        normalizeText,
         wireOnce,
         MenuSheet,
         showSheet,
@@ -251,9 +248,7 @@ export function setupCharacterScreens() {
         openPage,
         closePages,
         buzz,
-        openChoiceSheet,
         pickFromSelect,
-        isConnected,
     });
 }
 
@@ -264,7 +259,6 @@ export function setupAiScreenHelpers() {
         active: () => active,
         settings: () => settings,
         shell: currentShell,
-        icon,
         ui,
         MenuSheet,
         showSheet,
@@ -341,7 +335,6 @@ export function setupSettingsHelpers() {
         currentPageId,
         detectPhone,
         drawerById,
-        icon,
         inActiveSection,
         isWide,
         motionAllowed,
