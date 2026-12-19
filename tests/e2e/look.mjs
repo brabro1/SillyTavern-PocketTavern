@@ -179,7 +179,8 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, 'typed CSS applied', () => document.getElementById('pt-user-css')?.textContent.includes('.pt-test-rule'));
             await page.locator('#pt-appbar .pt-ab-back').click();
             await onPage(page, 'pt-css');
-            await page.evaluate(() => document.querySelector('#pt-page .pt-snippet-row .pt-toggle')?.click());
+            // The snippet just added, by its name: snippets already saved on this SillyTavern come first.
+            await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-snippet-row')].find(row => row.textContent.includes('Names in the accent colour'))?.querySelector('.pt-toggle')?.click());
             await waitFor(page, 'switched off', () => !document.getElementById('pt-user-css')?.textContent.includes('.name_text'));
             await page.screenshot({ path: `${OUT}/${layout}-css.png` });
         });

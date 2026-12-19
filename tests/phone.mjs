@@ -2453,9 +2453,16 @@ await step('message text is 15px on a phone and 16px on a computer, line height 
     if (prevTextSize !== 'normal') await setPref('pt_textsize', 'normal');
     try {
     const text = await page.evaluate(() => {
-        const p = document.querySelector('#chat .mes .mes_text');
-        const s = getComputedStyle(p);
-        return { size: s.fontSize, line: Number.parseFloat(s.lineHeight) / Number.parseFloat(s.fontSize), scale: getComputedStyle(document.documentElement).getPropertyValue('--fontScale').trim() || '1' };
+        // Your CSS on this SillyTavern (a "Larger chat text" snippet) changes the size on purpose; measure the default.
+        const userCss = document.getElementById('pt-user-css')?.sheet;
+        if (userCss) userCss.disabled = true;
+        try {
+            const p = document.querySelector('#chat .mes .mes_text');
+            const s = getComputedStyle(p);
+            return { size: s.fontSize, line: Number.parseFloat(s.lineHeight) / Number.parseFloat(s.fontSize), scale: getComputedStyle(document.documentElement).getPropertyValue('--fontScale').trim() || '1' };
+        } finally {
+            if (userCss) userCss.disabled = false;
+        }
     });
     // SillyTavern's Font scale multiplies it; the test copy leaves it at 1.
     if (text.scale === '1' && text.size !== '15px') throw new Error(`phone message text is ${text.size}`);
@@ -2502,7 +2509,16 @@ await step('message text is 15px on a phone and 16px on a computer, line height 
             if (context.characterId === undefined && !context.groupId) await context.selectCharacterById('0');
         });
         await tab.waitForFunction(() => !!document.querySelector('#chat .mes .mes_text'), null, { timeout: 15000 });
-        const size = await tab.evaluate(() => getComputedStyle(document.querySelector('#chat .mes .mes_text')).fontSize);
+        const size = await tab.evaluate(() => {
+            // As above: measure the default, without Your CSS.
+            const userCss = document.getElementById('pt-user-css')?.sheet;
+            if (userCss) userCss.disabled = true;
+            try {
+                return getComputedStyle(document.querySelector('#chat .mes .mes_text')).fontSize;
+            } finally {
+                if (userCss) userCss.disabled = false;
+            }
+        });
         if (text.scale === '1' && size !== '16px') throw new Error(`desktop message text is ${size}`);
     } finally {
         await wide.close();
