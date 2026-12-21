@@ -16,6 +16,11 @@ const STEPS: ((saved: Record<string, unknown>) => void)[] = [
     saved => {
         for (const key of ['customThemes', 'userCss']) if (key in saved && !Array.isArray(saved[key])) delete saved[key];
     },
+    // 4: 4.0 draws the chat in the Quiet look. Cards was the default before, so a chat still on it moves along;
+    // a look someone picked (Bubbles, Flat, Editorial) stays, and Cards is one tap away.
+    saved => {
+        if (!saved.chatLook || saved.chatLook === 'cards') saved.chatLook = 'quiet';
+    },
 ];
 export const SETTINGS_VERSION = STEPS.length;
 

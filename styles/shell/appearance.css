@@ -52,15 +52,15 @@ html.pt-themed.pt-backdrop #chat {
 }
 
 .pt-menu-row .pt-menu-row-icon {
-    width: 21px;
-    height: 21px;
+    width: 20px;
+    height: 20px;
     color: var(--pt-text-secondary);
 }
 
 .pt-menu-row .pt-menu-row-go {
-    width: 16px;
-    height: 16px;
-    color: var(--pt-text-muted);
+    width: 20px;
+    height: 20px;
+    color: var(--pt-text-secondary);
 }
 
 /* -- Buttons, fields, checkboxes and sliders share one look on pages ------ */
@@ -68,7 +68,7 @@ html.pt-themed.pt-backdrop #chat {
 html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) .menu_button {
     border: 1px solid var(--pt-border);
     border-radius: var(--pt-radius-sm);
-    background-color: var(--pt-surface);
+    background-color: var(--pt-surface-elevated);
     color: var(--pt-text-primary);
     font-weight: 600;
     filter: none;
@@ -85,7 +85,6 @@ html.pt-touch :is(.drawer-content, .popup, #character_popup) .menu_button:is(.to
    styles/st/touch.css, which may beat SillyTavern's !important). A filled danger button is kept for the confirm
    button of a delete dialog. */
 html.pt-touch :is(.drawer-content, .popup, #character_popup) .menu_button:is(.redWarningBG, .red_button, .danger) {
-    border-color: color-mix(in srgb, var(--pt-danger) 45%, transparent);
     color: var(--pt-danger);
 }
 
@@ -112,7 +111,7 @@ html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup)
 
 html.pt-touch input[type='checkbox']:not(.pt-switch):not(.del_checkbox) {
     border: 2px solid color-mix(in srgb, var(--pt-text-primary) 45%, transparent);
-    border-radius: 7px;
+    border-radius: 6px;
     background-color: transparent;
     outline: none;
     box-shadow: none;
@@ -137,39 +136,37 @@ html input[type='checkbox'].pt-switch:focus-visible {
 html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext) > input[type='checkbox']:not(.pt-switch) {
     position: relative;
     flex: 0 0 auto;
-    width: 40px !important;
-    height: 24px !important;
-    min-width: 40px;
+    width: var(--pt-switch-w) !important;
+    height: var(--pt-switch-h) !important;
+    min-width: var(--pt-switch-w);
     margin: 0;
-    border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 55%, transparent) !important;
+    border: 0 !important;
     border-radius: 999px !important;
-    background-color: var(--pt-surface-elevated) !important;
+    background-color: var(--pt-switch-off) !important;
 }
 
-/* Off: a muted knob, so the switch reads on light themes too. On: the accent's own text colour. */
 html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext) > input[type='checkbox']:not(.pt-switch)::before {
     content: '';
     position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 18px;
-    height: 18px;
+    top: calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2);
+    left: calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2);
+    width: var(--pt-switch-knob);
+    height: var(--pt-switch-knob);
     border-radius: 999px;
-    background: var(--pt-text-secondary);
+    background: var(--pt-text-primary);
     box-shadow: none;
     clip-path: none;
     transform: none;
-    transition: transform var(--pt-dur) var(--pt-ease);
+    transition: transform var(--pt-dur-fast) var(--pt-ease);
 }
 
 html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext) > input[type='checkbox']:not(.pt-switch):checked {
-    border-color: var(--pt-accent) !important;
     background-color: var(--pt-accent) !important;
 }
 
 html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext) > input[type='checkbox']:not(.pt-switch):checked::before {
     background: var(--pt-on-accent);
-    transform: translateX(16px);
+    transform: translateX(calc(var(--pt-switch-w) - var(--pt-switch-h)));
 }
 
 html.pt-touch .drawer-content label.checkbox_label:has(> input[type='checkbox']) {
@@ -182,8 +179,8 @@ html.pt-touch input[type='checkbox']:not(.pt-switch)::before {
     box-shadow: inset 1em 1em var(--pt-on-accent);
 }
 
-/* SillyTavern range sliders: unified with Pocket Tavern's .pt-slider (6px rounded track drawn on the native
-   track pseudo-elements so padding never clips it into a needle, crisp unfilled contrast, 22px accent knob). */
+/* SillyTavern range sliders: unified with Pocket Tavern's .pt-slider (4px track drawn on the native
+   track pseudo-elements so padding never clips it into a needle, 18px accent knob). */
 html.pt-touch input[type='range']:not(.pt-slider) {
     height: 44px !important;
     margin: 0 !important;
@@ -198,7 +195,7 @@ html.pt-touch input[type='range']:not(.pt-slider) {
     touch-action: pan-y;
     -webkit-appearance: none;
     appearance: none;
-    --pt-track-bg: color-mix(in srgb, var(--pt-text-secondary) 26%, var(--pt-surface-elevated));
+    --pt-track-bg: var(--pt-switch-off);
     --pt-track: linear-gradient(to right, var(--pt-accent) var(--pt-fill, 0%), var(--pt-track-bg) var(--pt-fill, 0%));
 }
 
@@ -207,7 +204,7 @@ html.pt-touch.pt-rtl input[type='range']:not(.pt-slider) {
 }
 
 html.pt-touch input[type='range']:not(.pt-slider)::-webkit-slider-runnable-track {
-    height: 6px !important;
+    height: 4px !important;
     border: 0 !important;
     border-radius: var(--pt-radius-full) !important;
     background: var(--pt-track) !important;
@@ -215,7 +212,7 @@ html.pt-touch input[type='range']:not(.pt-slider)::-webkit-slider-runnable-track
 }
 
 html.pt-touch input[type='range']:not(.pt-slider)::-moz-range-track {
-    height: 6px !important;
+    height: 4px !important;
     border: 0 !important;
     border-radius: var(--pt-radius-full) !important;
     background: var(--pt-track-bg) !important;
@@ -223,18 +220,18 @@ html.pt-touch input[type='range']:not(.pt-slider)::-moz-range-track {
 }
 
 html.pt-touch input[type='range']:not(.pt-slider)::-moz-range-progress {
-    height: 6px !important;
+    height: 4px !important;
     border-radius: var(--pt-radius-full) !important;
     background: var(--pt-accent) !important;
 }
 
-/* 22px knob centred on the 6px track: (6 − 22) / 2 = −8px. */
+/* 20px knob (18px and its ring) centred on the 4px track: (4 − 20) / 2 = −8px. */
 html.pt-touch input[type='range']:not(.pt-slider)::-webkit-slider-thumb {
     box-sizing: border-box;
-    width: 22px !important;
-    height: 22px !important;
+    width: 20px !important;
+    height: 20px !important;
     margin-top: -8px !important;
-    border: 2px solid var(--pt-surface) !important;
+    border: 2px solid var(--pt-bg) !important;
     border-radius: var(--pt-radius-full) !important;
     background: var(--pt-accent) !important;
     box-shadow: var(--pt-shadow-raise) !important;
@@ -245,9 +242,9 @@ html.pt-touch input[type='range']:not(.pt-slider)::-webkit-slider-thumb {
 
 html.pt-touch input[type='range']:not(.pt-slider)::-moz-range-thumb {
     box-sizing: border-box;
-    width: 22px !important;
-    height: 22px !important;
-    border: 2px solid var(--pt-surface) !important;
+    width: 20px !important;
+    height: 20px !important;
+    border: 2px solid var(--pt-bg) !important;
     border-radius: var(--pt-radius-full) !important;
     background: var(--pt-accent) !important;
     box-shadow: var(--pt-shadow-raise) !important;
@@ -283,7 +280,7 @@ html.pt-touch input[type='range']:not(.pt-slider):focus-visible {
     outline-offset: -8px;
 }
 
-/* SillyTavern slider number inputs: match Pocket Tavern's compact elevated value pill with room for 7-digit context sizes. */
+/* SillyTavern slider number inputs: match Pocket Tavern's value field with room for 7-digit context sizes. */
 html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.neo-range-input, .range-block-counter input[type='number']) {
     box-sizing: border-box;
     width: 88px !important;
@@ -292,11 +289,11 @@ html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup)
     min-height: 36px !important;
     margin: var(--pt-space-1) 0 !important;
     padding: 0 var(--pt-space-2) !important;
-    border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 24%, var(--pt-border)) !important;
-    border-radius: var(--pt-radius-full) !important;
-    background-color: var(--pt-surface-elevated) !important;
+    border: 1px solid var(--pt-border) !important;
+    border-radius: var(--pt-radius-xs) !important;
+    background-color: var(--pt-surface) !important;
     color: var(--pt-text-primary) !important;
-    box-shadow: var(--pt-highlight) !important;
+    box-shadow: none !important;
     font-family: var(--pt-font-ui);
     font-size: var(--pt-text-body) !important;
     font-weight: 600;
@@ -311,7 +308,7 @@ html.pt-phone.pt-touch :is(.drawer-content, .popup, #character_popup, #select_ch
 
 @media (hover: hover) {
     html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.neo-range-input, .range-block-counter input[type='number']):hover {
-        border-color: color-mix(in srgb, var(--pt-accent) 45%, var(--pt-border)) !important;
+        background-color: var(--pt-surface-elevated) !important;
     }
 }
 
@@ -322,9 +319,10 @@ html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup)
 }
 
 html.pt-touch .drawer-content .standoutHeader {
-    border: 1px solid var(--pt-border) !important;
-    border-radius: var(--pt-radius);
-    background: var(--pt-surface) !important;
+    padding-inline: 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: none !important;
     box-shadow: none !important;
 }
 
@@ -340,4 +338,56 @@ html.pt-touch .drawer-content .title_restorable.standoutHeader {
 
 html.pt-touch .drawer-content .title_restorable.standoutHeader > .flex-container {
     flex-wrap: nowrap;
+}
+
+/* Radio buttons: one ring in the theme's colours (the browser's own were white with a blue dot on every theme).
+   !important beats SillyTavern's and Moonlit Echoes' own input rules. */
+html.pt-touch :is(.drawer-content, .popup, #character_popup) input[type='radio'] {
+    appearance: none;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 20px !important;
+    height: 20px !important;
+    min-height: 0;
+    margin: 0;
+    border: 2px solid var(--pt-text-muted) !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    cursor: pointer;
+}
+
+html.pt-touch :is(.drawer-content, .popup, #character_popup) input[type='radio']::before {
+    content: none;
+}
+
+html.pt-touch :is(.drawer-content, .popup, #character_popup) input[type='radio']:checked {
+    border-color: var(--pt-accent) !important;
+    background: radial-gradient(circle, var(--pt-accent) 0 5px, transparent 5.5px) !important;
+}
+
+html.pt-touch :is(.drawer-content, .popup, #character_popup) input[type='radio']:focus-visible {
+    outline: 2px solid var(--pt-accent);
+    outline-offset: 2px;
+}
+
+/* Lists that take several choices (a browser's own list box): the theme's field, not the browser's black.
+   !important beats SillyTavern's select background, which it sets with one. */
+html.pt-touch select[multiple] {
+    min-height: 96px;
+    padding: var(--pt-space-2);
+    background: var(--pt-field) !important;
+    color: var(--pt-text-primary);
+}
+
+html.pt-touch select[multiple] :is(option, optgroup) {
+    padding: var(--pt-space-1);
+    background: transparent;
+    color: inherit;
+    font-family: var(--pt-font-ui);
+}
+
+html.pt-touch select[multiple] optgroup {
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
 }

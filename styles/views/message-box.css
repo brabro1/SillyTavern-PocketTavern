@@ -68,7 +68,7 @@ html.pt-desktop.pt-chat.pt-compact .pt-plus-btn {
     height: 36px;
     padding: 0 var(--pt-space-3);
     border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius-full);
+    border-radius: var(--pt-radius-xs);
     background: var(--pt-surface);
     box-shadow: var(--pt-highlight), var(--pt-shadow-card);
     color: var(--pt-text-primary);

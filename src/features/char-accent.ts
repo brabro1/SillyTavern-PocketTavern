@@ -40,7 +40,33 @@ function rgbToHex(r: number, g: number, b: number) {
     return `#${to(r)}${to(g)}${to(b)}`;
 }
 
-/** Picks a vibrant, calm representative hue from an already-loaded image via a 16x16 canvas. */
+/** How many slices the colour wheel is cut into when looking for a picture's main colour. */
+const HUES = 12;
+
+/** Red, green and blue (0-255) as hue in turns, and saturation and lightness 0-1. */
+function toHsl(r: number, g: number, b: number) {
+    const max = Math.max(r, g, b) / 255;
+    const min = Math.min(r, g, b) / 255;
+    const d = max - min;
+    const l = (max + min) / 2;
+    if (!d) return { h: 0, s: 0, l };
+    const turn = max === r / 255 ? ((g - b) / 255 / d + 6) % 6 : max === g / 255 ? (b - r) / 255 / d + 2 : (r - g) / 255 / d + 4;
+    return { h: turn / 6, s: d / (1 - Math.abs(2 * l - 1)), l };
+}
+
+function fromHsl(h: number, s: number, l: number) {
+    const a = s * Math.min(l, 1 - l);
+    const channel = (n: number) => {
+        const k = (n + h * 12) % 12;
+        return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
+    };
+    return rgbToHex(channel(0), channel(8), channel(4));
+}
+
+/**
+ * The picture's main colour, from an already-loaded image via a 16x16 canvas: the heaviest slice of the colour wheel,
+ * so pink hair in a green forest gives pink or green, never the brown in between. Kept clear and calm.
+ */
 function sampleImage(img: HTMLImageElement) {
     try {
         const canvas = document.createElement('canvas');
@@ -50,10 +76,7 @@ function sampleImage(img: HTMLImageElement) {
         if (!g) return null;
         g.drawImage(img, 0, 0, 16, 16);
         const { data } = g.getImageData(0, 0, 16, 16);
-        let rSum = 0;
-        let gSum = 0;
-        let bSum = 0;
-        let weightSum = 0;
+        const slices = Array.from({ length: HUES }, () => ({ r: 0, g: 0, b: 0, w: 0 }));
         for (let i = 0; i < data.length; i += 4) {
             if (data[i + 3] < 160) continue;
             const r = data[i];
@@ -66,13 +89,16 @@ function sampleImage(img: HTMLImageElement) {
             // Skip near-black, near-white and muddy neutrals; favour expressive mid-tone colours.
             if (sat < 0.22 || lum < 0.12 || lum > 0.9) continue;
             const w = sat * sat * (1 - Math.abs(lum - 0.55));
-            rSum += r * w;
-            gSum += gr * w;
-            bSum += b * w;
-            weightSum += w;
+            const slice = slices[Math.floor(toHsl(r, gr, b).h * HUES) % HUES];
+            slice.r += r * w;
+            slice.g += gr * w;
+            slice.b += b * w;
+            slice.w += w;
         }
-        if (weightSum < 0.1) return null;
-        return rgbToHex(rSum / weightSum, gSum / weightSum, bSum / weightSum);
+        const main = slices.reduce((a, b) => (b.w > a.w ? b : a));
+        if (main.w < 0.1) return null;
+        const { h: hue, s, l } = toHsl(main.r / main.w, main.g / main.w, main.b / main.w);
+        return fromHsl(hue, Math.min(0.72, Math.max(0.5, s)), Math.min(0.68, Math.max(0.5, l)));
     } catch {
         return null;
     }

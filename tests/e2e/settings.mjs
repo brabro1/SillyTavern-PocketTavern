@@ -69,7 +69,7 @@ for (const layout of ['phone', 'desktop']) {
         await page.waitForFunction(() => document.documentElement.classList.contains('pt-on') && SillyTavern.getContext().characters.length, null, { timeout: 60000 });
         await page.waitForTimeout(5000);
         await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
-        saved = await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.mobileUI; return { theme: s.theme, stTheme: s.stTheme, accentColor: s.accentColor ?? '', adaptiveAccent: !!s.adaptiveAccent, bgDim: Number(s.bgDim) || 0, chatLook: s.chatLook ?? 'cards', readingFont: s.readingFont ?? 'system', modernFont: s.modernFont ?? true, textSize: s.textSize ?? 'normal', jumpButton: s.jumpButton, personaButton: s.personaButton ?? true, extensionsTab: !!s.extensionsTab, lorebookUi: s.lorebookUi ?? 'both' }; });
+        saved = await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.mobileUI; return { theme: s.theme, stTheme: s.stTheme, accentColor: s.accentColor ?? '', adaptiveAccent: !!s.adaptiveAccent, bgDim: Number(s.bgDim) || 0, chatLook: s.chatLook ?? 'quiet', readingFont: s.readingFont ?? 'system', modernFont: s.modernFont ?? true, textSize: s.textSize ?? 'normal', jumpButton: s.jumpButton, personaButton: s.personaButton ?? true, extensionsTab: !!s.extensionsTab, lorebookUi: s.lorebookUi ?? 'both' }; });
         await openSettings(page);
         await page.waitForTimeout(350);
         await page.screenshot({ path: `${OUT}/${layout}-hub.png` });
@@ -122,7 +122,7 @@ for (const layout of ['phone', 'desktop']) {
             if (await page.evaluate(() => document.querySelector('#pt-page .pt-setting-search input')?.value)) throw new Error('the field kept its text');
         });
 
-        await step('SillyTavern Settings sections render as modern cards with 1-tap quick section pills, and Back returns straight to Settings', async () => {
+        await step('SillyTavern Settings sections are flat rows with their sections as one tab switch, and Back returns straight to Settings', async () => {
             await page.evaluate(tapRow, 'Display');
             await waitFor(page, 'Display section open', () => document.documentElement.dataset.ptPage === 'user-settings-button' && document.getElementById('user-settings-block')?.dataset.ptView === 'display');
             await page.waitForTimeout(300);
@@ -137,7 +137,7 @@ for (const layout of ['phone', 'desktop']) {
                     cardBg: card ? getComputedStyle(card).backgroundColor : '',
                 };
             });
-            if (displayInfo.title !== 'Display' || displayInfo.pillCount < 6 || displayInfo.activePill !== 'display' || !displayInfo.cardBg || displayInfo.cardBg === 'rgba(0, 0, 0, 0)') {
+            if (displayInfo.title !== 'Display' || displayInfo.pillCount < 6 || displayInfo.activePill !== 'display' || displayInfo.cardBg !== 'rgba(0, 0, 0, 0)') {
                 throw new Error(JSON.stringify(displayInfo));
             }
             // Jump straight to Look via the quick pill bar without going Back, and verify redundant controls stay hidden.
@@ -185,14 +185,14 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, 'default accent restored', () => SillyTavern.getContext().extensionSettings.mobileUI.accentColor === '');
         });
 
-        await step('Appearance starts with the chat background and holds only colours and themes; the rest is on Messages and Interface', async () => {
+        await step('Appearance starts with the Style and the chat background and holds only colours and themes; the rest is on Messages and Interface', async () => {
             const look = await page.evaluate(() => ({
                 first: document.querySelector('#pt-page .pt-list-row-title')?.textContent,
                 choices: [...document.querySelectorAll('#pt-page .pt-choice-setting .pt-list-header')].map(node => node.textContent),
             }));
             const groups = await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-header')].map(node => node.textContent));
             for (const want of ['Your themes', 'Your whole look']) if (!groups.includes(want)) throw new Error(`no ${want}: ${JSON.stringify(groups)}`);
-            if (look.first !== 'Chat background' || look.choices.length) throw new Error(JSON.stringify(look));
+            if (look.first !== 'Chat background' || look.choices.join() !== 'Style') throw new Error(JSON.stringify(look));
             await back(page, phone);
             await openOwn(page, 'Messages', 'pt-display');
         });
@@ -202,7 +202,9 @@ for (const layout of ['phone', 'desktop']) {
             await lookGroup.locator('.pt-segment[data-value="editorial"]').click();
             await waitFor(page, 'editorial look saved', () => SillyTavern.getContext().extensionSettings.mobileUI.chatLook === 'editorial' && document.documentElement.dataset.ptLook === 'editorial');
             await lookGroup.locator('.pt-segment[data-value="cards"]').click();
-            await waitFor(page, 'cards look restored', () => SillyTavern.getContext().extensionSettings.mobileUI.chatLook === 'cards');
+            await waitFor(page, 'cards look saved', () => SillyTavern.getContext().extensionSettings.mobileUI.chatLook === 'cards' && !document.documentElement.dataset.ptLook);
+            await lookGroup.locator('.pt-segment[data-value="quiet"]').click();
+            await waitFor(page, 'quiet look saved', () => document.documentElement.dataset.ptLook === 'quiet');
             const fontGroup = page.locator('#pt-page .pt-choice-setting', { hasText: 'Reading font' });
             await fontGroup.locator('.pt-segment[data-value="serif"]').click();
             await waitFor(page, 'serif font saved', () => SillyTavern.getContext().extensionSettings.mobileUI.readingFont === 'serif' && document.documentElement.dataset.ptFont === 'serif');
@@ -565,7 +567,7 @@ for (const layout of ['phone', 'desktop']) {
                     soundSize: sound ? parseFloat(getComputedStyle(sound).fontSize) : 0,
                 };
             });
-            if (!stCheck.movingUiHidden || stCheck.smoothSize < 15.5 || stCheck.soundSize < 15.5) {
+            if (!stCheck.movingUiHidden || stCheck.smoothSize < 15 || stCheck.soundSize < 15) {
                 throw new Error(JSON.stringify(stCheck));
             }
             await back(page, phone);
@@ -705,7 +707,7 @@ for (const layout of ['phone', 'desktop']) {
             if (!lookCheck.hasSlider || lookCheck.sliderPadTop !== '0px' || lookCheck.sliderHeight !== '44px') {
                 throw new Error(`Look slider not redesigned cleanly: ${JSON.stringify(lookCheck)}`);
             }
-            if (lookCheck.counterRadius !== '999px' || lookCheck.counterHeight !== '36px' || lookCheck.counterAlign !== 'center') {
+            if (parseFloat(lookCheck.counterRadius) < 8 || parseFloat(lookCheck.counterRadius) > 14 || lookCheck.counterHeight !== '36px' || lookCheck.counterAlign !== 'center') {
                 throw new Error(`Look number pill not styled cleanly: ${JSON.stringify(lookCheck)}`);
             }
             if (!lookCheck.helpText) throw new Error(`Look Chat Width missing description: ${JSON.stringify(lookCheck)}`);

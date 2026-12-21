@@ -49,6 +49,8 @@ const DEFAULTS = Object.freeze({
     /** Customize (src/themes/customize.ts → LOOK_DEFAULTS): your themes, your CSS snippets and the look's choices. */
     customThemes: [],
     userCss: [],
+    /** 'quiet' | 'pictures' (DESIGN.md → Styles) */
+    uiStyle: 'quiet',
     /** 'shadows' | 'lines' */
     edges: 'shadows',
     /** 'flat' | 'soft' | 'deep' */
@@ -95,7 +97,8 @@ const DEFAULTS = Object.freeze({
     foldLong: true,
     contextMeter: true,
     personaButton: true,
-    chatLook: 'cards',
+    /** 'quiet' | 'cards' | 'bubbles' | 'flat' | 'editorial' */
+    chatLook: 'quiet',
     loreCards: true,
     sharpPictures: true,
     animatedPictures: true,

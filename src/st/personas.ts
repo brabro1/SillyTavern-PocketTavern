@@ -60,7 +60,7 @@ export function syncPersonaTabs() {
         const tab = (mode: string, iconName: string, label: string) => h('button', {
             type: 'button',
             role: 'tab',
-            class: 'pt-seg',
+            class: 'pt-segment pt-seg pt-focus',
             'data-mode': mode,
             onclick: () => {
                 block.classList.toggle('pt-persona-edit', mode === 'edit');
@@ -68,7 +68,7 @@ export function syncPersonaTabs() {
                 block.closest('.drawer-content')?.scrollTo?.({ top: 0 });
             },
         }, [ui(iconName), h('span', { class: 'pt-seg-text', text: label })]);
-        bar = h('div', { id: 'pt_persona_tabs', class: 'pt-segmented pt-persona-tabs', role: 'tablist' }, [
+        bar = h('div', { id: 'pt_persona_tabs', class: 'pt-segments pt-persona-tabs', role: 'tablist' }, [
             tab('list', 'users', 'All personas'),
             tab('edit', 'pencil', 'Edit current'),
         ]);

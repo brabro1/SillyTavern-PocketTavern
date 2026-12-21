@@ -42,7 +42,7 @@ Pocket Tavern is a SillyTavern extension that replaces its crowded screens with 
 | 💻 **Made for computers** | A rail with pages beside the chat, floating windows you can pop out, <kbd>Ctrl</kbd>+<kbd>K</kbd> to search everything, and a panel you resize by its edge. |
 | 💬 **Better chatting** | Chats grouped by character, swipe arrows, a formatting bar, a Draft helper that writes or polishes your message, voice input, translation and the model name on each reply. |
 | 🗂️ **Clearer screens** | Characters as picture cards, lorebook entries as cards, one tidy presets card, and a line under every setting saying what it does. |
-| 🎨 **Your look** | 17 themes or your own, accent colours, four chat looks, fonts, density, corners and shadows, and your own CSS for the details. |
+| 🎨 **Your look** | 17 themes or your own, accent colours, two styles, five chat looks, fonts, density, corners and shadows, and your own CSS for the details. |
 | 🛟 **Safe by design** | It never writes your data itself, steps aside on any error with your chats untouched, and speaks 7 languages, Arabic right to left. |
 
 ## Install

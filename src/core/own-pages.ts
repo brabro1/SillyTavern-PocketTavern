@@ -18,6 +18,7 @@ import { voiceSettingsPage } from '../views/voice-settings.ts';
 import { syncPage } from '../views/sync.ts';
 import { defineCustomizePages, lookActions } from './customize-pages.ts';
 import { LOOK_DEFAULTS, lookValue } from '../themes/customize.ts';
+import { fullPicture } from '../features/pictures.ts';
 import {
     connectGitHubVault,
     connectWebDavVault,
@@ -89,6 +90,8 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         searchIndex: searchIndexForHome,
         chooseCharacter: () => currentShell()?.onTab('rightNavHolder'),
         showQuickPicks: () => settings.quickPicks !== false && ctx().powerUserSettings?.hotswap_enabled !== false,
+        pictureFirst: () => lookValue(settings, 'uiStyle') === 'pictures',
+        fullPicture,
         chatsView: () => settings.chatsView || 'recent',
         setChatsView: (mode: string) => {
             settings.chatsView = mode;
@@ -235,7 +238,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         loadStThemes: () => loadSillyTavernThemes(),
         pickTheme,
         importTheme: document.getElementById('ui_preset_import_button') ? (done: () => void) => importSillyTavernTheme(done) : null,
-        chatLook: () => { const stStyle = stChatStyleName(); return { look: stStyle ? '' : (settings.chatLook || 'cards'), stStyle }; },
+        chatLook: () => { const stStyle = stChatStyleName(); return { look: stStyle ? '' : (settings.chatLook || 'quiet'), stStyle }; },
         pickChatLook,
         desktop: isWide,
         chatWidth: () => {

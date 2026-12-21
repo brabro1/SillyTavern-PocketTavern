@@ -1,4 +1,4 @@
-/* Fields (DESIGN.md → Components → Fields): rounded rectangles, 44px tall, a hairline border. */
+/* Fields (DESIGN.md → Components → Fields): rounded rectangles, 44px tall, one quiet fill. */
 
 .pt-form-field {
     display: grid;
@@ -150,7 +150,3 @@ html.pt-touch :is(.pt-text-field, .pt-search-box-input) {
     display: none;
 }
 
-/* The search field sits slightly in (DESIGN.md → Elevation). */
-.pt-search-box-input {
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.18);
-}

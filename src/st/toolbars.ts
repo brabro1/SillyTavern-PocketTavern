@@ -1,12 +1,13 @@
 // Rows of unlabelled SillyTavern icon buttons become one calm row (DESIGN.md → Components → Labelled toolbar):
 // the main action or two as labelled buttons, everything else named in a ⋯ menu. Used for the Connection
-// Profile row on the API page, a lorebook's page, Formatting's four template pickers and Quick Reply's set editor. Every button presses
+// Profile row on the API page, a lorebook's page, the prompt list, Formatting's four template pickers and Quick Reply's set editor. Every button presses
 // SillyTavern's own hidden button; nothing of SillyTavern's is moved. SillyTavern's buttons are hidden by CSS
 // keyed on `.pt-tb-managed` (styles/st/ai.css, styles/st/lorebooks.css, styles/st/formatting.css), so turning off
 // removes our row and shows them again.
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
-import { CONNECTION_PROFILE_BUTTONS, CONNECTION_PROFILES, LOREBOOK_BUTTONS, QUICK_REPLY_BUTTONS, QUICK_REPLY_SET, WORLD_INFO_DRAWER } from './selectors.ts';
+import { safe } from '../core/lifecycle.ts';
+import { CONNECTION_PROFILE_BUTTONS, CONNECTION_PROFILES, LOREBOOK_BUTTONS, PROMPT_LIST, PROMPT_LIST_BUTTONS, PROMPT_LIST_FOOTER, QUICK_REPLY_BUTTONS, QUICK_REPLY_SET, WORLD_INFO_DRAWER } from './selectors.ts';
 
 import type { AppDeps } from '../core/deps.ts';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
@@ -73,7 +74,7 @@ const TOOLBARS: Toolbar[] = [
         marks: () => [find(CONNECTION_PROFILES)?.parentElement],
         title: 'Profile options',
         pills: [
-            [CONNECTION_PROFILE_BUTTONS.update, 'save', 'Save', true],
+            [CONNECTION_PROFILE_BUTTONS.update, 'save', 'Save'],
             [CONNECTION_PROFILE_BUTTONS.create, 'file-plus', 'New'],
         ],
         menu: [
@@ -108,6 +109,26 @@ const TOOLBARS: Toolbar[] = [
             [[LOREBOOK_BUTTONS.remove, 'trash', 'Delete lorebook', '', true]],
         ],
     },
+    {
+        // The prompt list (Presets → Prompts): the picker of prompts not in the list, then what can be done with it.
+        key: 'prompts',
+        on: () => deps.settings().touchSizing,
+        host: () => document.querySelector(PROMPT_LIST_FOOTER),
+        marks: () => [document.querySelector(PROMPT_LIST_FOOTER)],
+        title: 'Prompt list options',
+        pills: [
+            [PROMPT_LIST_BUTTONS.insert, 'plus', 'Add to list'],
+            [PROMPT_LIST_BUTTONS.create, 'file-plus', 'New prompt'],
+        ],
+        menu: [
+            [
+                [PROMPT_LIST_BUTTONS.importList, 'file-import', 'Import prompt list'],
+                [PROMPT_LIST_BUTTONS.exportList, 'file-export', 'Export prompt list'],
+                [PROMPT_LIST_BUTTONS.reset, 'reset', 'Reset prompt list', 'Back to SillyTavern\'s order for this character'],
+            ],
+            [[PROMPT_LIST_BUTTONS.remove, 'trash', 'Delete the picked prompt', '', true]],
+        ],
+    },
     ...['context', 'instruct', 'sysprompt', 'reasoning'].map(templateToolbar),
     {
         // Quick Reply's set editor: the set picker, then New set and ⋯ (its header row, `.qr--head`).
@@ -129,7 +150,21 @@ const TOOLBARS: Toolbar[] = [
     },
 ];
 
+/** SillyTavern draws the prompt list again on its own, which takes our row with it: it goes back before the next frame. */
+const promptWatch = { observer: null as MutationObserver | null, target: null as HTMLElement | null };
+
+function watchPromptList() {
+    const target = document.getElementById(PROMPT_LIST);
+    if (promptWatch.target === target) return;
+    promptWatch.observer?.disconnect();
+    promptWatch.target = target;
+    promptWatch.observer = target && new MutationObserver(safe('the prompt list', syncToolbars));
+    promptWatch.observer?.observe(target!, { childList: true, subtree: true });
+}
+
 export function teardownToolbars() {
+    promptWatch.observer?.disconnect();
+    promptWatch.observer = promptWatch.target = null;
     document.querySelectorAll('.pt-tb').forEach(node => node.remove());
     document.querySelectorAll('.pt-tb-managed').forEach(node => node.classList.remove('pt-tb-managed'));
 }
@@ -188,6 +223,7 @@ export function syncToolbars() {
         teardownToolbars();
         return;
     }
+    watchPromptList();
     for (const spec of TOOLBARS) {
         const host = spec.host();
         const mine = document.querySelector(`.pt-tb--${spec.key}`);

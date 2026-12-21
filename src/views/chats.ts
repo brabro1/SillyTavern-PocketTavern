@@ -10,7 +10,8 @@ import { button } from '../ui/button.ts';
 import { emptyState } from '../ui/feedback.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { stLogo } from '../ui/st-logo.ts';
-import { pick, pickRow } from '../ui/picks.ts';
+import { heroCard } from '../ui/hero-card.ts';
+import { pick, pickCard, pickRow } from '../ui/picks.ts';
 import { searchBox } from '../ui/field.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import type { PageSpec } from '../shell/page.ts';
@@ -62,6 +63,10 @@ export function chatsPage(actions: {
     /** Everything else Search everything finds. */
     searchIndex: () => Promise<SearchItem[]>;
     chooseCharacter: () => void;
+    /** The Picture first style is on: the last chat as a large card, and Most chatted as portraits. */
+    pictureFirst: () => boolean;
+    /** A picture at its full size, from its thumbnail. */
+    fullPicture: (src: string | undefined) => string | undefined;
     /** Whether Most chatted shows. */
     showQuickPicks?: () => boolean;
     /** 'recent' or 'character'. */
@@ -217,6 +222,7 @@ export function chatsPage(actions: {
                     return scoreB - scoreA || b.chats.length - a.chats.length || b.latest - a.latest;
                 });
                 const picks: HTMLButtonElement[] = [];
+                const make = (options: Parameters<typeof pick>[0]) => (actions.pictureFirst() ? pickCard({ ...options, picture: actions.fullPicture(options.picture) }) : pick(options));
                 let assistantIncluded = false;
                 for (const entry of ranked.slice(0, QUICK_PICKS)) {
                     const latest = entry.chats[0];
@@ -228,7 +234,7 @@ export function chatsPage(actions: {
                         : (entry.messages > 0 ? (entry.messages === 1 ? t('1 msg') : t('{count} msgs', { count: entry.messages })) : '');
                     const top = picks.length === 0 && (entry.messages > 0 || entry.chats.length > 0);
                     if (isAssistant) {
-                        picks.push(pick({
+                        picks.push(make({
                             name: t('Assistant'),
                             picture: actions.assistant!.picture,
                             label: t('Ask the Assistant'),
@@ -238,7 +244,7 @@ export function chatsPage(actions: {
                             top,
                         }));
                     } else if (latest.group) {
-                        picks.push(pick({
+                        picks.push(make({
                             name: who.name,
                             picture: who.picture,
                             label: t('Open the latest chat with {name}', { name: who.name }),
@@ -248,7 +254,7 @@ export function chatsPage(actions: {
                             top,
                         }));
                     } else {
-                        picks.push(pick({
+                        picks.push(make({
                             name: who.name,
                             picture: who.picture,
                             label: t('Open the page of {name}', { name: who.name }),
@@ -260,7 +266,7 @@ export function chatsPage(actions: {
                     }
                 }
                 if (actions.assistant && !assistantIncluded) {
-                    picks.push(pick({
+                    picks.push(make({
                         name: t('Assistant'),
                         picture: actions.assistant.picture,
                         label: t('Ask the Assistant'),
@@ -273,6 +279,15 @@ export function chatsPage(actions: {
                     h('div', { class: 'pt-list-header', text: 'Most chatted' }),
                     pickRow(picks, t('Most chatted')),
                 ]);
+            };
+
+            /** Picture first: the last chat, large. */
+            const lastChat = (allChats: RecentChat[]) => {
+                // On desktop the welcome beside the panel opens with that card, or the chat itself is open.
+                if (!actions.pictureFirst() || document.documentElement.classList.contains('pt-desktop')) return null;
+                const latest = allChats.reduce((a, b) => (chatTime(b) > chatTime(a) ? b : a));
+                const who = actions.owner(latest);
+                return heroCard({ name: who.name, picture: actions.fullPicture(who.picture), preview: latest.mes ?? '', when: chatWhen(chatTime(latest)), onOpen: () => actions.openChat(latest) });
             };
 
             /** Today, Yesterday, Earlier this week or Older, from when a chat was last written to. */
@@ -294,7 +309,7 @@ export function chatsPage(actions: {
                 const tab = (id: string, label: string) => h('button', {
                     type: 'button',
                     role: 'tab',
-                    class: `pt-chats-mode-btn pt-focus pt-press${current === id ? ' pt-chats-mode-btn--on' : ''}`,
+                    class: `pt-segment pt-chats-mode-btn pt-focus${current === id ? ' pt-chats-mode-btn--on' : ''}`,
                     'aria-selected': String(current === id),
                     'data-mode': id,
                     onclick: () => {
@@ -303,7 +318,7 @@ export function chatsPage(actions: {
                         draw();
                     },
                 }, [h('span', { text: label })]);
-                return h('div', { class: 'pt-chats-mode', role: 'tablist', 'aria-label': 'Chat list view' }, [
+                return h('div', { class: 'pt-segments pt-chats-mode', role: 'tablist', 'aria-label': 'Chat list view' }, [
                     tab('recent', 'Recent'),
                     tab('character', 'By character'),
                 ]);
@@ -323,7 +338,7 @@ export function chatsPage(actions: {
                 }
                 for (const list of groups.values()) list.sort((a, b) => chatTime(b) - chatTime(a));
                 const all = [...groups.values()];
-                const out = [quickPicks(chats), modeBar()].filter(Boolean);
+                const out = [lastChat(chats), quickPicks(chats), modeBar()].filter(Boolean);
                 if (pinned.length) out.push(section('Pinned', pinned.map(row)));
                 if (mode === 'character') {
                     // Kahvana's view: every character and group sorted A-Z with all their chats tucked under one card.
@@ -431,8 +446,17 @@ export function chatsPage(actions: {
  * @param actions.version e.g. "Pocket Tavern 3.5.0 · SillyTavern 1.13.2" (shown as it is)
  * @param actions.showChats when the list is not already in the panel
  */
-export function chatsWelcome({ version, assistant, showChats, chooseCharacter, recent = [] }: { version: string; assistant: (() => void) | null; showChats: (() => void) | null; chooseCharacter: () => void; recent?: { name: string; picture?: string; preview: string; time: number | string; open: () => void; }[]; }) {
-    const hero = h('div', { class: 'pt-welcome' }, [
+export function chatsWelcome({ version, assistant, showChats, chooseCharacter, recent = [], pictureFirst = false }: { pictureFirst?: boolean; version: string; assistant: (() => void) | null; showChats: (() => void) | null; chooseCharacter: () => void; recent?: { name: string; picture?: string; fullPicture?: string; preview: string; time: number | string; open: () => void; }[]; }) {
+    // Picture first: the last chat's large card opens the page, then the ways in; the other chats follow.
+    const last = pictureFirst ? recent[0] : undefined;
+    const hero = h('div', { class: 'pt-welcome' }, last ? [
+        heroCard({ name: last.name, picture: last.fullPicture, preview: last.preview, when: chatWhen(last.time), onOpen: last.open }),
+        h('div', { class: 'pt-welcome-actions' }, [
+            showChats ? button({ label: 'Show chats', icon: 'chats', onClick: showChats }) : null,
+            button({ label: 'Choose a character', icon: 'users', onClick: chooseCharacter }),
+            assistant ? button({ label: 'Ask the Assistant', icon: 'bot', onClick: assistant }) : null,
+        ]),
+    ] : [
         h('div', { class: 'pt-welcome-logo-wrap', 'aria-hidden': 'true' }, [
             stLogo('pt-welcome-logo'),
         ]),
@@ -445,8 +469,9 @@ export function chatsWelcome({ version, assistant, showChats, chooseCharacter, r
             button({ label: 'Choose a character', icon: 'users', onClick: chooseCharacter }),
         ]),
     ]);
-    if (!recent.length) return h('div', { class: 'pt-welcome-stack' }, [hero]);
-    const cards = recent.slice(0, 3).map(item => {
+    const rest = recent.slice(last ? 1 : 0, 3);
+    if (!rest.length) return h('div', { class: 'pt-welcome-stack' }, [hero]);
+    const cards = rest.map(item => {
         const preview = h('span', { class: 'pt-welcome-recent-preview', dir: 'auto' });
         preview.append(formatPreview(item.preview));
         const when = chatWhen(item.time);

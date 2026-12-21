@@ -20,16 +20,16 @@ const DENSITY_NOTES: Record<string, string> = {
     comfortable: 'Roomy cards and bars.',
     compact: 'Slimmer bars and tighter cards, so more of the chat fits.',
 };
-const EDGES = [{ value: 'shadows', label: 'Shadows' }, { value: 'lines', label: 'Lines' }];
+const EDGES = [{ value: 'shadows', label: 'None' }, { value: 'lines', label: 'Lines' }];
 const EDGE_NOTES: Record<string, string> = {
-    shadows: 'Bars, cards and fields stand apart by their colour and a soft shadow, with no outlines.',
-    lines: 'A thin line around bars, cards and fields, as before.',
+    shadows: 'Bars, fields and buttons stand apart by their colour, with no outlines.',
+    lines: 'A thin line around bars, groups and fields.',
 };
 const DEPTHS = [{ value: 'flat', label: 'Flat' }, { value: 'soft', label: 'Soft' }, { value: 'deep', label: 'Deep' }];
 const DEPTH_NOTES: Record<string, string> = {
     flat: 'No shadows: surfaces differ by colour only.',
-    soft: 'Gentle shadows under cards, buttons and bars.',
-    deep: 'Stronger shadows, so cards float clearly above the page.',
+    soft: 'A light shadow under buttons and what floats above the page.',
+    deep: 'Stronger shadows under buttons, bars and fields.',
 };
 export const UI_FONTS = [
     { value: 'system', label: 'System', note: "Your device's own font." },
@@ -70,7 +70,7 @@ export function interfacePage(actions: { get: (key: string) => unknown; set: (ke
 
             // Shape and depth.
             body.append(choiceSetting({ title: 'Edges', options: EDGES, value: actions.get('edges') as string, note: value => EDGE_NOTES[value], onChange: value => actions.set('edges', value) }));
-            body.append(rangeSetting({ title: 'Corners', min: 4, max: 24, value: actions.get('corners') as number, unit: 'px', note: 'How round cards, fields and sheets are. Buttons stay round.', onChange: value => actions.set('corners', value) }));
+            body.append(rangeSetting({ title: 'Corners', min: 4, max: 24, value: actions.get('corners') as number, unit: 'px', note: 'How round buttons, fields, pictures and sheets are.', onChange: value => actions.set('corners', value) }));
             body.append(choiceSetting({ title: 'Depth', options: DEPTHS, value: actions.get('depth') as string, note: value => DEPTH_NOTES[value], onChange: value => actions.set('depth', value) }));
 
             // Letters and icons.

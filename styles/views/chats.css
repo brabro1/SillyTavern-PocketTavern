@@ -28,59 +28,17 @@
     height: 44px;
     margin: 0;
     padding: 0;
-    border: 1px solid color-mix(in srgb, var(--pt-accent) 44%, var(--pt-border));
+    border: 1px solid var(--pt-border);
     border-radius: var(--pt-radius-sm);
-    background: var(--pt-accent-soft);
-    color: var(--pt-accent);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
 
 @media (hover: hover) {
     .pt-chats-new:hover {
-        background: var(--pt-accent);
-        border-color: transparent;
-        color: var(--pt-on-accent);
-    }
-}
-
-/* Recent | By character view switcher (Kahvana's suggestion). */
-.pt-chats-mode {
-    display: flex;
-    gap: var(--pt-space-1);
-    padding: var(--pt-space-1);
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius-full);
-    background: var(--pt-surface);
-    box-shadow: var(--pt-highlight);
-}
-
-.pt-chats-mode-btn {
-    flex: 1 1 0;
-    min-height: 36px;
-    margin: 0;
-    padding: 0 var(--pt-space-3);
-    border: 0;
-    border-radius: var(--pt-radius-full);
-    background: transparent;
-    color: var(--pt-text-secondary);
-    font-family: var(--pt-font-ui);
-    font-size: var(--pt-text-sm);
-    font-weight: 600;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.pt-chats-mode-btn--on {
-    background: var(--pt-accent);
-    color: var(--pt-on-accent);
-    box-shadow: var(--pt-glow-soft);
-}
-
-@media (hover: hover) {
-    .pt-chats-mode-btn:not(.pt-chats-mode-btn--on):hover {
         background: var(--pt-surface-elevated);
-        color: var(--pt-text-primary);
     }
 }
 
@@ -105,9 +63,6 @@
 }
 
 .pt-chats-section-count {
-    padding: 0 var(--pt-space-2);
-    border-radius: var(--pt-radius-full);
-    background: var(--pt-surface-elevated);
     color: var(--pt-text-muted);
     font-family: var(--pt-font-ui);
     font-size: var(--pt-text-xs);
@@ -119,7 +74,6 @@
 .pt-chats-rows {
     display: flex;
     flex-direction: column;
-    gap: var(--pt-space-2);
 }
 
 .pt-chats-rows > .pt-chat-row {
@@ -205,38 +159,30 @@ html.pt-phone .pt-welcome-logo {
 
 /* -- One character's recent chats: the latest as a row, the rest in a dropdown under it ---------- */
 
+/* Chats are rows on the page with a hairline between them, like every group (DESIGN.md → Cards → Chat row).
+   They reach 12px past their text, so a pressed row has room around its words. */
+.pt-chats-rows > :is(.pt-chat-row, .pt-chat-group-card) {
+    position: relative;
+    margin-inline: calc(-1 * var(--pt-space-3));
+}
+
+.pt-chats-rows > * + *::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: var(--pt-space-3);
+    height: 1px;
+    background: var(--pt-divider);
+    pointer-events: none;
+}
+
+html.pt-edges-lines .pt-chats-rows > :is(.pt-chat-row, .pt-chat-group-card) {
+    margin-inline: 0;
+}
+
 .pt-chat-group-card {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius);
-    background: var(--pt-surface);
-    box-shadow: var(--pt-highlight), var(--pt-shadow-card);
-}
-
-/* A chat row on its own is a card too; on desktop it lifts a little under the mouse. */
-.pt-chats-rows > .pt-chat-row > .pt-chat-row-main {
-    border: 1px solid var(--pt-border);
-    box-shadow: var(--pt-highlight), var(--pt-shadow-card);
-}
-
-@media (hover: hover) {
-    html.pt-motion-full .pt-chats-rows > .pt-chat-row > .pt-chat-row-main:hover,
-    html.pt-motion-full .pt-chat-group-card:hover {
-        transform: translateY(-2px);
-    }
-}
-
-html.pt-motion-full .pt-chats-rows > .pt-chat-row > .pt-chat-row-main,
-html.pt-motion-full .pt-chat-group-card {
-    transition: transform var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease);
-}
-
-/* The rows inside share the card's surface. */
-.pt-chat-group-card .pt-chat-row-main {
-    border-radius: 0;
-    background: transparent;
 }
 
 .pt-chat-group-toggle {
@@ -247,10 +193,10 @@ html.pt-motion-full .pt-chat-group-card {
     width: 100%;
     min-height: 44px;
     margin: 0;
-    padding: 0 var(--pt-space-4);
-    padding-inline-start: calc(var(--pt-space-4) + 40px + var(--pt-space-3));
+    padding: 0 var(--pt-space-3);
+    padding-inline-start: calc(var(--pt-space-3) + 40px + var(--pt-space-3));
     border: 0;
-    border-top: 1px solid var(--pt-divider);
+    border-radius: var(--pt-radius-sm);
     background: transparent;
     color: var(--pt-text-secondary);
     font-family: var(--pt-font-ui);
@@ -261,12 +207,12 @@ html.pt-motion-full .pt-chat-group-card {
 }
 
 .pt-chat-group-toggle:active {
-    background: var(--pt-surface-elevated);
+    background: var(--pt-surface);
 }
 
 @media (hover: hover) {
     .pt-chat-group-toggle:hover {
-        background: var(--pt-surface-elevated);
+        background: var(--pt-surface);
         color: var(--pt-text-primary);
     }
 }
@@ -292,22 +238,15 @@ html.pt-motion-full .pt-chat-group-card {
 
 .pt-chat-group-card--open .pt-chat-group-panel {
     display: flex;
-    animation: pt-chat-group-in var(--pt-dur) var(--pt-ease);
-}
-
-@keyframes pt-chat-group-in {
-    from {
-        opacity: 0;
-        transform: translateY(-6px);
-    }
+    animation: pt-fade var(--pt-dur) var(--pt-ease);
 }
 
 .pt-chat-group-actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--pt-space-2);
-    padding: var(--pt-space-2) var(--pt-space-4);
-    padding-inline-start: calc(var(--pt-space-4) + 40px + var(--pt-space-3));
+    padding: var(--pt-space-2) var(--pt-space-3);
+    padding-inline-start: calc(var(--pt-space-3) + 40px + var(--pt-space-3));
 }
 
 .pt-chat-group-action {
@@ -318,7 +257,7 @@ html.pt-motion-full .pt-chat-group-card {
     margin: 0;
     padding: 0 var(--pt-space-3);
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--pt-radius-xs);
     background: var(--pt-surface-elevated);
     color: var(--pt-text-primary);
     font-family: var(--pt-font-ui);
@@ -358,7 +297,7 @@ html.pt-motion-off .pt-chat-group-chevron {
     gap: var(--pt-space-6);
     width: 100%;
     max-width: 560px;
-    animation: pt-welcome-in var(--pt-dur-slow) var(--pt-ease);
+    animation: pt-fade var(--pt-dur-slow) var(--pt-ease);
 }
 
 .pt-welcome {
@@ -455,25 +394,33 @@ html.pt-glass .pt-welcome-recent-head {
 .pt-welcome-recent-grid {
     display: flex;
     flex-direction: column;
-    gap: var(--pt-space-2);
+    margin-inline: calc(-1 * var(--pt-space-3));
+}
+
+.pt-welcome-recent-card + .pt-welcome-recent-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: var(--pt-space-3);
+    height: 1px;
+    background: var(--pt-divider);
 }
 
 .pt-welcome-recent-card {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--pt-space-3);
     width: 100%;
     margin: 0;
-    padding: var(--pt-space-3) var(--pt-space-4);
-    border: 1px solid var(--pt-border);
+    padding: var(--pt-space-3);
+    border: 0;
     border-radius: var(--pt-radius);
-    background: var(--pt-surface);
-    box-shadow: var(--pt-highlight), var(--pt-shadow-card);
+    background: transparent;
     color: var(--pt-text-primary);
     font-family: var(--pt-font-ui);
     text-align: start;
     cursor: pointer;
-    transition: transform var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease);
 }
 
 html.pt-glass .pt-welcome-recent-card {
@@ -482,8 +429,7 @@ html.pt-glass .pt-welcome-recent-card {
 
 @media (hover: hover) {
     .pt-welcome-recent-card:hover {
-        background: var(--pt-surface-elevated);
-        transform: translateY(-2px);
+        background: var(--pt-surface);
     }
 }
 
@@ -538,27 +484,8 @@ html.pt-glass .pt-welcome-recent-card {
     quotes: none;
 }
 
-@keyframes pt-welcome-in {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-}
-
 html.pt-motion-off .pt-welcome-stack {
     animation: none;
-}
-
-/* -- A chat that opens fades in (opacity only: a transform on #chat would trap its fixed editors) -- */
-
-html.pt-on #chat.pt-chat-enter {
-    animation: pt-chat-enter var(--pt-dur) var(--pt-ease);
-}
-
-@keyframes pt-chat-enter {
-    from {
-        opacity: 0;
-    }
 }
 
 /* -- Opening a chat: still placeholder messages over the message area (src/features/chat-loading.ts) -- */
@@ -568,7 +495,7 @@ html.pt-on #chat.pt-chat-enter {
     z-index: var(--pt-z-chat);
     overflow: hidden;
     pointer-events: none;
-    animation: pt-chat-loading-in var(--pt-dur-fast) var(--pt-ease);
+    animation: pt-fade var(--pt-dur-fast) var(--pt-ease);
     transition: opacity var(--pt-dur-fast) var(--pt-ease);
 }
 
@@ -618,12 +545,6 @@ html.pt-on #chat.pt-chat-enter {
     height: 12px;
     border-radius: 999px;
     background: var(--pt-surface-elevated);
-}
-
-@keyframes pt-chat-loading-in {
-    from {
-        opacity: 0;
-    }
 }
 
 html.pt-motion-off .pt-chat-loading {

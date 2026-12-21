@@ -41,17 +41,11 @@
 }
 
 .pt-fold-body {
-    animation: pt-fade-in var(--pt-dur-fast) var(--pt-ease);
+    animation: pt-fade var(--pt-dur-fast) var(--pt-ease);
 }
 
 .pt-fold-body[hidden] {
     display: none;
-}
-
-@keyframes pt-fade-in {
-    from {
-        opacity: 0;
-    }
 }
 
 @media (pointer: fine) {

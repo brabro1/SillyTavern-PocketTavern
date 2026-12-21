@@ -9,11 +9,6 @@ html.pt-touch .pt-persona-tabs {
     margin: 4px 0 12px;
 }
 
-.pt-persona-tabs .pt-seg {
-    min-width: 0;
-    padding: 0 12px;
-}
-
 .pt-persona-tabs .pt-seg-text {
     overflow: hidden;
     white-space: nowrap;
@@ -107,8 +102,7 @@ html.pt-touch #user_avatar_block .avatar-container:active {
 }
 
 html.pt-touch #user_avatar_block .avatar-container.selected {
-    border-color: color-mix(in srgb, var(--pt-accent) 70%, transparent);
-    background: color-mix(in srgb, var(--pt-accent) 13%, var(--pt-surface));
+    background: var(--pt-surface);
 }
 
 html.pt-touch #user_avatar_block:not(.gridView) .avatar-container .avatar {
@@ -279,8 +273,8 @@ html.pt-personapage #user_avatar_block .pt-persona-edit-btn {
     padding: 0;
     border: 0;
     border-radius: 999px;
-    background: var(--pt-surface-elevated);
-    color: var(--pt-text-primary);
+    background: transparent;
+    color: var(--pt-text-secondary);
     cursor: pointer;
     transition: background-color var(--pt-dur-fast) var(--pt-ease), color var(--pt-dur-fast) var(--pt-ease);
 }
@@ -312,8 +306,8 @@ html.pt-personapage #user_avatar_block:not(.gridView) .pt-persona-edit-btn {
 
 @media (hover: hover) {
     html.pt-personapage #user_avatar_block:not(.gridView) .pt-persona-edit-btn:hover {
-        background: var(--pt-accent-soft);
-        color: var(--pt-accent);
+        background: var(--pt-surface-elevated);
+        color: var(--pt-text-primary);
     }
 
     html.pt-personapage #user_avatar_block.gridView .pt-persona-edit-btn:hover {
@@ -366,7 +360,7 @@ html.pt-personapage #create_dummy_persona {
     height: 44px;
     padding: 0;
     border-color: transparent !important;
-    border-radius: 999px !important;
+    border-radius: var(--pt-radius-sm) !important;
     background: var(--pt-accent) !important;
     color: var(--pt-on-accent) !important;
 }
@@ -503,9 +497,7 @@ html.pt-personapage #user_avatar_block:not(.gridView) .avatar-container {
 }
 
 html.pt-personapage #user_avatar_block:not(.gridView) .avatar-container.selected {
-    background: var(--pt-accent-soft);
-    outline: 1px solid color-mix(in srgb, var(--pt-accent) 55%, transparent);
-    outline-offset: -1px;
+    background: var(--pt-surface);
 }
 
 /* Add a persona from a picture: a dashed card, like an empty slot. */
@@ -666,7 +658,7 @@ html.pt-desktop.pt-personapage #persona-management-button > .drawer-content {
     min-height: 44px;
     padding: 0 16px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--pt-radius-sm);
     background: var(--pt-surface-elevated);
     color: var(--pt-text-primary);
     font: inherit;
@@ -690,7 +682,7 @@ html.pt-on #UI-presets-block > .pt-inline-note {
 }
 
 /* Keyboard focus: an accent ring on Pocket Tavern's own controls (SillyTavern rings only its fields). */
-html.pt-on :is(.pt-tab, .pt-ab-btn, .pt-ab-who, .pt-menu-row, .pt-seg, .pt-step, .pt-theme-card, .pt-trigger-chip, .pt-prompt-full-btn, .openai-tab-button, .pt-chip-x, .pt-chip-more, .pt-single, .pt-open, .pt-search-clear, .pt-row-btn, .pt-edit, .pt-persona-chip, .pt-ctx-ring, .pt-jump, .pt-command-copy, .pt-viewer-btn, .pt-persona-card-edit, .pt-pe-btn, .pt-ctool, .pt-more-btn, .pt-find-btn, .pt-gg-instruction, .pt-panel-edge):focus-visible {
+html.pt-on :is(.pt-tab, .pt-ab-btn, .pt-ab-who, .pt-menu-row, .pt-step, .pt-theme-card, .pt-trigger-chip, .pt-prompt-full-btn, .openai-tab-button, .pt-chip-x, .pt-chip-more, .pt-single, .pt-open, .pt-search-clear, .pt-row-btn, .pt-edit, .pt-persona-chip, .pt-ctx-ring, .pt-jump, .pt-command-copy, .pt-viewer-btn, .pt-persona-card-edit, .pt-pe-btn, .pt-ctool, .pt-more-btn, .pt-find-btn, .pt-gg-instruction, .pt-panel-edge):focus-visible {
     outline: 2px solid var(--pt-accent);
     outline-offset: -2px;
 }
@@ -714,22 +706,13 @@ html.pt-touch #persona_pagination_container.pt-one-page {
     display: none !important;
 }
 
-/* The persona in use: an accent edge and its label. */
-html.pt-personapage #user_avatar_block .avatar-container.selected {
-    box-shadow: inset 3px 0 0 var(--pt-accent), var(--pt-shadow-card) !important;
-}
-
-html.pt-personapage[dir='rtl'] #user_avatar_block .avatar-container.selected,
-html.pt-rtl.pt-personapage #user_avatar_block .avatar-container.selected {
-    box-shadow: inset -3px 0 0 var(--pt-accent), var(--pt-shadow-card) !important;
-}
-
+/* The persona in use: a quiet fill and its label. */
 html.pt-personapage #user_avatar_block .pt-in-use {
     align-self: center;
     margin-inline-start: auto;
     padding: var(--pt-space-1) var(--pt-space-2);
-    border-radius: var(--pt-radius-full);
-    background: color-mix(in srgb, var(--pt-accent) 18%, transparent);
+    border-radius: var(--pt-radius-xs);
+    background: var(--pt-surface-elevated);
     color: var(--pt-text-primary);
     font-family: var(--pt-font-ui);
     font-size: var(--pt-text-xs);
@@ -748,7 +731,4 @@ html.pt-personapage #user_avatar_block.gridView .pt-in-use {
     border: 1px solid color-mix(in srgb, var(--pt-accent) 55%, var(--pt-border));
 }
 
-/* Each persona is a card. */
-html.pt-personapage #user_avatar_block .avatar-container {
-    box-shadow: var(--pt-shadow-card);
-}
+

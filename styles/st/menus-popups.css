@@ -89,7 +89,7 @@ html.pt-touch #select_chat_popup {
     border-radius: var(--pt-radius) var(--pt-radius) 0 0;
     background: var(--pt-bg);
     box-shadow: none;
-    animation: pt-sheet-up var(--pt-dur-slow) var(--pt-ease);
+    animation: pt-up var(--pt-dur-slow) var(--pt-ease);
 }
 
 html.pt-touch #select_chat_popup > div[name='selectChatPopupHeader'] {
@@ -117,18 +117,18 @@ html.pt-touch #select_chat_cross {
 }
 
 html.pt-touch #select_chat_popup .select_chat_block {
-    margin-top: 8px;
+    margin: 0;
     padding: 12px;
-    border: 1px solid color-mix(in srgb, var(--pt-text-primary) 16%, transparent);
+    border: 0;
     border-radius: var(--pt-radius);
-    background: var(--pt-surface);
+    background: none;
+    box-shadow: none;
     line-height: 1.4;
     cursor: pointer;
 }
 
-/* The chat that is open now: an accent edge and an "Open now" label, not a coloured block. */
+/* The chat that is open now: a quiet fill and an "Open now" label. */
 html.pt-touch #select_chat_popup .select_chat_block[highlight] {
-    border-color: color-mix(in srgb, var(--pt-accent) 60%, transparent);
     background: var(--pt-surface);
 }
 
@@ -190,25 +190,11 @@ html.pt-touch dialog.popup.large_dialogue_popup {
 }
 
 html.pt-touch dialog.popup[opening] {
-    animation: pt-sheet-up var(--popup-animation-speed, var(--pt-dur-slow)) var(--pt-ease);
+    animation: pt-up var(--popup-animation-speed, var(--pt-dur-slow)) var(--pt-ease);
 }
 
 html.pt-touch dialog.popup[closing] {
-    animation: pt-sheet-down var(--popup-animation-speed, var(--pt-dur)) var(--pt-ease);
-}
-
-@keyframes pt-sheet-up {
-    from {
-        transform: translateY(60px);
-        opacity: 0;
-    }
-}
-
-@keyframes pt-sheet-down {
-    to {
-        transform: translateY(60px);
-        opacity: 0;
-    }
+    animation: pt-down var(--popup-animation-speed, var(--pt-dur)) var(--pt-ease);
 }
 
 html.pt-on .popup-body,
@@ -351,4 +337,70 @@ html.pt-on .mes_text video {
     html.pt-chat #send_form {
         padding: 4px 4px;
     }
+}
+
+/* The tool panels (Author's Note, CFG): the page's side padding, one line per choice, every name on the start side. */
+html.pt-touch #movingDivs > #floatingPrompt [name='floatingPromptHolder'] {
+    padding-inline: var(--pt-space-4);
+}
+
+html.pt-touch #floatingPrompt :is(.sysHR, br:has(+ span)) {
+    display: none;
+}
+
+html.pt-touch #floatingPrompt .floating_prompt_radio_group {
+    display: flex;
+    flex-direction: column;
+    margin: var(--pt-space-2) 0;
+}
+
+html.pt-touch #floatingPrompt .floating_prompt_radio_group > label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pt-space-3);
+    min-height: 44px;
+    margin: 0;
+}
+
+html.pt-touch #floatingPrompt .floating_prompt_radio_group > label > :is(input[type='number'], select) {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 56px;
+    max-width: 104px;
+    margin: 0;
+}
+
+html.pt-touch #floatingPrompt .floating_prompt_radio_group input[type='number'] {
+    width: 56px !important; /* beats SillyTavern's .widthNatural */
+    text-align: center;
+}
+
+html.pt-touch #floatingPrompt .inline-drawer-content > .flex-container:has(> #extension_floating_interval) {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pt-space-3);
+}
+
+html.pt-touch #floatingPrompt #extension_floating_interval {
+    flex: 0 0 88px;
+    width: 88px;
+    margin: 0;
+    text-align: center;
+}
+
+/* The button a question starts on: the app's own focus ring, not a white outline around the colour. */
+html.pt-on .popup-controls .menu_button:is(:focus, :focus-visible, .popup-button-ok:focus) {
+    border-color: transparent !important;
+    outline: none !important;
+}
+
+html.pt-on .popup-controls .menu_button:focus-visible {
+    outline: 2px solid var(--pt-accent) !important;
+    outline-offset: 2px !important;
+}
+
+html.pt-touch #movingDivs > #floatingPrompt {
+    padding-inline: 0;
 }

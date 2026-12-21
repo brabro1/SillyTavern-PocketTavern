@@ -296,6 +296,9 @@ try {
     const problems = [];
     const old = migrateSettings({ enabled: false, someFutureKey: 1 });
     if (old.settingsVersion !== SETTINGS_VERSION || old.enabled !== false || old.someFutureKey !== 1) problems.push(`2.x settings came out as ${JSON.stringify(old)}`);
+    if (migrateSettings({ settingsVersion: 3, chatLook: 'cards' }).chatLook !== 'quiet') problems.push('the old default chat look did not become Quiet');
+    if (migrateSettings({ settingsVersion: 3, chatLook: 'bubbles' }).chatLook !== 'bubbles') problems.push('a chosen chat look was changed');
+    if (migrateSettings({ settingsVersion: SETTINGS_VERSION, chatLook: 'cards' }).chatLook !== 'cards') problems.push('Cards, picked again, was changed');
     if (migrateSettings(null).settingsVersion !== SETTINGS_VERSION) problems.push('missing settings did not get a version');
     if (migrateSettings({ settingsVersion: SETTINGS_VERSION + 5 }).settingsVersion !== SETTINGS_VERSION + 5) problems.push('newer settings were changed');
     if (problems.length) fail('settings migrations', problems.join('; '));

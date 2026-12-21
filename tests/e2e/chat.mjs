@@ -351,11 +351,43 @@ for (const layout of ['phone', 'desktop']) {
             }
         });
 
-        await step('Bubbles, Flat and Editorial respect theme message colours, + quick chips wrap cleanly, and Whisper style is untouched (issues #22, #25, #33)', async () => {
+        await step('Quiet: a reply is plain text on the page; your message is a bubble at the end side, without your picture or name', async () => {
+            const before = await page.evaluate(() => {
+                const old = document.documentElement.dataset.ptLook;
+                document.documentElement.dataset.ptLook = 'quiet';
+                return old;
+            });
+            // Moonlit Echoes, when it is installed, fades a message's colours over 0.8s.
+            await page.waitForTimeout(1000);
+            const look = await page.evaluate(old => {
+                const all = [...document.querySelectorAll('#chat .mes')];
+                const mine = all.findLast(mes => mes.getAttribute('is_user') === 'true');
+                const reply = all.findLast(mes => mes.getAttribute('is_user') !== 'true');
+                const chat = document.getElementById('chat').getBoundingClientRect();
+                const bubble = mine.querySelector('.mes_text').getBoundingClientRect();
+                const result = {
+                    picture: getComputedStyle(mine.querySelector('.mesAvatarWrapper > .avatar')).display,
+                    name: getComputedStyle(mine.querySelector('.name_text')).display,
+                    atEnd: Math.round(chat.right - bubble.right),
+                    fromStart: Math.round(bubble.left - chat.left),
+                    timeRoom: Math.round(mine.querySelector('.mes_buttons').getBoundingClientRect().left - mine.querySelector('.timestamp').getBoundingClientRect().right),
+                    replyFill: getComputedStyle(reply).backgroundColor,
+                    replyShadow: getComputedStyle(reply).boxShadow,
+                    replyName: getComputedStyle(reply.querySelector('.name_text')).display,
+                };
+                document.documentElement.dataset.ptLook = old;
+                return result;
+            }, before);
+            if (look.picture !== 'none' || look.name !== 'none' || look.replyName === 'none') throw new Error(JSON.stringify(look));
+            if (look.timeRoom < 0) throw new Error(`the time runs into the buttons: ${JSON.stringify(look)}`);
+            if (look.atEnd > 120 || look.fromStart <= look.atEnd || look.replyFill !== 'rgba(0, 0, 0, 0)' || look.replyShadow !== 'none') throw new Error(JSON.stringify(look));
+        });
+
+        await step('Quiet, Bubbles, Flat and Editorial respect theme message colours, + quick chips wrap cleanly, and Whisper style is untouched (issues #22, #25, #33)', async () => {
             const prevLook = await page.evaluate(() => document.documentElement.dataset.ptLook || 'cards');
             try {
-                // Issue #33: test custom user/bot tints across all 3 non-card looks.
-                for (const look of ['bubbles', 'flat', 'editorial']) {
+                // Issue #33: test custom user/bot tints across the looks (in Quiet only your bubble has a colour).
+                for (const look of ['quiet', 'bubbles', 'flat', 'editorial']) {
                     const ok = await page.evaluate(mode => {
                         const root = document.documentElement;
                         root.dataset.ptLook = mode;
@@ -363,13 +395,13 @@ for (const layout of ['phone', 'desktop']) {
                         root.style.setProperty('--pt-card-bot', 'rgb(24, 48, 36)');
                         const user = document.querySelector('#chat .mes[is_user="true"]');
                         const bot = document.querySelector('#chat .mes:not([is_user="true"])');
-                        const uBg = user ? getComputedStyle(user).backgroundColor : 'rgb(18, 52, 86)';
+                        const uBg = user ? getComputedStyle(mode === 'quiet' ? user.querySelector('.mes_text') : user).backgroundColor : 'rgb(18, 52, 86)';
                         const bBg = bot ? getComputedStyle(bot).backgroundColor : 'rgb(24, 48, 36)';
                         root.style.removeProperty('--pt-card-user');
                         root.style.removeProperty('--pt-card-bot');
                         return { mode, uBg, bBg };
                     }, look);
-                    if (ok.uBg !== 'rgb(18, 52, 86)' || ok.bBg !== 'rgb(24, 48, 36)') {
+                    if (ok.uBg !== 'rgb(18, 52, 86)' || ok.bBg !== (look === 'quiet' ? 'rgba(0, 0, 0, 0)' : 'rgb(24, 48, 36)')) {
                         throw new Error(`theme tint ignored in ${look}: ${JSON.stringify(ok)}`);
                     }
                 }

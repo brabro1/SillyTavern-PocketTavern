@@ -96,7 +96,7 @@
 .pt-sync-dot--syncing {
     background: var(--pt-accent);
     box-shadow: 0 0 8px color-mix(in srgb, var(--pt-accent) 70%, transparent);
-    animation: pt-sync-pulse 1.2s var(--pt-ease) infinite;
+    animation: pt-pulse 1.2s var(--pt-ease) infinite;
 }
 
 .pt-sync-dot--offline,
@@ -107,11 +107,6 @@
 
 .pt-sync-dot--error {
     background: var(--pt-danger);
-}
-
-@keyframes pt-sync-pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.45; transform: scale(0.85); }
 }
 
 .pt-sync-card-title {

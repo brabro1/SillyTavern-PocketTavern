@@ -258,14 +258,7 @@ html.pt-touch body > .gg-popup > .gg-popup-content {
 }
 
 html.pt-touch.pt-motion-full body > .gg-popup > .gg-popup-content {
-    animation: pt-gg-sheet-in var(--pt-dur) var(--pt-ease);
-}
-
-@keyframes pt-gg-sheet-in {
-    from {
-        transform: translateY(24px);
-        opacity: 0;
-    }
+    animation: pt-up var(--pt-dur) var(--pt-ease);
 }
 
 html.pt-touch body > .gg-popup .gg-popup-header {
@@ -349,7 +342,7 @@ html.pt-touch body > .gg-popup .gg-suboption {
     min-height: 44px;
     padding: 0 12px;
     border: 1px solid var(--pt-border);
-    border-radius: 999px;
+    border-radius: var(--pt-radius-sm);
 }
 
 html.pt-touch.pt-desktop body > .gg-popup > .gg-popup-content {

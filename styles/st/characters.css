@@ -20,7 +20,7 @@ html.pt-on #right-nav-panel > .right_menu {
 /* -- Characters page ------------------------------------------------------ */
 
 html.pt-touch #right-nav-panel {
-    padding: 8px 12px 0;
+    padding: 8px 16px 0;
 }
 
 html.pt-touch #CharListButtonAndHotSwaps {
@@ -112,7 +112,7 @@ html.pt-touch .rm_tag_filter .tag {
     flex: 0 0 auto;
     min-height: 34px;
     padding: 0 12px;
-    border-radius: 999px;
+    border-radius: var(--pt-radius-xs);
     display: inline-flex;
     align-items: center;
 }
@@ -156,12 +156,12 @@ html.pt-touch #rm_button_selected_ch h2 {
    lists scroll by touch, and SillyTavern's 11px bar would take room from the text. On the desktop
    layout every list has a slim bar for the mouse (below); only the rail and the segmented
    controls, which scroll sideways, never do. */
-html.pt-on :is(.pt-tabbar, .pt-segmented),
+html.pt-on .pt-tabbar,
 html.pt-on:not(.pt-desktop) :is(.pt-list, .pt-menu-body, .pt-panel, #chat, .drawer-content, .scrollableInner, .popup-content, #rm_print_characters_block, #world_popup_entries_list, #user_avatar_block, #select_chat_div, #bg_menu_content, #completion_prompt_manager_popup, #movingDivs > div) {
     scrollbar-width: none;
 }
 
-html.pt-on :is(.pt-tabbar, .pt-segmented)::-webkit-scrollbar,
+html.pt-on .pt-tabbar::-webkit-scrollbar,
 html.pt-on:not(.pt-desktop) :is(.pt-list, .pt-menu-body, .pt-panel, #chat, .drawer-content, .scrollableInner, .popup-content, #rm_print_characters_block, #world_popup_entries_list, #user_avatar_block, #select_chat_div, #bg_menu_content, #completion_prompt_manager_popup, #movingDivs > div)::-webkit-scrollbar {
     display: none;
 }
@@ -434,11 +434,11 @@ html.pt-charpage .pt-card-go-btn {
     padding: 0 12px;
     border: 1px solid var(--pt-border);
     border-radius: var(--pt-radius-sm);
-    background: var(--pt-surface);
+    background: var(--pt-surface-elevated);
     color: var(--pt-text-primary);
     font: inherit;
     font-size: 14px;
-    font-weight: 650;
+    font-weight: 600;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
@@ -553,14 +553,7 @@ html.pt-charpage #rm_ch_create_block .pt-card-tabs {
     position: sticky;
     top: 0;
     z-index: 2;
-    box-shadow: 0 0 0 var(--pt-space-2) var(--pt-bg), var(--pt-shadow-raise);
-}
-
-html.pt-charpage .pt-card-tabs .pt-seg {
-    min-width: 0;
-    padding: 0 8px;
-    font-size: 14px;
-    white-space: nowrap;
+    outline: 8px solid var(--pt-bg);
 }
 
 /* Only the chosen tab's section is shown, and its text box gets the room. */
@@ -661,7 +654,7 @@ html.pt-charpage .pt-ctool-search {
 html.pt-charpage .pt-ctool-search #character_search_bar {
     display: block;
     margin: 0;
-    border-radius: 999px;
+    border-radius: var(--pt-radius-sm);
 }
 
 html.pt-charpage .pt-ctool {
@@ -673,8 +666,8 @@ html.pt-charpage .pt-ctool {
     height: 44px;
     padding: 0;
     border: 1px solid var(--pt-border);
-    border-radius: 50%;
-    background: var(--pt-surface);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface-elevated);
     color: var(--pt-text-primary);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
@@ -714,8 +707,6 @@ html.pt-charpage .pt-ctool-filter {
 }
 
 html.pt-charpage .pt-ctool.pt-ctool-on {
-    border-color: var(--pt-accent);
-    background: var(--pt-accent-soft);
     color: var(--pt-accent);
 }
 
@@ -742,8 +733,8 @@ html.pt-charpage .pt-char-filters {
     display: flex;
     align-items: center;
     gap: var(--pt-space-2);
-    margin: 0 calc(-1 * var(--pt-space-3)) var(--pt-space-2);
-    padding: var(--pt-space-1) var(--pt-space-3);
+    margin: 0 calc(-1 * var(--pt-space-4)) var(--pt-space-2);
+    padding: var(--pt-space-1) var(--pt-space-4);
     overflow-x: auto;
     scrollbar-width: none;
 }
@@ -759,10 +750,10 @@ html.pt-charpage .pt-filter-chip {
     gap: var(--pt-space-2);
     height: 36px;
     padding: 0 var(--pt-space-3);
-    border: 1px solid var(--pt-accent);
-    border-radius: var(--pt-radius-full);
-    background: var(--pt-accent-soft);
-    color: var(--pt-accent);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-xs);
+    background: var(--pt-segment-on, var(--pt-surface-elevated));
+    color: var(--pt-text-primary);
     font: inherit;
     font-size: var(--pt-text-sm);
     font-weight: 600;
@@ -821,7 +812,7 @@ html.pt-charpage .pt-quick-tag {
     height: 32px;
     padding: 0 var(--pt-space-3);
     border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius-full);
+    border-radius: var(--pt-radius-xs);
     background: var(--pt-surface);
     color: var(--pt-text-secondary);
     font-family: var(--pt-font-ui);
@@ -877,7 +868,7 @@ html.pt-charpage #rm_print_characters_block > .pt-char-top {
 /* Both headings start where the cards start (a 4px optical inset), and the count sits right after its label. */
 html.pt-charpage .pt-char-top .pt-list-header {
     margin: var(--pt-space-2) 0 0;
-    padding: 0 var(--pt-space-1);
+    padding: 0;
 }
 
 /* The Favorites row stays inside the list: reaching past its edges (as the Chats page's picks do) made the
@@ -909,12 +900,8 @@ html.pt-charpage .pt-char-top .pt-char-count .pt-list-header {
 }
 
 html.pt-charpage .pt-char-count-n {
-    min-width: 24px;
-    padding: 0 var(--pt-space-2);
+    margin-inline-start: auto;
     font-variant-numeric: tabular-nums;
-    text-align: center;
-    border-radius: var(--pt-radius-full);
-    background: var(--pt-surface-elevated);
     color: var(--pt-text-secondary);
     font-size: var(--pt-text-xs);
     font-weight: 600;

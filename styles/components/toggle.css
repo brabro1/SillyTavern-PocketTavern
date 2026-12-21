@@ -1,9 +1,10 @@
-/* The switch (DESIGN.md → Components → Switch): a 52 × 32 track with a 24px knob, inside a 44px hit area. */
+/* The switch (DESIGN.md → Components → Switch): one size everywhere, a 44 × 26 track with a 20px knob (the
+   --pt-switch-* tokens), inside a 44px hit area. SillyTavern's checkboxes and toggles use the same tokens. */
 
 .pt-toggle {
     position: relative;
     flex: 0 0 auto;
-    width: 52px;
+    width: var(--pt-switch-w);
     height: 44px;
     margin: 0;
     padding: 0;
@@ -13,48 +14,46 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-/* The track: 32px tall, centred in the 44px hit area ((44 − 32) / 2 = 6px above and below). */
 .pt-toggle::before {
     content: "";
     position: absolute;
-    inset: 6px 0;
+    inset: calc((44px - var(--pt-switch-h)) / 2) 0;
     border-radius: var(--pt-radius-full);
-    /* Off: a well a step deeper than what it sits on, so the track reads without an outline (DESIGN.md → Elevation). */
-    background: color-mix(in srgb, var(--pt-text-primary) 16%, var(--pt-surface));
-    box-shadow: inset 0 0 0 1px var(--pt-border), var(--pt-shadow-field);
+    background: var(--pt-switch-off);
+    box-shadow: inset 0 0 0 1px var(--pt-border);
     transition: background-color var(--pt-dur-fast) var(--pt-ease);
 }
 
-/* The knob: 24px, 4px inside the track. */
 .pt-toggle-knob {
     position: absolute;
-    top: 10px;
-    inset-inline-start: 4px;
-    width: 24px;
-    height: 24px;
+    top: calc((44px - var(--pt-switch-knob)) / 2);
+    inset-inline-start: calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2);
+    width: var(--pt-switch-knob);
+    height: var(--pt-switch-knob);
     border-radius: var(--pt-radius-full);
-    background: var(--pt-text-secondary);
+    background: var(--pt-text-primary);
     transition: transform var(--pt-dur-fast) var(--pt-ease), scale var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease);
 }
 
 /* Pressed: the knob gives a little under the finger (scale composes with its slide). */
 .pt-toggle:active:not(:disabled) .pt-toggle-knob {
-    scale: 0.86;
+    scale: 0.9;
 }
 
 .pt-toggle[aria-checked="true"]::before {
     background: var(--pt-accent);
-    box-shadow: var(--pt-glow-soft);
+    box-shadow: none;
 }
 
+/* The knob slides by the track's width minus its height: 18px. */
 .pt-toggle[aria-checked="true"] .pt-toggle-knob {
     background: var(--pt-on-accent);
-    transform: translateX(20px);
+    transform: translateX(calc(var(--pt-switch-w) - var(--pt-switch-h)));
 }
 
 .pt-toggle[aria-checked="true"]:dir(rtl) .pt-toggle-knob,
 [dir="rtl"] .pt-toggle[aria-checked="true"] .pt-toggle-knob {
-    transform: translateX(-20px);
+    transform: translateX(calc(var(--pt-switch-h) - var(--pt-switch-w)));
 }
 
 .pt-toggle:disabled {

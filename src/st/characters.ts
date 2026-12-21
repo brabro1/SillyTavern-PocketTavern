@@ -53,6 +53,7 @@ export function setupCharacters(supplied: typeof deps) {
         pickLorebook: (chid: string | number | null) => pickPeekedLorebook(chid),
         savePreview: () => savePreview(),
         renamed: chid => showCharacterAgain(chid),
+        holdPreview: on => { chars.peekHeld = on; },
         refresh: chid => showCharacterAgain(chid),
     });
 }
@@ -125,6 +126,8 @@ const chars = {
     /** The character whose card is shown without its chat being open. */
     peek: null as { chid: string; avatar: string | undefined } | null,
     peekDirty: false,
+    /** SillyTavern is reloading its list under the previewed card (a rename): the card stays until that is done. */
+    peekHeld: false,
     /** SillyTavern's /script.js, once loaded. */
     st: null as typeof import('/script.js') | null,
 };
@@ -359,7 +362,7 @@ export async function savePreview() {
 
 /** Called as pages change: leaving the card (or another card opening) ends the card-only view. */
 export function checkCardPeek() {
-    if (!chars.peek) return;
+    if (!chars.peek || chars.peekHeld) return;
     const editorShown = (currentPageId() === 'rightNavHolder' || isFloatingWindowOpen('rightNavHolder')) && isShown(document.getElementById('rm_ch_create_block'));
     if (!editorShown || !peekedChid()) endCardPeek();
 }
@@ -849,11 +852,11 @@ export function syncCharacterPage() {
 
     // Description, first message and notes on tabs instead of one long scroll.
     if (!document.getElementById('pt_card_tabs')) {
-        const bar = h('div', { id: 'pt_card_tabs', class: 'pt-segmented pt-card-tabs', role: 'tablist' },
+        const bar = h('div', { id: 'pt_card_tabs', class: 'pt-segments pt-card-tabs', role: 'tablist' },
             CARD_TABS.map(([key, label]) => h('button', {
                 type: 'button',
                 role: 'tab',
-                class: 'pt-seg',
+                class: 'pt-segment pt-seg pt-focus',
                 'data-tab': key,
                 onclick: () => setCardTab(key),
             }, [label])));

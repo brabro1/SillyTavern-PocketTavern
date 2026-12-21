@@ -7,6 +7,7 @@ import { showBackPill } from '../shell/native.ts';
 import { restartAll } from './lifecycle.ts';
 import { foldLongMessages, markSingleVersions, onStreamToken, syncTypingIndicator, updateJump } from '../views/messages.ts';
 import { syncCharAccent } from '../features/char-accent.ts';
+import { syncChatCover } from '../features/chat-cover.ts';
 import { reconcilePinsOnDelete, syncPinnedMarks } from '../features/message-pins.ts';
 import { refreshAiPage, syncPresetTabs } from '../st/ai.ts';
 import { clearCharacterChatsCache, onCardPeekPress, onCharacterTap, onExportClick } from '../st/characters.ts';
@@ -210,6 +211,7 @@ function init() {
         currentSheet()?.refresh();
         currentShell()?.onChatChanged();
         syncCharAccent();
+        syncChatCover();
         if (document.body.dataset.generating !== 'true') onGenerating(false);
         else syncTypingIndicator();
         guardKeyboard();

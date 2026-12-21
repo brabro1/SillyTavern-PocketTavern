@@ -72,7 +72,7 @@ html.pt-chat #send_form {
 
 html.pt-chat #send_form:focus-within {
     border-color: color-mix(in srgb, var(--pt-accent) 52%, var(--pt-border)) !important;
-    box-shadow: var(--pt-highlight), var(--pt-shadow-float), var(--pt-glow-soft);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-float);
 }
 
 /* Floating Delete messages action bar (replaces #send_form while selecting messages to delete).
@@ -89,10 +89,10 @@ html.pt-chat.pt-del-mode #dialogue_del_mes {
     width: 100%;
     margin: 0 !important;
     padding: 8px 12px !important;
-    border: 1px solid color-mix(in srgb, var(--pt-danger) 38%, var(--pt-border));
+    border: 1px solid var(--pt-border);
     border-radius: var(--pt-radius);
     background: var(--pt-surface);
-    box-shadow: var(--pt-highlight), var(--pt-shadow-float), 0 0 20px -8px color-mix(in srgb, var(--pt-danger) 40%, transparent);
+    box-shadow: var(--pt-shadow-float);
     text-align: start;
 }
 
@@ -121,7 +121,7 @@ html.pt-chat.pt-del-mode #dialogue_del_mes .menu_button {
     min-height: 44px;
     margin: 0 !important;
     padding: 0 16px !important;
-    border-radius: var(--pt-radius-full) !important;
+    border-radius: var(--pt-radius-sm) !important;
     font-family: var(--pt-font-ui);
     font-size: 14px;
     font-weight: 600;
@@ -260,7 +260,7 @@ html.pt-chat #rightSendForm > #send_but {
     opacity: 1 !important;
     text-shadow: none;
     filter: none;
-    box-shadow: var(--pt-highlight), var(--pt-shadow-raise), var(--pt-glow);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-raise);
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
     transition: transform var(--pt-dur-fast) var(--pt-ease), filter var(--pt-dur-fast) var(--pt-ease), box-shadow var(--pt-dur-fast) var(--pt-ease);
@@ -296,7 +296,7 @@ html.pt-chat #send_form #rightSendForm > .mes_stop {
     border-radius: 50%;
     background: var(--pt-accent);
     color: var(--pt-on-accent);
-    box-shadow: var(--pt-highlight), var(--pt-glow);
+    box-shadow: var(--pt-highlight);
     opacity: 1;
     place-self: auto;
     -webkit-tap-highlight-color: transparent;

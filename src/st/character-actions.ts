@@ -17,6 +17,8 @@ let deps: Pick<AppDeps, 'MenuSheet' | 'context' | 'listGroup' | 'listRow' | 'sho
     pickLorebook: (chid: number | string | null) => void;
     refresh: (chid: number | string) => void;
     renamed: (chid: number | string) => void;
+    /** The previewed card stays open while SillyTavern reloads its list. */
+    holdPreview: (on: boolean) => void;
     savePreview: () => Promise<void>;
 } = null!;
 
@@ -94,14 +96,21 @@ async function renameCharacter(chid: string | number) {
     if (charNote) charNote.name = newKey!;
     context.saveSettingsDebounced();
     await context.eventSource.emit(context.eventTypes.CHARACTER_RENAMED, oldAvatar, newAvatar);
-    // Reloads the list; SillyTavern keeps the open chat's character by its file name.
-    await st.getCharacters();
+    // Reloads the list; SillyTavern keeps the open chat's character by its file name. Until the card shows again the
+    // previewed one matches no character, which must not close it.
+    deps.holdPreview(true);
+    try {
+        await st.getCharacters();
+    } catch (error) {
+        deps.holdPreview(false);
+        throw error;
+    }
     // The character SillyTavern opens at start-up follows the new file name, as its own rename does.
     if (st.active_character === oldAvatar) {
         st.setActiveCharacter(newAvatar);
         context.saveSettingsDebounced();
     }
-    await groups.renameGroupMember(oldAvatar, newAvatar, next);
+    await groups.renameGroupMember(oldAvatar, newAvatar, next).finally(() => deps.holdPreview(false));
     const index = indexOf(newAvatar);
     if (index < 0) return;
     deps.renamed(String(index));

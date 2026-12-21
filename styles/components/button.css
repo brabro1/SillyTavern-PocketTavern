@@ -1,4 +1,4 @@
-/* Buttons (DESIGN.md → Components → Buttons). Actions are round: every button is a pill. */
+/* Buttons (DESIGN.md → Components → Buttons). Rounded rectangles that follow Corners; only icon buttons are round. */
 
 .pt-button {
     display: inline-flex;
@@ -8,7 +8,7 @@
     min-height: 44px;
     padding: 0 var(--pt-space-4);
     border: 0;
-    border-radius: var(--pt-radius-full);
+    border-radius: var(--pt-radius-sm);
     font-family: var(--pt-font-ui);
     font-size: var(--pt-text-body);
     font-weight: 600;
@@ -26,7 +26,6 @@
 .pt-button--primary {
     background: var(--pt-accent);
     color: var(--pt-on-accent);
-    box-shadow: var(--pt-highlight), var(--pt-glow-soft);
 }
 
 .pt-button--secondary {
@@ -161,7 +160,7 @@
     pointer-events: none;
 }
 
-/* With a fine pointer or Compact: 36px pills and a 32px visual circle (the hit area stays 44px on touch). */
+/* With a fine pointer or Compact: 36px buttons and a 32px visual circle (the hit area stays 44px on touch). */
 @media (pointer: fine) {
     .pt-button {
         min-height: 36px;
@@ -189,15 +188,14 @@ html.pt-motion-off .pt-button--busy::before {
     }
 }
 
-/* Depth (DESIGN.md → Elevation): filled buttons are raised, with a faint light along their top edge. */
+/* Filled buttons follow Interface → Depth and Edges. */
 .pt-button--primary,
-.pt-button--secondary,
 .pt-button--danger-filled {
-    box-shadow: var(--pt-highlight), var(--pt-shadow-raise);
+    box-shadow: var(--pt-shadow-raise);
 }
 
 .pt-button--secondary {
-    box-shadow: var(--pt-highlight), 0 0 0 1px var(--pt-border), var(--pt-shadow-raise);
+    box-shadow: 0 0 0 1px var(--pt-border), var(--pt-shadow-raise);
 }
 
 .pt-button,
@@ -206,7 +204,11 @@ html.pt-motion-off .pt-button--busy::before {
 }
 
 @media (hover: hover) {
-    html.pt-motion-full .pt-button:is(:hover, :focus-visible):not(:disabled, :active) {
-        transform: translateY(-1px);
+    .pt-button--primary:hover:not(:active) {
+        background: color-mix(in srgb, var(--pt-accent) 90%, var(--pt-text-primary));
+    }
+
+    .pt-button--secondary:hover:not(:active) {
+        background: color-mix(in srgb, var(--pt-text-primary) 5%, var(--pt-surface-elevated));
     }
 }

@@ -3,7 +3,6 @@
 // The app shell (src/shell/app-shell.ts) owns headers, and src/shell/history.ts owns Back; they treat an open page here like an open drawer.
 // Styles in styles/components/page.css.
 import { h } from '../core/dom.ts';
-import { safe } from '../core/lifecycle.ts';
 import { currentLang, isRtl } from '../core/i18n.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 
@@ -41,9 +40,6 @@ export function onPageChange(callback: () => void) {
     listener = callback;
 }
 
-/** How long a fresh page's quick fade runs. */
-const ENTER_MS = 180;
-
 export function openOwnPage(id: string | null | undefined) {
     const spec = pages.get(id!);
     if (!spec || open?.id === id) return;
@@ -57,7 +53,6 @@ export function openOwnPage(id: string | null | undefined) {
         open.el.setAttribute('aria-label', spec.title);
         open.el.setAttribute('lang', lang);
         open.el.setAttribute('dir', dir);
-        open.el.classList.remove('pt-page--fresh');
         open.body.replaceChildren();
         open.body.scrollTop = 0;
         spec.render(open.body);
@@ -66,10 +61,9 @@ export function openOwnPage(id: string | null | undefined) {
     }
     const body = h('div', { class: 'pt-page-body' });
     // The language of its labels, and right-to-left for Arabic (DESIGN.md → Layouts).
-    const el = h('section', { id: 'pt-page', class: 'pt-page pt-page--fresh', 'data-page': id, 'aria-label': spec.title, lang, dir }, [body]);
+    const el = h('section', { id: 'pt-page', class: 'pt-page', 'data-page': id, 'aria-label': spec.title, lang, dir }, [body]);
     shieldFromDrawerAutoClose(el);
     spec.render(body);
-    window.setTimeout(safe('a page', () => el.classList.remove('pt-page--fresh')), ENTER_MS);
     document.body.append(el);
     open = { id: id!, el, body };
     listener();

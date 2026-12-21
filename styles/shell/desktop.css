@@ -109,9 +109,9 @@ html.pt-desktop.pt-shell .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
 .pt-ab-panel-title {
     overflow: hidden;
     color: var(--pt-text-primary);
-    font-size: var(--pt-text-lg);
+    font-size: var(--pt-text-xl);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -132,6 +132,11 @@ html.pt-desktop.pt-shell .pt-appbar.pt-ab-page .pt-ab-desk-chat:not([hidden]) {
 }
 
 /* Full-width dragged panel: chat header steps aside so the panel header spans the whole width. */
+/* 8px of the header and 8px here: the title starts where the page's content does. */
+html.pt-desktop .pt-ab-page.pt-ab-root .pt-ab-who {
+    padding-inline-start: var(--pt-space-2);
+}
+
 html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-page .pt-ab-main,
 html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
     flex: 1 1 auto;
@@ -215,21 +220,6 @@ html.pt-desktop .pt-tab-icon {
     }
 }
 
-/* The pill sits on the active tab's icon (placed by script: the tabs differ in height). */
-html.pt-desktop .pt-tab-indicator {
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 32px;
-    transform: translateY(var(--pt-tab-y, 12px));
-}
-
-html.pt-desktop .pt-tab-indicator::before {
-    width: 56px;
-    height: 32px;
-    margin-top: 0;
-}
-
 /* -- The chat: a centred column in the space beside the rail and the panel -- */
 
 html.pt-desktop #sheld {
@@ -266,12 +256,6 @@ html.pt-desktop #top-settings-holder .drawer-content.openDrawer {
     min-width: var(--pt-panel-w) !important;
     max-width: var(--pt-panel-w) !important;
     border-right: 1px solid var(--pt-line);
-    animation: pt-panel-in var(--pt-dur) var(--pt-ease);
-}
-
-/* Slides in from the rail, under "Smooth" animations too. */
-html.pt-desktop.pt-motion-full.pt-shell #top-settings-holder .drawer-content.openDrawer {
-    animation: pt-panel-in var(--pt-dur) var(--pt-ease);
 }
 
 /* SillyTavern lays some pages out in two or three columns on a computer; the panel is one column. */
@@ -292,12 +276,6 @@ html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly:not(#Grou
     min-width: 0 !important;
     max-width: none !important;
     flex: 0 0 auto !important;
-}
-
-@keyframes pt-panel-in {
-    from {
-        transform: translateX(-8px);
-    }
 }
 
 /* The panel's edge: drag it to make the panel wider (double-click resets).
@@ -556,14 +534,13 @@ html.pt-desktop .pt-panel {
     border-bottom: 1px solid var(--pt-divider);
     border-radius: var(--pt-radius);
     opacity: 0;
-    transform: translateY(12px) scale(0.98);
-    transition: transform var(--pt-dur-fast) var(--pt-ease), opacity var(--pt-dur-fast) var(--pt-ease);
+    transform: none;
+    transition: opacity var(--pt-dur-fast) var(--pt-ease);
 }
 
 html.pt-desktop .pt-sheet-open .pt-panel {
     opacity: 1;
-    transform: none;
-    transition: transform var(--pt-dur) var(--pt-ease), opacity var(--pt-dur) var(--pt-ease);
+    transition: opacity var(--pt-dur) var(--pt-ease);
 }
 
 /* Sheets triggered from inside the desktop sidebar integrate seamlessly into the sidebar column
@@ -624,25 +601,13 @@ html.pt-desktop.pt-touch dialog.popup.large_dialogue_popup {
 }
 
 html.pt-desktop.pt-touch dialog.popup[opening] {
-    animation: pt-dialog-in var(--popup-animation-speed, var(--pt-dur)) var(--pt-ease);
+    animation: pt-fade var(--popup-animation-speed, var(--pt-dur)) var(--pt-ease);
 }
 
 html.pt-desktop.pt-touch dialog.popup[closing] {
-    animation: pt-dialog-out var(--popup-animation-speed, var(--pt-dur-fast)) var(--pt-ease);
-}
-
-@keyframes pt-dialog-in {
-    from {
-        opacity: 0;
-        transform: translateY(12px) scale(0.98);
-    }
-}
-
-@keyframes pt-dialog-out {
-    to {
-        opacity: 0;
-        transform: translateY(8px) scale(0.98);
-    }
+    animation: pt-fade var(--popup-animation-speed, var(--pt-dur-fast)) var(--pt-ease);
+    animation-direction: reverse;
+    animation-fill-mode: forwards;
 }
 
 /* Chat history is a dialog too, as tall as its chats and centred (all four edges at 0 with auto margins). */
@@ -668,7 +633,7 @@ html.pt-desktop.pt-on body #toast-container {
 /* -- Hover: a mouse gets the same feedback a tap gets ---------------------- */
 
 @media (hover: hover) {
-    html.pt-desktop :is(.pt-menu-row, .pt-theme-card, .pt-ab-btn, .pt-ab-who:not([disabled]), .pt-ab-desk-who, .pt-step, .pt-seg):hover {
+    html.pt-desktop :is(.pt-menu-row, .pt-theme-card, .pt-ab-btn, .pt-ab-who:not([disabled]), .pt-ab-desk-who, .pt-step):hover {
         background: var(--pt-surface-elevated);
     }
 

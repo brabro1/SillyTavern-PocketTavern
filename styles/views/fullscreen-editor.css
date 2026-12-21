@@ -10,14 +10,7 @@ html.pt-on #pt-fs-editor {
     flex-direction: column;
     background: var(--pt-bg);
     color: var(--pt-text-primary);
-    animation: pt-fs-in var(--pt-dur-fast) var(--pt-ease);
-}
-
-@keyframes pt-fs-in {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
+    animation: pt-up var(--pt-dur-fast) var(--pt-ease);
 }
 
 html.pt-ios-kb #pt-fs-editor {
@@ -91,10 +84,9 @@ html.pt-ios-kb #pt-fs-editor {
     min-height: 44px;
     padding: 0 var(--pt-space-4);
     border: 0;
-    border-radius: var(--pt-radius-full);
+    border-radius: var(--pt-radius-sm);
     background: var(--pt-accent);
     color: var(--pt-on-accent);
-    box-shadow: var(--pt-glow-soft);
     font: inherit;
     font-size: var(--pt-text-sm);
     font-weight: 650;
@@ -138,7 +130,6 @@ html.pt-on #pt-fs-editor .pt-fs-textarea {
 
 html.pt-on #pt-fs-editor .pt-fs-textarea:focus {
     border-color: var(--pt-accent);
-    box-shadow: var(--pt-glow-soft);
 }
 
 html.pt-on #pt-fs-editor .pt-fs-textarea.monospace {

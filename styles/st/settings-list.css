@@ -13,7 +13,8 @@ html.pt-touch .pt-setrow > :is(small, span, div):not(.pt-help) {
     min-width: 0;
     color: var(--pt-text-primary);
     opacity: 1;
-    font-size: 16px;
+    font-size: var(--pt-text-body);
+    font-weight: 500;
     white-space: normal;
 }
 
@@ -21,7 +22,8 @@ html.pt-touch .pt-setrow > :is(small, span, div):not(.pt-help) {
 html.pt-touch .pt-setrow > :is(div, span):not(.pt-help) > small {
     color: inherit;
     opacity: 1;
-    font-size: 16px;
+    font-size: var(--pt-text-body);
+    font-weight: 500;
     white-space: normal;
 }
 
@@ -41,11 +43,15 @@ html.pt-touch .pt-selrow > :is(span, label, small:not(.pt-help)) {
     flex: 1 1 auto;
     min-width: 0;
     color: var(--pt-text-primary);
-    font-size: 16px;
+    font-size: var(--pt-text-body);
+    font-weight: 500;
+    opacity: 1;
 }
 
 html.pt-touch .pt-selrow > :is(span, label) small {
+    color: inherit;
     font-size: inherit;
+    opacity: 1;
 }
 
 html.pt-touch .pt-selrow > .pt-help {
@@ -113,9 +119,9 @@ html.pt-extnav #rm_extensions_block[data-pt-view='home'] .pt-ext-row > :is(.inli
     min-height: 56px;
     margin: 0 !important;
     padding-block: 8px !important;
-    padding-inline: 16px 40px !important;
+    padding-inline: 12px 40px !important;
     border: 0 !important;
-    border-radius: 0 !important;
+    border-radius: var(--pt-radius-sm) !important;
     background: none !important;
     filter: none !important;
 }
@@ -129,7 +135,7 @@ html.pt-extnav #rm_extensions_block[data-pt-view='home'] .pt-ext-row > :is(.inli
     content: '';
     position: absolute;
     top: calc(50% - 4px);
-    inset-inline-end: 20px;
+    inset-inline-end: 16px;
     width: 7px;
     height: 7px;
     border-right: 2px solid var(--pt-text-muted);

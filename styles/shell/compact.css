@@ -22,21 +22,8 @@
         height: 26px;
     }
 
-    html.pt-compact:not(.pt-desktop) .pt-tab-indicator {
-        top: 4px;
-        height: 28px;
-    }
-
-    html.pt-compact:not(.pt-desktop) .pt-tab-indicator::before {
-        width: 52px;
-    }
-
     html.pt-compact.pt-tabs-6:not(.pt-desktop) .pt-tab-icon {
         width: 42px;
-    }
-
-    html.pt-compact.pt-tabs-6:not(.pt-desktop) .pt-tab-indicator::before {
-        width: 44px;
     }
 }
 
@@ -119,7 +106,7 @@ html.pt-chat.pt-compact .pt-rc-body {
 /* Tablets and unfolded foldables: the chat is a centred column with lines short
    enough to read comfortably, instead of running across the whole screen. */
 @media (min-width: 760px) {
-    html.pt-chat:not(.pt-desktop):not([data-pt-look="bubbles"]) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+    html.pt-chat:not(.pt-desktop):not([data-pt-look="bubbles"]) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes:not(html[data-pt-look="quiet"] [is_user="true"]) {
         width: 100%;
         max-width: 720px;
         margin-inline: auto;
@@ -129,5 +116,12 @@ html.pt-chat.pt-compact .pt-rc-body {
         width: 100%;
         max-width: 720px;
         margin-inline: auto;
+    }
+}
+
+@media (min-width: 760px) {
+    /* Quiet: your messages end where the reading column ends. */
+    html.pt-chat[data-pt-look="quiet"]:not(.pt-desktop, .pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
+        margin-inline-end: max(16px, calc((100% - 720px) / 2 + 16px));
     }
 }

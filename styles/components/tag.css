@@ -1,4 +1,4 @@
-/* Chips: the element is the 44px hit area; the 32px pill is drawn behind its contents,
+/* Chips: the element is the 44px hit area; the 32px chip is drawn behind its contents,
    (44 − 32) / 2 = 6px from the top and bottom. */
 
 .pt-tag {
@@ -17,7 +17,7 @@
     content: "";
     position: absolute;
     inset: 6px 0;
-    border-radius: var(--pt-radius-full);
+    border-radius: var(--pt-radius-xs);
     background: var(--pt-surface-elevated);
     pointer-events: none;
 }

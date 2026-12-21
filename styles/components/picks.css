@@ -79,8 +79,7 @@ html.pt-rtl .pt-scroll-arrow svg {
     padding: var(--pt-space-2);
     border: 1px solid var(--pt-border);
     border-radius: var(--pt-radius);
-    background: var(--pt-surface);
-    box-shadow: var(--pt-highlight), var(--pt-shadow-card);
+    background: transparent;
     color: var(--pt-text-primary);
     font-family: var(--pt-font-ui);
     cursor: pointer;
@@ -89,21 +88,7 @@ html.pt-rtl .pt-scroll-arrow svg {
 }
 
 .pt-quick-pick:active {
-    background: var(--pt-surface-elevated);
-}
-
-.pt-quick-pick .pt-avatar {
-    box-shadow: var(--pt-shadow-card);
-}
-
-.pt-quick-pick--top {
-    border-color: color-mix(in srgb, var(--pt-accent) 36%, var(--pt-border));
-    background: color-mix(in srgb, var(--pt-accent-soft) 32%, var(--pt-surface));
-}
-
-.pt-quick-pick--open {
-    border-color: color-mix(in srgb, var(--pt-accent) 62%, var(--pt-border));
-    box-shadow: var(--pt-highlight), var(--pt-glow-soft);
+    background: var(--pt-surface);
 }
 
 .pt-quick-pick--open .pt-avatar {
@@ -135,9 +120,7 @@ html.pt-rtl .pt-scroll-arrow svg {
 
 @media (hover: hover) {
     .pt-quick-pick:hover {
-        border-color: color-mix(in srgb, var(--pt-accent) 38%, var(--pt-border));
-        background: var(--pt-surface-elevated);
-        transform: translateY(-2px);
+        background: var(--pt-surface);
     }
 }
 

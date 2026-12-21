@@ -14,6 +14,7 @@ import { ACCENT_PRESETS, findTheme, setCustomThemes, themeCss, withAccent } from
 import type { Theme } from './themes.ts';
 import { applyCustomize, applyUserCss, themesOf } from './customize.ts';
 import { activeCharAccent } from '../features/char-accent.ts';
+import { syncChatCover } from '../features/chat-cover.ts';
 import { iconCss, iconUrl } from '../ui/icons.ts';
 import { repaintStLogos } from '../ui/st-logo.ts';
 import { SETTINGS_OWN_PAGES } from '../views/settings.ts';
@@ -140,7 +141,10 @@ function watchBackground() {
         if (glassWatch.frame) return;
         glassWatch.frame = requestAnimationFrame(safe(SOURCE, () => {
             glassWatch.frame = 0;
-            if (deps.active()) syncGlass();
+            if (!deps.active()) return;
+            syncGlass();
+            // A picture behind the chat takes the place of the Picture first cover, and gives it back.
+            syncChatCover();
         }));
     }));
     for (const target of targets) glassWatch.observer!.observe(target, { attributes: true, attributeFilter: ['style', 'class'] });
@@ -233,6 +237,8 @@ export function setAppearance(key: string, value: unknown, origin?: Element | nu
         if (key === 'modernFont') deps.settings().readingFont = value ? 'system' : 'st';
         // Picking a manual accent swatch turns off Match character colour so the chosen colour applies immediately.
         if (key === 'accentColor' && value && deps.settings().adaptiveAccent) deps.settings().adaptiveAccent = false;
+        // Picture first wears the character's colour too; the switch under Accent colour still turns it off (or on).
+        if (key === 'uiStyle') deps.settings().adaptiveAccent = value === 'pictures';
         deps.saveSettings();
         applyAppearance();
         deps.syncExtras();
@@ -244,7 +250,7 @@ export function setAppearance(key: string, value: unknown, origin?: Element | nu
         if (key === 'layout') deps.applyState();
         // Switches and segments on a settings page already show their new state (and keep the filter).
         const page = currentPageId();
-        if (!SETTINGS_OWN_PAGES.includes(page!) || ['theme', 'accentColor', 'layout', 'chatLook', 'charPage', 'chatAvatars', 'uiFont'].includes(key)) refreshOwnPage();
+        if (!SETTINGS_OWN_PAGES.includes(page!) || ['theme', 'accentColor', 'layout', 'chatLook', 'charPage', 'chatAvatars', 'uiFont', 'uiStyle'].includes(key)) refreshOwnPage();
     };
     if (key === 'theme') revealChange(origin, change);
     else change();
@@ -259,7 +265,7 @@ export function applyChatLook() {
 export function pickChatLook(look: unknown) {
     const switched = useFlatChatStyle();
     if (switched) globalThis.toastr?.info(t("SillyTavern's Chat Style is now Flat, so Pocket Tavern's chat look shows."), '', { timeOut: 4000 });
-    if ((deps.settings().chatLook || 'cards') !== look) setAppearance('chatLook', look);
+    if ((deps.settings().chatLook || 'quiet') !== look) setAppearance('chatLook', look);
     else if (switched) {
         if (currentSheet() && !currentSheet()!.picker) currentSheet()!.refresh();
         refreshOwnPage();

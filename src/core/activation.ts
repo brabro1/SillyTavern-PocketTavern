@@ -7,6 +7,7 @@ import { followViewport } from '../shell/overlay.ts';
 import { watchChatLoading } from '../features/chat-loading.ts';
 import { cancelSwipe, foldLongMessages, markSingleVersions, onSwipeEnd, onSwipeMove, onSwipeStart, onSwipedEvent, syncDeleteMode, syncJumpButton, syncTypingIndicator, updateJump } from '../views/messages.ts';
 import { syncCharAccent } from '../features/char-accent.ts';
+import { syncChatCover } from '../features/chat-cover.ts';
 import { syncFormatBar } from '../features/format-bar.ts';
 import { syncPinnedMarks } from '../features/message-pins.ts';
 import { promptEditor, syncPromptEditorSession, syncPromptNameBox, syncPresetTabs, syncTriggerChips } from '../st/ai.ts';
@@ -123,6 +124,7 @@ export function syncExtras() {
     syncPinnedMarks();
     syncTypingIndicator();
     syncCharAccent();
+    syncChatCover();
     foldLongMessages();
     markMissingAvatars();
     syncLoreEntries();

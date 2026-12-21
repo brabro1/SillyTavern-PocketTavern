@@ -6,14 +6,19 @@ import { t } from '../core/i18n.ts';
 import { characterLibraryOpen } from '../compat/character-library.ts';
 import { currentShell } from './app-shell.ts';
 import { refreshOwnPage } from './page.ts';
+import { enter } from './moves.ts';
 import { activeTabs, closePages, currentPageId, drawerById, extensionDrawers, openPage, pageInfo } from './pages.ts';
 import { openChatRowMenu } from '../st/chat-history.ts';
 import { CHAT, LOREBOOK_PICKER, STOP_BUTTON, WELCOME_RECENT_CHATS } from '../st/selectors.ts';
 import { isShown } from './history.ts';
 import { syncCharAccent } from '../features/char-accent.ts';
+import { syncChatCover } from '../features/chat-cover.ts';
+import { fullPicture } from '../features/pictures.ts';
+import { lookValue } from '../themes/customize.ts';
 import { openLorebook } from '../st/lorebooks.ts';
 import { revealSetting, SEARCH_PAGES, settingItems } from '../st/settings.ts';
 import { chatsWelcome } from '../views/chats.ts';
+import { parseChatTime } from '../ui/chat-row.ts';
 import { safe } from '../core/lifecycle.ts';
 import { VERSION } from '../../changelog.ts';
 
@@ -21,7 +26,7 @@ import type { AppDeps } from '../core/deps.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
 const SOURCE = 'chats home';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'context' | 'isWide' | 'motionAllowed' | 'settings' | 'renameCurrentChat'> = null!;
+let deps: Pick<AppDeps, 'active' | 'context' | 'isWide' | 'settings' | 'renameCurrentChat'> = null!;
 
 export function setupChatsHome(supplied: typeof deps) {
     deps = supplied;
@@ -322,7 +327,7 @@ export async function searchIndexForHome() {
         { kind: 'place', title: 'Presets', icon: 'sliders', text: `Presets Samplers Parameters ${t('Presets')} ${t('Presets & samplers')}`, run: () => openPage('ai-config-button') },
         { kind: 'place', title: 'Appearance', icon: 'palette', text: `Appearance Themes Theme editor Colours Customize ${t('Appearance')} ${t('Themes')} ${t('Your themes')}`, run: () => openPage('pt-appearance') },
         { kind: 'place', title: 'Messages', icon: 'message-text', text: `Messages Chat look Avatars Names Text size ${t('Messages')} ${t('Chat look')}`, run: () => openPage('pt-display') },
-        { kind: 'place', title: 'Interface', icon: 'layout', text: `Interface Layout Corners Shadows Edges Font Animations ${t('Interface')}`, run: () => openPage('pt-interface') },
+        { kind: 'place', title: 'Interface', icon: 'layout', text: `Interface Layout Corners Depth Shadows Edges Font Animations ${t('Interface')}`, run: () => openPage('pt-interface') },
         { kind: 'place', title: 'Your CSS', icon: 'code', text: `CSS Custom CSS Code Style ${t('Your CSS')}`, run: () => openPage('pt-css') },
         { kind: 'place', title: 'Personas', icon: 'smile', text: `Personas ${t('Personas')}`, run: () => openPage('persona-management-button') },
         { kind: 'place', title: 'Formatting', icon: 'type', text: `Formatting ${t('Formatting')} ${t('Prompt formatting')}`, run: () => openPage('advanced-formatting-button') },
@@ -410,10 +415,13 @@ export function syncChatsWelcome() {
     }
     const assistant = assistantEntry();
     const listOpen = currentPageId() === 'pt-chats';
+    const pictureFirst = lookValue(deps.settings(), 'uiStyle') === 'pictures';
     // Deduplicate recent chats by character/group so each quick-continue card is a distinct person.
     const seen = new Set();
     const picks = [];
-    for (const chat of chatsHome.recent ?? []) {
+    // Picture first opens on the last chat itself; Quiet keeps your pinned chats first.
+    const chats = pictureFirst ? [...chatsHome.recent ?? []].sort((a, b) => (parseChatTime(b.last_mes) || 0) - (parseChatTime(a.last_mes) || 0)) : chatsHome.recent ?? [];
+    for (const chat of chats) {
         const ownerKey = chat.group ? `g:${chat.group}` : `c:${chat.avatar}`;
         if (seen.has(ownerKey)) continue;
         seen.add(ownerKey);
@@ -422,13 +430,14 @@ export function syncChatsWelcome() {
             id: `${ownerKey}:${chat.file_name}`,
             name: who.name,
             picture: who.picture,
+            fullPicture: fullPicture(who.picture),
             preview: chat.mes ?? '',
             time: chat.last_mes ?? '',
             open: () => openChatFile(chat),
         });
         if (picks.length >= 3) break;
     }
-    const key = `${!!assistant}|${listOpen}|${chatsHome.version}|${picks.map(p => `${p.id}:${p.time}:${p.preview.slice(0, 40)}`).join(',')}`;
+    const key = `${pictureFirst}|${!!assistant}|${listOpen}|${chatsHome.version}|${picks.map(p => `${p.id}:${p.time}:${p.preview.slice(0, 40)}`).join(',')}`;
     if (chatsHome.empty?.isConnected && chatsHome.empty.dataset.key === key) return;
     const next = h('div', { id: 'pt-no-chat', class: 'pt-no-chat-empty', 'data-key': key }, [chatsWelcome({
         // Pocket Tavern's version first; SillyTavern's without its build tag ("1.16.1 'release' (82b64a4)").
@@ -437,6 +446,7 @@ export function syncChatsWelcome() {
         showChats: listOpen ? null : () => openPage('pt-chats'),
         chooseCharacter: () => currentShell()?.onTab('rightNavHolder'),
         recent: picks,
+        pictureFirst,
     })]);
     if (chatsHome.empty?.isConnected) chatsHome.empty.replaceWith(next);
     else document.body.append(next);
@@ -460,10 +470,12 @@ export function showHomeNow() {
         chatsHome.leaving = false;
         syncChatsHome();
         syncCharAccent();
+        syncChatCover();
         currentShell()?.update();
     }), 5000);
     syncChatsHome();
     syncCharAccent();
+    syncChatCover();
     currentShell()?.update();
     return true;
 }
@@ -475,16 +487,10 @@ export function chatClosed() {
     chatsHome.leaveTimer = 0;
 }
 
-/** The chat that just opened fades in (styles/views/chats.css), instead of appearing all at once. */
+/** The chat that just opened comes in with the same move as a page: pushed on a phone, a fade beside the list on a computer. */
 export function fadeInChat() {
-    const chat = document.querySelector(CHAT);
-    if (!deps.active() || !chat || deps.context().getCurrentChatId?.() === undefined || !deps.motionAllowed()) return;
-    chat.classList.remove('pt-chat-enter');
-    // Restart the animation: the class comes back on the next frame.
-    requestAnimationFrame(safe(SOURCE, () => {
-        chat.classList.add('pt-chat-enter');
-        chat.addEventListener('animationend', safe(SOURCE, () => chat.classList.remove('pt-chat-enter')), { once: true });
-    }));
+    if (!deps.active() || deps.context().getCurrentChatId?.() === undefined) return;
+    enter([document.querySelector(CHAT)], deps.isWide() ? 'tab' : 'push');
 }
 
 /**
@@ -520,7 +526,6 @@ export function syncChatsHome() {
         window.clearTimeout(chatsHome.homeTimer);
         chatsHome.homeTimer = 0;
         root.classList.remove('pt-no-chat');
-        document.querySelector(CHAT)?.classList.remove('pt-chat-enter');
         chatsHome.observer?.disconnect();
         chatsHome.observer = null;
         chatsHome.empty?.remove();

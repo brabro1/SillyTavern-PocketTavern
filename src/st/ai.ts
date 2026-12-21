@@ -550,9 +550,9 @@ export function syncPresetTabs() {
         return;
     }
     presetTabs.api = api;
-    presetTabs.bar = h('div', { class: 'pt-segmented pt-ptabs', role: 'tablist', 'aria-label': 'Presets', 'data-pt': '1' },
+    presetTabs.bar = h('div', { class: 'pt-segments pt-ptabs', role: 'tablist', 'aria-label': 'Presets', 'data-pt': '1' },
         specs.map(([id, label, iconName]) => h('button', {
-            type: 'button', id: `pt_ptab_${id}`, class: 'pt-seg', role: 'tab', onclick: () => setPresetTab(id),
+            type: 'button', id: `pt_ptab_${id}`, class: 'pt-segment pt-seg pt-focus', role: 'tab', onclick: () => setPresetTab(id),
         }, [ui(iconName), h('span', { text: label })])));
     presetsBlock!.after(presetTabs.bar);
     setPresetTab(specs.some(([id]) => id === presetTabs.tab) ? presetTabs.tab : 'params');

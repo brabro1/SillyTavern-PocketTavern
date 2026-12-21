@@ -31,7 +31,7 @@
     padding: var(--pt-space-2) 0;
 }
 
-/* Notes: a quiet card with 6% of the status colour and a hairline at 30% of it. */
+/* Notes: a quiet block; only its icon has the status colour. */
 .pt-notice {
     display: flex;
     align-items: flex-start;
@@ -43,8 +43,8 @@
     font-size: var(--pt-text-sm);
     line-height: 1.4;
     --pt-notice-color: var(--pt-info);
-    background: color-mix(in srgb, var(--pt-notice-color) 6%, var(--pt-surface));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pt-notice-color) 30%, transparent);
+    background: var(--pt-surface);
+    box-shadow: inset 0 0 0 1px var(--pt-border);
 }
 
 .pt-notice--warn { --pt-notice-color: var(--pt-warn); }
@@ -99,7 +99,7 @@
 .pt-banners > .pt-status-banner {
     box-shadow: var(--pt-shadow-float);
     pointer-events: auto;
-    animation: pt-banner-in var(--pt-dur-fast) var(--pt-ease);
+    animation: pt-fade var(--pt-dur-fast) var(--pt-ease);
 }
 
 /* On a computer they sit over the chat column, not across the rail and panel. */
@@ -110,15 +110,15 @@ html.pt-desktop .pt-banners {
 }
 
 /* The "Not connected to an AI" banner belongs to the chat; on a phone, hide it while a full-screen page
-   is open so it never covers page toolbars (the AI tab already shows the warning dot). */
-html.pt-phone.pt-page-open .pt-banners > [data-pt-banner="connection"] {
+   or tool panel is open, and while a message is edited, so it never covers what you work on (the AI tab already shows the warning dot). */
+html.pt-phone:is(.pt-page-open, .pt-tools-open) .pt-banners > [data-pt-banner="connection"],
+html.pt-editing .pt-banners > [data-pt-banner="connection"] {
     display: none;
 }
 
-@keyframes pt-banner-in {
-    from {
-        opacity: 0;
-    }
+html.pt-chat.pt-banner-connection:not(.pt-editing) #chat {
+    padding-top: calc(48px + var(--pt-space-4));
+    scroll-padding-top: calc(48px + var(--pt-space-4));
 }
 
 @media (prefers-reduced-motion: reduce) {

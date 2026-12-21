@@ -161,19 +161,7 @@ html.pt-voice-open #pt-format-bar {
     height: 10px;
     border-radius: var(--pt-radius-full);
     background: var(--pt-danger);
-    animation: pt-voice-pulse 1.4s var(--pt-ease) infinite;
-}
-
-@keyframes pt-voice-pulse {
-    0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-
-    50% {
-        opacity: 0.45;
-        transform: scale(0.82);
-    }
+    animation: pt-pulse 1.4s var(--pt-ease) infinite;
 }
 
 .pt-voice-timer {
@@ -234,7 +222,7 @@ html.pt-voice-open #pt-format-bar {
     min-height: 36px;
     padding: var(--pt-space-1) var(--pt-space-3);
     border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius-full);
+    border-radius: var(--pt-radius-sm);
     background: var(--pt-surface);
     color: var(--pt-text-primary);
     font-family: inherit;
@@ -321,7 +309,7 @@ html.pt-voice-open #pt-format-bar {
     height: 6px;
     border-radius: var(--pt-radius-full);
     background: var(--pt-accent);
-    animation: pt-voice-pulse 1.2s var(--pt-ease) infinite;
+    animation: pt-pulse 1.2s var(--pt-ease) infinite;
 }
 
 .pt-voice-dots > span:nth-child(2) {
@@ -364,7 +352,7 @@ html.pt-voice-open #pt-format-bar {
     min-height: 36px;
     padding: var(--pt-space-1) var(--pt-space-3);
     border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius-full);
+    border-radius: var(--pt-radius-xs);
     background: var(--pt-surface);
     color: var(--pt-text-primary);
     font-family: var(--pt-font-ui);

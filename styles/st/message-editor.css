@@ -187,7 +187,7 @@ html.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) .mes_edit_buttons .mes_
 
 html.pt-chat.pt-editing #chat .mes_edit_buttons .mes_edit_done::after,
 html.pt-chat.pt-editing #chat .mes_edit_buttons .mes_edit_cancel::after {
-    font-family: var(--mainFontFamily, system-ui, sans-serif);
+    font-family: var(--pt-font-chat);
     font-size: 16px;
     font-weight: 650;
 }

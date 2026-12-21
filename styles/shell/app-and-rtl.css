@@ -27,12 +27,6 @@ html.pt-desktop.pt-shell.pt-rtl .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
     border-inline-start: 1px solid var(--pt-line);
 }
 
-html.pt-rtl:not(.pt-desktop) .pt-tab-indicator {
-    left: auto;
-    right: var(--pt-safe-right);
-    transform: translateX(calc(var(--pt-tab-index, 0) * -100%));
-}
-
 /* The row chevron is the svg itself (class pt-menu-row-go); the back arrow is inside its button. */
 html.pt-rtl .pt-svg.pt-menu-row-go,
 html.pt-rtl .pt-ab-back .pt-svg {

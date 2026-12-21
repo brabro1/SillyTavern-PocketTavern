@@ -431,13 +431,13 @@ class PageSections {
     }
 
     sectionPills() {
-        return h('nav', { class: 'pt-sec-pills', 'aria-label': t(this.pageTitle), 'data-pt': '1' },
+        return h('nav', { class: 'pt-segments pt-segments--scroll pt-sec-pills', 'aria-label': t(this.pageTitle), 'data-pt': '1' },
             this.sections.filter(section => this.has(section.id)).map(section => h('button', {
                 type: 'button',
-                class: 'pt-sec-pill pt-focus pt-press',
+                class: 'pt-segment pt-sec-pill pt-focus',
                 'data-sec': section.id,
                 onclick: () => this.open(section.id, this.returnPage),
-            }, [ui(section.icon, 'pt-sec-pill-icon'), h('span', { text: section.short || section.title })])));
+            }, [ui(section.icon), h('span', { text: section.short || section.title })])));
     }
 
     apply() {
@@ -944,7 +944,7 @@ export function describeSettings(root: HTMLElement) {
         label.classList.add('pt-setrow', 'pt-setrow-ext');
     }
     // "Avatars: [Circle]", "Enter to Send:" and similar rows on the Settings page.
-    for (const select of root.querySelectorAll('#user-settings-block-content .flex-container > select, #UI-language-block > select')) {
+    for (const select of root.querySelectorAll('#user-settings-block-content :is(.flex-container > select, label[for] + select:last-child), #UI-language-block > select')) {
         const row = select.parentElement!;
         const labelEl = row.querySelector(':scope > span, :scope > label, :scope > small:not(.pt-help)');
         if (row.dataset.ptRow || !labelEl) continue;

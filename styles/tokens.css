@@ -38,22 +38,20 @@
     /* The neutral scrim under a name drawn on a picture (character cards, Favorites); the same in every theme. */
     --pt-photo-scrim: rgb(0 0 0 / 0.8);
     --pt-shadow-float: 0 2px 6px rgb(0 0 0 / 0.28), 0 18px 44px -10px rgb(0 0 0 / 0.6);
-    /* Elevation (DESIGN.md → Elevation): cards and groups lift softly; buttons a little more; bars cast a shadow
-       over what scrolls under them. --pt-highlight is a faint light along a raised surface's top edge. */
-    --pt-shadow-card: 0 0 0 1px rgb(255 255 255 / 0.035), 0 1px 2px rgb(0 0 0 / 0.32), 0 12px 28px -14px rgb(0 0 0 / 0.65);
-    --pt-shadow-raise: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 18px -10px rgb(0 0 0 / 0.6);
-    --pt-shadow-bar: 0 10px 28px -18px rgb(0 0 0 / 0.75);
-    --pt-shadow-bar-up: 0 -10px 28px -18px rgb(0 0 0 / 0.75);
-    --pt-shadow-bar-side: 10px 0 28px -20px rgb(0 0 0 / 0.7);
-    --pt-highlight: inset 0 1px 0 rgb(255 255 255 / 0.05);
-    /* A field is a shallow well: a shade between the page and a card, so it shows on both, and a soft inner
-       shadow along its top edge. */
-    --pt-field: color-mix(in srgb, var(--pt-text-primary) 4%, var(--pt-bg));
-    --pt-shadow-field: inset 0 1px 3px rgb(0 0 0 / 0.35);
-    /* Soft accent glow for primary actions, active navigation and focused controls. */
-    --pt-glow: 0 0 18px -4px color-mix(in srgb, var(--pt-accent) 44%, transparent), 0 0 0 1px color-mix(in srgb, var(--pt-accent) 22%, transparent);
-    --pt-glow-soft: 0 0 14px -4px color-mix(in srgb, var(--pt-accent) 28%, transparent);
-    /* The interface font; messages may use SillyTavern's (Appearance → Reading font). */
+    /* Elevation (DESIGN.md → Elevation): the page is flat. Only what floats has a real shadow; buttons and
+       pictures get a whisper of one, and Interface → Depth changes how much (src/themes/customize.ts).
+       "No shadow" is written 0 0 0 0, because "none" is not allowed in a list of shadows. */
+    --pt-shadow-card: 0 0 0 0 transparent;
+    --pt-shadow-raise: 0 1px 2px rgb(0 0 0 / 0.2);
+    --pt-shadow-bar: 0 0 0 0 transparent;
+    --pt-shadow-bar-up: 0 0 0 0 transparent;
+    --pt-shadow-bar-side: 0 0 0 0 transparent;
+    --pt-highlight: inset 0 0 0 0 transparent;
+    /* Fields, tracks and chips: one quiet step from the page, without an inner shadow. */
+    --pt-field: var(--pt-surface);
+    --pt-shadow-field: inset 0 0 0 0 transparent;
+    /* The interface font, used by every page, SillyTavern's own included (styles/shell/foundation.css). The
+       reading font is SillyTavern's, or the one chosen in Settings → Messages, and is only for messages. */
     --pt-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
     /* Type scale (DESIGN.md, section 2): every font size is one of these. */
     --pt-text-xs: 12px;
@@ -62,11 +60,14 @@
     --pt-text-md: 16px;
     --pt-text-lg: 20px;
     --pt-text-xl: 24px;
+    --pt-text-2xl: 28px;
     /* Message text: 15px on phones, 16px on the desktop layout; the Chat text size and
        SillyTavern's Font scale multiply it. */
     --pt-text-chat: 15px;
-    /* Radii: 10px controls, 14px containers; round things stay round. */
-    --pt-radius-sm: 10px;
+    /* Radii: 14px containers, 12px buttons and fields, 9px what sits inside them (a segment, a chip); round
+       things stay round. Interface → Corners sets all three. */
+    --pt-radius-xs: 9px;
+    --pt-radius-sm: 12px;
     --pt-radius: 14px;
     --pt-radius-full: 999px;
     --pt-space-1: 4px;
@@ -76,9 +77,14 @@
     --pt-space-5: 20px;
     --pt-space-6: 24px;
     --pt-space-8: 32px;
+    /* The switch: a 44 × 26 track with a 20px knob, 3px inside it. */
+    --pt-switch-w: 44px;
+    --pt-switch-h: 26px;
+    --pt-switch-knob: 20px;
+    --pt-switch-off: color-mix(in srgb, var(--pt-text-primary) 22%, var(--pt-bg));
     --pt-ease: cubic-bezier(0.2, 0, 0, 1);
     --pt-dur-fast: 150ms;
-    --pt-dur: 220ms;
+    --pt-dur: 200ms;
     --pt-dur-slow: 240ms;
     /* Layers, lowest first (DESIGN.md, section 2). SillyTavern's own popups and toasts
        open in the browser top layer (<dialog>) above all of these. */

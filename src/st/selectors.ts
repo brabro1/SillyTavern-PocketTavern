@@ -198,6 +198,18 @@ export const CHARACTER_MORE = 'char-management-dropdown';
 
 /** Quick Reply (ships with SillyTavern): the set editor's picker and its buttons, by what they do. */
 export const QUICK_REPLY_SET = 'qr--set';
+/** The prompt list's own buttons (Presets → Prompts); most have no id, so their untranslated title finds them. */
+/** The prompt manager, which SillyTavern empties and draws again whenever the prompts or their token counts change. */
+export const PROMPT_LIST = 'completion_prompt_manager';
+export const PROMPT_LIST_FOOTER = '.completion_prompt_manager_footer';
+export const PROMPT_LIST_BUTTONS = {
+    create: '[data-i18n="[title]New prompt"]',
+    insert: '[data-i18n="[title]Insert prompt"]',
+    remove: '[data-i18n="[title]Delete prompt"]',
+    importList: 'prompt-manager-import',
+    exportList: 'prompt-manager-export',
+    reset: 'prompt-manager-reset-character',
+};
 export const QUICK_REPLY_BUTTONS = {
     rename: 'qr--set-rename',
     create: 'qr--set-new',

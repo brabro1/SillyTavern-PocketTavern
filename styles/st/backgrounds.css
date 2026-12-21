@@ -38,7 +38,7 @@ html.pt-touch #Backgrounds .bg-header-row-1 > .menu_button_icon {
     min-height: 44px;
     margin: 0;
     padding: 0 var(--pt-space-2);
-    border-radius: var(--pt-radius-full);
+    border-radius: var(--pt-radius-sm);
     font-size: var(--pt-text-sm);
     font-weight: 600;
     white-space: nowrap;
@@ -53,9 +53,9 @@ html.pt-touch #Backgrounds .bg-header-row-1 > .menu_button_icon > span {
 
 /* !important beats SillyTavern's `.menu_button` background and colour. */
 html.pt-touch #Backgrounds .bg-header-row-1 > #add_background_button_top {
-    border-color: color-mix(in srgb, var(--pt-accent) 44%, var(--pt-border)) !important;
-    background: var(--pt-accent-soft) !important;
-    color: var(--pt-accent) !important;
+    border-color: transparent !important;
+    background: var(--pt-accent) !important;
+    color: var(--pt-on-accent) !important;
 }
 
 /*
@@ -70,10 +70,32 @@ html.pt-touch #bg_tabs .bg_tabs_list {
     padding-right: 0;
 }
 
+/* The two tabs look like every other tab switch (styles/components/segments.css): one track, a raised segment.
+   The row holds the buttons too, so each tab draws its half of the track. !important beats jQuery UI's
+   borders and backgrounds, and SillyTavern's `:hover` fade. */
 html.pt-touch #bg_tabs .bg_tabs_list .bg_tab_button {
     flex: 1 1 0;
     min-width: 0;
     min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    border-radius: var(--pt-radius-sm) 0 0 var(--pt-radius-sm);
+    background: var(--pt-surface) !important;
+    opacity: 1;
+}
+
+html.pt-touch #bg_tabs .bg_tabs_list .bg_tab_button + .bg_tab_button {
+    margin-inline-start: calc(-1 * var(--pt-space-2));
+    border-radius: 0 var(--pt-radius-sm) var(--pt-radius-sm) 0;
+}
+
+html.pt-rtl.pt-touch #bg_tabs .bg_tabs_list .bg_tab_button {
+    border-radius: 0 var(--pt-radius-sm) var(--pt-radius-sm) 0;
+}
+
+html.pt-rtl.pt-touch #bg_tabs .bg_tabs_list .bg_tab_button + .bg_tab_button {
+    border-radius: var(--pt-radius-sm) 0 0 var(--pt-radius-sm);
 }
 
 /* The link inside is what switches the tab. SillyTavern gives it height: 100% of a box
@@ -85,7 +107,21 @@ html.pt-touch #bg_tabs .bg_tabs_list .bg_tab_button a {
     align-items: center;
     justify-content: center;
     height: auto;
-    min-height: 42px;
+    box-sizing: border-box;
+    min-height: 44px;
+    /* The track shows through a clear border, so a click at the very edge still lands on the tab. */
+    border: var(--pt-space-1) solid transparent;
+    border-radius: var(--pt-radius-sm);
+    background-clip: padding-box !important;
+    color: var(--pt-text-secondary) !important;
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+}
+
+html.pt-touch #bg_tabs .bg_tabs_list .bg_tab_button.ui-tabs-active a {
+    background: var(--pt-segment-on, var(--pt-surface-elevated)) padding-box;
+    color: var(--pt-text-primary) !important;
 }
 
 html.pt-touch #bg_tabs .heading-controls {
@@ -135,4 +171,14 @@ html.pt-on #Backgrounds .bg_example .BGSampleTitle {
     background: linear-gradient(transparent, var(--pt-photo-scrim));
     color: #fff;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* The page keeps its 16px at the sides; SillyTavern's own padding inside it goes. */
+html.pt-touch #Backgrounds .bg_tab_panel {
+    padding: var(--pt-space-2) 0;
+}
+
+/* SillyTavern's own 5px: its controls start where the pictures do. */
+html.pt-touch #bg-header-fixed {
+    padding-inline: 0;
 }

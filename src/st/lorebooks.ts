@@ -433,7 +433,7 @@ class Sheet implements SheetLike {
         const selectedCount = real.filter(item => item.selected).length;
         const seg = (id: 'all' | 'selected', label: string, count: number) => h('button', {
             type: 'button',
-            class: `pt-seg ${this.filter === id ? 'pt-seg-on' : ''}`,
+            class: `pt-segment pt-seg pt-focus ${this.filter === id ? 'pt-seg-on' : ''}`,
             'aria-pressed': String(this.filter === id),
             onclick: () => {
                 this.filter = id;
@@ -442,7 +442,7 @@ class Sheet implements SheetLike {
             },
         }, [label, h('span', { class: 'pt-seg-count', raw: String(count) })]);
         this.tools.append(
-            h('div', { class: 'pt-segmented', role: 'group' }, [
+            h('div', { class: 'pt-segments pt-pick-filter', role: 'group' }, [
                 seg('all', 'All', real.length),
                 seg('selected', 'Selected', selectedCount),
             ]),
@@ -1077,12 +1077,12 @@ function syncEntryTabs(entry: HTMLElement, header: HTMLElement, open: boolean) {
     if (!entry.dataset.ptEtab) entry.dataset.ptEtab = 'content';
     const activeTab = entry.dataset.ptEtab;
     if (!tabs) {
-        tabs = h('div', { class: 'pt-entry-tabs', role: 'tablist', 'aria-label': t('Entry sections') });
+        tabs = h('div', { class: 'pt-segments pt-entry-tabs', role: 'tablist', 'aria-label': t('Entry sections') });
         for (const [id, label] of ENTRY_TABS) {
             tabs.append(h('button', {
                 type: 'button',
                 role: 'tab',
-                class: 'pt-etab pt-focus',
+                class: 'pt-segment pt-etab pt-focus',
                 'data-etab': id,
                 'aria-selected': String(activeTab === id),
                 onclick: event => {

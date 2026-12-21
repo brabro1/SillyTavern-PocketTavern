@@ -49,44 +49,42 @@ html input[type='checkbox'].pt-switch {
     position: relative;
     display: block;
     flex: 0 0 auto;
-    width: 50px !important;
-    height: 30px !important;
+    width: var(--pt-switch-w) !important;
+    height: var(--pt-switch-h) !important;
     margin: 0;
     /* Pinned against Moonlit Echoes' round, borderless checkboxes (see the settings toggle). */
-    border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 55%, transparent) !important;
+    border: 0 !important;
     border-radius: 999px !important;
-    background: var(--pt-surface-elevated);
-    background-color: var(--pt-surface-elevated) !important;
+    background: var(--pt-switch-off);
+    background-color: var(--pt-switch-off) !important;
     outline: none;
     box-shadow: none;
     filter: none;
     transform: none;
     cursor: pointer;
-    transition: background-color var(--pt-dur) var(--pt-ease);
+    transition: background-color var(--pt-dur-fast) var(--pt-ease);
 }
 
 html input[type='checkbox'].pt-switch::before {
     content: '';
     position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 22px;
-    height: 22px;
+    top: calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2);
+    left: calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2);
+    width: var(--pt-switch-knob);
+    height: var(--pt-switch-knob);
     border-radius: 50%;
-    background: var(--pt-text-secondary);
+    background: var(--pt-text-primary);
     box-shadow: none;
     clip-path: none;
     transform: none;
-    transition: transform var(--pt-dur-slow) var(--pt-ease);
+    transition: transform var(--pt-dur-fast) var(--pt-ease);
 }
 
 html input[type='checkbox'].pt-switch:checked {
-    border-color: transparent !important;
     background-color: var(--pt-accent) !important;
-    box-shadow: var(--pt-glow-soft);
 }
 
 html input[type='checkbox'].pt-switch:checked::before {
     background: var(--pt-on-accent);
-    transform: translateX(20px);
+    transform: translateX(calc(var(--pt-switch-w) - var(--pt-switch-h)));
 }

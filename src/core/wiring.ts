@@ -12,6 +12,7 @@ import { chatsHome, endStartWindow, ensurePhoneHome, recentChatsForHome, setupCh
 import { applyAppearance, setAppearance, setupAppearance, syncThemeNotes } from '../themes/appearance.ts';
 import { setupStThemes, stThemeColors } from '../themes/st-themes.ts';
 import { currentShell, isFocusMode, setFocusMode, setupAppShell, syncTabsButton } from '../shell/app-shell.ts';
+import { setupMoves } from '../shell/moves.ts';
 import { backFromPage, characterCardShown, closePages, currentPageId, drawerById, extensionDrawers, openPage, pageInfo, placeOf, setupPages, showCharacterList } from '../shell/pages.ts';
 import { closeOwnPage, onOwnPageRefresh } from '../shell/page.ts';
 import { refreshFloatingOwnWindows, setupFloatingWindows } from '../shell/windows.ts';
@@ -30,6 +31,7 @@ import { copyText, setupMessageMenu } from '../features/message-menu.ts';
 import { setupContextRing } from '../features/context-ring.ts';
 import { setupChatFinder } from '../features/chat-finder.ts';
 import { setupCharAccent } from '../features/char-accent.ts';
+import { setupChatCover } from '../features/chat-cover.ts';
 import { setupChatInsights } from '../features/chat-insights.ts';
 import { setupFormatBar } from '../features/format-bar.ts';
 import { setupMessagePins } from '../features/message-pins.ts';
@@ -60,10 +62,11 @@ export function setupFeatures() {
     setupKeys({ active: () => active, isWide });
     setupToolPanels({ active: () => active, settings: () => settings });
     setupMenus({ active: () => active, settings: () => settings, context: ctx, buzz, ui });
-    setupChatsHome({ active: () => active, settings: () => settings, context: ctx, isWide, motionAllowed, renameCurrentChat });
+    setupChatsHome({ active: () => active, settings: () => settings, context: ctx, isWide, renameCurrentChat });
     setupAppearance({ active: () => active, settings: () => settings, EASE: () => EASE, MOTION_LABELS: () => MOTION_LABELS, applyState, syncExtras, saveSettings, $j, isWide });
     setupStThemes({ active: () => active, settings: () => settings, context: ctx, applyAppearance, saveSettings });
     setupAppShell({ active: () => active, settings: () => settings, context: ctx, chatsHome: () => chatsHome, EASE: () => EASE, buzz, endStartWindow, ensurePhoneHome, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncThemeNotes, ui });
+    setupMoves({ active: () => active, settings: () => settings, EASE: () => EASE, motionAllowed });
     setupPages({ settings: () => settings, isWide, lorebookUiOn, showHomeNow, refreshShell: () => currentShell()?.update() });
     setupHistory({
         active: () => active,
@@ -153,6 +156,7 @@ export function setupFeatures() {
     setupContextRing({ active: () => active, settings: () => settings, context: ctx, composer: () => composer, sheet: currentSheet, closeSheet, openPage, showSheet, MenuSheet });
     setupChatFinder({ active: () => active, context: ctx, motionAllowed, normalizeText, scheduleHistorySync, ui });
     setupCharAccent({ active: () => active, settings: () => settings, context: ctx, leaving: () => chatsHome.leaving, onAccentChanged: applyAppearance });
+    setupChatCover({ active: () => active, context: ctx, leaving: () => chatsHome.leaving });
     setupFormatBar({ active: () => active, settings: () => settings, buzz });
     setupMessagePins({ active: () => active, settings: () => settings, saveSettings, context: ctx, buzz, showSheet, closeSheet, MenuSheet, motionAllowed });
     setupChatInsights({ context: ctx, showSheet, MenuSheet });

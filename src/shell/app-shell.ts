@@ -8,6 +8,8 @@ import { isShown, scheduleHistorySync } from '../shell/history.ts';
 import { IS_IOS, isTypingField, keyboardUp } from '../shell/layout.ts';
 import { closeOwnPage, currentOwnPage, isOwnPage, pageSpec, refreshOwnPage, scrollOwnPageToTop } from '../shell/page.ts';
 import { activeTabs, backFromPage, characterCardShown, closeDrawers, closePages, currentPageId, drawerById, extensionDrawers, goHome, openPage, pageInfo, placeOf, showCharacterList } from '../shell/pages.ts';
+import { enter } from '../shell/moves.ts';
+import type { Move } from '../shell/moves.ts';
 import { closeSheet, currentSheet } from '../shell/sheet.ts';
 import { attachRailTabDrag, attachSidebarHeaderDrag, closeFloatingWindow, floatingTabIds, focusFloatingWindow, isFloatingWindowOpen, openFloatingWindow, syncFloatingWindowHeaders, teardownFloatingWindows, wasRecentWindowDrag } from '../shell/windows.ts';
 import { leavePromptEditor, promptEditorMode, promptEditorOpen, promptFull, setPromptFull, syncPresetTabs } from '../st/ai.ts';
@@ -88,7 +90,6 @@ export function setFocusMode(on: boolean) {
     root.classList.toggle('pt-focus-mode', want);
     shell?.syncFocusControls();
     if (!wide) shell?.syncTuck(true);
-    if (!want && wide) shell?.placeRailPill();
     // Back ends Focus mode (src/shell/history.ts counts it as a layer).
     scheduleHistorySync();
 }
@@ -97,12 +98,22 @@ export function toggleFocusMode() {
     setFocusMode(!isFocusMode());
 }
 
+/** What is on the screen, for choosing the move to the next thing (src/shell/moves.ts). */
+interface Scene { place: string | null; depth: number; key: string; page: string | null; part: string }
+
+function moveBetween(from: Scene, to: Scene): Move {
+    if (from.place !== to.place || from.depth === to.depth) return 'tab';
+    return to.depth > from.depth ? 'push' : 'back';
+}
+
 class Shell {
     declare lastHeadIcon: string | null;
     declare aiConnected: boolean;
     declare lastDecoratedPage: string | null;
     declare lastRenderedPage: string | null | undefined;
-    declare swapFlip: boolean;
+    /** What the last render showed (see scene), so a change of it is one of the moves. */
+    declare lastScene: Scene | null;
+    declare cardObserver: MutationObserver | null;
     declare lastPage: string | null;
     declare glideLand: (() => void) | null;
     declare glide: Animation | null;
@@ -112,7 +123,6 @@ class Shell {
     declare jumpAt: number;
     declare tabCount: number;
     declare tabbar: HTMLElement;
-    declare indicator: HTMLElement;
     declare tabs: Map<string, HTMLButtonElement>;
     declare focusExit: HTMLElement;
     declare appbar: HTMLElement;
@@ -154,8 +164,6 @@ class Shell {
     declare destroyed: boolean;
     declare watchedDrawers: WeakSet<Element>;
     declare drawerObserver: MutationObserver | null;
-    declare railFrame: number;
-    declare railTab: string;
     declare settleTimer: number;
     constructor() {
         this.drawerObserver = null;
@@ -171,7 +179,6 @@ class Shell {
             if (this.destroyed) return;
             this.checkKeyboard();
             // The rail's tabs change height with the window.
-            if (deps.isWide()) this.placeRailPill();
         });
         this.lastHeight = window.innerHeight;
         this.onFocusIn = safe(SOURCE, (event: FocusEvent) => {
@@ -369,9 +376,7 @@ class Shell {
 
         // ---- bottom tab bar
         this.tabs = new Map();
-        // One pill slides between tabs instead of each tab fading its own background.
-        this.indicator = h('span', { class: 'pt-tab-indicator', 'aria-hidden': 'true' });
-        this.tabbar = h('nav', { id: 'pt-tabbar', class: 'pt-tabbar', 'aria-label': 'Main', 'data-pt': '1' }, [this.indicator]);
+        this.tabbar = h('nav', { id: 'pt-tabbar', class: 'pt-tabbar', 'aria-label': 'Main', 'data-pt': '1' });
         this.tabCount = 0;
         this.syncTabs();
 
@@ -397,6 +402,14 @@ class Shell {
             this.after(80, () => this.update());
         });
         document.getElementById('right-nav-panel')?.addEventListener('click', this.onPanelClick);
+        // SillyTavern shows a card, a group or the list by their style alone: the header and the move follow in the same frame.
+        this.cardObserver = new MutationObserver(safe(SOURCE, () => {
+            if (this.lastScene?.page === 'rightNavHolder' && (this.lastScene.part === 'card') !== characterCardShown()) this.update();
+        }));
+        for (const id of ['rm_ch_create_block', 'rm_group_chats_block', 'rm_characters_block']) {
+            const block = document.getElementById(id);
+            if (block) this.cardObserver.observe(block, { attributes: true, attributeFilter: ['style'] });
+        }
 
         // Follow SillyTavern and third-party extensions adding, opening, moving or closing top-bar drawers
         // (extensions such as Every Text Line Editor append their .drawer after Pocket Tavern starts: issue #45).
@@ -569,13 +582,12 @@ class Shell {
 
     destroy() {
         this.destroyed = true;
-        cancelAnimationFrame(this.railFrame);
-        this.railFrame = 0;
         window.clearTimeout(this.settleTimer);
         for (const id of this.timers) window.clearTimeout(id);
         this.timers.clear();
         document.getElementById('right-nav-panel')?.removeEventListener('click', this.onPanelClick);
         this.drawerObserver?.disconnect();
+        this.cardObserver?.disconnect();
         this.watchedDrawers = new WeakSet();
         window.removeEventListener('resize', this.onResize);
         for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.removeEventListener(type, this.onFullscreenChange);
@@ -707,8 +719,7 @@ class Shell {
             this.tabs.set(tab.id, button);
             return button;
         });
-        this.tabbar.replaceChildren(this.indicator, ...buttons);
-        this.tabbar.style.setProperty('--pt-tab-count', String(list.length));
+        this.tabbar.replaceChildren(...buttons);
         document.documentElement.classList.toggle('pt-tabs-6', !deps.isWide() && list.length > 5);
         this.syncFloatedTabBadges();
     }
@@ -920,26 +931,6 @@ class Shell {
         openPage(id);
     }
 
-    /**
-     * On the rail the pill is placed on the active tab's icon: the rail's tabs are
-     * not all the same height, and on a short window the rail scrolls.
-     * Coalesced into rAF so tab switches never force synchronous layout mid-render.
-     */
-    placeRailPill() {
-        if (this.railFrame) return;
-        this.railFrame = requestAnimationFrame(safe(SOURCE, () => {
-            this.railFrame = 0;
-            if (this.destroyed) return;
-            const button = this.tabs.get(this.railTab);
-            const iconBox = button?.querySelector('.pt-tab-icon');
-            if (!iconBox || !button!.offsetParent) return;
-            const next = `${button!.offsetTop + iconBox.offsetTop}px`;
-            if (this.tabbar.style.getPropertyValue('--pt-tab-y') !== next) {
-                this.tabbar.style.setProperty('--pt-tab-y', next);
-            }
-        }));
-    }
-
     setSearchLabel(label: string) {
         if (this.search.title === label) return;
         this.search.title = label;
@@ -982,13 +973,37 @@ class Shell {
     render(pageId: string | null) {
         const before = this.titleEl.textContent;
         this.renderContent(pageId);
-        // A short slide when the title changes, so moving between pages feels connected.
-        if (before && before !== this.titleEl.textContent) {
-            // Two classes with the same animation: switching restarts it without forcing a layout.
-            this.swapFlip = !this.swapFlip;
-            this.who.classList.toggle('pt-ab-swap', this.swapFlip);
-            this.who.classList.toggle('pt-ab-swap-b', !this.swapFlip);
-        }
+        const scene = this.scene(pageId);
+        const last = this.lastScene;
+        this.lastScene = scene;
+        if (!last || last.key === scene.key) return;
+        enter(this.sceneParts(scene, last), moveBetween(last, scene));
+        // The title changes with the page; it fades in its place and never slides on its own.
+        if (before && before !== this.titleEl.textContent) enter([this.who], 'tab');
+    }
+
+    /** Where you are: the place, how deep in it, and what is shown there. */
+    scene(pageId: string | null | undefined): Scene {
+        const place = placeOf(pageId);
+        if (!pageId) return { place, depth: this.inChat ? 1 : 0, key: this.inChat ? 'chat' : 'home', page: null, part: '' };
+        const card = pageId === 'rightNavHolder' && characterCardShown();
+        const entry = pageId === LOREBOOK_PAGE ? openLoreEntry() : null;
+        const section = pageSections(pageId)?.current()?.title ?? '';
+        const part = card ? 'card' : entry ? `entry ${entry.dataset.uid ?? entry.getAttribute('uid') ?? ''}` : section;
+        const root = this.appbar.classList.contains('pt-ab-root') || (pageId === 'pt-chats');
+        return { place, depth: (root ? 0 : 1) + (part ? 1 : 0), key: `${pageId} ${part} ${pageId === LOREBOOK_PAGE ? wiPage.mode : ''}`, page: pageId, part };
+    }
+
+    /** The elements that make up a scene, in place; the page behind them stays solid so nothing shows through. */
+    sceneParts(scene: Scene, last: Scene): (Element | null)[] {
+        if (!scene.page) return deps.isWide() ? [] : [document.getElementById(this.inChat ? 'chat' : 'pt-no-chat')];
+        if (isOwnPage(scene.page)) return [document.querySelector('#pt-page > .pt-page-body')];
+        if (scene.part.startsWith('entry')) return [openLoreEntry()];
+        const content = drawerById(scene.page)?.querySelector(':scope > .drawer-content');
+        if (!content) return [];
+        // Between two sections of one page their tabs stay still.
+        const sections = scene.page === last.page && scene.depth === last.depth;
+        return [...content.children].filter(child => !(sections && child.classList.contains('pt-sec-pills')) && getComputedStyle(child).display !== 'none');
     }
 
     renderContent(pageId: string | null | undefined) {
@@ -1022,16 +1037,12 @@ class Shell {
             || (pageId === LOREBOOK_PAGE && !loreUi)
             || (pageId === 'extensions-settings-button' && (wide || deps.settings().extensionsTab) && !extensionDrawers().length));
         this.appbar.classList.toggle('pt-ab-root', !!pageId && !card && isRoot);
-        const tabs = activeTabs();
-        this.tabbar.style.setProperty('--pt-tab-index', String(Math.max(0, tabs.findIndex(tab => tab.id === tabId))));
         for (const [id, button] of this.tabs) {
             const on = id === tabId;
             button.classList.toggle('pt-tab-on', on);
             if (on) button.setAttribute('aria-current', 'page');
             else button.removeAttribute('aria-current');
         }
-        this.railTab = tabId;
-        if (wide) this.placeRailPill();
 
         if (pageId && !(wide && pageId === 'pt-chats')) {
             const drawer = drawerById(pageId);
@@ -1099,8 +1110,8 @@ class Shell {
                 syncCharacterPage();
                 const editing = isShown(document.getElementById('rm_ch_create_block'));
                 const name = document.getElementById<HTMLInputElement>('character_name_pole')?.value?.trim();
-                if (editing) this.subEl.textContent = name ? t('Editing {name}', { name }) : t('New character');
-                else if (isShown(document.getElementById('rm_group_chats_block'))) this.subEl.textContent = t('Group chat');
+                if (editing) this.titleEl.textContent = name || t('New character');
+                else if (isShown(document.getElementById('rm_group_chats_block'))) this.titleEl.textContent = t('Group chat');
             }
             let headIcon = info.icon;
             const sections = pageSections(pageId);
@@ -1124,7 +1135,7 @@ class Shell {
             this.avatar.classList.add('pt-ab-avatar-icon');
             this.who.disabled = true;
             this.appbar.classList.add('pt-ab-page');
-            this.appbar.classList.remove('pt-ab-chats-panel');
+            this.appbar.classList.remove('pt-ab-chats-panel', 'pt-ab-home');
             // Desktop: keep the open chat's own column header beside the panel (DESIGN.md → Desktop navigation).
             const chat = this.chatHeaderInfo();
             const hideDesk = !(wide && chat.hasChat);
@@ -1176,6 +1187,8 @@ class Shell {
         this.subEl.textContent = '';
         this.avatar.classList.remove('pt-ab-avatar-icon');
         this.paintAvatar(this.avatar, chat);
+        // With no chat open this is a place like the others: its large title alone.
+        this.appbar.classList.toggle('pt-ab-home', !chat.hasChat);
         // In a chat: ⋯ (and Focus mode on desktop). Search everything is the field on the Chats page.
         this.menu.hidden = !chat.hasChat;
         this.focusBtn.hidden = !chat.hasChat;

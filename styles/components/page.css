@@ -32,11 +32,6 @@
     flex-shrink: 0;
 }
 
-/* Crisp single-layer fade only when opening fresh from the chat; switching between pages stays rock-steady. */
-.pt-page--fresh .pt-page-body {
-    animation: pt-page-fade var(--pt-dur-fast) var(--pt-ease);
-}
-
 html.pt-ios-kb .pt-page {
     top: calc(var(--pt-ios-top, 0px) + var(--topBarBlockSize));
 }
@@ -49,20 +44,4 @@ html.pt-desktop .pt-page {
 
 html.pt-desktop .pt-page-body {
     padding: var(--pt-space-4);
-}
-
-@keyframes pt-page-fade {
-    from {
-        opacity: 0;
-    }
-}
-
-html.pt-motion-off .pt-page--fresh .pt-page-body {
-    animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .pt-page--fresh .pt-page-body {
-        animation: none;
-    }
 }

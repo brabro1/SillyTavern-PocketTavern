@@ -1,6 +1,6 @@
 # Pocket Tavern: Design System
 
-This is the design and UX specification for Pocket Tavern 3.0, on **Phone** and **Desktop**. When code and this document disagree, this document wins. To change a rule, change it here first, in the same change as the code.
+This is the design and UX specification for Pocket Tavern 4.0, on **Phone** and **Desktop**. When code and this document disagree, this document wins. To change a rule, change it here first, in the same change as the code.
 
 ---
 
@@ -8,7 +8,7 @@ This is the design and UX specification for Pocket Tavern 3.0, on **Phone** and 
 
 **North star:** Pocket Tavern feels like a flagship messaging and reading app that happens to run on SillyTavern: one calm, coherent product, not a skin over another program.
 
-1. **The story is the screen.** The conversation is the hero. Chrome is quiet: secondary-colour icons, surfaces set apart by depth instead of outlines, no badges or status unless something needs the user.
+1. **The story is the screen.** The conversation is the hero. Chrome is quiet: secondary-colour icons, a flat page set in order by room and type instead of boxes and outlines, no badges or status unless something needs the user.
 2. **One way to do each thing.** Every place has exactly one home in the map. No "More" menus, no second route to the same screen (section 3).
 3. **Quiet until it matters.** Connection, errors and progress appear only when the user must act or wait, and then clearly, with one action that fixes them.
 4. **Visual first.** Pictures over lists (character grid, avatars in chat rows). Icons come with labels. Icon-only buttons are only for icons everyone knows: ✕, ‹, ⋯, search, send, `+`, edit.
@@ -20,7 +20,9 @@ This is the design and UX specification for Pocket Tavern 3.0, on **Phone** and 
 
 - Neon or coloured gradients, glows, glowing borders. (A neutral dark scrim under text on photos is allowed.)
 - `backdrop-filter` anywhere. It lags phone GPUs and breaks fixed layers (`AGENTS.md`, Known traps).
-- Cards inside cards.
+- Cards inside cards, and a card behind a group of settings or a list of rows: they sit on the page.
+- The accent on anything that is not an action, a choice that is on, or focus (a chosen tab is neutral).
+- A page change, a menu or a popup that moves in a way of its own (Motion has the only four movements).
 - Emoji as UI icons. Use the monochrome icon set in `src/ui/icons.ts`.
 - The words "Close" or "Done" as the control that dismisses something (use ✕).
 - −/+ steppers on continuous values (temperature, token counts), unless the person turns them on (Settings → Pocket Tavern → "− and + beside sliders"); then they are one pill: [− | value | +].
@@ -42,32 +44,32 @@ All tokens are `--pt-*` custom properties on `html.pt-on`. Nothing outside `src/
 
 | Token | Pocket (dark) | Pocket Light | Role |
 |---|---|---|---|
-| `--pt-bg` | `#0e0f12` | `#f6f7f9` | Opaque canvas: bars, pages, sheets, dialogs, message box |
-| `--pt-surface` | `#16181d` | `#ffffff` | Cards, fields, list groups |
-| `--pt-surface-elevated` | `#1e2128` | `#eceef2` | Hover, pressed, secondary buttons, popovers |
-| `--pt-line` | `rgba(255,255,255,.08)` | `rgba(22,24,29,.10)` | The theme's line colour. Always visible: the seams between regions side by side (rail, panel, page), tracks (context ring, progress bars, voice level), tables and rules in messages, dashed drop zones, separators between groups of controls. Also what Edges → Lines draws |
+| `--pt-bg` | `#111215` | `#fbfbfc` | Opaque canvas: bars, pages, sheets, dialogs, message box |
+| `--pt-surface` | `#1a1b1f` | `#f1f2f4` | Fields, tracks, tool cards, message cards |
+| `--pt-surface-elevated` | `#26282e` | `#e6e8ec` | Hover, pressed, secondary buttons, the chosen segment, popovers |
+| `--pt-line` | `rgba(255,255,255,.10)` | `rgba(22,24,29,.10)` | The theme's line colour. Always visible: the seams between regions side by side (rail, panel, page), tracks (context ring, progress bars, voice level), tables and rules in messages, dashed drop zones, separators between groups of controls. Also what Edges → Lines draws |
 | `--pt-border` | transparent | transparent | Outlines of bars, cards, groups, fields and buttons: `--pt-line` only with Edges → Lines, else transparent (the 1px stays, so nothing moves) |
 | `--pt-divider` | line 55% | line 55% | Separators between rows inside one surface |
-| `--pt-text-primary` | `#eceef2` | `#16181d` | Prose, titles, labels |
-| `--pt-text-secondary` | `#9aa0ad` | `#5a6170` | Metadata, help, inactive icons |
+| `--pt-text-primary` | `#f2f2f4` | `#17181c` | Prose, titles, labels |
+| `--pt-text-secondary` | `#a5a7b0` | `#5b5f6a` | Metadata, help, inactive icons |
 | `--pt-text-muted` | ≥ 3:1 | ≥ 3:1 | Placeholders, disabled |
-| `--pt-accent` | `#5b8def` | `#2f5fc4` | The one accent: primary action, selection, focus ring |
-| `--pt-accent-soft` | accent 16% | accent 16% | Selected rows, active tab pill |
-| `--pt-on-accent` | `#0b1630` | `#ffffff` | Text and icons on accent |
+| `--pt-accent` | `#8caaff` | `#2f59c4` | The one accent: primary action, selection, focus ring |
+| `--pt-accent-soft` | accent 16% | accent 16% | A selected chip or card |
+| `--pt-on-accent` | `#0b1433` | `#ffffff` | Text and icons on accent |
 | `--pt-ok` / `--pt-info` / `--pt-warn` / `--pt-danger` | ≥ 4.5:1 | ≥ 4.5:1 | Status icons, notes, destructive actions |
 | `--pt-on-danger` | ≥ 4.5:1 on danger | ≥ 4.5:1 on danger | Text on a filled danger button |
-| `--pt-card-user` / `--pt-card-bot` | subtle tints | subtle tints | Message cards (the only translucent surfaces over a chat background) |
-| `--pt-backdrop` | `#0e0f12` | `#f6f7f9` | Flat colour behind the chat |
+| `--pt-card-user` / `--pt-card-bot` | subtle neutral tints | subtle neutral tints | Your bubble, message cards (the only translucent surfaces over a chat background) |
+| `--pt-backdrop` | `#111215` | `#fbfbfc` | Flat colour behind the chat |
 | `--pt-scrim` | black 40% | black 24% | Behind sheets and dialogs |
 | `--pt-photo-scrim` | black 80% | black 80% | The neutral fade under a name drawn on a picture (character cards, Favorites) |
-| `--pt-shadow-card`, `--pt-shadow-raise`, `--pt-shadow-bar`, `--pt-highlight` | per theme | per theme | The elevation scale (section 3 → Elevation) |
+| `--pt-shadow-card`, `--pt-shadow-raise`, `--pt-shadow-bar`, `--pt-highlight` | per theme | per theme | The elevation scale (Elevation, below) |
 | `--pt-shadow-float` | per theme | per theme | Only on floating layers: popovers, dialogs, toasts, floating message box |
 
 **Contrast:** body text, narration, dialogue, text on cards, on accent and on danger meet **4.5:1**. Secondary text, icons, borders of fields and the accent meet **3:1** on both `--pt-bg` and `--pt-surface`. `check.mjs` verifies every theme.
 
 ### Type
 
-Font stack: `-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif`. Appearance → Reading font can switch the **messages only** to SillyTavern's font.
+Font stack: `--pt-font-ui`, `-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif` unless Interface → Interface font says otherwise. **Every page uses it, SillyTavern's own screens and other extensions' included**; only code stays monospace. Messages → Reading font changes the **messages only**.
 
 | Role | Size / line height / weight | Used for |
 |---|---|---|
@@ -75,7 +77,8 @@ Font stack: `-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-
 | `small` | 14 / 1.4 / 400 | Row subtitles, help text, group headers (600) |
 | `body` | 15 / 1.45 / 400 | UI text, row titles, fields; buttons at 600 |
 | `headline` | 16 / 1.3 / 600 | Header titles on pushed pages, sheet and dialog titles, card names |
-| `title` | 20 / 1.25 / 600 | Place titles (Chats, Characters, …), the character name on its page |
+| `place` | 28 phone, 24 desktop / 1.2 / 700 | The title of a place's first page (Chats, Characters, Lorebooks, AI, Settings) |
+| `title` | 20 / 1.25 / 600 | The character name on its page |
 | `display` | 24 / 1.2 / 700 | Empty states |
 | `chat` | 15 phone, 16 desktop / 1.6 (Compact 1.5) | Messages, multiplied by Text size and SillyTavern's Font scale |
 
@@ -97,32 +100,27 @@ Paragraphs in messages are 0.75em apart (Compact 0.5em). Quotes and code blocks 
 
 ### Radii: the shape rule
 
-**Actions are round. Containers and fields are rounded rectangles.**
+**Everything is a rounded rectangle, and the smaller it is, the smaller its corner.** Only icon buttons, avatars, switches and dots are round.
 
 | Token | Value | Use |
 |---|---|---|
-| `--pt-radius-sm` | 10px | Fields, pickers, segmented tabs, menu rows inside a group, small cards, notes |
-| `--pt-radius` | 14px | Containers: list groups, message cards, sheets (top corners), dialogs, popovers, toasts, the segmented track |
-| `--pt-radius-full` | 999px | Every button, icon button, chip, the tab bar's active pill, round avatars |
+| `--pt-radius-xs` | 9px | What sits inside a control or a line of text: a segment, a chip, the value of a number, a tag |
+| `--pt-radius-sm` | 12px | Buttons, fields, pickers, the track of a segmented control, rows while they are pressed, notes |
+| `--pt-radius` | 14px | Containers: message cards, your bubble, picture cards, sheets (top corners), dialogs, popovers, toasts |
+| `--pt-radius-full` | 999px | Icon buttons, round avatars, switches, dots |
 
-A control inside a container with 4px padding steps down one radius so corners stay concentric. Settings → Interface → **Corners** sets `--pt-radius` (4–24px) and `--pt-radius-sm` with it (70% of it, at least 4px); round things stay round. Marks smaller than a control (checkboxes, key caps, badges, highlights) keep a 4–6px radius.
+Settings → Interface → **Corners** sets all three (4–24px, then 85% and 65% of it); round things stay round. Marks smaller than a control (checkboxes, key caps, badges, highlights) keep a 4–6px radius.
 
 ### Elevation
 
-Depth comes from surface steps (`bg` → `surface` → `surface-elevated`) and a neutral shadow scale (the owner asked for a richer, more finished look, 2026-11-27). Shadows are never coloured and never glow.
+**The page is flat** (the owner's choice of the "Quiet" look, 2026-12-20). Lists, groups, bars, cards and fields have no shadow, no outline and no light along their edge. What sets things apart, in this order: room, type, a hairline between rows (`--pt-divider`), then one quiet step of fill (`bg` → `surface` → `surface-elevated`). Shadows are never coloured and never glow.
 
-**No outlines** (the owner, 2026-12-15: lines around bars and cards look cheap). Bars, cards, list groups, message cards, sheets, popovers, fields, pills and buttons have no visible border: their fill step, shadow and top highlight set them apart. Lines stay where they mean something, in `--pt-line`, whatever Edges says: the seam between two regions that sit side by side on the same shade (the rail, the desktop panel and its drag edge, the page under it), a track that shows an amount (the context ring, progress bars, the voice level), tables and rules inside messages, a dashed drop zone, and the focus ring, a selected item's accent ring, an error or the open chat's accent edge. A small control whose fill would match the surface under it (an outline button, a chip, a pill) gets a fill step instead of an outline, so it never floats as bare text. The desktop panel's drag edge always shows a grip (a short rounded bar in the middle of the seam), brighter on hover and accent while dragging. Rows inside one surface are still separated, by `--pt-divider`. A field inside a card is a slightly deeper well (`--pt-shadow-field`, an inset shadow), so it reads without a line. Settings → Interface → **Edges** brings the lines back for whoever prefers them.
-
-| Token | Use |
-|---|---|
-| `--pt-shadow-card` | Cards, list groups, character cards, message cards: a faint ring and a soft, low lift |
-| `--pt-shadow-raise` | Buttons and the active tab's pill: a little more lift |
-| `--pt-shadow-bar` / `--pt-shadow-bar-up` | The header and the tab bar (and the rail, sideways): a shadow over what scrolls under them |
-| `--pt-shadow-float` | Things that float above content: sheets, popovers, dialogs, toasts, the floating message box, the Draft helper's bar |
-| `--pt-highlight` | A faint light along the top edge of a raised surface (cards, buttons, the tab pill) |
-| `--pt-shadow-field` | Fields: a soft inner shadow along the top, so a field reads as a well |
-
-Light themes use the same scale, much softer. Settings → Interface → **Depth** (Flat, Soft, Deep) scales every shadow except `--pt-shadow-float`; Flat keeps only the surface steps. On desktop with a mouse, cards and buttons lift 1–3px on hover (transform only).
+- **Lists and settings sit on the page.** A group is its header, its rows and the hairlines between them. It never has a card behind it.
+- **A step of fill** is for what you type in or press (fields, tracks, secondary buttons), for a tool card that holds one thing's controls (a preset, a connection profile, an open lorebook entry), and for message cards.
+- **Only what floats has a shadow**, `--pt-shadow-float`: sheets, popovers, dialogs, toasts, the floating message box, floating windows.
+- **Lines stay where they mean something**, in `--pt-line`, whatever Edges says: the seam between two regions side by side (the rail, the desktop panel and its drag edge), a track that shows an amount (the context ring, progress bars, the voice level), tables and rules inside messages, a dashed drop zone, the focus ring, an error, the open chat's accent edge. The desktop panel's drag edge always shows a grip, brighter on hover and accent while dragging.
+- Settings → Interface → **Edges** (None, Lines) draws outlines (`--pt-border`) around groups, cards, fields and buttons for whoever prefers them.
+- Settings → Interface → **Depth** (Flat, Soft, Deep): Flat takes the last shadow off buttons, Soft (default) is the page above, Deep lifts cards and bars with `--pt-shadow-card`, `--pt-shadow-raise` and `--pt-shadow-bar`. `--pt-shadow-float` never changes.
 
 ### Z-index bands
 
@@ -141,17 +139,25 @@ Layers within a band use `calc(var(--pt-z-band) + n)` with `n < 300`. SillyTaver
 | Token | Value | Use |
 |---|---|---|
 | `--pt-dur-fast` | 150ms | Presses, hovers, fades, popovers |
-| `--pt-dur` | 220ms | Sheets, dialogs, the panel |
-| `--pt-dur-slow` | 240ms | Page push and pop (the longest allowed) |
+| `--pt-dur` | 200ms | Sheets, menus, popups, going back |
+| `--pt-dur-slow` | 240ms | Going deeper (the longest allowed) |
 | `--pt-ease` | `cubic-bezier(0.2, 0, 0, 1)` | Everything, including JavaScript animations |
 
-- Only `transform` and `opacity` animate.
-- A page push slides in from the end edge. A sheet rises. A dialog fades and scales from 0.98. A popover fades. Pressing scales to 0.97.
-- Send gives one short press. Nothing flies off.
+**There are four movements, and nothing in Pocket Tavern moves in any other way.** The same step always looks the same, on every page, SillyTavern's own screens included.
+
+| Movement | When | How |
+|---|---|---|
+| **Fade** | Another place, another tab or section of the same page, a banner, a menu beside its button, a new message | Opacity, 160ms |
+| **Deeper** | A page opened from this one | Comes in 32px from the end edge and fades in, 240ms |
+| **Back** | The page you came from | Comes in 32px from the start edge and fades in, 200ms |
+| **Rise** | What comes from the bottom of a phone: sheets, menus, SillyTavern's popups | Rises 48px and fades in, 200ms; sinks the same way when it closes |
+
+- Pages are moved in one place, `src/shell/moves.ts`; the rest is in `styles/shell/motion.css`. A component never brings its own keyframes for coming or going.
+- Only `transform` and `opacity` animate. What moves is already in its place: nothing waits for a movement, and cutting one short leaves everything where it belongs.
+- Pressing scales to 0.97 (a round icon to 0.95). Content does not arrive one piece at a time.
 - A jumped-to message or setting gets a still outline for a moment.
-- When a page opens, its first eight groups or cards fade in with a 6px rise, 20ms apart (240ms each at most). Not with Reduce motion.
 - Looping indicators (a reply being written, Stop's ring) are the only animations longer than 240ms.
-- **Reduce motion** (the OS setting or Pocket Tavern's switch): fades only, at 150ms. Loops, including on `::before`/`::after`, play once.
+- **Animations → Light** keeps the fades and drops the slides. **Off**, and the system's Reduce motion, stop all of it; loops, including on `::before`/`::after`, play once.
 
 ### Themes
 
@@ -169,6 +175,28 @@ Each one fills every colour role above, is flat (no gradients, no glows), and pa
 - **SillyTavern UI themes** are offered in the same picker, converted into these roles, with contrast enforced. A converted theme keeps its own User and AI message colours, even when they are equal. They are only darkened or lightened until text passes (issue #5). Themes without message tints get Pocket's faint cards.
 - **A Pocket Tavern theme draws the messages.** When one is chosen, SillyTavern's Chat Style goes to Flat once and the old style is remembered. Choosing a SillyTavern theme or turning Pocket Tavern off restores it.
 - **Chat backgrounds** (`html.pt-glass`): bars, pages, sheets, dialogs and the message box stay **opaque**. Only message cards become translucent, so the picture shows through and between them, with an optional **Background dim** slider (0–80%) over `#bg1`/`#bg_custom`. Card text is checked over mid-grey and over a bright picture, and lifted until it passes. SillyTavern's own blur is switched off while Pocket Tavern is on.
+
+### One look
+
+Every page reads as Pocket Tavern and follows the theme and the settings: Pocket Tavern's pages, SillyTavern's own screens and popups, and other extensions' settings. That means:
+- every colour comes from the theme's roles, so another theme changes every page completely;
+- every word outside a message is in the interface font, every corner follows Corners, every shadow follows Depth;
+- every control is the one from section 5: one switch, one slider, one tab control, one field, one button shape;
+- every change of page uses the four movements.
+
+`tests/e2e/unified.mjs` proves it: it puts on a theme with loud colours, a serif interface font and other corners, walks through every page on both layouts, and fails on any colour, font, corner or animation that does not follow. A new page is added to its walk.
+
+### Styles
+
+Settings → Appearance → **Style** picks between two versions of the same app. They share every component, space, word and movement; only the pictures change.
+- **Quiet** (default): everything above.
+- **Picture first** (`html[data-pt-style="pictures"]`, `styles/views/picture-first.css`): the characters' pictures lead.
+  - **Chats** (on desktop the start page beside it) opens with the last chat as one large picture (`src/ui/hero-card.ts`): the name, the last line and **Continue**. The whole card is the button. Most chatted shows portraits instead of round pictures. Neither shows while searching.
+  - **Characters** has two pictures across on a phone instead of three.
+  - **A character's page** starts with their picture across the top, the name on it.
+  - **The chat** shows the character's picture behind the header, fading into the page (`src/features/chat-cover.ts`). It is one layer outside `#chat` that nothing can tap. It is not there in a group, or while a chat background shows.
+  - Picking it also turns on Match character colour, and picking Quiet turns it off; it keeps its own switch.
+- A style is a small set of differences. A new component is designed once, for both.
 
 ### Icons
 
@@ -251,20 +279,21 @@ Every long settings page (Appearance, Messages, Interface, Your CSS, Pocket Tave
 Pocket Tavern's look is four pages, each with one job, so nothing is set in two places:
 
 - **Appearance** (`pt-appearance`, colours and pictures):
-  - Chat background (opens Backgrounds), Theme background (switch), and Background dim (0–80% slider), first
+  - **Style** (Quiet, Picture first), first, because it changes every page
+  - Chat background (opens Backgrounds), Theme background (switch), and Background dim (0–80% slider)
   - Accent colour (curated swatch row + Theme default) and Match character colour (switch)
   - **Your themes** first, as preview cards like the others (your names kept; a note when there are none), then **Edit {name}** while one of yours is in use (opens the theme editor `pt-theme-edit`, whose ⋯ has Duplicate, Export as a file, Copy as text, and Delete on its own), **New theme** (from the theme in use, from a built-in theme, from one colour) and **Import** (a theme or a look file, from a file or pasted text)
   - Pocket Tavern's themes, then SillyTavern's, as preview cards, and Import a SillyTavern theme
   - **Your whole look:** Export everything (your themes, your CSS and the Messages and Interface choices as one `.json`) and Reset look (the Messages and Interface choices back to their defaults, after a question; themes and CSS stay)
   - **A Pocket Tavern theme owns the look.** Whatever SillyTavern theme was on before (or is picked later in SillyTavern's own settings), none of it shows through: its colours, checkbox colour, font scale, blur, text-shadow switch, Chat Style (a theme switching it is put back on Flat; one you pick by hand stays) and Custom CSS (unless Your CSS → Use it with Pocket Tavern's themes is on). Picking "Your theme" or one of SillyTavern's themes brings them back. A new install starts on the Pocket theme
 - **Messages** (`pt-display`, how the chat looks):
-  - Chat look (Cards, Bubbles, Flat, Editorial), Text size (Extra small to Extra large; issue #38), Reading font (System, Serif, Mono, SillyTavern's), Chat width (desktop)
+  - Chat look (Quiet, Cards, Bubbles, Flat, Editorial), Text size (Extra small to Extra large; issue #38), Reading font (System, Serif, Mono, SillyTavern's), Chat width (desktop)
   - **Pictures and names:** Avatars (Show, Hide), Avatar shape (SillyTavern's own setting, so every picture follows it), Avatar size (Small, Medium, Large; while avatars show), Names on messages, Model on replies
   - **Details:** Short timestamps, Day dividers, Fold long messages, Message spacing (Tight, Normal, Roomy)
   - Message box (Floating, Docked)
 - **Interface** (`pt-interface`, everything around the chat):
   - Layout (Automatic, Phone, Desktop; section 4), Density (Automatic, Comfortable, Compact)
-  - **Shape and depth:** Edges (Shadows, Lines), Corners (4–24px slider), Depth (Flat, Soft, Deep)
+  - **Shape and depth:** Edges (None, Lines), Corners (4–24px slider), Depth (Flat, Soft, Deep)
   - Interface font (System, Rounded, Serif, Mono, or a font installed on the device, by name), New icons (switch)
   - Tab labels (phone: Always, Selected, Never), Animations (Smooth, Light, Off; the OS's Reduce motion is always honoured)
   - SillyTavern's look (opens Settings → SillyTavern → Look: font scale and the rest)
@@ -393,18 +422,18 @@ Every component exists once in `src/ui/` and `styles/components/` and is used ev
 Shared behaviour is in `styles/base.css`: `.pt-focus` (the focus ring), `.pt-press` (press scale), `.pt-sr-only`. A new class name must not be one the styles from 2.x already use (`.pt-switch`, `.pt-chip`, `.pt-banner`, `.pt-row`, `.pt-field`, `.pt-help` and others).
 
 ### Tab bar and rail
-- **Tab bar:** five equal tabs, 24px icon over a `caption` label. The active tab gets a `--pt-accent-soft` pill behind its icon, which slides between tabs, and its label in `--pt-text-primary`. Inactive tabs are `--pt-text-secondary`. A dot (6px, `--pt-danger`) marks AI when the connection has a problem.
-- **Rail:** the same five, stacked at the top. The same pill and dot.
+- **Tab bar:** five equal tabs, 24px icon over a `caption` label. The active tab's icon is drawn in the accent and its label in `--pt-text-primary`; there is no pill behind it. Inactive tabs are `--pt-text-secondary`. A dot (6px, `--pt-danger`) marks AI when the connection has a problem.
+- **Rail:** the same five, stacked at the top. The same mark and dot; under the mouse an icon gets a neutral round fill.
 
 ### Headers and closing
-- **Place root:** title (`title`) at the start, up to two icon actions at the end.
+- **Place root:** the place's name as a large title (`place`); up to two icon actions at the end. The chat's header, when no chat is open, is a place root too.
 - **Pushed page:** ‹ at the start, title (`headline`, one line, ellipsis), up to two icon actions at the end.
-- **Sheets, dialogs and full-screen editors:** title (+ an optional subtitle, two lines at most) at the start, **✕ at the end**: a 44px icon button labelled "Close" for screen readers. Built by `src/shell/overlay.ts` (`overlayHead`). If the thing needs saving, a primary **Save** pill sits just before ✕.
-- **Forms that apply as you go have no Save.** Forms that don't: on a phone the Save pill is full width at the bottom of the sheet. On desktop the dialog footer ends with a quiet Cancel and then Save.
+- **Sheets, dialogs and full-screen editors:** title (+ an optional subtitle, two lines at most) at the start, **✕ at the end**: a 44px icon button labelled "Close" for screen readers. Built by `src/shell/overlay.ts` (`overlayHead`). If the thing needs saving, a primary **Save** button sits just before ✕.
+- **Forms that apply as you go have no Save.** Forms that don't: on a phone the Save button is full width at the bottom of the sheet. On desktop the dialog footer ends with a quiet Cancel and then Save.
 - Closing anything with unsaved input asks first ("Discard changes?").
 
 ### Buttons
-All buttons are pills (`--pt-radius-full`), 44px tall (36px with a fine pointer or Compact), 16px inline padding (12px Compact), label `body` 600, optional 20px leading icon.
+Buttons are rounded rectangles (`--pt-radius-sm`), 44px tall (36px with a fine pointer or Compact), 16px inline padding (12px Compact), label `body` 600, optional 20px leading icon.
 
 | Kind | Look | Use |
 |---|---|---|
@@ -421,10 +450,10 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - Start: a 20px secondary icon or a 32px avatar.
   - Middle: title (`body`), then an optional subtitle (`small`, secondary, one line; two lines for descriptions).
   - End, by kind: chevron for **navigation**, switch for a **toggle** (the whole row toggles), value plus chevron for a **picker**, ⋯ for an **object**.
-- **Group:** rows in a `--pt-surface` container with `--pt-radius` and `--pt-shadow-card`, separated by `--pt-divider` lines that start at the text, not the icon. An optional group header (`small` 600, secondary, sentence case) sits 8px above it.
+- **Group:** rows on the page itself, with no card behind them, separated by `--pt-divider` hairlines as wide as their text. The words line up with the page's edge (16px); the row reaches 12px past them, so its pressed fill has room. An optional group header (`small` 600, secondary, sentence case) sits 8px above it.
 
 ### Fields
-- **Text field:** 44px tall, `--pt-radius-sm`, `--pt-surface` fill, `--pt-shadow-field`, no visible border (Edges → Lines draws one). On focus: accent border and focus ring. Placeholder in `--pt-text-muted`. Text is `body` (15px), but 16px on touch screens, or iPhones zoom in when a field is tapped.
+- **Text field:** 44px tall, `--pt-radius-sm`, `--pt-surface` fill, no visible border and no inner shadow (Edges → Lines draws a border). On focus: accent border and focus ring. Placeholder in `--pt-text-muted`. Text is `body` (15px), but 16px on touch screens, or iPhones zoom in when a field is tapped.
 - **Label:** `small` 500 above the field on a phone. On desktop, short controls (switch, picker, number) sit beside their label: label at the start, control at the end. Text areas always stack.
 - **Text areas** grow with their text up to 40% of the window, then scroll inside. Every text area in SillyTavern's panels and popups, an extension's included, gets the text field's fill and border, never SillyTavern's fixed dark wash.
 - **Help text:** `small`, secondary, under the field, clamped to two lines with "More".
@@ -433,8 +462,8 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **Search field:** a text field with a leading search icon and a clear (✕) button once there is text. Filters as you type (debounced) and always shows an empty state when nothing matches.
 
 ### Number and slider (issue #12)
-- **One row:** label at the start (`body`, weight 500), compact **value pill** at the end (`min-width: 64px`, `36px` tall inside a `44px` hit area, `--pt-surface-elevated` with a subtle hairline border, centred `tabular-nums` weight 600, unit in secondary text). An optional one-line **description** (`small`, secondary) sits directly under the label/value row, and the **slider** spans full width beneath them.
-- **Slider:** `44px` hit height, a `6px` rounded track drawn on the native track pseudo-elements (never clipped by input padding) with a clearly visible unfilled track (`color-mix` of secondary ink over `--pt-surface-elevated`) and `--pt-accent` fill up to the value (mirrored in RTL), topped by a `22px` round `--pt-accent` thumb with a `2px` `--pt-surface` ring and subtle `--pt-shadow-raise` that scales smoothly on hover and press.
+- **One row:** label at the start (`body`, weight 500), the **value** at the end (`min-width: 56px`, `36px` tall inside a `44px` hit area, `--pt-radius-xs` on `--pt-surface`, centred `tabular-nums`, unit in secondary text). An optional one-line **description** (`small`, secondary) sits directly under the label/value row, and the **slider** spans full width beneath them.
+- **Slider:** `44px` hit height, a `4px` track drawn on the native track pseudo-elements, `--pt-accent` up to the value (mirrored in RTL) and a neutral line after it, with an `18px` round accent knob.
 - **Value pill:**
   - Tapping or clicking it selects the number and opens the numeric keyboard (`inputmode="decimal"`).
   - `Enter` or leaving the pill commits. `Esc` reverts.
@@ -442,14 +471,14 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - On desktop, `↑`/`↓` change by one step, `Shift` ×10.
   - Focused pills show a `--pt-accent` border and soft `--pt-accent-soft` halo.
 - **No −/+ buttons by default.** Browser spin arrows are always hidden. When "− and + beside sliders" is enabled, they render as one unified `36px` pill `[− | value | +]` matching the value pill.
-- Both Pocket Tavern's `.pt-number-row` and SillyTavern's restyled sliders (User Settings, Presets, Formatting, Personas, Lorebooks, Extensions) share this exact track, thumb, and value-pill language. SillyTavern's own range and number inputs stay underneath and receive every change with their own events.
+- Both Pocket Tavern's `.pt-number-row` and SillyTavern's restyled sliders (User Settings, Presets, Formatting, Personas, Lorebooks, Extensions) share this exact track, thumb and value. In the presets, a setting with a range is its label and value on one line with the slider under it; a setting that is only a number is one line. SillyTavern's own range and number inputs stay underneath and receive every change with their own events.
 - A number without a range is just the value pill on the row.
 
 ### Switch, segmented control, chips, tabs
-- **Switch:** SillyTavern's settings checkboxes render as switches. Real checkboxes are used only in multi-select lists. SillyTavern's toggle glyphs (a lorebook entry's on/off, a prompt's on/off in the prompt manager) are drawn as the same 52 × 32 switch in a 44px hit area, never as a Font Awesome toggle. An extension's settings checkbox becomes a switch row too when its label holds just the checkbox and its words; one that shares a row with a button or a field (Summarize's Pause) stays a checkbox, in the theme's colours.
-- **Segmented control:** 2–4 options that change a view or a mode, full width on a phone. Track `--pt-radius` with 4px padding, segments `--pt-radius-sm`.
-- **Chips** (filters, tags, quick replies, keywords): pills 32px tall with a 44px hit area, `small` label. Removable chips have a ✕ with its own 44px hit area.
-- **Tabs inside a screen** are a segmented control (four at most). More than four sections become rows that open pages.
+- **Switch:** one size everywhere, a 44 × 26 track with a 20px knob (`--pt-switch-*`), accent when on. SillyTavern's settings checkboxes render as switches. Real checkboxes are used only in multi-select lists. Radio buttons and multi-select lists are drawn in the theme's colours, never the browser's. SillyTavern's toggle glyphs (a lorebook entry's on/off, a prompt's on/off in the prompt manager) are drawn as the same switch in a 44px hit area, never as a Font Awesome toggle. An extension's settings checkbox becomes a switch row too when its label holds just the checkbox and its words; one that shares a row with a button or a field (Summarize's Pause) stays a checkbox, in the theme's colours.
+- **Segmented control:** 2–4 options that change a view or a mode, full width on a phone. Track `--pt-surface` and `--pt-radius-sm` with 4px padding; the choice is a neutral raised segment (`--pt-surface-elevated`, white on a light theme) with `--pt-radius-xs`, never the accent.
+- **Chips** (filters, tags, quick replies, keywords): `--pt-radius-xs`, 32px tall with a 44px hit area, `small` label. Removable chips have a ✕ with its own 44px hit area.
+- **Tabs inside a screen** are the same segmented control, whoever drew them (a lorebook entry, the presets, Backgrounds, an extension). More sections than fit make the track scroll sideways; many more become rows that open pages.
 
 ### Disclosure
 - Sections of a long screen are **rows that open pages**. There are no accordions for sections.
@@ -489,9 +518,9 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **Titles** look like the title role but are not `h1`–`h3` elements (`AGENTS.md` → Known traps).
 
 ### Labelled toolbar
-- A row of SillyTavern's unlabelled icon buttons becomes one row: the one or two most used actions as labelled pill buttons (the main one in the accent), then a round 44px ⋯ that opens a menu naming every other action with an icon and, where the name alone is unclear, a one-line note (`src/st/toolbars.ts`).
-- Used for the Connection Profile row (Save, New; ⋯ Details, Edit, Load again, Delete profile), Formatting's Context, Instruct, System prompt and Reasoning templates (Save, Save as; ⋯ Rename, Import, Export template, Restore default, then Delete template), Quick Reply's set editor (its set picker across the width, then New set; ⋯ Rename, Duplicate, Import and Export set, then Delete set) and a lorebook's page (New entry; ⋯ Open all entries, Close all entries, Fill empty titles, Save this order, Reload entries, then Rename, Duplicate and Export lorebook, then Delete lorebook). The Presets card follows the same rule.
-- SillyTavern's buttons stay in place, hidden; each pill and menu row `click()`s one of them. Turning Pocket Tavern off removes the row and shows SillyTavern's buttons again.
+- A row of SillyTavern's unlabelled icon buttons becomes one row: the one or two most used actions as labelled buttons (the main one in the accent), then a round 44px ⋯ that opens a menu naming every other action with an icon and, where the name alone is unclear, a one-line note (`src/st/toolbars.ts`).
+- Used for the Connection Profile row (Save, New; ⋯ Details, Edit, Load again, Delete profile), Formatting's Context, Instruct, System prompt and Reasoning templates (Save, Save as; ⋯ Rename, Import, Export template, Restore default, then Delete template), the prompt list of a Chat Completion preset (Add to list, New prompt; ⋯ Import, Export, Reset, then Delete the picked prompt), Quick Reply's set editor (its set picker across the width, then New set; ⋯ Rename, Duplicate, Import and Export set, then Delete set) and a lorebook's page (New entry; ⋯ Open all entries, Close all entries, Fill empty titles, Save this order, Reload entries, then Rename, Duplicate and Export lorebook, then Delete lorebook). The Presets card follows the same rule.
+- SillyTavern's buttons stay in place, hidden; each button and menu row `click()`s one of them. Turning Pocket Tavern off removes the row and shows SillyTavern's buttons again.
 - A SillyTavern `<select>` used as a menu of actions (the character editor's More...) is a labelled **More actions** button with the same kind of menu; SillyTavern's own words name its rows.
 
 ### Menus (⋯)
@@ -508,7 +537,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - A calm card on `--pt-surface-elevated`: hairline, `--pt-radius`, `--pt-shadow-float`, a 20px status icon, the title in primary and the message in secondary text, and a 2px progress line. No coloured fill.
   - On a phone it sits below the header, 8px from the edges, and swipes sideways to dismiss. On desktop it is 380px wide at the top end.
 - **Notes** in SillyTavern's screens (`.info-block`, `p.hint`) and Pocket Tavern's own:
-  - A quiet card on `--pt-surface` with 6% of the status colour, a hairline at 30% of it, `--pt-radius-sm`, an 18px icon.
+  - A flat block on `--pt-surface` with 6% of the status colour, `--pt-radius-sm`, an 18px icon.
   - The text stays in normal flow (it may hold links).
   - Hint and info use `--pt-info`, warning uses `--pt-warn`, error uses `--pt-danger`.
 - **Waiting:** anything slower than 300ms shows a small spinner in the button that started it. Lists show still placeholder rows. Generating replaces Send with Stop (section 6).
@@ -555,7 +584,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - Only the latest switch counts: opening another chat first cancels the earlier one's layer.
   - The chat opens at the latest message.
 - **Messages:**
-  - Chat look is Cards (default), Bubbles, Flat or Editorial (book-column reading measure). User and character messages are told apart by `--pt-card-user` and `--pt-card-bot` (or a subtle accent bar in Editorial).
+  - Chat look is Quiet (default), Cards, Bubbles, Flat or Editorial (book-column reading measure). In **Quiet** a reply is plain text on the page under its picture and name, and your own message is a neutral bubble at the end side without your picture or name, its time and buttons under it. Over a chat background a reply gets a faint tint, and your bubble holds its time and buttons too, so nothing sits on the picture itself. User and character messages are told apart by `--pt-card-user` and `--pt-card-bot` (or a subtle accent bar in Editorial).
   - Quiet calendar **Day dividers** (`Today`, `Yesterday`, `Nov 18`) render via CSS on the first message of each calendar day (zero extra DOM children inside `#chat`), optional via Settings → Pocket Tavern → Day dividers.
   - A message has a header (avatar, name, compact time in `caption` with the full date on hover), then the text across the full width (with styled tables, blockquotes, code blocks with one-tap copy, and rules), then a quiet footer (message number, tokens, as SillyTavern's Display settings choose).
   - **Actions:** two quiet icon buttons, ✎ and ⋯ (which includes **Pin message** / **Unpin message** for Story Moments). On desktop with a mouse they sit at low opacity until the message is hovered or focused. On a phone, long-press opens ⋯ (when the switch is on).
@@ -626,7 +655,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **While anything is filtered:** a row of chips under the toolbar, one per filter (a hidden one struck through), each removed with a tap, and **Clear**. SillyTavern's "N hidden" note is a quiet line under the results.
 - **Sort and view** opens a sheet: **Show as** (Grid, List), then **Sort by** (SillyTavern's orders).
 - **The list starts with** **Favorites** (characters and groups as small portrait cards, 88px wide at 2:3, in a row that scrolls sideways: the picture fills the card and the name sits on the neutral photo scrim, like the grid's cards; a character opens their page, a group its chat) and **All characters** with the total in a count pill right after it. Both headings start where the cards start. While searching or filtering, the header reads **Results** and Favorites step aside. SillyTavern's own favourites row and filter buttons stay hidden.
-- **Grid:** picture cards (2:3, name at the bottom) with the card shadow; a favourite wears a gold star in a dark 24px circle at the top end corner. On desktop a card lifts and its picture leans in under the mouse.
+- **Grid:** picture cards (2:3, name at the bottom); a favourite wears a gold star in a dark 24px circle at the top end corner. On desktop a card lifts and its picture leans in under the mouse.
 - **A card's menu:** a long press (finger, 0.5 s) or right click (mouse) opens it: Open their page, Chat, New chat, Edit · ★, Lorebook, Duplicate, Export, Select several · Delete. During SillyTavern's bulk select, its own menu stays.
 
 ### Character editor
@@ -644,7 +673,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 ### Lorebooks
 - **Top:** **Global lorebooks**, a picker row showing how many are on ("3 of 17"); it opens the lorebook multi-picker. With the Easy lorebook picker switch off, it opens SillyTavern's own list instead. Then **Activation settings** (SillyTavern's scan depth, budget and the rest, as a page), **New lorebook** and **Import** (SillyTavern's own buttons).
 - **Below:** every lorebook as a row, which opens its page. Lorebooks that are active for every chat say so. More than 8 lorebooks get a filter field.
-- **A lorebook's page:** SillyTavern's editor for that one lorebook, restyled: the header shows its name; its tools as a labelled toolbar (Components → Labelled toolbar: New entry and ⋯), SillyTavern's search, and a quick filter strip (**All**, **Enabled**, **Constant**, **Disabled**) with live approximate token totals. The strip counts the whole lorebook, not only the page SillyTavern shows (the entries on screen as they are, the others as saved; it reads the lorebook again when entries are added, deleted or paged). A filter applies to the page shown; when its entries are all on other pages a quiet note says "These entries are on another page." SillyTavern's page row keeps "1-25 .. 30" on one line and puts the page size picker on a line of its own when the row is too narrow. Closed entry cards show a left status indicator, on/off switch, bold title, semantic strategy pill (**Triggered**, **Constant**, **Vectorized** — tapping cycles SillyTavern's select), 2-line content preview, keyword chips, and a compact metadata strip (`↑Char · #100 · ~tok`) instead of bulky raw inputs; tapping anywhere on the card opens it. The other parts of SillyTavern's World Info screen are on the Lorebooks page instead. Deleting the lorebook returns to the Lorebooks page.
+- **A lorebook's page:** SillyTavern's editor for that one lorebook, restyled: the header shows its name; its tools as a labelled toolbar (Components → Labelled toolbar: New entry and ⋯), SillyTavern's search, and a quick filter strip of neutral chips (**All**, **Enabled**, **Constant**, **Disabled**) with live approximate token totals. The strip counts the whole lorebook, not only the page SillyTavern shows (the entries on screen as they are, the others as saved; it reads the lorebook again when entries are added, deleted or paged). A filter applies to the page shown; when its entries are all on other pages a quiet note says "These entries are on another page." SillyTavern's page row keeps "1-25 .. 30" on one line and puts the page size picker on a line of its own when the row is too narrow. Closed entry cards show a left status indicator, on/off switch, bold title, semantic strategy pill (**Triggered**, **Constant**, **Vectorized** — tapping cycles SillyTavern's select), 2-line content preview, keyword chips, and a compact metadata strip (`↑Char · #100 · ~tok`) instead of bulky raw inputs; tapping anywhere on the card opens it. The other parts of SillyTavern's World Info screen are on the Lorebooks page instead. Deleting the lorebook returns to the Lorebooks page.
 - **An entry** opens its structured tabbed editor (full screen on a phone, the panel on desktop): navigation back to the entry list lives in the single top app bar (entry title + lorebook name subtitle, no duplicate inner back arrow), followed by a compact header (full-width title, on/off switch, strategy pill, and Move / Duplicate / Delete buttons) plus four segmented tabs (**Content**, **Triggers**, **Placement**, **Advanced**) that show only the active section's SillyTavern controls without moving any DOM nodes.
 
 ### AI
@@ -764,7 +793,10 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 | **No permanent connection status** (#9) | 99% of the time it is fine. Problems get a banner, a fix, and a dot on AI | Users can always check on AI |
 | **✕ dismisses, words commit** (#9) | "Close" read like a label. A cross is universal | none |
 | **No −/+ steppers by default** (#12) | SillyTavern's steps (0.01, 1 token) made them useless and they took a third of the row | Typing the value is one tap; the slider covers rough changes. A switch brings them back as one pill |
-| **Actions round, containers rectangular** (#9) | One shape per role, and pills read clearly | none |
+| **One shape family** (4.0) | Pills beside rectangles read as two apps. Buttons, fields and tabs now share one corner that follows Corners | Replaces "actions round, containers rectangular" (#9). Icon buttons stay round |
+| **Quiet, with Picture first as a choice** (4.0, the owner) | One calm look on every page, and a second one for people who come for the pictures | A second style must be looked at too. It only changes pictures, so every component stays the same |
+| **A flat page** (4.0) | Cards behind every group made each screen look like a different panel | Depth → Deep and Edges → Lines bring weight back for whoever wants it |
+| **People on Cards move to Quiet once** (4.0) | Cards was the default, so it was rarely a choice, and the new look should reach everyone | Cards is one tap away in Messages, and stays if picked again |
 | **One ⋯ menu per object, shown wherever the object is** | Consistent actions without counting as extra routes | none |
 | **No `backdrop-filter`** | Phone GPUs and broken fixed layers | Over chat backgrounds, cards are tinted, not blurred |
 | **Six themes, plus SillyTavern's** | Fewer, better-tuned themes. Each one is tested for contrast | Midnight, Mocha, Ocean, Forest, Sakura, Nord, Abyss, Cloud and Lavender are retired. Saved choices fall back to Pocket |

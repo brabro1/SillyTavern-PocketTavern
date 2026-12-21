@@ -19,6 +19,11 @@ function ensureHost() {
     return host;
 }
 
+/** The top of the chat leaves room for the "not connected" banner, which stays until it is solved. */
+function syncRoot() {
+    document.documentElement.classList.toggle('pt-banner-connection', !!document.querySelector('[data-pt-banner="connection"]'));
+}
+
 /**
  * Shows the banner for `key`, or updates it.
  * @param key e.g. 'server', 'connection', 'translate'
@@ -33,6 +38,7 @@ export function showBanner(key: string, { hideAfter, ...options }: { status?: 'i
     window.clearTimeout(old?.timer);
     if (old?.node.isConnected) old.node.replaceWith(node);
     else ensureHost().prepend(node);
+    syncRoot();
     const timer = hideAfter ? window.setTimeout(safe('hiding a banner', () => hideBanner(key)), hideAfter) : 0;
     shown.set(key, { node, timer });
 }
@@ -43,6 +49,7 @@ export function hideBanner(key: string) {
     window.clearTimeout(entry.timer);
     entry.node.remove();
     shown.delete(key);
+    syncRoot();
     if (!shown.size) {
         host?.remove();
         host = null;

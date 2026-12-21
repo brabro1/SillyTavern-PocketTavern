@@ -13,8 +13,14 @@ import type { StTheme } from '../themes/st-themes.ts';
 import type { Theme } from '../themes/themes.ts';
 import type { Switch } from './pocket-tavern.ts';
 
-const LOOKS = [{ value: 'cards', label: 'Cards' }, { value: 'bubbles', label: 'Bubbles' }, { value: 'flat', label: 'Flat' }, { value: 'editorial', label: 'Editorial' }];
+const STYLES = [{ value: 'quiet', label: 'Quiet' }, { value: 'pictures', label: 'Picture first' }];
+const STYLE_NOTES: Record<string, string> = {
+    quiet: 'Plain and calm: words and rows, small pictures.',
+    pictures: "Your characters' pictures come first: your last chat as a large card, bigger portraits, and their picture at the top of the chat.",
+};
+const LOOKS = [{ value: 'quiet', label: 'Quiet' }, { value: 'cards', label: 'Cards' }, { value: 'bubbles', label: 'Bubbles' }, { value: 'flat', label: 'Flat' }, { value: 'editorial', label: 'Editorial' }];
 const LOOK_NOTES: Record<string, string> = {
+    quiet: 'Replies are plain text on the page; your own messages sit in a bubble.',
     cards: 'Messages sit in separate rounded cards.',
     bubbles: 'Chat bubbles aligned left and right like a messaging app.',
     flat: 'Full-width messages separated by subtle dividers.',
@@ -146,7 +152,10 @@ export function appearancePage(actions: AppearanceActions): PageSpec {
         render: body => {
             const current = actions.theme();
 
-            // The chat background first: the thing people change most here.
+            // The style first: it changes every page.
+            body.append(choiceSetting({ title: 'Style', options: STYLES, value: actions.get('uiStyle') as string, note: value => STYLE_NOTES[value], onChange: value => actions.set('uiStyle', value) }));
+
+            // The chat background: the thing people change most here.
             body.append(listGroup({ rows: [
                 listRow({ title: 'Chat background', subtitle: 'Pictures behind the chat', icon: 'image', onClick: actions.openBackgrounds }),
                 listRow({ title: 'Theme background', subtitle: "Use the theme's backdrop instead of your chat background.", end: 'toggle', checked: !!actions.get('themeBackdrop'), onToggle: on => actions.set('themeBackdrop', on) }),

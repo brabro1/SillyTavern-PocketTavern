@@ -833,7 +833,7 @@ await step("the editor fills the page in every chat look, for your messages and 
         const root = document.documentElement;
         const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
         const out = [];
-        for (const look of ['cards', 'bubbles', 'flat']) {
+        for (const look of ['quiet', 'cards', 'bubbles', 'flat']) {
             if (look === 'cards') delete root.dataset.ptLook;
             else root.dataset.ptLook = look;
             const messages = [...document.querySelectorAll('#chat .mes')];
@@ -1769,16 +1769,16 @@ await step('desktop layout: a rail with every page, a panel that stays open and 
         });
         if (side.top < side.bar) throw new Error(`ScenePulse's panel starts at ${side.top}px, under the top bar (${side.bar}px)`);
         if (side.arrow !== 'none') throw new Error(`the tabs arrow shows in the desktop layout (${side.arrow})`);
-        // The desktop rail shows all ten direct icons, and the pill sits on the place a page belongs to.
+        // The desktop rail shows all ten direct icons, and the place a page belongs to is marked.
         const railTabs = await tab.locator('.pt-tab:visible').count();
         if (railTabs !== 10) throw new Error(`the rail shows ${railTabs} tabs`);
         await openStPage(tab, 'user-settings-button');
         await tab.waitForTimeout(800);
         const pill = await tab.evaluate(() => ({
-            pill: Math.round(document.querySelector('.pt-tab-indicator').getBoundingClientRect().top),
-            icon: Math.round(document.querySelector('.pt-tab[data-tab="pt-settings"] .pt-tab-icon').getBoundingClientRect().top),
+            on: [...document.querySelectorAll('.pt-tab-on')].map(item => item.dataset.tab).join(),
+            now: document.querySelector('.pt-tab[aria-current="page"]')?.dataset.tab,
         }));
-        if (Math.abs(pill.pill - pill.icon) > 2) throw new Error(`the rail's pill is not on Settings: ${JSON.stringify(pill)}`);
+        if (pill.on !== 'pt-settings' || pill.now !== 'pt-settings') throw new Error(`the rail does not mark Settings: ${JSON.stringify(pill)}`);
         // The panel's edge drags it wider, the width is kept, and a double-click puts it back.
         const widthOf = () => tab.evaluate(() => Math.round(document.querySelector('#user-settings-button > .drawer-content').getBoundingClientRect().width));
         const edge = await tab.evaluate(() => {
@@ -2203,7 +2203,7 @@ await step('desktop layout at 1366 × 768: preset buttons stay one row, the prom
             return out;
         });
         if (pill.gap < 0 || pill.gap > 8 || Math.abs(pill.top) > 2 || pill.scale !== 'none') throw new Error(`Moonlit Echoes pulls the swipe arrows apart: ${JSON.stringify(pill)}`);
-        // Moonlit Echoes' checkbox rules (a stand-in with the same declarations): a settings switch keeps its pill shape and edge.
+        // Moonlit Echoes' checkbox rules (a stand-in with the same declarations): a settings switch keeps its pill shape.
         const toggle = await tab.evaluate(() => {
             const style = document.createElement('style');
             style.textContent = "input[type='checkbox'] { border: none !important; border-radius: 100% !important; } input[type='checkbox']:checked { background-color: red !important; }";
@@ -2214,7 +2214,7 @@ await step('desktop layout at 1366 × 768: preset buttons stay one row, the prom
             style.remove();
             return out;
         });
-        if (toggle.radius !== '999px' || toggle.edge !== '1px') throw new Error(`a switch loses its shape under Moonlit Echoes: ${JSON.stringify(toggle)}`);
+        if (toggle.radius !== '999px' || toggle.edge !== '0px') throw new Error(`a switch loses its shape under Moonlit Echoes: ${JSON.stringify(toggle)}`);
         // Chat Top Bar under Moonlit Echoes (stand-ins with the same declarations): the bar lines up with the chat column (issue #8).
         // Lists in a message indent about four characters, not the browser's 40px (issue #6).
         const extras = await tab.evaluate(() => {

@@ -178,6 +178,12 @@ function fullPictureUrl({ type, file }: ThumbInfo) {
     return type === 'persona' ? `/User Avatars/${encodeURIComponent(file)}` : `/characters/${encodeURIComponent(file)}`;
 }
 
+/** The original picture behind one of SillyTavern's thumbnails; any other address comes back as it is. */
+export function fullPicture(src: string | undefined) {
+    const info = src ? thumbInfo(src) : null;
+    return info ? fullPictureUrl(info) : src;
+}
+
 /** The original picture scaled to `width` pixels, as an object URL (made once per size, LRU-capped). */
 function sharpPicture(info: ThumbInfo, width: number): Promise<string> {
     const key = `${info.type}|${info.file}|${width}`;

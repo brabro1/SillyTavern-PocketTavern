@@ -41,8 +41,8 @@
 .pt-rc-now {
     flex: 0 0 auto;
     padding: 0 8px;
-    border-radius: 999px;
-    background: var(--pt-accent-soft);
+    border-radius: var(--pt-radius-xs);
+    background: var(--pt-surface-elevated);
     color: var(--pt-text-primary);
     font-size: 12px;
     font-weight: 650;
@@ -124,7 +124,6 @@ html.pt-rtl .pt-rc-more {
     border-radius: var(--pt-radius-sm);
     background: var(--pt-card-bot);
     color: var(--SmartThemeBodyColor, var(--pt-text-primary));
-    font-family: var(--mainFontFamily, inherit);
     font-size: var(--pt-text-sm);
     font-weight: 400;
     line-height: 1.45;
@@ -132,7 +131,8 @@ html.pt-rtl .pt-rc-more {
     overflow-wrap: anywhere;
 }
 
-.pt-chat-row .pt-bubble {
+.pt-chat-row .pt-bubble,
+.pt-rc .pt-bubble {
     padding: 0;
     border-radius: 0;
     background: transparent;
@@ -183,10 +183,10 @@ html.pt-rtl .pt-bubble {
     gap: var(--pt-space-3);
     width: 100%;
     margin: 0;
-    padding: var(--pt-space-3) var(--pt-space-4);
+    padding: var(--pt-space-3);
     border: 0;
     border-radius: var(--pt-radius);
-    background: var(--pt-surface);
+    background: transparent;
     color: var(--pt-text-primary);
     font-family: var(--pt-font-ui);
     text-align: start;
@@ -195,12 +195,12 @@ html.pt-rtl .pt-bubble {
 }
 
 .pt-chat-row-main:active {
-    background: var(--pt-surface-elevated);
+    background: var(--pt-surface);
 }
 
 @media (hover: hover) {
     .pt-chat-row-main:hover {
-        background: var(--pt-surface-elevated);
+        background: var(--pt-surface);
     }
 }
 
@@ -236,7 +236,7 @@ html.pt-rtl .pt-bubble {
     box-sizing: border-box;
     width: 20px;
     height: 20px;
-    border: 2px solid var(--pt-surface);
+    border: 2px solid var(--pt-bg);
     border-radius: 50%;
     background: var(--pt-accent);
     color: var(--pt-on-accent);

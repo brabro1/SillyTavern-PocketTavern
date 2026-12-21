@@ -54,7 +54,7 @@ html.pt-chat #qr--bar .qr--button {
     margin: 6px 0;
     padding: 0 var(--pt-space-3);
     border: 1px solid var(--pt-border);
-    border-radius: 999px;
+    border-radius: var(--pt-radius-xs);
     background: var(--pt-surface-elevated);
     color: var(--pt-text-primary);
     font-size: var(--pt-text-sm);

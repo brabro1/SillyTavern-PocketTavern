@@ -25,7 +25,7 @@ html.pt-on .pt-width-row input.pt-width-range[type='range'] {
     appearance: none;
     cursor: pointer;
     touch-action: pan-y;
-    --pt-track-bg: color-mix(in srgb, var(--pt-text-secondary) 26%, var(--pt-surface-elevated));
+    --pt-track-bg: var(--pt-switch-off);
     --pt-fill-pct: calc(var(--pt-share, 0) * 100%);
     --pt-track: linear-gradient(to right, var(--pt-accent) var(--pt-fill-pct), var(--pt-track-bg) var(--pt-fill-pct));
 }
@@ -35,31 +35,31 @@ html.pt-on.pt-rtl .pt-width-row input.pt-width-range[type='range'] {
 }
 
 html.pt-on .pt-width-row input.pt-width-range[type='range']::-webkit-slider-runnable-track {
-    height: 6px !important;
+    height: 4px !important;
     border: 0 !important;
     border-radius: var(--pt-radius-full) !important;
     background: var(--pt-track) !important;
 }
 
 html.pt-on .pt-width-row input.pt-width-range[type='range']::-moz-range-track {
-    height: 6px !important;
+    height: 4px !important;
     border: 0 !important;
     border-radius: var(--pt-radius-full) !important;
     background: var(--pt-track-bg) !important;
 }
 
 html.pt-on .pt-width-row input.pt-width-range[type='range']::-moz-range-progress {
-    height: 6px !important;
+    height: 4px !important;
     border-radius: var(--pt-radius-full) !important;
     background: var(--pt-accent) !important;
 }
 
 html.pt-on .pt-width-row input.pt-width-range[type='range']::-webkit-slider-thumb {
     box-sizing: border-box;
-    width: 22px !important;
-    height: 22px !important;
+    width: 20px !important;
+    height: 20px !important;
     margin-top: -8px !important;
-    border: 2px solid var(--pt-surface) !important;
+    border: 2px solid var(--pt-bg) !important;
     border-radius: var(--pt-radius-full) !important;
     background: var(--pt-accent) !important;
     box-shadow: var(--pt-shadow-raise) !important;
@@ -70,9 +70,9 @@ html.pt-on .pt-width-row input.pt-width-range[type='range']::-webkit-slider-thum
 
 html.pt-on .pt-width-row input.pt-width-range[type='range']::-moz-range-thumb {
     box-sizing: border-box;
-    width: 22px !important;
-    height: 22px !important;
-    border: 2px solid var(--pt-surface) !important;
+    width: 20px !important;
+    height: 20px !important;
+    border: 2px solid var(--pt-bg) !important;
     border-radius: var(--pt-radius-full) !important;
     background: var(--pt-accent) !important;
     box-shadow: var(--pt-shadow-raise) !important;
@@ -111,11 +111,10 @@ html.pt-on .pt-width-row input.pt-width-range[type='range']:focus-visible {
     justify-content: center;
     min-width: 64px;
     min-height: 36px;
-    padding: 0 var(--pt-space-3);
-    border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 24%, var(--pt-border));
-    border-radius: var(--pt-radius-full);
-    background: var(--pt-surface-elevated);
-    box-shadow: var(--pt-highlight);
+    padding: 0 var(--pt-space-2);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-xs);
+    background: var(--pt-surface);
     color: var(--pt-text-primary);
     font-size: var(--pt-text-sm);
     font-weight: 600;
@@ -390,8 +389,8 @@ html.pt-touch :is(.range-block-counter.pt-stepper input, .pt-step-input) {
     width: 40px;
     height: 36px;
     padding: 0;
-    border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 24%, var(--pt-border));
-    background: var(--pt-surface-elevated);
+    border: 1px solid var(--pt-border);
+    background: var(--pt-surface);
     color: var(--pt-text-primary);
     font: inherit;
     font-size: 20px;
@@ -403,14 +402,14 @@ html.pt-touch :is(.range-block-counter.pt-stepper input, .pt-step-input) {
 
 .pt-step-down {
     border-inline-end: 0;
-    border-start-start-radius: var(--pt-radius-full);
-    border-end-start-radius: var(--pt-radius-full);
+    border-start-start-radius: var(--pt-radius-xs);
+    border-end-start-radius: var(--pt-radius-xs);
 }
 
 .pt-step-up {
     border-inline-start: 0;
-    border-start-end-radius: var(--pt-radius-full);
-    border-end-end-radius: var(--pt-radius-full);
+    border-start-end-radius: var(--pt-radius-xs);
+    border-end-end-radius: var(--pt-radius-xs);
 }
 
 .pt-step:active {
@@ -452,7 +451,7 @@ html.pt-setnav #settingsSearch {
 
 /* Search settings (src/st/setting-search.ts): its results take the place of the rows below it while there is text. */
 .pt-setting-search {
-    margin: 0 4px 12px;
+    margin: 0 0 12px;
 }
 
 .pt-setting-search .pt-menu-list {
@@ -473,14 +472,14 @@ html.pt-on [data-pt-searching] > :not(.pt-setting-search) {
 
 html.pt-setnav #UI-language-block {
     order: 1;
-    padding: 0 4px;
+    padding: 0;
 }
 
 html.pt-setnav #account_controls {
     order: 2;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 0 4px;
+    padding: 0;
 }
 
 html.pt-setnav #account_controls:not(:has(> :not([style*='display: none']))) {
@@ -489,7 +488,7 @@ html.pt-setnav #account_controls:not(:has(> :not([style*='display: none']))) {
 
 html.pt-setnav #version_display {
     order: 3;
-    padding: 0 4px;
+    padding: 0;
     color: var(--pt-text-secondary);
     font-size: 12px;
     text-align: start;
@@ -501,63 +500,12 @@ html.pt-setnav #version_display {
     position: sticky;
     top: 0;
     z-index: 4;
-    display: flex;
-    gap: 8px;
     margin: 0 0 12px;
-    padding: 4px 0 12px;
-    border-bottom: 1px solid var(--pt-divider);
-    background: var(--pt-bg);
-    overflow-x: auto;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
-}
-
-.pt-sec-pills::-webkit-scrollbar {
-    display: none;
+    outline: 8px solid var(--pt-bg);
 }
 
 [data-pt-view='home'] > .pt-sec-pills {
     display: none !important;
-}
-
-.pt-sec-pill {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 4px;
-    min-height: 36px;
-    margin: 0;
-    padding: 0 12px;
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius-full);
-    background: var(--pt-surface);
-    color: var(--pt-text-secondary);
-    font-family: var(--pt-font-ui);
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.pt-sec-pill-icon {
-    width: 16px;
-    height: 16px;
-    flex: 0 0 auto;
-}
-
-@media (hover: hover) {
-    .pt-sec-pill:not(.pt-sec-pill--on):hover {
-        background: var(--pt-surface-elevated);
-        color: var(--pt-text-primary);
-    }
-}
-
-.pt-sec-pill--on {
-    border-color: transparent;
-    background: var(--pt-accent);
-    color: var(--pt-on-accent);
-    box-shadow: var(--pt-glow-soft);
 }
 
 /* Section titles inside a page: quiet text, not SillyTavern's dark bars. */
@@ -586,25 +534,27 @@ html.pt-setnav #user-settings-block-content > div {
     gap: 0;
 }
 
-/* Modern grouped surface cards inside SillyTavern Settings (Look, Display, Chat, Characters,
-   Sounds and more, Custom CSS, STscript). Zero DOM moves; !important beats SillyTavern hr/button rules. */
+/* Rows on the page inside SillyTavern Settings (Look, Display, Chat, Characters,
+   Sounds and more, Custom CSS, STscript), like every other group. Zero DOM moves; !important beats SillyTavern hr/button rules. */
 html.pt-setnav #user-settings-block-content hr {
     display: none !important;
 }
 
 html.pt-setnav #user-settings-block-content [data-pt-sec]:not(.pt-sec-off):not(h4):not(hr) {
-    margin: 0 0 12px;
-    padding: 8px 16px;
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius);
-    background: var(--pt-surface);
-    box-shadow: var(--pt-highlight), var(--pt-shadow-card);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
 }
 
-html.pt-setnav #user-settings-block-content [data-pt-sec]:not(.pt-sec-off) > :last-child.pt-setrow,
-html.pt-setnav #user-settings-block-content [data-pt-sec]:not(.pt-sec-off) > :last-child.pt-selrow,
-html.pt-setnav #user-settings-block-content [data-pt-sec]:not(.pt-sec-off) > .flexBasis48p:last-child {
-    border-bottom: 0;
+/* Switch rows that are a section's own children (Sounds and more) are rows like the others, and the words sit
+   level with the switch (SillyTavern lines them up by baseline). */
+html.pt-setnav #user-settings-block-content label.checkbox_label.pt-setrow:not(.pt-sec-off) {
+    align-items: center;
+    padding: var(--pt-space-3) 0;
+    border-bottom: 1px solid var(--pt-divider);
 }
 
 /* When a Pocket Tavern theme replaces SillyTavern's theme picker with our info banner, drop the outer
@@ -648,7 +598,7 @@ html.pt-setnav #user-settings-block-content :is(#reload_chat, #debug_menu, #data
     margin: 0 !important;
     padding: 0 16px !important;
     border: 1px solid var(--pt-border) !important;
-    border-radius: var(--pt-radius-full) !important;
+    border-radius: var(--pt-radius-sm) !important;
     background: var(--pt-surface-elevated) !important;
     color: var(--pt-text-primary) !important;
     font-size: 14px;
@@ -695,13 +645,12 @@ html.pt-setnav #UI-presets-block .menu_button {
 }
 
 html.pt-setnav #UI-presets-block #ui-preset-update-button {
-    border-color: color-mix(in srgb, var(--pt-accent) 44%, var(--pt-border)) !important;
-    background: var(--pt-accent-soft) !important;
-    color: var(--pt-accent) !important;
+    border-color: transparent !important;
+    background: var(--pt-accent) !important;
+    color: var(--pt-on-accent) !important;
 }
 
 html.pt-setnav #UI-presets-block #ui-preset-delete-button {
-    border-color: color-mix(in srgb, var(--pt-danger) 36%, var(--pt-border)) !important;
     color: var(--pt-danger) !important;
 }
 
@@ -753,7 +702,7 @@ html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext).pt-setro
     padding: 12px 0;
     border-bottom: 1px solid var(--pt-divider);
     color: var(--pt-text-primary);
-    font-size: 16px;
+    font-size: var(--pt-text-body);
     line-height: 1.35;
     text-align: start;
 }
@@ -878,10 +827,10 @@ html.pt-extnav #rm_extensions_block .pt-ext-row > .inline-drawer-header > .pt-ex
 html.pt-extnav #rm_extensions_block :is(#extensions_settings, #extensions_settings2).pt-ext-list {
     display: flex;
     flex-direction: column;
-    margin: 16px 0 0;
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius);
-    background: var(--pt-surface);
+    margin: 16px -12px 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
     overflow: hidden;
 }
 
@@ -905,8 +854,19 @@ html.pt-extnav #rm_extensions_block[data-pt-view='home'] .inline-drawer.pt-ext-r
     border: 0 !important;
     border-radius: 0 !important;
     background: none !important;
-    /* The line above each row; the list's own edge hides the first one. */
-    box-shadow: 0 -1px 0 var(--pt-divider) !important;
+    box-shadow: none !important;
+    position: relative;
+}
+
+/* The line above each row, as wide as its words; the list's own edge hides the first one. */
+html.pt-extnav #rm_extensions_block[data-pt-view='home'] .inline-drawer.pt-ext-row::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    inset-inline: var(--pt-space-3);
+    height: 1px;
+    background: var(--pt-divider);
+    pointer-events: none;
 }
 
 html.pt-extnav #rm_extensions_block[data-pt-view='ext'] .pt-ext-path,

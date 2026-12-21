@@ -110,7 +110,7 @@ for (const layout of ['phone', 'desktop']) {
                                 ?? document.querySelector('#rm_api_block [id^="api_button"]');
                             return btn ? { radius: parseFloat(getComputedStyle(btn).borderTopLeftRadius) } : null;
                         });
-                        if (apiStyle && apiStyle.radius < 20) throw new Error(`Connect button not pill-styled: ${JSON.stringify(apiStyle)}`);
+                        if (apiStyle && Math.abs(apiStyle.radius - await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pt-radius-sm')))) > 1) throw new Error(`Connect does not have the buttons' corners: ${JSON.stringify(apiStyle)}`);
                     }
                     await page.locator('#pt-appbar .pt-ab-back').click();
                     await waitFor(page, `back from ${title}`, () => document.getElementById('pt-page')?.dataset.page === 'pt-ai');
@@ -157,7 +157,7 @@ for (const layout of ['phone', 'desktop']) {
                                 ?? document.querySelector('#rm_api_block [id^="api_button"]');
                             return btn ? { radius: parseFloat(getComputedStyle(btn).borderTopLeftRadius) } : null;
                         });
-                        if (apiStyle && apiStyle.radius < 20) throw new Error(`Connect button not pill-styled: ${JSON.stringify(apiStyle)}`);
+                        if (apiStyle && Math.abs(apiStyle.radius - await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pt-radius-sm')))) > 1) throw new Error(`Connect does not have the buttons' corners: ${JSON.stringify(apiStyle)}`);
                     }
                     await page.locator(`.pt-tab[data-tab="${id}"]`).click();
                     await waitFor(page, `${id} toggles closed`, () => !document.documentElement.dataset.ptPage);
@@ -279,9 +279,13 @@ for (const layout of ['phone', 'desktop']) {
                     tipsDisplay: getComputedStyle(document.getElementById('clickSlidersTips')).display,
                 };
             });
-            if (!pmStyle.itemBg || pmStyle.itemBg === 'rgba(0, 0, 0, 0)') throw new Error(`Prompt Manager rows lost surface background: ${JSON.stringify(pmStyle)}`);
+            if (pmStyle.itemBg !== 'rgba(0, 0, 0, 0)') throw new Error(`the prompt list's rows are not flat rows on the page: ${JSON.stringify(pmStyle)}`);
             if (pmStyle.tipsDisplay !== 'none') throw new Error(`clickSlidersTips still visible: ${JSON.stringify(pmStyle)}`);
             if (pmStyle.tabs.length && pmStyle.tabs.join('|') !== 'Parameters|Prompts|Advanced') throw new Error(`Chat Completion tabs: ${JSON.stringify(pmStyle.tabs)}`);
+
+            // The prompt list's buttons are labelled, and the ⋯ names the rest.
+            const bar = await page.evaluate(() => [...document.querySelectorAll('#completion_prompt_manager .pt-preset-act')].filter(b => b.offsetWidth).map(b => b.textContent.trim()));
+            if (!bar.includes('Add to list') || !bar.includes('New prompt')) throw new Error(`the prompt list's buttons: ${JSON.stringify(bar)}`);
 
             // Switch to Parameters tab and capture Chat Completion parameters card layout.
             await page.evaluate(() => document.getElementById('pt_ptab_params')?.click());

@@ -25,20 +25,20 @@
     line-height: 1.4;
 }
 
-/* The value pill: 36px tall inside a 44px hit area, at least 64px wide, tabular numbers. */
+/* The value: a plain number at the end of the row, 36px tall inside a 44px hit area. It turns into a field
+   while you point at it or type. */
 .pt-value-pill {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--pt-space-1);
-    min-width: 64px;
+    min-width: 56px;
     min-height: 36px;
     margin: var(--pt-space-1) 0;
-    padding: 0 var(--pt-space-3);
-    border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 24%, var(--pt-border));
-    border-radius: var(--pt-radius-full);
-    background: var(--pt-surface-elevated);
-    box-shadow: var(--pt-highlight);
+    padding: 0 var(--pt-space-2);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-xs);
+    background: var(--pt-surface);
     color: var(--pt-text-primary);
     cursor: text;
     transition: border-color var(--pt-dur-fast) var(--pt-ease), box-shadow var(--pt-dur-fast) var(--pt-ease);
@@ -46,7 +46,7 @@
 
 @media (hover: hover) {
     .pt-value-pill:hover {
-        border-color: color-mix(in srgb, var(--pt-accent) 45%, var(--pt-border));
+        background: var(--pt-surface-elevated);
     }
 }
 
@@ -81,7 +81,7 @@
     font-weight: 500;
 }
 
-/* The slider: 44px hit height, 6px rounded track with crisp unfilled contrast and accent fill, 22px accent knob.
+/* The slider: 44px hit height, a 4px track with the accent up to the value, an 18px accent knob.
    [type="range"] outranks SillyTavern's own input[type="range"] rule (its bar, filter and transitions). */
 .pt-slider[type="range"] {
     grid-column: 1 / -1;
@@ -99,7 +99,7 @@
     touch-action: pan-y;
     -webkit-appearance: none;
     appearance: none;
-    --pt-track-bg: color-mix(in srgb, var(--pt-text-secondary) 26%, var(--pt-surface-elevated));
+    --pt-track-bg: var(--pt-switch-off);
     --pt-track: linear-gradient(to right, var(--pt-accent) var(--pt-fill, 0%), var(--pt-track-bg) var(--pt-fill, 0%));
 }
 
@@ -109,32 +109,32 @@
 }
 
 .pt-slider[type="range"]::-webkit-slider-runnable-track {
-    height: 6px;
+    height: 4px;
     border: 0;
     border-radius: var(--pt-radius-full);
     background: var(--pt-track);
 }
 
 .pt-slider[type="range"]::-moz-range-track {
-    height: 6px;
+    height: 4px;
     border: 0;
     border-radius: var(--pt-radius-full);
     background: var(--pt-track-bg);
 }
 
 .pt-slider[type="range"]::-moz-range-progress {
-    height: 6px;
+    height: 4px;
     border-radius: var(--pt-radius-full);
     background: var(--pt-accent);
 }
 
-/* The 22px thumb sits centred on the 6px track: (6 − 22) / 2 = −8px. */
+/* The 20px thumb (18px and its ring) sits centred on the 4px track: (4 − 20) / 2 = −8px. */
 .pt-slider[type="range"]::-webkit-slider-thumb {
     box-sizing: border-box;
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     margin-top: -8px;
-    border: 2px solid var(--pt-surface);
+    border: 2px solid var(--pt-bg);
     border-radius: var(--pt-radius-full);
     background: var(--pt-accent);
     box-shadow: var(--pt-shadow-raise);
@@ -145,9 +145,9 @@
 
 .pt-slider[type="range"]::-moz-range-thumb {
     box-sizing: border-box;
-    width: 22px;
-    height: 22px;
-    border: 2px solid var(--pt-surface);
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--pt-bg);
     border-radius: var(--pt-radius-full);
     background: var(--pt-accent);
     box-shadow: var(--pt-shadow-raise);

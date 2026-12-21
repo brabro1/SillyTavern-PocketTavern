@@ -1,6 +1,7 @@
 // Making Pocket Tavern your own (DESIGN.md → Settings inventory: Appearance, Messages, Interface, Your CSS), on a phone
 // and on desktop: Edges and Corners on Interface, a theme made from one colour on Appearance and edited live, export and
 // import, your CSS (applied, switched off, kept last), the chat and tab-label choices, deleting a theme from its editor,
+// the Picture first style (the large card, the chat's cover, both gone when it is off),
 // and nothing left behind when Pocket Tavern turns off.
 // Test SillyTavern only; everything it makes is removed and the settings are put back in a `finally`.
 //   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/look.mjs
@@ -62,7 +63,7 @@ for (const layout of ['phone', 'desktop']) {
         await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
         saved = await page.evaluate(() => {
             const s = SillyTavern.getContext().extensionSettings.mobileUI;
-            const keys = ['theme', 'customThemes', 'userCss', 'edges', 'depth', 'corners', 'uiFont', 'uiFontName', 'chatAvatars', 'avatarSize', 'chatNames', 'msgSpacing', 'tabLabels'];
+            const keys = ['uiStyle', 'adaptiveAccent', 'theme', 'customThemes', 'userCss', 'edges', 'depth', 'corners', 'uiFont', 'uiFontName', 'chatAvatars', 'avatarSize', 'chatNames', 'msgSpacing', 'tabLabels'];
             return JSON.parse(JSON.stringify(Object.fromEntries(keys.map(key => [key, s[key]]))));
         });
         await page.evaluate(() => { document.querySelector('.pt-tabs-btn')?.click(); document.querySelector('.pt-tab[data-tab="pt-settings"]')?.click(); });
@@ -77,17 +78,17 @@ for (const layout of ['phone', 'desktop']) {
             await page.screenshot({ path: `${OUT}/${layout}-interface.png` });
         });
 
-        await step('Edges: Shadows draw no outline on a group; Lines bring it back', async () => {
+        await step('Edges: None draws no outline on a group; Lines bring it back', async () => {
             const look = () => page.evaluate(() => {
                 const group = document.querySelector('#pt-page .pt-list-group');
                 const style = getComputedStyle(group);
                 return { lines: document.documentElement.classList.contains('pt-edges-lines'), border: getComputedStyle(document.documentElement).getPropertyValue('--pt-border').trim(), shadow: style.boxShadow };
             });
-            // Start from Shadows whatever was saved before.
+            // Start from None whatever was saved before.
             await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-segment')].find(item => item.dataset.value === 'shadows')?.click());
             await waitFor(page, 'Shadows', () => !document.documentElement.classList.contains('pt-edges-lines'));
             const shadows = await look();
-            if (shadows.lines || shadows.border !== 'transparent' || shadows.shadow === 'none') throw new Error(`Shadows: ${JSON.stringify(shadows)}`);
+            if (shadows.lines || shadows.border !== 'transparent') throw new Error(`None: ${JSON.stringify(shadows)}`);
             await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-segment')].find(item => item.dataset.value === 'lines')?.click());
             await waitFor(page, 'Lines', () => document.documentElement.classList.contains('pt-edges-lines'));
             const lines = await look();
@@ -105,7 +106,7 @@ for (const layout of ['phone', 'desktop']) {
             });
             await waitFor(page, 'radius 22', () => getComputedStyle(document.documentElement).getPropertyValue('--pt-radius').trim() === '22px');
             const small = await css(page, '--pt-radius-sm');
-            if (parseFloat(small) < 14 || parseFloat(small) > 16) throw new Error(`--pt-radius-sm ${small}`);
+            if (parseFloat(small) < 17 || parseFloat(small) > 20) throw new Error(`--pt-radius-sm ${small}`);
         });
 
         let themeId = '';
@@ -226,6 +227,35 @@ for (const layout of ['phone', 'desktop']) {
             await onPage(page, 'pt-appearance');
         });
 
+        await step("Picture first: the last chat is one large picture, a character's page starts with theirs, and the chat has it behind the header", async () => {
+            const pick = value => page.evaluate(want => [...document.querySelectorAll('#pt-page .pt-segment')].find(item => item.dataset.value === want)?.click(), value);
+            await pick('pictures');
+            await waitFor(page, 'the style', () => document.documentElement.dataset.ptStyle === 'pictures' && SillyTavern.getContext().extensionSettings.mobileUI.adaptiveAccent === true);
+            // Chats: one large card, on desktop beside the panel (never twice), and it opens that chat.
+            await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
+            await waitFor(page, 'the large card', () => [...document.querySelectorAll('.pt-hero-card')].filter(card => card.getBoundingClientRect().height > 200).length === 1, null, 12000);
+            await page.waitForTimeout(400);
+            await page.screenshot({ path: `${OUT}/${layout}-pictures-chats.png` });
+            // A character with a picture: their page, then their chat.
+            await page.evaluate(async () => {
+                const c = SillyTavern.getContext();
+                await c.selectCharacterById(c.characters.findIndex(item => item.name === 'Seraphina'));
+            });
+            await waitFor(page, 'the cover', () => document.querySelector('#pt-chat-cover img')?.naturalWidth > 0 && document.documentElement.classList.contains('pt-cover'), null, 12000);
+            const cover = await page.evaluate(() => {
+                const layer = document.getElementById('pt-chat-cover');
+                const box = layer.getBoundingClientRect();
+                const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+                return { inChat: !!layer.closest('#chat'), taps: !!hit?.closest('#pt-chat-cover'), hidden: layer.getAttribute('aria-hidden') };
+            });
+            if (cover.inChat || cover.taps || cover.hidden !== 'true') throw new Error(JSON.stringify(cover));
+            await page.waitForTimeout(400);
+            await page.screenshot({ path: `${OUT}/${layout}-pictures-chat.png` });
+            // Closing the chat takes it away; so does going back to Quiet.
+            await page.evaluate(() => import('/script.js').then(module => module.closeCurrentChat()));
+            await waitFor(page, 'no cover without a chat', () => !document.getElementById('pt-chat-cover') && !document.documentElement.classList.contains('pt-cover'));
+        });
+
         await step('Turning Pocket Tavern off leaves none of your look behind', async () => {
             await page.evaluate(() => {
                 const s = SillyTavern.getContext().extensionSettings.mobileUI;
@@ -235,9 +265,9 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, 'off', () => !document.documentElement.classList.contains('pt-on'));
             await page.waitForTimeout(400);
             const left = await page.evaluate(() => ({
-                styles: ['pt-user-css', 'pt-look-css'].filter(id => document.getElementById(id)),
-                attrs: Object.keys(document.documentElement.dataset).filter(key => /^pt(Edges|Depth|Avatars|AvatarSize|Names|Spacing|TabLabels)$/.test(key)),
-                lines: document.documentElement.classList.contains('pt-edges-lines'),
+                styles: ['pt-user-css', 'pt-look-css', 'pt-chat-cover'].filter(id => document.getElementById(id)),
+                attrs: Object.keys(document.documentElement.dataset).filter(key => /^pt(Style|Edges|Depth|Avatars|AvatarSize|Names|Spacing|TabLabels)$/.test(key)),
+                lines: ['pt-edges-lines', 'pt-cover'].some(name => document.documentElement.classList.contains(name)),
             }));
             await page.evaluate(() => { const select = document.getElementById('pt_mode'); select.value = 'auto'; select.dispatchEvent(new Event('change', { bubbles: true })); });
             await waitFor(page, 'on again', () => document.documentElement.classList.contains('pt-on'), null, 15000);

@@ -57,14 +57,7 @@
 }
 
 .pt-viewer-open .pt-viewer-img {
-    animation: pt-viewer-in var(--pt-dur-slow) var(--pt-ease);
-}
-
-@keyframes pt-viewer-in {
-    from {
-        opacity: 0;
-        scale: 0.86;
-    }
+    animation: pt-fade var(--pt-dur-slow) var(--pt-ease);
 }
 
 .pt-viewer-top,

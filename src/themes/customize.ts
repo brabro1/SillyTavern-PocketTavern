@@ -14,6 +14,7 @@ export type Snippet = { id: string; name: string; on: boolean; css: string };
 
 /** Customize's own settings and their defaults (also in src/core/state.ts). */
 export const LOOK_DEFAULTS = Object.freeze({
+    uiStyle: 'quiet',
     edges: 'shadows',
     depth: 'soft',
     corners: 14,
@@ -26,6 +27,7 @@ export const LOOK_DEFAULTS = Object.freeze({
     tabLabels: 'always',
 });
 const CHOICES: Record<string, unknown[]> = {
+    uiStyle: ['quiet', 'pictures'],
     edges: ['shadows', 'lines'],
     depth: ['flat', 'soft', 'deep'],
     uiFont: ['system', 'rounded', 'serif', 'mono', 'custom'],
@@ -65,15 +67,14 @@ export function cleanFontName(name: unknown) {
 /** The shadow scale for a depth, on dark or light themes (DESIGN.md → Elevation). */
 function shadows(depth: unknown, light: boolean) {
     const ink = light ? '22 24 29' : '0 0 0';
-    const k = depth === 'deep' ? 1.6 : 1;
-    const a = (value: number) => Math.min(0.95, value * k * (light ? 0.42 : 1)).toFixed(2);
-    if (depth === 'flat') {
-        return { card: 'none', raise: 'none', bar: 'none', barUp: 'none', barSide: 'none' };
+    const a = (value: number) => (value * (light ? 0.42 : 1)).toFixed(2);
+    const none = '0 0 0 0 transparent';
+    if (depth !== 'deep') {
+        return { card: none, raise: depth === 'flat' ? none : `0 1px 2px rgb(${ink} / ${a(0.2)})`, bar: none, barUp: none, barSide: none };
     }
-    const lift = depth === 'deep' ? [2, 18, 40, -14] : [1, 12, 28, -14];
     return {
-        card: `0 ${lift[0]}px ${lift[0] * 2}px rgb(${ink} / ${a(0.32)}), 0 ${lift[1]}px ${lift[2]}px ${lift[3]}px rgb(${ink} / ${a(0.62)})`,
-        raise: `0 1px 2px rgb(${ink} / ${a(0.3)}), 0 ${depth === 'deep' ? 12 : 8}px ${depth === 'deep' ? 24 : 18}px -10px rgb(${ink} / ${a(0.6)})`,
+        card: `0 1px 2px rgb(${ink} / ${a(0.32)}), 0 12px 28px -14px rgb(${ink} / ${a(0.62)})`,
+        raise: `0 1px 2px rgb(${ink} / ${a(0.3)}), 0 8px 18px -10px rgb(${ink} / ${a(0.6)})`,
         bar: `0 10px 28px -18px rgb(${ink} / ${a(0.75)})`,
         barUp: `0 -10px 28px -18px rgb(${ink} / ${a(0.75)})`,
         barSide: `10px 0 28px -20px rgb(${ink} / ${a(0.7)})`,
@@ -83,7 +84,8 @@ function shadows(depth: unknown, light: boolean) {
 /** The look's variables: corners, depth and the interface font. */
 export function lookCss(settings: LookSettings, light: boolean) {
     const corners = lookValue(settings, 'corners') as number;
-    const small = Math.max(4, Math.round(corners * 0.7));
+    const small = Math.max(4, Math.round(corners * 0.85));
+    const inner = Math.max(3, Math.round(corners * 0.65));
     const s = shadows(lookValue(settings, 'depth'), light);
     const font = lookValue(settings, 'uiFont');
     const name = cleanFontName(lookValue(settings, 'uiFontName'));
@@ -92,11 +94,12 @@ export function lookCss(settings: LookSettings, light: boolean) {
     return `html.pt-on[data-pt-depth][data-pt-edges] {
     --pt-radius: ${corners}px;
     --pt-radius-sm: ${small}px;
+    --pt-radius-xs: ${inner}px;
     --pt-shadow-card: ${s.card};
     --pt-shadow-raise: ${s.raise};
     --pt-shadow-bar: ${s.bar};
     --pt-shadow-bar-up: ${s.barUp};
-    --pt-shadow-bar-side: ${s.barSide};${lookValue(settings, 'depth') === 'flat' ? '\n    --pt-highlight: inset 0 0 0 0 transparent;' : ''}${family ? `\n    --pt-font-ui: ${family};` : ''}
+    --pt-shadow-bar-side: ${s.barSide};${family ? `\n    --pt-font-ui: ${family};` : ''}
 }
 `;
 }
@@ -146,6 +149,7 @@ function styleElement(id: string) {
 export function applyCustomize({ active, settings, theme }: { active: boolean; settings: LookSettings; theme: (Theme & { css?: string; }) | null; }) {
     const root = document.documentElement;
     const attrs = {
+        ptStyle: lookValue(settings, 'uiStyle'),
         ptEdges: lookValue(settings, 'edges'),
         ptDepth: lookValue(settings, 'depth'),
         ptAvatars: lookValue(settings, 'chatAvatars'),

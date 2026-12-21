@@ -156,9 +156,9 @@ html.pt-shell .pt-appbar {
     contain: layout style;
     background-color: var(--pt-bg);
     background-image: radial-gradient(ellipse 60% 100% at 24% 0%, color-mix(in srgb, var(--pt-char-tint, transparent) 12%, transparent), transparent 72%);
-    padding: var(--pt-safe-top) calc(8px + var(--pt-safe-right)) 0 calc(8px + var(--pt-safe-left));
+    padding: var(--pt-safe-top) calc(4px + var(--pt-safe-right)) 0 calc(4px + var(--pt-safe-left));
     box-sizing: border-box;
-    border-bottom: 1px solid color-mix(in srgb, var(--pt-border) 70%, transparent);
+    border-bottom: 1px solid var(--pt-border);
     box-shadow: var(--pt-shadow-bar);
     color: var(--pt-text-primary);
     text-shadow: none;
@@ -306,23 +306,31 @@ html.pt-phone.pt-focus-mode .pt-focus-exit {
     color: var(--pt-text-primary);
 }
 
-/* Pages (DESIGN.md → Headers): place roots show a confident 20px title without a boxed icon or
-   redundant subtitle; pushed pages sit cleanly next to ‹ without a boxed icon tile. */
-.pt-ab-page .pt-ab-avatar-icon {
+/* The character's tint is for their chat's header only. */
+html.pt-shell .pt-appbar.pt-ab-page {
+    background-image: none;
+}
+
+/* Pages (DESIGN.md → Headers): a place's own page has a large title that lines up with its content; a pushed
+   page has a small one next to ‹. Neither repeats itself in a second line or a boxed icon. */
+.pt-ab-page .pt-ab-avatar-icon,
+.pt-ab-home .pt-ab-main .pt-ab-avatar {
     display: none;
 }
 
+.pt-ab-home .pt-ab-who,
 .pt-ab-page.pt-ab-root .pt-ab-who {
-    padding-inline-start: var(--pt-space-2);
+    padding-inline-start: var(--pt-space-3);
 }
 
+.pt-ab-home .pt-ab-title,
 .pt-ab-page.pt-ab-root .pt-ab-title {
-    font-size: var(--pt-text-lg);
+    font-size: var(--pt-text-2xl);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
 }
 
-.pt-ab-page.pt-ab-root .pt-ab-sub {
+.pt-ab-page .pt-ab-sub {
     display: none;
 }
 
@@ -339,7 +347,7 @@ html.pt-phone.pt-focus-mode .pt-focus-exit {
 .pt-ab-desk-title {
     overflow: hidden;
     font-size: var(--pt-text-md);
-    font-weight: 700;
+    font-weight: 650;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
@@ -376,8 +384,8 @@ html.pt-shell .pt-tabbar {
     contain: layout style;
     padding: 0 var(--pt-safe-right) var(--pt-safe-bottom) var(--pt-safe-left);
     box-sizing: border-box;
-    border-top: 1px solid color-mix(in srgb, var(--pt-border) 70%, transparent);
-    background: color-mix(in srgb, var(--pt-surface) 55%, var(--pt-bg));
+    border-top: 1px solid var(--pt-divider);
+    background: var(--pt-bg);
     box-shadow: var(--pt-shadow-bar-up);
     text-shadow: none;
     transition: transform var(--pt-dur) var(--pt-ease);
@@ -424,14 +432,17 @@ html.pt-shell.pt-keyboard.pt-tabs-tucked .pt-tabbar {
     max-width: 100%;
     overflow: hidden;
     font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
+    font-weight: 500;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
 .pt-tab-on {
     color: var(--pt-text-primary);
+}
+
+.pt-tab-on .pt-tab-label {
+    font-weight: 650;
 }
 
 .pt-tab-on .pt-tab-icon {
@@ -443,47 +454,11 @@ html.pt-shell.pt-keyboard.pt-tabs-tucked .pt-tabbar {
     height: 23px;
 }
 
-/* The pill behind the active tab; it slides from tab to tab. */
-.pt-tab-indicator {
-    position: absolute;
-    top: 7px;
-    left: var(--pt-safe-left);
-    width: calc((100% - var(--pt-safe-left) - var(--pt-safe-right)) / var(--pt-tab-count, 5));
-    height: 32px;
-    pointer-events: none;
-    will-change: transform;
-    transform: translateX(calc(var(--pt-tab-index, 0) * 100%));
-}
-
-.pt-tab-indicator::before {
-    content: '';
-    display: block;
-    width: 58px;
-    height: 100%;
-    margin: 0 auto;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--pt-accent) 22%, var(--pt-surface));
-    box-shadow: var(--pt-highlight), var(--pt-shadow-raise), var(--pt-glow-soft);
-}
-
-/* Six tabs (when the Extensions button is on): keep pills slim on narrow phones so they never touch. */
+/* Six tabs (when the Extensions button is on): slimmer on narrow phones so they never touch. */
 @media (max-width: 400px) {
     html.pt-tabs-6:not(.pt-desktop) .pt-tab-icon {
         width: 44px;
     }
-
-    html.pt-tabs-6:not(.pt-desktop) .pt-tab-indicator::before {
-        width: 46px;
-    }
-}
-
-.pt-tab-icon .pt-svg {
-    /* Only the icon's motion animates; colours and labels switch immediately with zero main-thread recalc. */
-    transition: transform var(--pt-dur) var(--pt-ease);
-}
-
-html.pt-motion-full .pt-tab-on .pt-tab-label {
-    color: var(--pt-text-primary);
 }
 
 @media (hover: hover) {
@@ -554,13 +529,6 @@ html.pt-shell #top-settings-holder .drawer-content.openDrawer {
     background-color: var(--pt-bg);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    animation: pt-page-in var(--pt-dur-fast) var(--pt-ease);
-}
-
-@keyframes pt-page-in {
-    from {
-        transform: translate3d(0, 6px, 0);
-    }
 }
 
 html.pt-shell #right-nav-panel .scrollableInner,

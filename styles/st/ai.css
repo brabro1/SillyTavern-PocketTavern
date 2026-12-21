@@ -175,7 +175,7 @@ html.pt-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_
 
 html.pt-touch #completion_prompt_manager_popup_entry_form_save::after {
     content: 'Save';
-    font-family: var(--mainFontFamily, system-ui, sans-serif);
+    font-family: var(--pt-font-ui);
     font-size: 16px;
     font-weight: 650;
 }
@@ -241,19 +241,19 @@ html.pt-touch #completion_prompt_manager #completion_prompt_manager_list > li {
 }
 
 html.pt-touch #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt {
-    min-height: 48px;
-    margin-bottom: 8px;
+    min-height: 52px;
+    margin-bottom: 0;
     padding-block: 8px;
-    padding-inline: 12px;
-    border: 1px solid var(--pt-border) !important;
-    border-radius: var(--pt-radius-sm);
-    background: var(--pt-surface) !important;
-    box-shadow: var(--pt-highlight);
+    padding-inline: 0;
+    border: 0 !important;
+    border-bottom: 1px solid var(--pt-divider) !important;
+    border-radius: 0;
+    background: none !important;
 }
 
 html.pt-touch #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt_disabled {
-    background: color-mix(in srgb, var(--pt-surface) 45%, var(--pt-bg)) !important;
-    opacity: 0.72;
+    background: none !important;
+    opacity: 1;
 }
 
 /* Unlinking a prompt from the order is reversible (not destructive); SillyTavern's dark crimson .caution failed contrast. */
@@ -272,7 +272,6 @@ html.pt-touch #completion_prompt_manager .prompt-manager-detach-action.caution {
 
 /* The footer's Delete prompt button IS destructive: keep high-contrast theme danger color. */
 html.pt-touch #completion_prompt_manager .completion_prompt_manager_footer .caution {
-    border-color: color-mix(in srgb, var(--pt-danger) 42%, var(--pt-border)) !important;
     color: var(--pt-danger) !important;
 }
 
@@ -297,7 +296,7 @@ html.pt-touch #completion_prompt_manager .prompt_manager_prompt_controls > span[
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 32px;
+    min-width: 36px;
     height: 40px;
     font-size: 16px;
 }
@@ -337,7 +336,7 @@ html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .comple
     height: 34px;
     padding: 0 12px;
     border: 1px solid var(--pt-border);
-    border-radius: 999px;
+    border-radius: var(--pt-radius-xs);
     background: var(--pt-surface);
     color: var(--pt-text-primary);
     font: inherit;
@@ -346,9 +345,8 @@ html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .comple
 }
 
 .pt-trigger-chip.pt-trigger-on {
-    border-color: transparent;
-    background: var(--pt-accent);
-    color: var(--pt-on-accent);
+    background: var(--pt-surface-elevated);
+    box-shadow: inset 0 0 0 1px var(--pt-accent);
     font-weight: 600;
 }
 
@@ -485,42 +483,12 @@ html.pt-afnav #AdvancedFormatting details[open] > summary::before {
 /* Pocket Tavern's unified all-API Preset tabs (html.pt-ptabs): sticks cleanly at the top of the
    Presets page as you scroll across Chat Completion, Text Completion, NovelAI, KoboldAI and Horde.
    The !important rules beat SillyTavern's inline/flex display rules on preset blocks. */
-html.pt-ptabs #left-nav-panel .pt-segmented.pt-ptabs {
+html.pt-ptabs #left-nav-panel .pt-ptabs {
     position: sticky;
-    top: 4px;
+    top: 0;
     z-index: 5;
-    display: flex;
-    width: 100%;
     margin: 0 0 12px;
-    padding: 4px;
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius);
-    background: var(--pt-surface);
-    box-shadow: var(--pt-highlight), var(--pt-shadow-card);
-}
-
-html.pt-ptabs #left-nav-panel .pt-ptabs > .pt-seg {
-    min-height: 40px;
-    gap: 4px;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-html.pt-ptabs #left-nav-panel .pt-ptabs > .pt-seg .pt-svg {
-    width: 16px;
-    height: 16px;
-    flex: 0 0 auto;
-}
-
-html.pt-ptabs #left-nav-panel .pt-ptabs > .pt-seg:not(.pt-seg-on) {
-    color: var(--pt-text-secondary);
-}
-
-@media (hover: hover) {
-    html.pt-ptabs #left-nav-panel .pt-ptabs > .pt-seg:not(.pt-seg-on):hover {
-        background: var(--pt-surface-elevated);
-        color: var(--pt-text-primary);
-    }
+    outline: 8px solid var(--pt-bg);
 }
 
 html.pt-ptabs #left-nav-panel[data-pt-ptab='params'] [data-pt-ptab-group]:not([data-pt-ptab-group='params']):not(.pt-ptab-host),
@@ -531,7 +499,7 @@ html.pt-ptabs #left-nav-panel[data-pt-ptab='advanced'] [data-pt-ptab-group]:not(
 
 /* -- Modern Presets Studio across ALL APIs (#left-nav-panel / #ai_response_configuration) -------
    Zero DOM moves: elevates SillyTavern's preset picker, sliders, drawers and sampler-order blocks
-   into calm rounded surface cards across Chat Completion, Text Completion, NovelAI, KoboldAI & Horde.
+   into calm rows across Chat Completion, Text Completion, NovelAI, KoboldAI & Horde.
    The !important rules beat SillyTavern's .standoutHeader, .menu_button and theme margin/border styles. */
 html.pt-touch #left-nav-panel #clickSlidersTips,
 html.pt-touch #left-nav-panel > a.topRightInset {
@@ -546,11 +514,9 @@ html.pt-touch #ai_response_configuration {
 /* Unified Preset Picker Card for all 4 API preset headers (#kobold_api-presets, #novel_api-presets,
    #openai_api-presets, #textgenerationwebui_api-presets). */
 html.pt-touch #respective-presets-block > div {
-    padding: 12px 16px 16px;
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius);
-    background: var(--pt-surface);
-    box-shadow: var(--pt-highlight), var(--pt-shadow-card);
+    padding: 0 0 12px;
+    border: 0;
+    background: none;
 }
 
 /* Hide SillyTavern's two scattered unlabeled icon rows once Pocket Tavern's clean Save / Save as / Rename + ⋯ bar mounts. */
@@ -591,9 +557,9 @@ html.pt-touch #respective-presets-block .title_restorable.standoutHeader strong 
     gap: 4px;
     height: 24px;
     padding: 0 8px;
-    border-radius: var(--pt-radius-full);
-    background: var(--pt-accent-soft);
-    color: var(--pt-accent);
+    border-radius: var(--pt-radius-xs);
+    background: var(--pt-surface-elevated);
+    color: var(--pt-text-secondary);
     font-size: 12px;
     font-weight: 600;
 }
@@ -646,9 +612,9 @@ html.pt-touch #respective-presets-block select[data-preset-manager-for] {
     min-height: 44px;
     margin: 0 !important;
     padding-inline: 12px !important;
-    border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 24%, var(--pt-border)) !important;
+    border: 1px solid var(--pt-border) !important;
     border-radius: var(--pt-radius-sm) !important;
-    background: var(--pt-surface-elevated) !important;
+    background: var(--pt-surface) !important;
     color: var(--pt-text-primary) !important;
     font-size: 15px;
     font-weight: 600;
@@ -673,7 +639,7 @@ html.pt-touch #respective-presets-block select[data-preset-manager-for] {
     margin: 0;
     padding: 0 12px;
     border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius-full);
+    border-radius: var(--pt-radius-sm);
     background: var(--pt-surface-elevated);
     color: var(--pt-text-primary);
     font-family: var(--pt-font-ui);
@@ -692,22 +658,22 @@ html.pt-touch #respective-presets-block select[data-preset-manager-for] {
 }
 
 .pt-preset-act--primary {
-    border-color: color-mix(in srgb, var(--pt-accent) 44%, var(--pt-border));
-    background: var(--pt-accent-soft);
-    color: var(--pt-accent);
+    border-color: transparent;
+    background: var(--pt-accent);
+    color: var(--pt-on-accent);
 }
 
 .pt-preset-act--primary svg {
-    color: var(--pt-accent);
+    color: inherit;
 }
 
 @media (hover: hover) {
     .pt-preset-act:not(.pt-preset-act--primary):hover {
-        border-color: color-mix(in srgb, var(--pt-text-secondary) 36%, var(--pt-border));
+        background: color-mix(in srgb, var(--pt-text-primary) 5%, var(--pt-surface-elevated));
     }
 
     .pt-preset-act--primary:hover {
-        border-color: color-mix(in srgb, var(--pt-accent) 68%, var(--pt-border));
+        background: color-mix(in srgb, var(--pt-accent) 90%, var(--pt-text-primary));
     }
 }
 
@@ -720,11 +686,11 @@ html.pt-touch #common-gen-settings-block #pro-settings-block {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 12px 16px;
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius);
-    background: var(--pt-surface);
-    box-shadow: var(--pt-highlight);
+    padding: 0 0 12px;
+    border: 0;
+    border-bottom: 1px solid var(--pt-divider);
+    border-radius: 0;
+    background: none;
 }
 
 html.pt-touch #common-gen-settings-block :is(#amount_gen_block, #max_context_block) {
@@ -742,40 +708,40 @@ html.pt-touch #ai_response_configuration :is(#range_block_openai, #range_block_n
 }
 
 html.pt-touch #ai_response_configuration :is(#range_block_openai, #range_block_novel, #ai_module_block_novel, #novel_api-settings, #openai_settings > div) > .range-block:not(.pt-ptab-prompts) {
-    margin: 0 0 8px !important;
-    padding: 12px 16px;
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius);
-    background: var(--pt-surface);
-    box-shadow: var(--pt-highlight);
+    margin: 0 !important;
+    padding: 12px 0;
+    border: 0;
+    border-bottom: 1px solid var(--pt-divider);
+    border-radius: 0;
+    background: none;
 }
 
 html.pt-touch #ai_response_configuration .range-block-title {
     color: var(--pt-text-primary);
-    font-size: 14px;
-    font-weight: 600;
+    font-size: var(--pt-text-body);
+    font-weight: 500;
 }
 
 html.pt-touch #ai_response_configuration .toggle-description {
     margin-top: 4px;
     color: var(--pt-text-secondary);
-    font-size: 12px;
-    line-height: 1.45;
+    font-size: var(--pt-text-sm);
+    line-height: 1.4;
 }
 
 html.pt-touch #ai_response_configuration :is(#textgenerationwebui_api-settings, #kobold_api-settings) > .flex-container.gap10h5v {
     display: flex;
     flex-direction: column;
-    gap: 8px !important;
+    gap: 0 !important;
 }
 
 html.pt-touch #ai_response_configuration :is(#textgenerationwebui_api-settings, #kobold_api-settings) > .flex-container.gap10h5v > div {
     margin: 0 !important;
-    padding: 12px 16px;
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius);
-    background: var(--pt-surface);
-    box-shadow: var(--pt-highlight);
+    padding: 12px 0;
+    border: 0;
+    border-bottom: 1px solid var(--pt-divider);
+    border-radius: 0;
+    background: none;
 }
 
 /* Text Completion top toolbar (Neutralize Samplers / Sampler Select): clean pill buttons. */
@@ -788,7 +754,7 @@ html.pt-touch #textgenerationwebui_api-settings :is(#samplerResetButton, #sample
     min-height: 40px;
     padding: 0 16px !important;
     border: 1px solid var(--pt-border) !important;
-    border-radius: var(--pt-radius-full) !important;
+    border-radius: var(--pt-radius-sm) !important;
     background: var(--pt-surface-elevated) !important;
     color: var(--pt-text-primary) !important;
     font-size: 14px;
@@ -797,26 +763,25 @@ html.pt-touch #textgenerationwebui_api-settings :is(#samplerResetButton, #sample
 
 /* Inline drawers inside Presets (Quick Prompts, Utility Prompts, Character Names Behavior, etc.). */
 html.pt-touch #ai_response_configuration .inline-drawer {
-    margin: 0 0 8px !important;
-    border: 1px solid var(--pt-border) !important;
-    border-radius: var(--pt-radius) !important;
-    background: var(--pt-surface) !important;
-    box-shadow: var(--pt-highlight);
+    margin: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--pt-divider) !important;
+    border-radius: 0 !important;
+    background: none !important;
     overflow: hidden;
 }
 
 html.pt-touch #ai_response_configuration .inline-drawer > .inline-drawer-header {
-    min-height: 48px;
-    padding: 8px 16px !important;
+    min-height: 52px;
+    padding: 8px 0 !important;
     background: transparent !important;
     color: var(--pt-text-primary);
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 html.pt-touch #ai_response_configuration .inline-drawer > .inline-drawer-content {
-    padding: 4px 16px 16px !important;
-    border-top: 1px solid var(--pt-divider);
+    padding: 4px 0 16px !important;
 }
 
 /* Sortable Sampler Order lists (Kobold, NovelAI, Text Completion): clean tactile pills. */
@@ -1027,7 +992,7 @@ html.pt-touch #rm_api_block {
     padding-bottom: 24px;
 }
 
-html.pt-touch #rm_api_block h4,
+html.pt-touch #rm_api_block :is(h3, h4),
 html.pt-touch #rm_api_block label:not(.checkbox_label) {
     margin: 16px 0 8px;
     color: var(--pt-text-secondary);
@@ -1067,17 +1032,17 @@ html.pt-touch #rm_api_block :is(.reverse_proxy_warning, .neutral_warning) {
     line-height: 1.45;
 }
 
-/* Primary Connect buttons: pill shape, theme accent fill, subtle glow. */
+/* Primary Connect buttons. */
 html.pt-touch #rm_api_block :is([id^="api_button"], #horde_api_key_button) {
     min-height: 44px;
     padding: 0 20px !important;
     border: 0 !important;
-    border-radius: var(--pt-radius-full) !important;
+    border-radius: var(--pt-radius-sm) !important;
     background: var(--pt-accent) !important;
     color: var(--pt-on-accent) !important;
     font-size: 15px;
     font-weight: 600;
-    box-shadow: var(--pt-highlight), var(--pt-glow-soft) !important;
+    box-shadow: none !important;
 }
 
 /* Secondary action buttons (Additional Parameters, Test Message, etc.): clean rounded pills. */
@@ -1085,7 +1050,7 @@ html.pt-touch #rm_api_block .menu_button:not([id^="api_button"]):not(#horde_api_
     min-height: 44px;
     padding: 0 16px !important;
     border: 1px solid var(--pt-border) !important;
-    border-radius: var(--pt-radius-full) !important;
+    border-radius: var(--pt-radius-sm) !important;
     background: var(--pt-surface-elevated) !important;
     color: var(--pt-text-primary) !important;
     font-size: 14px;
@@ -1112,7 +1077,7 @@ html.pt-touch #rm_api_block :is(.online_status, .online_status4, #online_status)
     margin: 12px 0;
     padding: 8px 12px;
     border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius-full);
+    border-radius: var(--pt-radius-xs);
     background: var(--pt-surface);
     color: var(--pt-text-primary);
     font-size: 14px;
@@ -1163,8 +1128,8 @@ html.pt-touch .pt-tb-managed > #connection_profiles {
 /* A prompt's on/off is Pocket Tavern's switch (styles/st/touch.css); !important beats promptmanager.css's
    18 × 18 on every control in the row. */
 html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .prompt_manager_prompt_controls > .prompt-manager-toggle-action:is(.fa-toggle-on, .fa-toggle-off) {
-    flex: 0 0 52px;
-    width: 52px !important;
+    flex: 0 0 var(--pt-switch-w);
+    width: var(--pt-switch-w) !important;
     height: 44px !important;
 }
 
@@ -1174,7 +1139,114 @@ html.pt-touch #AdvancedFormatting select[data-preset-manager-for] + .flex-contai
     display: none !important;
 }
 
-/* The prompt list's heading: SillyTavern colours it half-white, which vanished on light themes. */
-html.pt-on .completion_prompt_manager_header {
+/* The prompt list follows the theme like the rest of the page (promptmanager.css draws it half-white with a black
+   glow, which vanished on light themes; !important beats its three-id selectors). */
+html.pt-touch #completion_prompt_manager .completion_prompt_manager_header {
+    align-items: baseline;
+    margin: 0;
+    padding: 0 0 var(--pt-space-2);
+    color: var(--pt-text-secondary) !important;
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+}
+
+html.pt-touch #completion_prompt_manager .completion_prompt_manager_header :is(div, span) {
+    margin: 0 !important;
+    filter: none !important;
+}
+
+html.pt-touch #completion_prompt_manager .completion_prompt_manager_footer {
+    padding: 0;
+}
+
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list {
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+html.pt-touch #completion_prompt_manager .completion_prompt_manager_list_head {
+    padding: var(--pt-space-2) 0 0;
     color: var(--pt-text-secondary);
+    font-size: var(--pt-text-xs);
+    font-weight: 600;
+}
+
+html.pt-touch #completion_prompt_manager .completion_prompt_manager_list_separator {
+    display: none !important;
+}
+
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_name,
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_name .prompt-manager-inspect-action {
+    color: var(--pt-text-primary) !important;
+    font-weight: 500;
+}
+
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name,
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name .prompt-manager-inspect-action {
+    color: var(--pt-text-secondary) !important;
+}
+
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_name .fa-solid {
+    color: var(--pt-text-secondary) !important;
+    font-size: var(--pt-text-xs);
+}
+
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .prompt_manager_prompt_controls > span[class*='prompt-manager-'] {
+    color: var(--pt-text-secondary) !important;
+    opacity: 1 !important;
+    filter: none !important;
+}
+
+html.pt-touch #completion_prompt_manager .prompt_manager_prompt_tokens {
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-xs) !important;
+}
+
+/* One setting, one shape: its name with the value at the end of the line, the slider under it (as on Pocket
+   Tavern's own pages). SillyTavern's slider and number box sit in a box of their own, which steps aside. */
+html.pt-touch #ai_response_configuration .range-block:has(> .range-block-range-and-counter) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--pt-space-3);
+}
+
+html.pt-touch #ai_response_configuration .range-block:has(> .range-block-range-and-counter) > * {
+    grid-column: 1 / -1;
+}
+
+html.pt-touch #ai_response_configuration .range-block > .range-block-range-and-counter {
+    display: contents;
+}
+
+html.pt-touch #ai_response_configuration .range-block:has(> .range-block-range-and-counter) > .range-block-title {
+    grid-row: 1;
+    grid-column: 1;
+}
+
+html.pt-touch #ai_response_configuration .range-block > .range-block-range-and-counter > .range-block-counter {
+    grid-row: 1;
+    grid-column: 2;
+}
+
+html.pt-touch #ai_response_configuration .range-block > .range-block-range-and-counter > .range-block-range {
+    grid-column: 1 / -1;
+}
+
+/* A setting that is only a number: its box at the end of the line. */
+html.pt-touch #ai_response_configuration .range-block:has(> .wide100p > input[type='number']:only-child) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 112px;
+    align-items: center;
+    column-gap: var(--pt-space-3);
+}
+
+html.pt-touch #ai_response_configuration .range-block > .wide100p > input[type='number']:only-child {
+    width: 100%;
+    margin: 0;
+    text-align: center;
+    font-weight: 600;
 }

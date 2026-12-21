@@ -61,15 +61,15 @@ export const THEMES: Theme[] = [
     // accent tuned for it. All are flat: no glows, no gradients.
     {
         id: 'pocket', name: 'Pocket', note: 'Calm graphite, one blue accent', mode: 'dark',
-        bg: '#0e0f12', raised: '#16181d', elevated: '#1e2128', text: '#eceef2', muted: '#9aa0ad', accent: '#5b8def', onAccent: '#0b1630', quote: '#b9cdf5',
-        user: 'rgba(91, 141, 239, 0.12)', bot: 'rgba(255, 255, 255, 0.04)', border: 'rgba(255, 255, 255, 0.08)',
-        backdrop: '#0e0f12',
+        bg: '#111215', raised: '#1a1b1f', elevated: '#26282e', text: '#f2f2f4', muted: '#a5a7b0', accent: '#8caaff', onAccent: '#0b1433', quote: '#c3d1ff',
+        user: 'rgba(255, 255, 255, 0.07)', bot: 'rgba(255, 255, 255, 0.04)', border: 'rgba(255, 255, 255, 0.10)',
+        backdrop: '#111215',
     },
     {
         id: 'pocket-light', name: 'Pocket Light', note: 'The same, in daylight', mode: 'light',
-        bg: '#f6f7f9', raised: '#ffffff', elevated: '#eceef2', text: '#16181d', muted: '#5a6170', accent: '#2f5fc4', onAccent: '#ffffff', quote: '#2a4f9a',
-        user: 'rgba(47, 95, 196, 0.08)', bot: 'rgba(22, 24, 29, 0.035)', border: 'rgba(22, 24, 29, 0.10)',
-        backdrop: '#f6f7f9',
+        bg: '#fbfbfc', raised: '#f1f2f4', elevated: '#e6e8ec', text: '#17181c', muted: '#5b5f6a', accent: '#2f59c4', onAccent: '#ffffff', quote: '#2a4f9a',
+        user: 'rgba(22, 24, 29, 0.06)', bot: 'rgba(22, 24, 29, 0.035)', border: 'rgba(22, 24, 29, 0.10)',
+        backdrop: '#fbfbfc',
     },
     {
         id: 'midnight', name: 'Midnight', note: 'Ink-blue night, violet accent', mode: 'dark',
@@ -128,21 +128,21 @@ export const THEMES: Theme[] = [
     },
     {
         id: 'paper', name: 'Paper', note: 'Ink on paper, easy reading', mode: 'light',
-        bg: '#efefec', raised: '#fbfbf9', text: '#1f2226', muted: '#5b5f64', accent: '#1e4f8f', onAccent: '#ffffff', quote: '#264b7d',
+        bg: '#fbfbf9', raised: '#f0f0ed', text: '#1f2226', muted: '#5b5f64', accent: '#1e4f8f', onAccent: '#ffffff', quote: '#264b7d',
         user: 'rgba(30, 79, 143, 0.07)', bot: 'rgba(31, 34, 38, 0.035)', border: 'rgba(31, 34, 38, 0.12)',
-        backdrop: '#ebebe7',
+        backdrop: '#fbfbf9',
     },
     {
         id: 'cloud', name: 'Cloud', note: 'Daylight, deep teal', mode: 'light',
-        bg: '#f2f5f8', raised: '#ffffff', text: '#1b2430', muted: '#56637a', accent: '#0f6e8c', onAccent: '#ffffff', quote: '#0d5c75',
+        bg: '#fbfcfd', raised: '#eff3f7', text: '#1b2430', muted: '#56637a', accent: '#0f6e8c', onAccent: '#ffffff', quote: '#0d5c75',
         user: 'rgba(15, 110, 140, 0.08)', bot: 'rgba(27, 36, 48, 0.035)', border: 'rgba(27, 36, 48, 0.11)',
-        backdrop: '#f2f5f8',
+        backdrop: '#fbfcfd',
     },
     {
         id: 'lavender', name: 'Lavender', note: 'Soft lilac and plum', mode: 'light',
-        bg: '#f5f2f8', raised: '#ffffff', text: '#26222f', muted: '#625b70', accent: '#6a4a9e', onAccent: '#ffffff', quote: '#5b3e8c',
+        bg: '#fcfafd', raised: '#f3f0f7', text: '#26222f', muted: '#625b70', accent: '#6a4a9e', onAccent: '#ffffff', quote: '#5b3e8c',
         user: 'rgba(106, 74, 158, 0.08)', bot: 'rgba(38, 34, 47, 0.035)', border: 'rgba(38, 34, 47, 0.11)',
-        backdrop: '#f3f0f7',
+        backdrop: '#fcfafd',
     },
     {
         id: 'obsidian-gold', name: 'Obsidian Gold', note: 'Deep onyx with brushed gold', mode: 'dark',
@@ -158,9 +158,9 @@ export const THEMES: Theme[] = [
     },
     {
         id: 'sepia-book', name: 'Sepia Book', note: 'Aged parchment with terracotta', mode: 'light',
-        bg: '#f4ecd8', raised: '#fbf5e6', elevated: '#ede2c8', text: '#2c2218', muted: '#665442', accent: '#a64b2a', onAccent: '#fffaf2', quote: '#7c3f1d',
+        bg: '#faf4e4', raised: '#f2e9d3', elevated: '#e9dcc0', text: '#2c2218', muted: '#665442', accent: '#a64b2a', onAccent: '#fffaf2', quote: '#7c3f1d',
         user: 'rgba(166, 75, 42, 0.09)', bot: 'rgba(44, 34, 24, 0.04)', border: 'rgba(44, 34, 24, 0.14)',
-        backdrop: '#ebe0c6',
+        backdrop: '#faf4e4',
     },
 ];
 
@@ -463,6 +463,9 @@ export function themeCss(theme: Theme | null | undefined, scope: string): string
     --SmartThemeCheckboxBgColorG: ${Math.round(accentRgb.g)} !important;
     --SmartThemeCheckboxBgColorB: ${Math.round(accentRgb.b)} !important;
     --SmartThemeCheckboxBgColorA: 1 !important;` : '';
+    // A light theme whose surface is darker than its page: a chosen tab stands out by being lighter than its track.
+    const surface = parseColor(t.raised), page = parseColor(t.bg);
+    const recessed = t.mode === 'light' && !!surface && !!page && luminance(surface) < luminance(page);
     return `${scope} {
     color-scheme: ${t.mode};
     /* A SillyTavern theme picked before (or after) never shows through: its colours, text size and blur. */
@@ -500,16 +503,9 @@ export function themeCss(theme: Theme | null | undefined, scope: string): string
     --pt-card-bot: ${t.bot};
     --pt-backdrop: ${t.backdrop};${t.mode === 'light' ? `
     --pt-scrim: rgb(0 0 0 / 0.24);
-    --pt-shadow-float: 0 2px 6px rgb(22 24 29 / 0.08), 0 18px 44px -10px rgb(22 24 29 / 0.2);
-    --pt-shadow-card: 0 0 0 1px rgb(22 24 29 / 0.05), 0 1px 2px rgb(22 24 29 / 0.06), 0 12px 28px -14px rgb(22 24 29 / 0.18);
-    --pt-shadow-raise: 0 1px 2px rgb(22 24 29 / 0.1), 0 8px 18px -10px rgb(22 24 29 / 0.25);
-    --pt-shadow-bar: 0 10px 28px -18px rgb(22 24 29 / 0.3);
-    --pt-shadow-bar-up: 0 -10px 28px -18px rgb(22 24 29 / 0.3);
-    --pt-shadow-bar-side: 10px 0 28px -20px rgb(22 24 29 / 0.25);
-    --pt-highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
-    --pt-shadow-field: inset 0 1px 2px rgb(22 24 29 / 0.08);
-    --pt-glow: 0 0 14px -4px color-mix(in srgb, var(--pt-accent) 30%, transparent), 0 0 0 1px color-mix(in srgb, var(--pt-accent) 18%, transparent);
-    --pt-glow-soft: 0 0 12px -4px color-mix(in srgb, var(--pt-accent) 18%, transparent);` : ''}
+    --pt-switch-off: color-mix(in srgb, ${t.text} 26%, ${t.bg});${recessed ? `
+    --pt-segment-on: color-mix(in srgb, #fff 70%, ${t.bg});` : ''}
+    --pt-shadow-float: 0 2px 6px rgb(22 24 29 / 0.08), 0 18px 44px -10px rgb(22 24 29 / 0.2);` : ''}
 }
 /* A chat background shows: the chat itself is clear and each message is a tinted
    card over the picture. Bars, pages, sheets and the composer stay solid. */

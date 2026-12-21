@@ -16,6 +16,7 @@
 @import url("components/fold.css");
 @import url("components/chat-row.css");
 @import url("components/picks.css");
+@import url("components/hero-card.css");
 @import url("components/overlay.css");
 @import url("components/page.css");
 @import url("components/back-pill.css");
@@ -75,6 +76,7 @@
 @import url("views/chat-finder.css");
 @import url("views/context-ring.css");
 @import url("views/persona-sheet.css");
+@import url("views/picture-first.css");
 @import url("st/message-box.css");
 @import url("st/chat.css");
 @import url("st/chat-history.css");
