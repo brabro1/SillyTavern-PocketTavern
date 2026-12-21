@@ -647,9 +647,25 @@ function selectRow(title: string, select: HTMLSelectElement | null, { onRepick, 
                 if (value === select.value && onRepick) onRepick();
                 else pickFromSelect(select, value);
                 refreshAiPage();
+                if (select.id === CONNECTION_PROFILES) refreshWhenProfileSettles(select);
             },
         }),
     };
+}
+
+/**
+ * SillyTavern 1.20 applies a connection profile first and only then counts it as chosen. When that fails it puts the
+ * picker back without an event, so the AI page looks again once the picker and the chosen profile agree.
+ */
+function refreshWhenProfileSettles(select: HTMLSelectElement, tries = 60) {
+    const chosen = ctx().extensionSettings.connectionManager?.selectedProfile ?? '';
+    if (select.value === chosen || !tries) {
+        refreshAiPage();
+        return;
+    }
+    window.setTimeout(safe(SOURCE, () => {
+        if (deps.active()) refreshWhenProfileSettles(select, tries - 1);
+    }), 500);
 }
 
 export function aiQuickRows() {

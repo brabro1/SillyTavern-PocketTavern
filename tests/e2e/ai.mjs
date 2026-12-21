@@ -338,7 +338,8 @@ for (const layout of ['phone', 'desktop']) {
                 const { pickFromSelect } = (await import(`${base}testing.js`)).choiceSheet;
 
                 pickFromSelect(sel, created.id);
-                for (let i = 0; i < 30 && (cm.selectedProfile !== created.id || document.getElementById('main_api')?.value !== 'openai'); i++) {
+                // SillyTavern 1.20 counts a profile as chosen only after it has applied it and waited for the connection (about 5 s).
+                for (let i = 0; i < 120 && (cm.selectedProfile !== created.id || document.getElementById('main_api')?.value !== 'openai'); i++) {
                     await new Promise(r => setTimeout(r, 100));
                 }
 
@@ -359,6 +360,45 @@ for (const layout of ['phone', 'desktop']) {
             if (result.error) throw new Error(result.error);
             if (!result.skipped && (result.selectedProfile !== result.expectedId || result.mainApiAfter !== 'openai')) {
                 throw new Error(`Connection profile did not apply/save: ${JSON.stringify(result)}`);
+            }
+        });
+
+        // The AI page with its Connection profile row is a phone page.
+        if (layout === 'phone') await step('a connection profile that cannot be applied leaves the AI page naming the one in use', async () => {
+            // One of the profile's settings fails after a moment, as one that waits for a server does.
+            await page.evaluate(() => {
+                const context = SillyTavern.getContext();
+                const cm = context.extensionSettings.connectionManager;
+                const command = context.SlashCommandParser.commands.model;
+                window.__ptModelCallback = command.callback;
+                command.callback = async () => { await new Promise(resolve => setTimeout(resolve, 1200)); throw new Error('test: no such model'); };
+                cm.profiles.push({ id: 'pt-test-broken', name: 'PT_Broken_Profile', mode: 'cc', exclude: [], model: 'pt-no-such-model' });
+                document.getElementById('connection_profiles').append(new Option('PT_Broken_Profile', 'pt-test-broken'));
+                document.querySelector('.pt-tab[data-tab="chat"]').click();
+            });
+            try {
+                await page.waitForTimeout(500);
+                await page.evaluate(() => document.querySelector('.pt-tab[data-tab="pt-ai"]').click());
+                await page.locator('#pt-page .pt-list-row', { hasText: 'Connection profile' }).first().click();
+                await page.locator('#pt-sheet button', { hasText: 'PT_Broken_Profile' }).first().click();
+                await page.waitForTimeout(3000);
+                const seen = await page.evaluate(() => ({
+                    picker: document.getElementById('connection_profiles').selectedOptions[0]?.textContent.trim(),
+                    row: [...document.querySelectorAll('#pt-page .pt-list-row')].find(item => /Connection profile/.test(item.textContent))?.textContent ?? '',
+                }));
+                if (!seen.row.includes(seen.picker)) throw new Error(`the page and the picker disagree: ${JSON.stringify(seen)}`);
+            } finally {
+                await page.evaluate(() => {
+                    const context = SillyTavern.getContext();
+                    const cm = context.extensionSettings.connectionManager;
+                    const sel = document.getElementById('connection_profiles');
+                    context.SlashCommandParser.commands.model.callback = window.__ptModelCallback;
+                    cm.profiles = cm.profiles.filter(profile => profile.id !== 'pt-test-broken');
+                    if (cm.selectedProfile === 'pt-test-broken') cm.selectedProfile = '';
+                    sel.querySelector('option[value="pt-test-broken"]')?.remove();
+                    sel.value = cm.selectedProfile ?? '';
+                    context.saveSettingsDebounced();
+                });
             }
         });
 
