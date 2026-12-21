@@ -418,6 +418,35 @@ for (const layout of ['phone', 'desktop']) {
                     throw new Error(`bad chat compare: ${JSON.stringify(check)}`);
                 }
             });
+
+            await step('a chat SillyTavern cannot read is left alone by sync, not replaced with the vault copy', async () => {
+                const result = await page.evaluate(async () => {
+                    const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
+                    const { applyRemoteItem } = (await import(new URL('testing.js', link.href).href)).syncAdapters;
+                    const real = window.fetch;
+                    const saves = [];
+                    // SillyTavern 1.20 answers 500 for a chat with a damaged line.
+                    window.fetch = async (url, options) => {
+                        if (/\/api\/chats\/(group\/)?get$/.test(String(url))) return new Response('Internal Server Error', { status: 500 });
+                        if (/\/api\/chats\/(group\/)?save$/.test(String(url))) { saves.push(String(url)); return new Response('{"ok":true}'); }
+                        return real(url, options);
+                    };
+                    const context = SillyTavern.getContext();
+                    const chat = [{ chat_metadata: {} }, { name: 'A', mes: 'From the vault' }];
+                    const items = [{ kind: 'chat', avatar: 'PT_none.png', fileName: 'PT_none', chat }, { kind: 'gchat', id: 'PT_none', chat }];
+                    try {
+                        const kept = [];
+                        for (const item of items) kept.push((await applyRemoteItem(context, JSON.stringify(item), { allowConflictCopy: false, keepUnreadable: true })).applied);
+                        const keptSaves = saves.length;
+                        // Restoring a snapshot, which the user asks for, still puts the good copy back.
+                        const restored = (await applyRemoteItem(context, JSON.stringify(items[0]), { allowConflictCopy: false })).applied;
+                        return { kept, keptSaves, restored, saves: saves.length };
+                    } finally {
+                        window.fetch = real;
+                    }
+                });
+                if (result.kept.some(Boolean) || result.keptSaves || !result.restored || result.saves !== 1) throw new Error(JSON.stringify(result));
+            });
         } else {
             // Desktop layout: set Desktop's own normal local content FIRST, then pair with Phone's PTSYNC1 code
             // and prove: (1) Phone's data transfers to Desktop, (2) 1-tap switch back to Normal local copy restores

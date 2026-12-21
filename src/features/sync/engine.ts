@@ -682,7 +682,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
                     emitStatus();
                     // Always keep conflict-copy protection on chats during remoteOnly pulls too so local edits never get overwritten!
                     const allowConflict = entry.merge || (useRemoteOnly && (entry.key.startsWith('chat:') || entry.key.startsWith('gchat:')));
-                    const applied = await applyRemoteItem(ctx, entry.payload, { deviceId, allowConflictCopy: allowConflict });
+                    const applied = await applyRemoteItem(ctx, entry.payload, { deviceId, allowConflictCopy: allowConflict, keepUnreadable: true });
                     if (applied.conflict) stats.conflicts++;
                     if (applied.applied) {
                         stats.pulled++;

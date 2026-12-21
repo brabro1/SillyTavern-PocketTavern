@@ -483,13 +483,29 @@ export function compareChats(localChat: ApiJson[], remoteChat: ApiJson[]) {
     return remoteChat.length >= localChat.length ? 'remote' : 'local';
 }
 
+const LOG = '[Pocket Tavern]';
+const UNREADABLE = Symbol('unreadable');
+
+/** A chat as it is on this device: its messages, something empty when there is no such chat, or UNREADABLE. */
+async function readChat(ctx: SillyTavernContext, url: string, body: unknown): Promise<ApiJson | typeof UNREADABLE> {
+    try {
+        return await postJson(ctx, url, body);
+    } catch (error) {
+        console.warn(LOG, 'Sync left a chat alone that SillyTavern could not read', error);
+        return UNREADABLE;
+    }
+}
+
 /**
  * Applies a single decrypted payload into local SillyTavern via its official REST APIs.
  * Returns `{ applied: boolean, needsReload?: boolean, conflict?: string }`.
+ * With `keepUnreadable` (or a conflict copy, which needs the chat too), a chat that is here but cannot be read (SillyTavern 1.20 answers with an error when a
+ * line of the file is damaged) is left as it is: it may hold messages the vault never got.
  */
-export async function applyRemoteItem(ctx: SillyTavernContext, payloadJson: string, { deviceId = 'device', allowConflictCopy = true } = {}) {
+export async function applyRemoteItem(ctx: SillyTavernContext, payloadJson: string, { deviceId = 'device', allowConflictCopy = true, keepUnreadable = false } = {}) {
     const item = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
     if (!item?.kind) return { applied: false };
+    const checkFirst = allowConflictCopy || keepUnreadable;
 
     switch (item.kind) {
         case 'character': {
@@ -509,8 +525,11 @@ export async function applyRemoteItem(ctx: SillyTavernContext, payloadJson: stri
         case 'chat': {
             if (!Array.isArray(item.chat) || !item.chat.length) return { applied: false };
             let conflict = '';
+            const existing = checkFirst
+                ? await readChat(ctx, '/api/chats/get', { avatar_url: item.avatar, file_name: item.fileName })
+                : [];
+            if (existing === UNREADABLE) return { applied: false };
             if (allowConflictCopy) {
-                const existing = await postJson(ctx, '/api/chats/get', { avatar_url: item.avatar, file_name: item.fileName }).catch(() => null);
                 if (Array.isArray(existing) && existing.length) {
                     const cmp = compareChats(existing, item.chat);
                     if (cmp === 'local') return { applied: false };
@@ -531,8 +550,9 @@ export async function applyRemoteItem(ctx: SillyTavernContext, payloadJson: stri
         case 'gchat': {
             if (!Array.isArray(item.chat) || !item.chat.length) return { applied: false };
             let conflict = '';
+            const existing = checkFirst ? await readChat(ctx, '/api/chats/group/get', { id: item.id }) : [];
+            if (existing === UNREADABLE) return { applied: false };
             if (allowConflictCopy) {
-                const existing = await postJson(ctx, '/api/chats/group/get', { id: item.id }).catch(() => null);
                 if (Array.isArray(existing) && existing.length) {
                     const cmp = compareChats(existing, item.chat);
                     if (cmp === 'local') return { applied: false };
