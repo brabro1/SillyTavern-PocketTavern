@@ -5,6 +5,7 @@
 import { h } from '../core/dom.ts';
 import { safe } from '../core/lifecycle.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
+import { CHAT } from '../st/selectors.ts';
 import { statusBanner } from '../ui/feedback.ts';
 
 let host: HTMLElement | null = null;
@@ -21,7 +22,15 @@ function ensureHost() {
 
 /** The top of the chat leaves room for the "not connected" banner, which stays until it is solved. */
 function syncRoot() {
-    document.documentElement.classList.toggle('pt-banner-connection', !!document.querySelector('[data-pt-banner="connection"]'));
+    const root = document.documentElement;
+    const on = !!document.querySelector('[data-pt-banner="connection"]');
+    if (root.classList.contains('pt-banner-connection') === on) return;
+    const chat = document.querySelector(CHAT);
+    const before = chat?.scrollHeight ?? 0;
+    const read = chat?.scrollTop ?? 0;
+    root.classList.toggle('pt-banner-connection', on);
+    // The room comes and goes above the messages: what you are reading stays where it was.
+    if (chat && read > 0) chat.scrollTop = read + chat.scrollHeight - before;
 }
 
 /**

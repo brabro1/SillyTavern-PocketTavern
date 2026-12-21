@@ -381,7 +381,7 @@ html.pt-on :is(.killSwitch, .prompt-manager-toggle-action):is(.fa-toggle-on, .fa
     width: var(--pt-switch-knob);
     height: var(--pt-switch-knob);
     border-radius: var(--pt-radius-full);
-    background: var(--pt-text-primary);
+    background: var(--pt-switch-thumb);
     transition: transform var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease);
 }
 

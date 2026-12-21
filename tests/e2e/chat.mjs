@@ -99,7 +99,8 @@ for (const layout of ['phone', 'desktop']) {
 
         await step('a message has its header, the text across the width, ✎ and ⋯', async () => {
             const mes = await page.evaluate(() => {
-                const node = [...document.querySelectorAll('#chat .mes')].at(-2);
+                // A reply: your own message is a bubble as wide as its words (Quiet).
+                const node = [...document.querySelectorAll('#chat .mes')].findLast(item => item.getAttribute('is_user') !== 'true');
                 const text = node.querySelector('.mes_text').getBoundingClientRect();
                 const card = node.getBoundingClientRect();
                 return { edit: !!node.querySelector('.mes_edit'), more: !!node.querySelector('.extraMesButtonsHint'), name: node.querySelector('.name_text')?.textContent.trim(), share: text.width / card.width };
@@ -229,6 +230,24 @@ for (const layout of ['phone', 'desktop']) {
             await page.screenshot({ path: `${OUT}/${layout}-jump.png` });
             await page.evaluate(() => document.querySelector('.pt-jump').click());
             await page.waitForFunction(() => { const chat = document.getElementById('chat'); return chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40; }, null, { timeout: 5000 });
+        });
+
+        await step('the "Not connected" banner makes its room above the messages: the last one stays in view', async () => {
+            const before = await page.evaluate(() => SillyTavern.getContext().onlineStatus);
+            const banner = on => page.waitForFunction(want => document.documentElement.classList.contains('pt-banner-connection') === want, on, { timeout: 8000 });
+            try {
+                await page.evaluate(async () => (await import('/script.js')).setOnlineStatus('Valid'));
+                await banner(false);
+                await page.evaluate(() => { const chat = document.getElementById('chat'); chat.scrollTop = chat.scrollHeight; });
+                await page.waitForTimeout(300);
+                await page.evaluate(async () => (await import('/script.js')).setOnlineStatus('no_connection'));
+                await banner(true);
+                await page.waitForTimeout(300);
+                const gap = await page.evaluate(() => { const chat = document.getElementById('chat'); return Math.round(chat.scrollHeight - chat.scrollTop - chat.clientHeight); });
+                if (gap > 2) throw new Error(`the chat ends ${gap}px below the screen`);
+            } finally {
+                await page.evaluate(async status => (await import('/script.js')).setOnlineStatus(status), before);
+            }
         });
 
         await step('a chat that takes a moment to load shows still placeholders outside #chat, above the message box, then fades them', async () => {

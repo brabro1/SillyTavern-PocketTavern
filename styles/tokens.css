@@ -81,6 +81,7 @@
     --pt-switch-w: 44px;
     --pt-switch-h: 26px;
     --pt-switch-knob: 20px;
+    --pt-switch-thumb: var(--pt-text-primary);
     --pt-switch-off: color-mix(in srgb, var(--pt-text-primary) 22%, var(--pt-bg));
     --pt-ease: cubic-bezier(0.2, 0, 0, 1);
     --pt-dur-fast: 150ms;

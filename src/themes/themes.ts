@@ -503,7 +503,8 @@ export function themeCss(theme: Theme | null | undefined, scope: string): string
     --pt-card-bot: ${t.bot};
     --pt-backdrop: ${t.backdrop};${t.mode === 'light' ? `
     --pt-scrim: rgb(0 0 0 / 0.24);
-    --pt-switch-off: color-mix(in srgb, ${t.text} 26%, ${t.bg});${recessed ? `
+    --pt-switch-off: color-mix(in srgb, ${t.text} 46%, ${t.bg});
+    --pt-switch-thumb: ${t.bg};${recessed ? `
     --pt-segment-on: color-mix(in srgb, #fff 70%, ${t.bg});` : ''}
     --pt-shadow-float: 0 2px 6px rgb(22 24 29 / 0.08), 0 18px 44px -10px rgb(22 24 29 / 0.2);` : ''}
 }

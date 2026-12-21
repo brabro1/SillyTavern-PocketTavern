@@ -245,6 +245,8 @@ html.pt-chat #chat .mes_edit_buttons .menu_button {
     border-radius: 50%;
     color: var(--pt-text-secondary);
     font-size: 16px;
+    /* SillyTavern's black glow around each icon smudges on a light theme. */
+    filter: none;
 }
 
 html.pt-chat #chat .mes_buttons .mes_button:active {

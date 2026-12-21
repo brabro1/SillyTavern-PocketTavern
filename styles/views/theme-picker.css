@@ -73,7 +73,7 @@ html input[type='checkbox'].pt-switch::before {
     width: var(--pt-switch-knob);
     height: var(--pt-switch-knob);
     border-radius: 50%;
-    background: var(--pt-text-primary);
+    background: var(--pt-switch-thumb);
     box-shadow: none;
     clip-path: none;
     transform: none;
