@@ -551,6 +551,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - The header changes at once.
   - If the messages take longer than 300ms to arrive, still placeholder messages cover the message area until they do, then fade out (`--pt-dur-fast`). There is no shimmer.
   - The placeholder layer sits outside `#chat` (`AGENTS.md` → Known traps).
+  - An empty chat (nothing in it yet, or every message deleted) never shows them.
   - Only the latest switch counts: opening another chat first cancels the earlier one's layer.
   - The chat opens at the latest message.
 - **Messages:**

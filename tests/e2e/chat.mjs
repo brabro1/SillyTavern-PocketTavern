@@ -249,6 +249,27 @@ for (const layout of ['phone', 'desktop']) {
             await page.waitForFunction(() => !document.querySelector('.pt-chat-loading'), null, { timeout: 2000 });
         });
 
+        await step('deleting every message leaves an empty chat, without loading placeholders over it', async () => {
+            await page.evaluate(async () => {
+                const context = SillyTavern.getContext();
+                window.__ptMessages = structuredClone(context.chat);
+                while (context.chat.length) await context.deleteLastMessage();
+            });
+            try {
+                await page.waitForTimeout(900);
+                const left = await page.evaluate(() => ({ messages: document.querySelectorAll('#chat .mes').length, placeholders: !!document.querySelector('.pt-chat-loading') }));
+                if (left.messages || left.placeholders) throw new Error(JSON.stringify(left));
+            } finally {
+                await page.evaluate(async () => {
+                    const context = SillyTavern.getContext();
+                    context.chat.splice(0, context.chat.length, ...window.__ptMessages);
+                    await context.saveChat();
+                    await context.reloadCurrentChat();
+                });
+                await page.waitForTimeout(500);
+            }
+        });
+
         await step('RP formatting bar appears when focusing the message box and wraps text cleanly', async () => {
             try {
                 await page.locator('#send_textarea').click();

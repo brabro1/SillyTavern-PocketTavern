@@ -180,8 +180,10 @@ function init() {
             chatClosed();
         }
         setTimeout(safe(SOURCE, syncChatsHome), 0);
-        chatLoading?.done();
         const context = ctx();
+        // A group chat has no CHAT_LOADED: SillyTavern says it changed once its messages are in, even when there are none.
+        if (context.groupId) chatLoading?.loaded();
+        else chatLoading?.done();
         const key = `${context.groupId ?? ''}|${context.characterId ?? ''}|${context.getCurrentChatId?.() ?? ''}`;
         if (key !== lastChatKey) {
             lastChatKey = key;
@@ -242,6 +244,8 @@ function init() {
     };
     if (event_types.MESSAGE_DELETED) {
         eventSource?.on?.(event_types.MESSAGE_DELETED, safe(SOURCE, () => {
+            // The last message deleted leaves an empty chat, not one that is loading.
+            if (!ctx().chat?.length) chatLoading?.loaded();
             if (active) reconcilePinsOnDelete();
         }));
     }
