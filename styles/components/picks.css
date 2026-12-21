@@ -56,13 +56,20 @@ html.pt-rtl .pt-scroll-arrow svg {
 .pt-quick-picks {
     display: flex;
     gap: var(--pt-space-2);
-    margin: 0 calc(-1 * var(--pt-space-4));
-    padding: var(--pt-space-1) var(--pt-space-4);
+    margin: 0 calc(-1 * var(--pt-edge));
+    padding: var(--pt-space-1) var(--pt-edge);
     overflow-x: auto;
     scroll-snap-type: x proximity;
-    scroll-padding-inline: var(--pt-space-4);
+    scroll-padding-inline: var(--pt-edge);
     scrollbar-width: none;
     overscroll-behavior-x: contain;
+}
+
+/* On a page that fills the window the strip ends where the column does, not at the window's edge. */
+html.pt-desktop.pt-panel-full .pt-quick-picks {
+    margin-inline: 0;
+    padding-inline: 0;
+    scroll-padding-inline: 0;
 }
 
 .pt-quick-picks::-webkit-scrollbar {

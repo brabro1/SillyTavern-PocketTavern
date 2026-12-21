@@ -12,11 +12,6 @@ html[data-pt-style="pictures"] .pt-chats-picks-section .pt-pick-card {
     width: 104px;
 }
 
-/* The welcome's large card, then the ways in with room between. */
-.pt-welcome > .pt-hero-card {
-    margin-bottom: var(--pt-space-2);
-}
-
 /* -- A character's page: their picture fills the top, the name on it --------- */
 
 html[data-pt-style="pictures"] .pt-character-hero:has(> .pt-character-backdrop) {
@@ -29,21 +24,37 @@ html[data-pt-style="pictures"] .pt-character-hero:has(> .pt-character-backdrop) 
 }
 
 html[data-pt-style="pictures"] .pt-character-backdrop {
-    inset-block-end: 0;
-    height: auto;
-    opacity: 1;
-    -webkit-mask-image: none;
-    mask-image: none;
+    position: absolute;
+    inset: calc(-1 * var(--pt-space-2)) calc(-1 * var(--pt-edge)) 0;
+    z-index: -1;
+    display: block;
+    overflow: hidden;
+    contain: strict;
+    pointer-events: none;
 }
 
 html[data-pt-style="pictures"] .pt-character-backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
     background: linear-gradient(to bottom, transparent 40%, color-mix(in srgb, var(--pt-bg) 78%, transparent) 78%, var(--pt-bg));
 }
 
 html[data-pt-style="pictures"] .pt-character-backdrop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
     object-position: 50% 20%;
-    filter: none;
-    transform: none;
+}
+
+/* A page that fills the window: the picture keeps to the page's column, like the large card on Chats. */
+html.pt-desktop.pt-panel-full[data-pt-style="pictures"] .pt-character-backdrop {
+    inset: 0;
+    border-radius: var(--pt-radius);
+}
+
+html.pt-desktop.pt-panel-full[data-pt-style="pictures"] .pt-character-hero:has(> .pt-character-backdrop) {
+    padding: var(--pt-space-4);
 }
 
 html[data-pt-style="pictures"] .pt-character-hero .pt-character-name {

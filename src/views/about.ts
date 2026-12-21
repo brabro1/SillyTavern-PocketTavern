@@ -1,7 +1,6 @@
 // Settings → About (DESIGN.md → Settings inventory): the version, What's new, updates, installing as an
 // app, and where to read more or report a problem.
 import { h } from '../core/dom.ts';
-import { filterField } from '../ui/filter.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import type { PageSpec } from '../shell/page.ts';
 
@@ -19,7 +18,6 @@ export function aboutPage(actions: { version: string; openWhatsNew: () => void; 
         long: 'Version, updates and help',
         icon: 'info',
         render: (body: HTMLElement) => {
-            body.append(filterField(body));
             body.append(h('div', { class: 'pt-about-head' }, [
                 h('div', { class: 'pt-about-name', role: 'heading', 'aria-level': '2', text: 'Pocket Tavern' }),
                 h('div', { class: 'pt-about-version', raw: `v${actions.version}` }),

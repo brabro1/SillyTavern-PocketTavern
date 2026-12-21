@@ -24,7 +24,7 @@ import type { listGroup, listRow } from '../ui/list.ts';
 import type { primeChatSizes } from '../features/chat-scroll.ts';
 import type { buildMicButton, teardownVoice } from '../features/voice/voice.ts';
 import type { buildPlusButton, openChatMenu, renameCurrentChat } from '../shell/menus.ts';
-import type { chatsHome, endStartWindow, ensurePhoneHome, showHomeNow } from '../shell/chats-home.ts';
+import type { chatsHome, endStartWindow, ensureHomeSoon, showHomeNow } from '../shell/chats-home.ts';
 import type { currentPersona, openPersonaChooser } from '../shell/choice-sheet.ts';
 import type { syncTabsButton } from '../shell/app-shell.ts';
 import type { syncThemeNotes } from '../themes/appearance.ts';
@@ -120,7 +120,7 @@ export interface AppDeps {
     renameCurrentChat: typeof renameCurrentChat;
     chatsHome: () => typeof chatsHome;
     endStartWindow: typeof endStartWindow;
-    ensurePhoneHome: typeof ensurePhoneHome;
+    ensureHomeSoon: typeof ensureHomeSoon;
     showHomeNow: typeof showHomeNow;
     currentPersona: typeof currentPersona;
     openPersonaChooser: typeof openPersonaChooser;

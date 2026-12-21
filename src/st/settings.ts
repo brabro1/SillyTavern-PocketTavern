@@ -437,7 +437,7 @@ class PageSections {
                 class: 'pt-segment pt-sec-pill pt-focus',
                 'data-sec': section.id,
                 onclick: () => this.open(section.id, this.returnPage),
-            }, [ui(section.icon), h('span', { text: section.short || section.title })])));
+            }, [h('span', { text: section.short || section.title })])));
     }
 
     apply() {

@@ -3,14 +3,13 @@
 /* Search everything and quick New chat (+) stay at the top while the list scrolls under them. */
 .pt-chats-search {
     position: sticky;
-    top: calc(-1 * var(--pt-space-4));
+    top: calc(-1 * var(--pt-space-2));
     z-index: 1;
     display: flex;
     align-items: center;
     gap: var(--pt-space-2);
-    margin: calc(-1 * var(--pt-space-4)) calc(-1 * var(--pt-space-4)) 0;
-    padding: var(--pt-space-4);
-    padding-bottom: var(--pt-space-2);
+    margin: calc(-1 * var(--pt-space-2)) calc(-1 * var(--pt-edge)) 0;
+    padding: var(--pt-space-2) var(--pt-edge);
     background: var(--pt-bg);
 }
 
@@ -28,18 +27,17 @@
     height: 44px;
     margin: 0;
     padding: 0;
-    border: 1px solid var(--pt-border);
+    border: 0;
     border-radius: var(--pt-radius-sm);
-    background: var(--pt-surface);
-    color: var(--pt-text-primary);
+    background: var(--pt-accent);
+    color: var(--pt-on-accent);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
 
-@media (hover: hover) {
-    .pt-chats-new:hover {
-        background: var(--pt-surface-elevated);
-    }
+.pt-chats-new .pt-svg {
+    width: 20px;
+    height: 20px;
 }
 
 .pt-chats-results {
@@ -53,22 +51,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--pt-space-2);
-}
-
-.pt-chats-section-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--pt-space-2);
-}
-
-.pt-chats-section-count {
-    color: var(--pt-text-muted);
-    font-family: var(--pt-font-ui);
-    font-size: var(--pt-text-xs);
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    line-height: 20px;
 }
 
 .pt-chats-rows {
@@ -92,69 +74,6 @@
 
 .pt-chats-more {
     align-self: center;
-}
-
-/* With no chat open, desktop's chat column says where chats come from (the list is in the panel). */
-.pt-no-chat-empty {
-    display: none;
-}
-
-html.pt-desktop.pt-no-chat .pt-no-chat-empty {
-    position: fixed;
-    top: var(--topBarBlockSize);
-    right: var(--pt-right, 0px);
-    bottom: 0;
-    left: var(--pt-left, 0px);
-    z-index: var(--pt-z-chat);
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    box-sizing: border-box;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: var(--pt-space-6);
-}
-
-html.pt-desktop.pt-no-chat .pt-no-chat-empty > .pt-welcome-stack {
-    margin: auto 0;
-}
-
-/* On a phone with no chat open (issue #21), show the clean Welcome home screen between the bars. */
-html.pt-phone.pt-no-chat:not(.pt-page-open) .pt-no-chat-empty {
-    position: fixed;
-    top: var(--topBarBlockSize);
-    right: 0;
-    bottom: var(--pt-bottom, 0px);
-    left: 0;
-    z-index: var(--pt-z-chat);
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    box-sizing: border-box;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
-    padding: var(--pt-space-3) var(--pt-space-4) var(--pt-space-5);
-}
-
-html.pt-phone .pt-welcome-stack {
-    gap: var(--pt-space-4);
-}
-
-html.pt-phone.pt-glass .pt-welcome {
-    padding: var(--pt-space-4);
-}
-
-html.pt-phone .pt-welcome-logo-wrap {
-    width: 68px;
-    height: 68px;
-    margin-bottom: var(--pt-space-1);
-}
-
-html.pt-phone .pt-welcome-logo {
-    width: 48px;
-    height: 48px;
 }
 
 /* -- One character's recent chats: the latest as a row, the rest in a dropdown under it ---------- */
@@ -192,7 +111,7 @@ html.pt-edges-lines .pt-chats-rows > :is(.pt-chat-row, .pt-chat-group-card) {
     gap: var(--pt-space-2);
     width: 100%;
     min-height: 44px;
-    margin: 0;
+    margin: calc(-1 * var(--pt-space-2)) 0 0;
     padding: 0 var(--pt-space-3);
     padding-inline-start: calc(var(--pt-space-3) + 40px + var(--pt-space-3));
     border: 0;
@@ -288,206 +207,6 @@ html.pt-motion-off .pt-chat-group-chevron {
     transition: none;
 }
 
-/* -- Desktop's chat column with no chat open: SillyTavern's logo, ways in, and recent chats ----- */
-
-.pt-welcome-stack {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--pt-space-6);
-    width: 100%;
-    max-width: 560px;
-    animation: pt-fade var(--pt-dur-slow) var(--pt-ease);
-}
-
-.pt-welcome {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--pt-space-2);
-    width: 100%;
-    max-width: 440px;
-    box-sizing: border-box;
-    text-align: center;
-}
-
-/* Over a chat background, wrap the welcome in a calm surface card so text always reads cleanly. */
-html.pt-glass .pt-welcome {
-    padding: var(--pt-space-6);
-    border: 1px solid var(--pt-border);
-    border-radius: var(--pt-radius);
-    background: color-mix(in srgb, var(--pt-bg) 90%, transparent);
-    box-shadow: var(--pt-highlight), var(--pt-shadow-float);
-}
-
-/* SillyTavern's logo in the theme's colours (src/ui/st-logo.ts) on a soft accent tile: no outline, a little lift. */
-.pt-welcome-logo-wrap {
-    display: grid;
-    place-items: center;
-    width: 84px;
-    height: 84px;
-    margin-bottom: var(--pt-space-2);
-    border-radius: calc(var(--pt-radius) + 8px);
-    background: color-mix(in srgb, var(--pt-accent) 12%, var(--pt-surface));
-    box-shadow: var(--pt-highlight), var(--pt-shadow-raise);
-}
-
-.pt-welcome-logo {
-    width: 60px;
-    height: 60px;
-    object-fit: contain;
-}
-
-.pt-welcome-title {
-    color: var(--pt-text-primary);
-    font-family: var(--pt-font-ui);
-    font-size: var(--pt-text-xl);
-    font-weight: 700;
-    line-height: 1.3;
-}
-
-.pt-welcome-version {
-    color: var(--pt-text-muted);
-    font-family: var(--pt-font-ui);
-    font-size: var(--pt-text-xs);
-}
-
-.pt-welcome-text {
-    margin: var(--pt-space-1) 0 var(--pt-space-3);
-    color: var(--pt-text-secondary);
-    font-family: var(--pt-font-ui);
-    font-size: var(--pt-text-body);
-    line-height: 1.5;
-}
-
-.pt-welcome-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--pt-space-2);
-}
-
-.pt-welcome-recent {
-    display: flex;
-    flex-direction: column;
-    gap: var(--pt-space-2);
-    width: 100%;
-}
-
-.pt-welcome-recent-head {
-    padding: 0 var(--pt-space-1);
-    color: var(--pt-text-secondary);
-    font-family: var(--pt-font-ui);
-    font-size: var(--pt-text-sm);
-    font-weight: 600;
-    text-align: start;
-}
-
-html.pt-glass .pt-welcome-recent-head {
-    display: inline-block;
-    align-self: flex-start;
-    padding: var(--pt-space-1) var(--pt-space-3);
-    border-radius: var(--pt-radius-full);
-    background: color-mix(in srgb, var(--pt-bg) 82%, transparent);
-}
-
-.pt-welcome-recent-grid {
-    display: flex;
-    flex-direction: column;
-    margin-inline: calc(-1 * var(--pt-space-3));
-}
-
-.pt-welcome-recent-card + .pt-welcome-recent-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    inset-inline: var(--pt-space-3);
-    height: 1px;
-    background: var(--pt-divider);
-}
-
-.pt-welcome-recent-card {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--pt-space-3);
-    width: 100%;
-    margin: 0;
-    padding: var(--pt-space-3);
-    border: 0;
-    border-radius: var(--pt-radius);
-    background: transparent;
-    color: var(--pt-text-primary);
-    font-family: var(--pt-font-ui);
-    text-align: start;
-    cursor: pointer;
-}
-
-html.pt-glass .pt-welcome-recent-card {
-    background: color-mix(in srgb, var(--pt-bg) 90%, transparent);
-}
-
-@media (hover: hover) {
-    .pt-welcome-recent-card:hover {
-        background: var(--pt-surface);
-    }
-}
-
-.pt-welcome-recent-body {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: var(--pt-space-1);
-    min-width: 0;
-}
-
-.pt-welcome-recent-line {
-    display: flex;
-    align-items: center;
-    gap: var(--pt-space-2);
-    min-width: 0;
-}
-
-.pt-welcome-recent-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    font-size: var(--pt-text-body);
-    font-weight: 650;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.pt-welcome-recent-when {
-    flex: 0 0 auto;
-    color: var(--pt-text-muted);
-    font-size: var(--pt-text-xs);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.pt-welcome-recent-preview {
-    overflow: hidden;
-    color: var(--pt-text-secondary);
-    font-size: var(--pt-text-sm);
-    line-height: 1.35;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.pt-welcome-recent-preview em {
-    color: var(--SmartThemeEmColor, var(--pt-text-secondary));
-}
-
-.pt-welcome-recent-preview q {
-    color: var(--SmartThemeQuoteColor, var(--pt-accent));
-    quotes: none;
-}
-
-html.pt-motion-off .pt-welcome-stack {
-    animation: none;
-}
-
 /* -- Opening a chat: still placeholder messages over the message area (src/features/chat-loading.ts) -- */
 
 .pt-chat-loading {
@@ -562,4 +281,3 @@ html.pt-motion-off .pt-chat-loading {
         box-shadow: 0 0 0 2px var(--pt-surface-elevated), 0 0 0 4px color-mix(in srgb, var(--pt-accent) 60%, transparent);
     }
 }
-

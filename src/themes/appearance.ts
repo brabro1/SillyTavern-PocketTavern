@@ -16,7 +16,6 @@ import { applyCustomize, applyUserCss, themesOf } from './customize.ts';
 import { activeCharAccent } from '../features/char-accent.ts';
 import { syncChatCover } from '../features/chat-cover.ts';
 import { iconCss, iconUrl } from '../ui/icons.ts';
-import { repaintStLogos } from '../ui/st-logo.ts';
 import { SETTINGS_OWN_PAGES } from '../views/settings.ts';
 import { safe } from '../core/lifecycle.ts';
 
@@ -191,7 +190,6 @@ export function applyAppearance() {
     syncThemeColor(theme);
     syncChatStyleForTheme();
     syncThemeNotes();
-    repaintStLogos();
     watchStThemePicks();
 }
 

@@ -552,6 +552,7 @@ html.pt-setnav #user-settings-block-content [data-pt-sec]:not(.pt-sec-off):not(h
 /* Switch rows that are a section's own children (Sounds and more) are rows like the others, and the words sit
    level with the switch (SillyTavern lines them up by baseline). */
 html.pt-setnav #user-settings-block-content label.checkbox_label.pt-setrow:not(.pt-sec-off) {
+    row-gap: 0;
     align-items: center;
     padding: var(--pt-space-3) 0;
     border-bottom: 1px solid var(--pt-divider);
@@ -654,7 +655,11 @@ html.pt-setnav #UI-presets-block #ui-preset-delete-button {
     color: var(--pt-danger) !important;
 }
 
-/* Theme Colors in Look: tidy 2-column swatch grid inside its collapsible card. */
+/* Theme Colors in Look: a row like the others, and a tidy 2-column swatch grid inside. */
+html.pt-setnav #user-settings-block-content .userSettingsInnerExpandable {
+    padding-inline: 0 !important; /* beats touch.css and SillyTavern's 2px 5px */
+}
+
 html.pt-setnav #user-settings-block-content #color-picker-block {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -692,9 +697,10 @@ html.pt-afnav #AdvancedFormatting > .pt-set-home {
 html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext).pt-setrow {
     display: flex;
     flex-wrap: wrap;
+    align-content: center;
     align-items: center;
     column-gap: 12px;
-    row-gap: 4px;
+    row-gap: 0;
     box-sizing: border-box;
     width: 100%;
     min-height: var(--pt-tap);
@@ -741,10 +747,11 @@ html.pt-touch .pt-selrow {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    align-content: center;
     column-gap: 12px;
-    row-gap: 4px;
+    row-gap: 0;
     min-height: var(--pt-tap);
-    padding: 8px 0;
+    padding: var(--pt-space-2) 0 var(--pt-space-3);
     border-bottom: 1px solid var(--pt-divider);
 }
 

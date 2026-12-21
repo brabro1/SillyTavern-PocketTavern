@@ -146,6 +146,11 @@ for (const layout of ['phone', 'desktop']) {
             });
 
             await step('API, Presets and Formatting open in 1 click from the desktop rail and toggle closed cleanly', async () => {
+                // Beside a chat a page's own tab closes it; with no chat a page has nothing to give way to.
+                await page.evaluate(async () => { const st = SillyTavern.getContext(); await st.selectCharacterById(st.characters.findIndex(c => c.name === 'Seraphina')); });
+                await waitFor(page, 'a chat beside the pages', () => !!SillyTavern.getContext().getCurrentChatId?.() && !document.documentElement.classList.contains('pt-no-chat'));
+                await page.evaluate(() => { if (document.documentElement.dataset.ptPage) document.querySelector('.pt-tab-on')?.click(); });
+                await waitFor(page, 'the chat alone', () => !document.documentElement.dataset.ptPage);
                 for (const id of ['sys-settings-button', 'ai-config-button', 'advanced-formatting-button']) {
                     await page.locator(`.pt-tab[data-tab="${id}"]`).click();
                     await waitFor(page, `${id} opens`, want => document.documentElement.dataset.ptPage === want, id);

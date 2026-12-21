@@ -323,6 +323,11 @@ for (const layout of ['phone', 'desktop']) {
         });
 
         await step('Personas: card Edit button, Global Settings toggle rows, sidebar-docked sheet on desktop, and universal full-screen editor (⛶)', async () => {
+            // On desktop from here on a chat is open, so pages are panels beside it.
+            if (!phone) {
+                await page.evaluate(async () => { const st = SillyTavern.getContext(); await st.selectCharacterById(st.characters.findIndex(c => c.name === 'Seraphina')); });
+                await waitFor(page, 'a chat beside the pages', () => !!SillyTavern.getContext().getCurrentChatId?.() && !document.documentElement.classList.contains('pt-panel-full'));
+            }
             if (phone) await page.evaluate(tapRow, 'Personas');
             else await page.locator('.pt-tab[data-tab="persona-management-button"]').click();
             await waitFor(page, 'Personas', () => document.documentElement.dataset.ptPage === 'persona-management-button' && !!document.getElementById('pt_persona_more'));
@@ -1040,7 +1045,8 @@ for (const layout of ['phone', 'desktop']) {
                 await waitFor(page, 'Character Library closes', () => !document.documentElement.classList.contains('pt-charlib-open'));
                 await page.waitForTimeout(200);
                 const afterCl = await page.evaluate(() => ({
-                    pageOpen: document.documentElement.classList.contains('pt-page-open'),
+                    // With no chat open, Chats comes back; beside a chat no page does.
+                    pageOpen: document.documentElement.classList.contains('pt-page-open') !== (SillyTavern.getContext().getCurrentChatId?.() === undefined),
                     barDisplay: getComputedStyle(document.getElementById('pt-appbar')).display,
                     edgeDisplay: getComputedStyle(document.getElementById('pt-panel-edge')).display,
                 }));

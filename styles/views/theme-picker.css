@@ -6,10 +6,10 @@
    ========================================================================== */
 
 .pt-menu-heading {
-    margin: 20px 4px 8px;
+    margin: 20px 0 8px;
     color: var(--pt-text-secondary);
-    font-size: 0.76em;
-    font-weight: 700;
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
 }
 
 .pt-menu-foot {

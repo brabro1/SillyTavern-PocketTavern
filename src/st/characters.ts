@@ -826,7 +826,7 @@ export function syncCharacterPage() {
                 buzz(6);
                 openMoreSheet(more as HTMLSelectElement, event.currentTarget);
             },
-        }, [ui('ellipsis'), h('span', { text: 'More actions' })]));
+        }, [ui('ellipsis'), h('span', { class: 'pt-btn-label', text: 'More' })]));
     }
 
     // The name, big, under the avatar.

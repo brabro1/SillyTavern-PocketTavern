@@ -63,7 +63,7 @@ for (const layout of ['phone', 'desktop']) {
         await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
         saved = await page.evaluate(() => {
             const s = SillyTavern.getContext().extensionSettings.mobileUI;
-            const keys = ['uiStyle', 'adaptiveAccent', 'theme', 'customThemes', 'userCss', 'edges', 'depth', 'corners', 'uiFont', 'uiFontName', 'chatAvatars', 'avatarSize', 'chatNames', 'msgSpacing', 'tabLabels'];
+            const keys = ['uiStyle', 'themeBackdrop', 'adaptiveAccent', 'theme', 'customThemes', 'userCss', 'edges', 'depth', 'corners', 'uiFont', 'uiFontName', 'chatAvatars', 'avatarSize', 'chatNames', 'msgSpacing', 'tabLabels'];
             return JSON.parse(JSON.stringify(Object.fromEntries(keys.map(key => [key, s[key]]))));
         });
         await page.evaluate(() => { document.querySelector('.pt-tabs-btn')?.click(); document.querySelector('.pt-tab[data-tab="pt-settings"]')?.click(); });
@@ -228,6 +228,8 @@ for (const layout of ['phone', 'desktop']) {
         });
 
         await step("Picture first: the last chat is one large picture, a character's page starts with theirs, and the chat has it behind the header", async () => {
+            // A chat background would take the cover's place (the theme's own background is put back by this file's finally).
+            await page.evaluate(() => { SillyTavern.getContext().extensionSettings.mobileUI.themeBackdrop = true; });
             const pick = value => page.evaluate(want => [...document.querySelectorAll('#pt-page .pt-segment')].find(item => item.dataset.value === want)?.click(), value);
             await pick('pictures');
             await waitFor(page, 'the style', () => document.documentElement.dataset.ptStyle === 'pictures' && SillyTavern.getContext().extensionSettings.mobileUI.adaptiveAccent === true);

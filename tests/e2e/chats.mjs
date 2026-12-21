@@ -144,40 +144,22 @@ for (const layout of ['phone', 'desktop']) {
         await page.waitForTimeout(5000);
         await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
 
-        await step("start-up with no chat open: clean Welcome home screen with Pick up where you left off on first load, scrollable above the tab bar, and SillyTavern's Characters panel never flashes (issue #21)", async () => {
-            const start = await page.evaluate(() => {
-                const el = document.getElementById('pt-no-chat');
-                const style = el ? getComputedStyle(el) : null;
-                const tabbar = document.getElementById('pt-tabbar');
-                const tabRect = tabbar ? tabbar.getBoundingClientRect() : null;
-                const cards = [...document.querySelectorAll('#pt-no-chat .pt-welcome-recent-card')];
-                if (el) el.scrollTop = el.scrollHeight;
-                const elRect = el ? el.getBoundingClientRect() : null;
-                const lastRect = cards.length ? cards[cards.length - 1].getBoundingClientRect() : null;
-                if (el) el.scrollTop = 0;
-                return {
-                    page: document.documentElement.dataset.ptPage ?? '',
-                    flash: window.__ptFlash,
-                    noChat: SillyTavern.getContext().getCurrentChatId?.() === undefined,
-                    welcomeVisible: !!el && style.display !== 'none' && elRect.height > 100,
-                    recentCount: cards.length,
-                    containerBottom: elRect ? Math.round(elRect.bottom) : 0,
-                    tabTop: tabRect && tabRect.height > 0 ? Math.round(tabRect.top) : 0,
-                    lastCardBottomAfterScroll: lastRect ? Math.round(lastRect.bottom) : 0,
-                    logo: (() => { const img = document.querySelector('#pt-no-chat .pt-welcome-logo.pt-st-logo'); return !!img?.complete && img.naturalWidth > 0 && (/img\/logo\.png$/.test(img.src) || img.src.startsWith('data:image/png')); })(),
-                    version: document.querySelector('#pt-no-chat .pt-welcome-version')?.textContent ?? '',
-                };
-            });
+        await step("start-up with no chat open: Chats itself, filling the window, and SillyTavern's Characters panel never flashes (issue #21)", async () => {
+            const start = await page.evaluate(() => ({
+                page: document.documentElement.dataset.ptPage ?? '',
+                flash: window.__ptFlash,
+                noChat: SillyTavern.getContext().getCurrentChatId?.() === undefined,
+                rows: document.querySelectorAll('#pt-page .pt-chat-row').length,
+                width: Math.round(document.getElementById('pt-page')?.getBoundingClientRect().width ?? 0),
+                room: innerWidth - (document.documentElement.classList.contains('pt-desktop') ? Math.round(document.getElementById('pt-tabbar').getBoundingClientRect().width) : 0),
+                chat: document.getElementById('sheld').checkVisibility({ visibilityProperty: true }),
+                edge: document.getElementById('pt-panel-edge')?.checkVisibility() ?? false,
+                popout: [...document.querySelectorAll('.pt-ab-popout')].some(el => el.checkVisibility()),
+            }));
             if (!start.noChat) return;
             await page.screenshot({ path: `${OUT}/${layout}-home-only.png` });
-            if (start.page !== '' || !start.welcomeVisible || start.flash || start.recentCount < 1) throw new Error(JSON.stringify(start));
-            if (start.noChat && (!start.logo || !/^Pocket Tavern \d+\.\d+\.\d+ · SillyTavern \d/.test(start.version))) throw new Error(`Welcome lacks SillyTavern's logo or the versions: ${JSON.stringify(start)}`);
-            if (phone && start.tabTop > 0 && (start.containerBottom > start.tabTop + 1 || start.lastCardBottomAfterScroll > start.tabTop + 1)) {
-                throw new Error(`welcome recent card clipped behind tabbar: ${JSON.stringify(start)}`);
-            }
-            // Open Chats from the Welcome home screen for the Chats-list checks below.
-            await page.locator('#pt-no-chat .pt-welcome button', { hasText: 'Show chats' }).click();
-            await waitFor(page, 'Chats opened from Show chats', () => document.documentElement.dataset.ptPage === 'pt-chats');
+            if (start.page !== 'pt-chats' || start.flash || start.rows < 1) throw new Error(JSON.stringify(start));
+            if (Math.abs(start.width - start.room) > 1 || start.chat || start.edge || start.popout) throw new Error(`Chats does not have the window to itself: ${JSON.stringify(start)}`);
         });
         await waitFor(page, 'Chats list loaded', () => !!document.querySelector('#pt-page .pt-quick-picks') && !!document.querySelector('#pt-page .pt-chat-row'));
         await page.waitForTimeout(250);
@@ -249,9 +231,7 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, `${name}'s chat`, who => SillyTavern.getContext().name2 === who && document.querySelectorAll('#chat .mes').length > 0, name, 10000);
             if (phone) {
                 await page.locator('#pt-appbar .pt-ab-back').click();
-                await waitFor(page, 'back on Welcome home', () => SillyTavern.getContext().getCurrentChatId?.() === undefined && !document.documentElement.dataset.ptPage);
-                await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
-                await waitFor(page, 'back on Chats', () => document.getElementById('pt-page')?.dataset.page === 'pt-chats');
+                await waitFor(page, 'back on Chats', () => SillyTavern.getContext().getCurrentChatId?.() === undefined && document.getElementById('pt-page')?.dataset.page === 'pt-chats');
             } else {
                 // The next steps start with no chat open, as before. The chat settles first (closing one that is
                 // still loading makes SillyTavern throw), and SillyTavern's start screen then needs a moment.
@@ -275,9 +255,7 @@ for (const layout of ['phone', 'desktop']) {
             await inGroup();
             if (phone) {
                 await page.locator('#pt-appbar .pt-ab-back').click();
-                await waitFor(page, 'back on Welcome home', () => SillyTavern.getContext().getCurrentChatId?.() === undefined && !document.documentElement.dataset.ptPage);
-                await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
-                await waitFor(page, 'back on Chats', () => document.getElementById('pt-page')?.dataset.page === 'pt-chats');
+                await waitFor(page, 'back on Chats', () => SillyTavern.getContext().getCurrentChatId?.() === undefined && document.getElementById('pt-page')?.dataset.page === 'pt-chats');
             } else {
                 // From a character's chat straight to the group: it once loaded the group's messages under the character.
                 await page.evaluate(openRow, 'Seraphina');
@@ -384,8 +362,8 @@ for (const layout of ['phone', 'desktop']) {
         });
 
         await step(phone
-            ? 'a row opens its chat over the Chats page; ‹ shows the Welcome home screen at once and closes the chat (issue #21)'
-            : 'a row opens its chat beside the list, marked Open now; home shows the Welcome home screen at once and closes the chat (issue #21)', async () => {
+            ? 'a row opens its chat over the Chats page; ‹ shows Chats at once and closes the chat (issue #21)'
+            : 'a row opens its chat beside the list, marked Open now; home gives Chats the whole window at once and closes the chat (issue #21)', async () => {
             await page.evaluate(openRow, 'Seraphina');
             await waitFor(page, 'wait 9', () => document.querySelectorAll('#chat .mes').length > 0 && document.querySelector('.pt-ab-title')?.textContent === 'Seraphina', null, 10000);
             await page.waitForTimeout(600);
@@ -395,34 +373,24 @@ for (const layout of ['phone', 'desktop']) {
             // The Chats home shows in the same frame as the tap, before SillyTavern has closed the chat.
             const first = await page.evaluate(sel => {
                 document.querySelector(sel).click();
-                const el = document.getElementById('pt-no-chat');
-                return { home: !!el && getComputedStyle(el).display !== 'none', chat: getComputedStyle(document.getElementById('sheld')).visibility, title: document.querySelector('.pt-ab-title')?.textContent, open: SillyTavern.getContext().getCurrentChatId?.() !== undefined };
+                return { home: document.documentElement.dataset.ptPage, chat: document.getElementById('sheld').checkVisibility({ visibilityProperty: true }), open: SillyTavern.getContext().getCurrentChatId?.() !== undefined };
             }, phone ? '#pt-appbar .pt-ab-back' : '#pt-appbar .pt-ab-home');
-            if (!first.home || first.chat !== 'hidden' || first.title !== 'Chats' || !first.open) throw new Error(`Back did not show the Chats home at once: ${JSON.stringify(first)}`);
+            if (first.home !== 'pt-chats' || (!phone && first.chat) || !first.open) throw new Error(`Back did not show the Chats home at once: ${JSON.stringify(first)}`);
             await waitFor(page, 'wait 10', () => SillyTavern.getContext().getCurrentChatId?.() === undefined, null, 8000);
-            // Wait past timers to confirm pt-chats never pops back up over the Welcome home screen.
+            // Wait past timers to confirm Chats stays.
             await page.waitForTimeout(700);
-            const closed = await page.evaluate(() => {
-                const el = document.getElementById('pt-no-chat');
-                const style = el ? getComputedStyle(el) : null;
-                return {
-                    page: document.documentElement.dataset.ptPage ?? '',
-                    welcomeVisible: !!el && style.display !== 'none' && el.getBoundingClientRect().height > 100,
-                };
-            });
-            if (closed.page !== '' || !closed.welcomeVisible) throw new Error(JSON.stringify(closed));
+            const closed = await page.evaluate(() => ({ page: document.documentElement.dataset.ptPage ?? '', title: [...document.querySelectorAll('.pt-ab-title, .pt-ab-panel-title')].find(el => el.checkVisibility())?.textContent, open: document.querySelectorAll('#pt-page .pt-chat-row--open').length }));
+            if (closed.page !== 'pt-chats' || closed.title !== 'Chats' || closed.open) throw new Error(JSON.stringify(closed));
+        });
+
+        await step('with no chat open, leaving any other place comes back to Chats', async () => {
+            await page.evaluate(() => document.querySelector('.pt-tab[data-tab="pt-lorebooks"]').click());
+            await waitFor(page, 'Lorebooks', () => document.documentElement.dataset.ptPage === 'pt-lorebooks');
+            await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
+            await waitFor(page, 'Chats again', () => document.documentElement.dataset.ptPage === 'pt-chats');
         });
 
         if (!phone) {
-            await step('the welcome offers Ask the Assistant, Show chats and Choose a character', async () => {
-                await page.waitForTimeout(200);
-                const labels = await page.evaluate(() => [...document.querySelectorAll('#pt-no-chat .pt-welcome button')].map(el => el.textContent.trim()));
-                await page.screenshot({ path: `${OUT}/${layout}-welcome.png` });
-                if (labels.join() !== 'Ask the Assistant,Show chats,Choose a character') throw new Error(labels.join(', '));
-                await page.locator('#pt-no-chat .pt-welcome button', { hasText: 'Show chats' }).click();
-                await waitFor(page, 'wait 12', () => document.documentElement.dataset.ptPage === 'pt-chats');
-            });
-
             await step('Ctrl+K focuses Search everything', async () => {
                 await page.evaluate(() => document.activeElement?.blur?.());
                 await page.keyboard.press(process.platform === 'darwin' ? 'Meta+KeyK' : 'Control+KeyK');

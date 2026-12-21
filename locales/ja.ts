@@ -413,6 +413,7 @@ export default {
     "Type in the message box how the AI should steer, then pick an action. With nothing typed, each action works like the normal one.": "メッセージ欄に AI をどう導くかを書いてから、操作を選びます。何も書かなければ、各操作は通常のものと同じです。",
     "Steer the reply": "返信を導く",
     "Your message": "あなたのメッセージ",
+    "Edit character": "キャラクターを編集",
     "More actions": "その他の操作",
     "Guided response": "ガイド付き返信",
     "Writes the next reply the way your instruction says": "指示どおりに次の返信を書きます",
@@ -586,11 +587,7 @@ export default {
     "1 more chat": "ほかに 1 件のチャット",
     "{count} more chats": "ほかに {count} 件のチャット",
     "All chats": "すべてのチャット",
-    "Welcome back": "おかえりなさい",
-    "Pick up a chat, start one with a character, or ask the Assistant.": "チャットを再開するか、キャラクターと始めるか、アシスタントに質問してください。",
-    "Pick up a chat, or start one with a character.": "チャットを再開するか、キャラクターと始めてください。",
     "Ask the Assistant": "アシスタントに質問",
-    "Show chats": "チャットを表示",
     "Close the chat": "チャットを閉じる",
 
     // The character page
@@ -973,7 +970,6 @@ export default {
     // Focus mode, quick switch, AI quick samplers, quick filters, welcome and code copy
     "Focus mode": "フォーカスモード",
     "Exit focus mode": "フォーカスモードを終了",
-    "Pick up where you left off": "前回の続きから",
     "Quick switch": "クイック切替",
     "Quick samplers": "クイックサンプラー",
     "Temperature": "温度",

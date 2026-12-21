@@ -160,6 +160,7 @@ html.pt-touch #user_avatar_block:not(.gridView) .avatar-container .ch_descriptio
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
+    color: var(--pt-text-secondary);
     font-size: 14px;
     line-height: 1.35;
     white-space: normal;

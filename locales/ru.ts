@@ -413,6 +413,7 @@ export default {
     "Type in the message box how the AI should steer, then pick an action. With nothing typed, each action works like the normal one.": "Напишите в поле сообщения, куда направить ИИ, затем выберите действие. Без текста каждое действие работает как обычное.",
     "Steer the reply": "Направить ответ",
     "Your message": "Ваше сообщение",
+    "Edit character": "Изменить персонажа",
     "More actions": "Другие действия",
     "Guided response": "Управляемый ответ",
     "Writes the next reply the way your instruction says": "Пишет следующий ответ так, как сказано в инструкции",
@@ -586,11 +587,7 @@ export default {
     "1 more chat": "Ещё 1 чат",
     "{count} more chats": "Ещё чатов: {count}",
     "All chats": "Все чаты",
-    "Welcome back": "С возвращением",
-    "Pick up a chat, start one with a character, or ask the Assistant.": "Продолжите чат, начните новый с персонажем или спросите Ассистента.",
-    "Pick up a chat, or start one with a character.": "Продолжите чат или начните новый с персонажем.",
     "Ask the Assistant": "Спросить Ассистента",
-    "Show chats": "Показать чаты",
     "Close the chat": "Закрыть чат",
 
     // The character page
@@ -973,7 +970,6 @@ export default {
     // Focus mode, quick switch, AI quick samplers, quick filters, welcome and code copy
     "Focus mode": "Режим фокуса",
     "Exit focus mode": "Выйти из режима фокуса",
-    "Pick up where you left off": "Продолжите с того же места",
     "Quick switch": "Быстрое переключение",
     "Quick samplers": "Быстрые параметры",
     "Temperature": "Температура",

@@ -6,7 +6,6 @@ import { t } from '../core/i18n.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { toggle } from '../ui/toggle.ts';
-import { filterField } from '../ui/filter.ts';
 import type { PageSpec } from '../shell/page.ts';
 
 /** Ready-made pieces to learn from: each is added (on) and opened, to change or delete. */
@@ -91,7 +90,6 @@ export function userCssPage(actions: { snippets: () => { id: string; name: strin
                     h('button', { type: 'button', class: 'pt-icon-button pt-focus pt-press', 'aria-label': 'More actions', title: 'More actions', onclick: event => actions.menu(item.id, event.currentTarget) }, [svgIcon('ellipsis', 'pt-icon-button-icon')]),
                 ]);
             });
-            body.append(filterField(body));
             body.append(listGroup({
                 header: "Pocket Tavern's",
                 rows: [...rows, listRow({ title: 'New CSS', subtitle: 'An empty piece to write in', icon: 'plus', onClick: actions.add })],

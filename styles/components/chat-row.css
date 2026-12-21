@@ -166,6 +166,12 @@ html.pt-rtl .pt-bubble {
     content: none;
 }
 
+/* In a list the words are one quiet colour: a dozen previews in the chat's own colours and italics read as noise. */
+.pt-chat-row .pt-bubble :is(em, q) {
+    color: inherit;
+    font-style: normal;
+}
+
 .pt-bubble strong {
     font-weight: 700;
 }
@@ -216,7 +222,7 @@ html.pt-rtl .pt-bubble {
 }
 
 /* Room for ⋯ at the end of the title line. */
-.pt-chat-row .pt-rc-line {
+.pt-chat-row:has(> .pt-rc-more) .pt-rc-line {
     padding-inline-end: var(--pt-space-8);
 }
 
@@ -256,6 +262,11 @@ html.pt-rtl .pt-bubble {
 
 html.pt-compact .pt-chat-row-main {
     padding-block: var(--pt-space-2);
+}
+
+/* ⋯ stays level with the title line. */
+html.pt-compact .pt-chat-row > button.pt-rc-more {
+    top: var(--pt-space-1);
 }
 
 html.pt-compact .pt-chat-row .pt-bubble {

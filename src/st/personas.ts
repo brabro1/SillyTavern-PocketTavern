@@ -57,7 +57,7 @@ export function syncPersonaTabs() {
         return;
     }
     if (!bar) {
-        const tab = (mode: string, iconName: string, label: string) => h('button', {
+        const tab = (mode: string, label: string) => h('button', {
             type: 'button',
             role: 'tab',
             class: 'pt-segment pt-seg pt-focus',
@@ -67,10 +67,10 @@ export function syncPersonaTabs() {
                 updatePersonaTabs();
                 block.closest('.drawer-content')?.scrollTo?.({ top: 0 });
             },
-        }, [ui(iconName), h('span', { class: 'pt-seg-text', text: label })]);
+        }, [h('span', { class: 'pt-seg-text', text: label })]);
         bar = h('div', { id: 'pt_persona_tabs', class: 'pt-segments pt-persona-tabs', role: 'tablist' }, [
-            tab('list', 'users', 'All personas'),
-            tab('edit', 'pencil', 'Edit current'),
+            tab('list', 'All personas'),
+            tab('edit', 'Edit current'),
         ]);
         block.before(bar);
         block.classList.add('pt-persona-split');

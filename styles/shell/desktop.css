@@ -10,7 +10,7 @@
 
 html.pt-desktop {
     --pt-rail-w: 88px;
-    --pt-rail-item: 56px;
+    --pt-rail-item: 60px;
     --pt-panel-w: clamp(380px, 30vw, 460px);
     --pt-left: var(--pt-rail-w);
     --pt-right: 0px;
@@ -35,7 +35,16 @@ html.pt-desktop.pt-page-open.pt-panel-full {
     --pt-panel-w: calc(100vw - var(--pt-rail-w) - var(--pt-right));
 }
 
-html.pt-desktop.pt-page-open.pt-panel-full :is(#sheld, #pt-no-chat) {
+html.pt-desktop.pt-page-open.pt-panel-full {
+    --pt-edge: max(var(--pt-space-6), calc((var(--pt-panel-w) - var(--pt-page-col)) / 2));
+}
+
+/* A grid of pictures uses more of the window than words do. */
+html.pt-desktop.pt-page-wide {
+    --pt-page-col: 1160px;
+}
+
+html.pt-desktop.pt-page-open.pt-panel-full #sheld {
     display: none;
 }
 
@@ -102,14 +111,15 @@ html.pt-desktop.pt-shell .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
     flex: 0 0 var(--pt-panel-w);
     align-items: center;
     width: var(--pt-panel-w);
-    padding-inline: var(--pt-space-4);
+    padding-inline: var(--pt-space-2);
     border-inline-end: 1px solid var(--pt-line);
 }
 
 .pt-ab-panel-title {
+    padding-inline-start: var(--pt-space-2);
     overflow: hidden;
     color: var(--pt-text-primary);
-    font-size: var(--pt-text-xl);
+    font-size: var(--pt-text-2xl);
     font-weight: 700;
     letter-spacing: -0.02em;
     text-overflow: ellipsis;
@@ -137,10 +147,12 @@ html.pt-desktop .pt-ab-page.pt-ab-root .pt-ab-who {
     padding-inline-start: var(--pt-space-2);
 }
 
+/* The title stands over the page's column: its own 8px and ‹'s 10px inside its button are taken off. */
 html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-page .pt-ab-main,
 html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
     flex: 1 1 auto;
     width: auto;
+    padding-inline: calc(var(--pt-edge) - var(--pt-space-2));
     border-inline-end: 0;
 }
 
@@ -149,13 +161,9 @@ html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-main {
     display: none;
 }
 
-/* No chat open (Welcome screen): right pane stays open canvas without an empty top bar over it. */
-html.pt-desktop.pt-no-chat .pt-appbar:not(.pt-ab-page) .pt-ab-main {
+/* No chat open: the page has no neighbour, so there is no edge to drag. */
+html.pt-desktop.pt-no-chat #pt-panel-edge {
     display: none;
-}
-
-html.pt-desktop.pt-no-chat .pt-no-chat-empty {
-    top: 0;
 }
 
 /* Focus mode button in desktop chat headers (a phone's is in styles/shell/app-bar-extras.css). */
@@ -191,12 +199,12 @@ html.pt-desktop .pt-tabbar::-webkit-scrollbar {
 
 html.pt-desktop .pt-tab {
     flex: 0 0 var(--pt-rail-item);
-    gap: 4px;
+    gap: 0;
     padding: 0 4px;
 }
 
 html.pt-desktop .pt-tab-icon {
-    height: 32px;
+    height: 28px;
 }
 
 @media (max-height: 760px) {
@@ -215,9 +223,6 @@ html.pt-desktop .pt-tab-icon {
         --pt-rail-item: 48px;
     }
 
-    html.pt-desktop .pt-tab {
-        gap: 4px;
-    }
 }
 
 /* -- The chat: a centred column in the space beside the rail and the panel -- */

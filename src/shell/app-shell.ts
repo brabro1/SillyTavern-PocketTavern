@@ -27,7 +27,7 @@ import { safe } from '../core/lifecycle.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'app shell';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'EASE' | 'active' | 'buzz' | 'context' | 'isConnected' | 'isWide' | 'lorebookUiOn' | 'motionAllowed' | 'settings' | 'ui' | 'chatsHome' | 'endStartWindow' | 'ensurePhoneHome' | 'openChatMenu' | 'syncThemeNotes'> = null!;
+let deps: Pick<AppDeps, 'EASE' | 'active' | 'buzz' | 'context' | 'isConnected' | 'isWide' | 'lorebookUiOn' | 'motionAllowed' | 'settings' | 'ui' | 'chatsHome' | 'endStartWindow' | 'ensureHomeSoon' | 'openChatMenu' | 'syncThemeNotes'> = null!;
 
 export function setupAppShell(supplied: typeof deps) {
     deps = supplied;
@@ -311,7 +311,7 @@ class Shell {
             onclick: () => openFloatingWindow('pt-chats'),
         }, [deps.ui('pip')]);
         // Desktop split-view column headers (DESIGN.md → Desktop navigation):
-        // - panelSlot labels the Chats sidebar when it sits open beside a chat or welcome;
+        // - panelSlot labels the Chats page, beside a chat or filling the window;
         // - mainSlot holds the primary bar controls (panel header for other pages, chat header otherwise);
         // - deskChat keeps the open chat's own header visible over the chat while another panel is open.
         this.panelSlotTitle = h('span', { class: 'pt-ab-panel-title', text: 'Chats' });
@@ -478,7 +478,7 @@ class Shell {
             }
             if (opened && currentOwnPage()) closeOwnPage(true);
             this.update();
-            deps.ensurePhoneHome();
+            deps.ensureHomeSoon();
             scheduleHistorySync();
         }));
         const topHolder = document.querySelector(TOP_SETTINGS_HOLDER);
@@ -606,7 +606,7 @@ class Shell {
         this.tabbar.remove();
         this.focusExit.remove();
         const root = document.documentElement;
-        root.classList.remove('pt-page-open', 'pt-keyboard', 'pt-prompt-editor', 'pt-prompt-full', 'pt-tabs-tucked', 'pt-tabs-tuckable', 'pt-tabs-6', 'pt-focus-mode');
+        root.classList.remove('pt-page-open', 'pt-page-wide', 'pt-keyboard', 'pt-prompt-editor', 'pt-prompt-full', 'pt-tabs-tucked', 'pt-tabs-tuckable', 'pt-tabs-6', 'pt-focus-mode');
         syncTabsButton();
         delete root.dataset.ptPage;
     }
@@ -831,21 +831,22 @@ class Shell {
         if (currentSheet()) closeSheet(true);
         // Character Library's panel covers the chat and pages: any tab leaves it.
         if (closeCharacterLibrary() && id === 'chat') return;
+        // Desktop with a chat open: a page sits beside it, and its tab hides it again. With no chat a page fills the
+        // window, and its tab does what it does on a phone: back to the place's root, or to its top.
+        const beside = deps.isWide() && this.inChat;
         if (id === 'chat') {
             const open = currentPageId();
-            // Desktop: the list in the panel beside the chat; Chats again hides it.
+            // Desktop: the list in the panel beside the chat; Chats again hides it. With no chat it is the home and stays.
             // Leaving another place resets it to its root so returning to AI/Settings opens its hub (issue #32).
             if (deps.isWide()) {
                 if (open && open !== 'pt-chats') delete this.lastInPlace[placeOf(open)];
-                if (open === 'pt-chats') closePages();
+                if (open === 'pt-chats' && !beside) scrollOwnPageToTop();
+                else if (open === 'pt-chats') closePages();
                 else openPage('pt-chats');
                 return;
             }
-            // Phone: tapping Chats toggles the Chats list over the Welcome home screen while no chat is open.
-            if (open === 'pt-chats') {
-                if (deps.context().getCurrentChatId?.() === undefined) closePages();
-                else scrollOwnPageToTop();
-            } else if (!open && this.tabsOut) this.tuckAgain();
+            if (open === 'pt-chats') scrollOwnPageToTop();
+            else if (!open && this.tabsOut) this.tuckAgain();
             else {
                 // Leaving a place back to Chats or the chat resets that place to its root (issue #19).
                 if (open) delete this.lastInPlace[placeOf(open)];
@@ -858,7 +859,7 @@ class Shell {
         // When Pocket Tavern's Lorebook UI is off for this layout, Lorebooks opens SillyTavern's own World Info (issue #16).
         if (id === 'pt-lorebooks' && !deps.lorebookUiOn()) {
             if (open === LOREBOOK_PAGE) {
-                if (deps.isWide()) {
+                if (beside) {
                     delete this.lastInPlace[id];
                     closePages();
                 } else {
@@ -872,7 +873,7 @@ class Shell {
         // With the Extensions button on and no extra extension top-bar drawers, open SillyTavern's Extensions directly.
         if (id === 'pt-extensions' && !extensionDrawers().length) {
             if (open === 'extensions-settings-button') {
-                if (deps.isWide()) {
+                if (beside) {
                     delete this.lastInPlace[id];
                     closePages();
                 } else if (!closePageSection()) {
@@ -887,7 +888,7 @@ class Shell {
         // remembered sub-page so toggling it open again returns to its root (issue #19); on a phone
         // it goes back to the place's root, or to its top.
         if (open && placeOf(open) === id) {
-            if (deps.isWide()) {
+            if (beside) {
                 delete this.lastInPlace[id];
                 closePages();
                 return;
@@ -996,7 +997,7 @@ class Shell {
 
     /** The elements that make up a scene, in place; the page behind them stays solid so nothing shows through. */
     sceneParts(scene: Scene, last: Scene): (Element | null)[] {
-        if (!scene.page) return deps.isWide() ? [] : [document.getElementById(this.inChat ? 'chat' : 'pt-no-chat')];
+        if (!scene.page) return deps.isWide() || !this.inChat ? [] : [document.getElementById('chat')];
         if (isOwnPage(scene.page)) return [document.querySelector('#pt-page > .pt-page-body')];
         if (scene.part.startsWith('entry')) return [openLoreEntry()];
         const content = drawerById(scene.page)?.querySelector(':scope > .drawer-content');
@@ -1037,6 +1038,7 @@ class Shell {
             || (pageId === LOREBOOK_PAGE && !loreUi)
             || (pageId === 'extensions-settings-button' && (wide || deps.settings().extensionsTab) && !extensionDrawers().length));
         this.appbar.classList.toggle('pt-ab-root', !!pageId && !card && isRoot);
+        root.classList.toggle('pt-page-wide', (pageId === 'rightNavHolder' && !card) || pageId === 'backgrounds-button' || pageId === 'persona-management-button');
         for (const [id, button] of this.tabs) {
             const on = id === tabId;
             button.classList.toggle('pt-tab-on', on);
@@ -1110,7 +1112,8 @@ class Shell {
                 syncCharacterPage();
                 const editing = isShown(document.getElementById('rm_ch_create_block'));
                 const name = document.getElementById<HTMLInputElement>('character_name_pole')?.value?.trim();
-                if (editing) this.titleEl.textContent = name || t('New character');
+                // The card starts with their picture and name, so the bar says what you are doing here.
+                if (editing) this.titleEl.textContent = name ? t('Edit character') : t('New character');
                 else if (isShown(document.getElementById('rm_group_chats_block'))) this.titleEl.textContent = t('Group chat');
             }
             let headIcon = info.icon;
@@ -1123,7 +1126,7 @@ class Shell {
             }
             this.search.hidden = !SEARCH_PAGES.includes(pageId) || !!editorMode;
             this.setSearchLabel(t('Find a setting'));
-            this.popoutBtn.hidden = !wide || !!editorMode || !!openEntry;
+            this.popoutBtn.hidden = !wide || !!editorMode || !!openEntry || !this.chatHeaderInfo().hasChat;
             this.menu.hidden = true;
             this.focusBtn.hidden = true;
             this.appbar.classList.remove('pt-ab-chat');
@@ -1180,6 +1183,7 @@ class Shell {
         }
         this.appbar.classList.remove('pt-ab-page');
         this.appbar.classList.toggle('pt-ab-chats-panel', wide && pageId === 'pt-chats');
+        this.panelPopout.hidden = !this.chatHeaderInfo().hasChat;
         this.who.disabled = false;
         const chat = this.chatHeaderInfo();
         this.titleEl.textContent = chat.name;

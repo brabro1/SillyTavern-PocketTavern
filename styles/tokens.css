@@ -77,6 +77,10 @@
     --pt-space-5: 20px;
     --pt-space-6: 24px;
     --pt-space-8: 32px;
+    /* The room at a page's sides. When a page fills a computer's window it grows, so what is on the page stays one
+       readable column (--pt-page-col wide) in the middle (styles/shell/desktop.css). */
+    --pt-edge: 16px;
+    --pt-page-col: 760px;
     /* The switch: a 44 × 26 track with a 20px knob, 3px inside it. */
     --pt-switch-w: 44px;
     --pt-switch-h: 26px;

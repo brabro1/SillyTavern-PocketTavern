@@ -56,6 +56,7 @@ html.pt-touch .pt-selrow > :is(span, label) small {
 
 html.pt-touch .pt-selrow > .pt-help {
     flex: 1 0 100%;
+    margin-top: var(--pt-space-1);
 }
 
 /* -- Sliders on the Settings page: name and number on one line, slider under -- */

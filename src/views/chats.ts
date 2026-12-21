@@ -5,11 +5,9 @@
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { avatar } from '../ui/avatar.ts';
-import { chatRow, chatWhen, formatPreview, parseChatTime } from '../ui/chat-row.ts';
-import { button } from '../ui/button.ts';
+import { chatRow, chatWhen, parseChatTime } from '../ui/chat-row.ts';
 import { emptyState } from '../ui/feedback.ts';
 import { svgIcon } from '../ui/icons.ts';
-import { stLogo } from '../ui/st-logo.ts';
 import { heroCard } from '../ui/hero-card.ts';
 import { pick, pickCard, pickRow } from '../ui/picks.ts';
 import { searchBox } from '../ui/field.ts';
@@ -138,7 +136,6 @@ export function chatsPage(actions: {
                     picture: avatar({ name: who.name, src: who.picture, size: 40 }),
                     fileName: chat.file_name,
                     preview: chat.mes ?? '',
-                    count: Number(chat.chat_items),
                     time: parseChatTime(chat.last_mes),
                     open: actions.isOpen(chat),
                     pinned: actions.isPinned(chat),
@@ -149,10 +146,7 @@ export function chatsPage(actions: {
                 });
             };
             const section = (title: string, rows: HTMLElement[]) => h('section', { class: 'pt-chats-section' }, [
-                h('div', { class: 'pt-chats-section-head' }, [
-                    h('div', { class: 'pt-list-header', text: title }),
-                    h('span', { class: 'pt-chats-section-count', raw: String(rows.length), 'aria-hidden': 'true' }),
-                ]),
+                h('div', { class: 'pt-list-header', text: title }),
                 h('div', { class: 'pt-chats-rows' }, rows),
             ]);
             const ownerKey = (chat: RecentChat) => (chat.group ? `g:${chat.group}` : `c:${chat.avatar}`);
@@ -283,8 +277,8 @@ export function chatsPage(actions: {
 
             /** Picture first: the last chat, large. */
             const lastChat = (allChats: RecentChat[]) => {
-                // On desktop the welcome beside the panel opens with that card, or the chat itself is open.
-                if (!actions.pictureFirst() || document.documentElement.classList.contains('pt-desktop')) return null;
+                // Beside an open chat the panel is a list: the chat itself is the large thing on screen.
+                if (!actions.pictureFirst() || allChats.some(actions.isOpen)) return null;
                 const latest = allChats.reduce((a, b) => (chatTime(b) > chatTime(a) ? b : a));
                 const who = actions.owner(latest);
                 return heroCard({ name: who.name, picture: actions.fullPicture(who.picture), preview: latest.mes ?? '', when: chatWhen(chatTime(latest)), onOpen: () => actions.openChat(latest) });
@@ -438,59 +432,4 @@ export function chatsPage(actions: {
             draw();
         },
     };
-}
-
-/**
- * Desktop's chat column while no chat is open: SillyTavern's logo in the theme's colours, the versions, the ways in, and
- * up to three recent chats to pick right back up.
- * @param actions.version e.g. "Pocket Tavern 3.5.0 · SillyTavern 1.13.2" (shown as it is)
- * @param actions.showChats when the list is not already in the panel
- */
-export function chatsWelcome({ version, assistant, showChats, chooseCharacter, recent = [], pictureFirst = false }: { pictureFirst?: boolean; version: string; assistant: (() => void) | null; showChats: (() => void) | null; chooseCharacter: () => void; recent?: { name: string; picture?: string; fullPicture?: string; preview: string; time: number | string; open: () => void; }[]; }) {
-    // Picture first: the last chat's large card opens the page, then the ways in; the other chats follow.
-    const last = pictureFirst ? recent[0] : undefined;
-    const hero = h('div', { class: 'pt-welcome' }, last ? [
-        heroCard({ name: last.name, picture: last.fullPicture, preview: last.preview, when: chatWhen(last.time), onOpen: last.open }),
-        h('div', { class: 'pt-welcome-actions' }, [
-            showChats ? button({ label: 'Show chats', icon: 'chats', onClick: showChats }) : null,
-            button({ label: 'Choose a character', icon: 'users', onClick: chooseCharacter }),
-            assistant ? button({ label: 'Ask the Assistant', icon: 'bot', onClick: assistant }) : null,
-        ]),
-    ] : [
-        h('div', { class: 'pt-welcome-logo-wrap', 'aria-hidden': 'true' }, [
-            stLogo('pt-welcome-logo'),
-        ]),
-        h('div', { class: 'pt-welcome-title', role: 'heading', 'aria-level': '2', text: 'Welcome back' }),
-        h('div', { class: 'pt-welcome-version', raw: version }),
-        h('p', { class: 'pt-welcome-text', text: assistant ? 'Pick up a chat, start one with a character, or ask the Assistant.' : 'Pick up a chat, or start one with a character.' }),
-        h('div', { class: 'pt-welcome-actions' }, [
-            assistant ? button({ label: 'Ask the Assistant', kind: 'primary', icon: 'bot', onClick: assistant }) : null,
-            showChats ? button({ label: 'Show chats', icon: 'chats', onClick: showChats }) : null,
-            button({ label: 'Choose a character', icon: 'users', onClick: chooseCharacter }),
-        ]),
-    ]);
-    const rest = recent.slice(last ? 1 : 0, 3);
-    if (!rest.length) return h('div', { class: 'pt-welcome-stack' }, [hero]);
-    const cards = rest.map(item => {
-        const preview = h('span', { class: 'pt-welcome-recent-preview', dir: 'auto' });
-        preview.append(formatPreview(item.preview));
-        const when = chatWhen(item.time);
-        return h('button', { type: 'button', class: 'pt-welcome-recent-card pt-focus pt-press', onclick: item.open }, [
-            avatar({ name: item.name, src: item.picture, size: 40 }),
-            h('span', { class: 'pt-welcome-recent-body' }, [
-                h('span', { class: 'pt-welcome-recent-line' }, [
-                    h('b', { class: 'pt-welcome-recent-name', raw: item.name, dir: 'auto' }),
-                    when ? h('small', { class: 'pt-welcome-recent-when', raw: when }) : null,
-                ]),
-                preview,
-            ]),
-        ]);
-    });
-    return h('div', { class: 'pt-welcome-stack' }, [
-        hero,
-        h('div', { class: 'pt-welcome-recent' }, [
-            h('div', { class: 'pt-welcome-recent-head', text: 'Pick up where you left off' }),
-            h('div', { class: 'pt-welcome-recent-grid' }, cards),
-        ]),
-    ]);
 }

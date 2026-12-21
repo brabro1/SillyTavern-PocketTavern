@@ -98,6 +98,8 @@ Paragraphs in messages are 0.75em apart (Compact 0.5em). Quotes and code blocks 
 | Tool column | none | 280–360 |
 | Row height | 52 (Compact 44) | 44 |
 
+**Page edges.** `--pt-edge` is the space between a page's words and its sides, and every page uses it: Pocket Tavern's own, SillyTavern's, and the header over them, so title, fields and rows share one line. It is 16px on a phone and in the panel beside a chat. On desktop a page fills the window when no chat is open (or when its edge is dragged all the way), and `--pt-edge` grows so the content is a centred column: `--pt-page-col`, 760px, or 1160px for pictures and side-by-side pages (Characters, Backgrounds, Personas). With no chat there is no edge to drag and no floating-window button. Content starts 8px under the header on every page.
+
 ### Radii: the shape rule
 
 **Everything is a rounded rectangle, and the smaller it is, the smaller its corner.** Only icon buttons, avatars, switches and dots are round.
@@ -191,9 +193,9 @@ Every page reads as Pocket Tavern and follows the theme and the settings: Pocket
 Settings → Appearance → **Style** picks between two versions of the same app. They share every component, space, word and movement; only the pictures change.
 - **Quiet** (default): everything above.
 - **Picture first** (`html[data-pt-style="pictures"]`, `styles/views/picture-first.css`): the characters' pictures lead.
-  - **Chats** (on desktop the start page beside it) opens with the last chat as one large picture (`src/ui/hero-card.ts`): the name, the last line and **Continue**. The whole card is the button. Most chatted shows portraits instead of round pictures. Neither shows while searching.
+  - **Chats**, while no chat is open, starts with the last chat as one large picture (`src/ui/hero-card.ts`): the name, the last line and **Continue**. The whole card is the button. Most chatted shows portraits instead of round pictures. Neither shows while searching.
   - **Characters** has two pictures across on a phone instead of three.
-  - **A character's page** starts with their picture across the top, the name on it.
+  - **A character's page** starts with their picture across the top, the name on it. On a desktop page that fills the window it keeps to the column, with rounded corners.
   - **The chat** shows the character's picture behind the header, fading into the page (`src/features/chat-cover.ts`). It is one layer outside `#chat` that nothing can tap. It is not there in a group, or while a chat background shows.
   - Picking it also turns on Match character colour, and picking Quiet turns it off; it keeps its own switch.
 - A style is a small set of differences. A new component is designed once, for both.
@@ -274,7 +276,7 @@ Phone                                  Desktop
 
 ### Settings inventory
 
-Every long settings page (Appearance, Messages, Interface, Your CSS, Pocket Tavern, About) starts with a filter field ("Filter settings"). Typing hides the rows and groups that don't match; "Nothing matches that." shows when none do.
+The long settings pages (Messages, Interface, Pocket Tavern) start with a filter field ("Filter settings"). Typing hides the rows and groups that don't match; "Nothing matches that." shows when none do.
 
 Pocket Tavern's look is four pages, each with one job, so nothing is set in two places:
 
@@ -423,10 +425,10 @@ Shared behaviour is in `styles/base.css`: `.pt-focus` (the focus ring), `.pt-pre
 
 ### Tab bar and rail
 - **Tab bar:** five equal tabs, 24px icon over a `caption` label. The active tab's icon is drawn in the accent and its label in `--pt-text-primary`; there is no pill behind it. Inactive tabs are `--pt-text-secondary`. A dot (6px, `--pt-danger`) marks AI when the connection has a problem.
-- **Rail:** the same five, stacked at the top. The same mark and dot; under the mouse an icon gets a neutral round fill.
+- **Rail:** the same five, stacked at the top. An icon and its label sit closer to each other than to the next pair, so each reads as one button. The same mark and dot; under the mouse an icon gets a neutral round fill.
 
 ### Headers and closing
-- **Place root:** the place's name as a large title (`place`); up to two icon actions at the end. The chat's header, when no chat is open, is a place root too.
+- **Place root:** the place's name as a large title (`place`); up to two icon actions at the end. A page's title says what the page is; the name of the character or persona is on the page itself, never twice.
 - **Pushed page:** ‹ at the start, title (`headline`, one line, ellipsis), up to two icon actions at the end.
 - **Sheets, dialogs and full-screen editors:** title (+ an optional subtitle, two lines at most) at the start, **✕ at the end**: a 44px icon button labelled "Close" for screen readers. Built by `src/shell/overlay.ts` (`overlayHead`). If the thing needs saving, a primary **Save** button sits just before ✕.
 - **Forms that apply as you go have no Save.** Forms that don't: on a phone the Save button is full width at the bottom of the sheet. On desktop the dialog footer ends with a quiet Cancel and then Save.
@@ -479,6 +481,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **Segmented control:** 2–4 options that change a view or a mode, full width on a phone. Track `--pt-surface` and `--pt-radius-sm` with 4px padding; the choice is a neutral raised segment (`--pt-surface-elevated`, white on a light theme) with `--pt-radius-xs`, never the accent.
 - **Chips** (filters, tags, quick replies, keywords): `--pt-radius-xs`, 32px tall with a 44px hit area, `small` label. Removable chips have a ✕ with its own 44px hit area.
 - **Tabs inside a screen** are the same segmented control, whoever drew them (a lorebook entry, the presets, Backgrounds, an extension). More sections than fit make the track scroll sideways; many more become rows that open pages.
+- **Tabs are words only.** No icon beside the word and no count in it, and a row of tabs is as wide as the page's column.
 
 ### Disclosure
 - Sections of a long screen are **rows that open pages**. There are no accordions for sections.
@@ -488,12 +491,12 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 ### Cards
 - **Character card** (grid):
   - A 2:3 picture tile (matching SillyTavern's native character card ratio), `--pt-radius`. The name sits on a neutral scrim at the bottom, and a ★ at the top end marks favourites.
-  - Columns: 3 on phones 360px and wider, 2 below. On desktop the panel fills with columns at least 120px wide.
+  - Columns: 3 on phones 360px and wider, 2 below, and 3 in the panel beside a chat. On a desktop page that fills the window, as many as fit at 168px or wider.
   - Tap opens the character page. Grid is the default. A list view is offered in the Characters header (Sort & view).
 - **Chat row:**
   - A title line (the character, or the chat's own name, or "Chat from 12 May 2023"), relative timestamp at the end (tabular numbers), and ⋯.
-  - Then the last message as clean, borderless inline prose inside the row card (no card-inside-a-card), keeping SillyTavern's narration and dialogue colours. `*narration*`, `"dialogue"` and `**bold**` are built from text nodes, never HTML. Two lines at most on Chats home, clamped cleanly, with `dir="auto"`.
-  - Then quiet metadata: custom chat name (when renamed) and message count separated by `·`.
+  - Then the last message as clean, borderless inline prose inside the row card (no card-inside-a-card), in one quiet colour: a dozen previews in the chat's own colours and italics read as noise. `*narration*`, `"dialogue"` and `**bold**` are built from text nodes, never HTML. Two lines at most on Chats home, clamped cleanly, with `dir="auto"`.
+  - Then the chat's own name as quiet metadata, when it was renamed. A character's page adds how many messages.
   - The open chat gets an accent edge and an "Open now" label.
 - **Lorebook entry card:** title, keyword chips, an on/off switch, a strategy icon. Tap opens the entry editor.
 
@@ -559,17 +562,17 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 ### Chats (home)
 - **Header:** "Chats" and the Search everything field with a quick **+** **New chat** button beside it (opens a sidebar-docked sheet with New chat with the active character, Choose a character, and Ask the Assistant).
 - **Most chatted:** a clearly labelled horizontal scrolling strip of compact character cards (`56px` picture, bold name, and subtle usage caption such as "2 chats" or "12 msgs") ranked by actual usage across all chats (including pinned chats, with recency as tie-breaker), followed by SillyTavern's **Assistant** when not already ranked among active chats. Tapping a character opens their page (a group opens its latest chat; Assistant opens its chat). On desktop the row also scrolls with the mouse wheel and by dragging, and ‹ › appear at its ends while there is more to see: inside the row, over an edge where the cards fade out (56px), so an arrow never covers a card and the row never sticks out of its page.
-- **View switcher & list:** a **Recent | By character** segmented toggle sits above the list (remembered in settings). **Recent** shows **Pinned** chat rows, then **Recent** under date headers in strict chronological order (**Today**, **Yesterday**, **Earlier this week**, **Older** — never out of order). **By character** keeps **Pinned** on top and lists every character and group alphabetically A–Z with all their chats cleanly tucked inside each character's expandable card. Each section shows a quiet count pill. Tapping a chat's picture opens the character's page; tapping anywhere else on it opens the chat. Back from a page opened this way returns to Chats. The card shows their latest chat as a row; when there are more, a line under it ("3 more chats") opens a dropdown with **New chat**, **All chats** and **Character**, then their other recent chats. With search text, results are grouped by kind (Places, Characters, Chats, Lorebooks, Settings).
+- **View switcher & list:** a **Recent | By character** segmented toggle sits above the list (remembered in settings). **Recent** shows **Pinned** chat rows, then **Recent** under date headers in strict chronological order (**Today**, **Yesterday**, **Earlier this week**, **Older** — never out of order). **By character** keeps **Pinned** on top and lists every character and group alphabetically A–Z with all their chats cleanly tucked inside each character's expandable card. Tapping a chat's picture opens the character's page; tapping anywhere else on it opens the chat. Back from a page opened this way returns to Chats. The card shows their latest chat as a row; when there are more, a line under it ("3 more chats") opens a dropdown with **New chat**, **All chats** and **Character**, then their other recent chats. With search text, results are grouped by kind (Places, Characters, Chats, Lorebooks, Settings).
 - **No message box** on this screen.
 - **Empty:** "No chats yet" · **Choose a character** (opens Characters).
-- **Where it lives:** when no chat is open — at start-up and after closing a chat — both phone and desktop land cleanly on the **Welcome home screen** (SillyTavern's logo in the theme's colours: its red drawn in the accent and its letters in the text colour, on a soft accent tile with no outline; "Welcome back", "Pocket Tavern 3.x · SillyTavern 1.x" without SillyTavern's build tag, **Ask the Assistant**, **Show chats**, **Choose a character**, and **Pick up where you left off** recent chat cards), without auto-opening the Chats panel or overriding extension startup panels such as Character Library (issue #21). Tapping **Chats** (or **Show chats**) opens the Chats list; tapping **Chats** again toggles back to the Welcome home screen (or hides the panel beside a chat on desktop). On a phone, opening a chat takes the screen and ‹ returns to the Welcome home screen; on desktop, the Chats list can stay open beside the chat. SillyTavern's own start screen is hidden. At start-up SillyTavern may reopen its locked Characters panel; Pocket Tavern keeps it invisible and closes it.
+- **Where it lives:** Chats is the home. With no chat open (at start-up, after closing a chat, after closing any other page) Chats is there, and there is no screen in front of or behind it: no welcome page. It never opens over an extension's own start panel such as Character Library (issue #21). On a phone, opening a chat takes the screen and ‹ returns to Chats. On desktop, a page with no chat open fills the window (Layouts → Page edges); opening a chat puts Chats beside it, and tapping **Chats** then hides or shows the panel. With no chat open, tapping **Chats** again scrolls to the top. SillyTavern's own start screen is hidden. At start-up SillyTavern may reopen its locked Characters panel; Pocket Tavern keeps it invisible and closes it.
 - **A row's ⋯:** New chat and All chats (with its character), Pin or Unpin and Rename, then **Delete** in its own group, for a chat that is not open (SillyTavern's question, then its own delete). Pin runs SillyTavern's own start-screen button, so it is offered for the chats SillyTavern lists there (its newest few), as in SillyTavern. Rename is on every row: SillyTavern's start-screen button where it has one, its `renameChat` for the open chat, and its `renameGroupOrCharacterChat` for any other (a pin moves along). The open chat is deleted from its own ⋯ → Chat files.
 - **A group's chat** opens as SillyTavern's start screen opens one: the group first (`openGroupById`), then that chat, so its messages are never loaded under the character that was open (issue #43).
 - **Search:** Enter opens the first result. Up to 5 places, 12 characters and groups, 12 chats, 8 lorebooks and 12 settings.
 
 ### The chat
 - **Header:**
-  - Phone: ‹, then the avatar and name (a group shows its members), then Focus mode and ⋯. Desktop: home (closes the chat, back to the Chats welcome) in place of ‹, plus a quiet Focus mode button beside ⋯.
+  - Phone: ‹, then the avatar and name (a group shows its members), then Focus mode and ⋯. Desktop: home (closes the chat, back to Chats) in place of ‹, plus a quiet Focus mode button beside ⋯.
   - ‹ (and desktop's home) shows the Chats home in the same frame, then asks SillyTavern to close the chat, so its work on closing never shows as an empty chat. While a reply is still coming, SillyTavern's own "stop the reply first" applies and nothing changes.
   - **Focus mode on a phone** gives the chat the whole screen: the top bar and the tabs go away, and the browser's own bars too where the browser lets a page go full screen (not iPhone Safari, where only Pocket Tavern's bars go). A quiet round button in the top-end corner, the system's Back or leaving full screen ends it.
   - Tapping the avatar or name opens the character page (for a group, the group's page).
@@ -638,14 +641,14 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 
 ### Character page
 - **Top:**
-  - Picture (96, SillyTavern's shape) and name (`title`), over a soft, blurred wash of the picture that fades out downwards.
+  - Picture (96, SillyTavern's shape) and name (`title`). The header says "Character".
   - Beside the name: ★ (favourite) and ⋯ (Export, Duplicate, Lorebooks, External media, then Delete in red). ★, Export, Duplicate, Lorebooks and Delete act on that character directly, through SillyTavern's own functions, so their chat stays shut. Only External media needs their chat, which then opens first (with a short note saying so).
   - A short about (creator's note or description, with its line breaks), clamped to three lines with "More", which shows all of it.
   - Under the name, who made the card ("by …").
-- **Actions:** **Chat** (primary, opens the latest chat), **New chat** and **Edit** (secondary), on one row. In the editor itself, the card's own buttons are **Chat**, **New chat** and **Recent chats**, also while a group chat is open (they are hidden only while a character is being created, or while the group's own page shows).
+- **Actions:** **Chat** (primary, opens the latest chat), **New chat** and **Edit** (secondary), on one row. On a phone only Chat has an icon, so they fit in every language. In the editor itself, the card's own buttons are **Chat**, **New chat** and **Recent chats**, also while a group chat is open (they are hidden only while a character is being created, or while the group's own page shows).
 - **A group's page** (SillyTavern's group editor, restyled): its tools are labelled tiles in one row of four, 56px tall: **Overrides**, **Favorite**, **Media**, then **Delete** in danger red (Picture and Create when they apply); SillyTavern's Back is hidden. Its switches (self responses, auto mode, muted sprites) follow full width (issue #44: the tools once filled the panel as giant squares on desktop).
 - **Connections:** a **Lorebook** row with their lorebook (opens it in Lorebooks; with none, picks one), then their **Tags** as chips; a tag opens Characters showing only that tag.
-- **Chats:** every chat with this character as chat rows (the chat's name, its last message, how many messages), newest first, with a filter field when there are more than eight.
+- **Chats:** every chat with this character as chat rows (the chat's name, its last message, how many messages), newest first, with a filter field when there are more than eight. No ⋯ and no picture: every row is theirs.
 - **Nothing changes** until the user picks something.
 - **Where it opens:** on a phone, as a pushed page. On desktop, in the panel, with the chat staying beside it.
 
@@ -659,8 +662,8 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **A card's menu:** a long press (finger, 0.5 s) or right click (mouse) opens it: Open their page, Chat, New chat, Edit · ★, Lorebook, Duplicate, Export, Select several · Delete. During SillyTavern's bulk select, its own menu stays.
 
 ### Character editor
-- **Where:** full screen on a phone, the widened panel on desktop. Header: ‹ (back to the character's page when it was opened from there, else to the list), the name.
-- **Top:** the picture (96, SillyTavern's shape) at the start; beside it the name and **Chat** (primary) above **New chat** · **Recent chats** (stacked on a phone). The card's tools as labelled 56px tiles under them, four to a row, then a full-width **More actions** button (SillyTavern's More... actions: rename, convert to persona, link to World Info, import card lore, settings overrides, replace or update, tags, welcome page assistant, gallery).
+- **Where:** full screen on a phone, the widened panel on desktop. Header: ‹ (back to the character's page when it was opened from there, else to the list), "Edit character" or "New character".
+- **Top:** the picture (96, SillyTavern's shape) at the start; beside it the name and **Chat** (primary) above **New chat** · **Recent chats**. The card's tools as labelled 56px tiles under them, four to a row in two rows, **More** and **Delete** last (More is SillyTavern's More... actions: rename, convert to persona, link to World Info, import card lore, settings overrides, replace or update, tags, welcome page assistant, gallery).
 - **Opening it:** Edit fills SillyTavern's form for that character first, then the page opens straight on the editor: the Characters list never shows for a moment before it, and SillyTavern's own fade between the list and the editor is off (the page's own motion is enough).
 - **Fields:** SillyTavern's own form, restyled, in three segmented tabs:
   - **Description**
@@ -699,7 +702,6 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - On phones only: **Personas**, **Extensions** (plus **Extension menus**, unless **Extensions button** moves them to their own tab). Desktop keeps Personas, Backgrounds and Extensions directly on the rail so there are no duplicate routes.
   - **SillyTavern** group: **Look** (monitor), **Display** (eye), **Chat** (send), **Characters** (id card), **Sounds and more** (speaker), **STscript** (terminal); Custom CSS is reached from Your CSS and Search settings — each opens directly at depth 1 inside modern grouped surface cards with a sticky horizontal quick-section pill strip at the top so switching between sibling sections takes one tap/click, while Back always returns straight to Settings. Redundant controls replaced by Pocket Tavern (**Blur Strength**, **Shadow Width**, **No Blur Effect**, **No Text Shadows**, **Compact Input Area**, **Expand Message Actions**, **MovingUI**) stay hidden while Pocket Tavern owns them, and **Custom CSS** shows a one-tap **Enable Custom CSS** banner when paused by a Pocket Tavern theme.
 - SillyTavern's own look section is part of Appearance, with the controls Pocket Tavern overrides hidden (UI theme colours, blur, Chat Style).
-- Each settings page has its own filter field.
 
 ### Personas
 - SillyTavern's persona screen, restyled (desktop rail **Personas**, phone **Settings → Personas**), with two tabs: **All personas** and **Edit _name_**.
@@ -745,7 +747,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **Panel locks** (issue #10): `#lm_button_panel_pin_div`, `#rm_button_panel_pin_div`, `#WI_panel_pin_div`.
 - **SillyTavern's top bar of drawer buttons** (`#top-settings-holder` toggles). The tab bar and rail replace them.
 - **The character panel's own navigation** (issue #11): `#rm_button_characters`, `#rm_button_back`. The Characters place replaces it.
-- **The welcome screen's header and shortcut chips** (Docs, GitHub, Discord; issue #11). They move to Settings → About. The Chats home replaces the welcome screen.
+- **The welcome screen's header and shortcut chips** (Docs, GitHub, Discord; issue #11). They move to Settings → About. Chats replaces the welcome screen, and Pocket Tavern has no welcome page of its own.
 - **Titles a SillyTavern screen repeats** under Pocket Tavern's header.
 - **SillyTavern's ☰ and wand menus** in the message box. Their items are offered through `+`.
 - **Browser spin arrows** on number inputs.

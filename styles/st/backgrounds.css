@@ -64,6 +64,10 @@ html.pt-touch #Backgrounds .bg-header-row-1 > #add_background_button_top {
  * that and covered the Chat tab (a 410px desktop panel at 1366 × 768). The buttons
  * join the row and the tabs share what is left.
  */
+html.pt-touch #bg_tabs {
+    padding: 0;
+}
+
 html.pt-touch #bg_tabs .bg_tabs_list {
     align-items: center;
     gap: 8px;

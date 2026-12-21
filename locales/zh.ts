@@ -413,6 +413,7 @@ export default {
     "Type in the message box how the AI should steer, then pick an action. With nothing typed, each action works like the normal one.": "在消息框里写下要如何引导 AI，然后选择一个操作。什么都不写时，每个操作和普通版本一样。",
     "Steer the reply": "引导回复",
     "Your message": "你的消息",
+    "Edit character": "编辑角色",
     "More actions": "更多操作",
     "Guided response": "引导回复",
     "Writes the next reply the way your instruction says": "按你的指示写下一条回复",
@@ -586,11 +587,7 @@ export default {
     "1 more chat": "还有 1 个聊天",
     "{count} more chats": "还有 {count} 个聊天",
     "All chats": "所有聊天",
-    "Welcome back": "欢迎回来",
-    "Pick up a chat, start one with a character, or ask the Assistant.": "继续一个聊天，与角色开始新聊天，或询问助手。",
-    "Pick up a chat, or start one with a character.": "继续一个聊天，或与角色开始新聊天。",
     "Ask the Assistant": "询问助手",
-    "Show chats": "显示聊天",
     "Close the chat": "关闭聊天",
 
     // The character page
@@ -973,7 +970,6 @@ export default {
     // Focus mode, quick switch, AI quick samplers, quick filters, welcome and code copy
     "Focus mode": "专注模式",
     "Exit focus mode": "退出专注模式",
-    "Pick up where you left off": "继续之前的聊天",
     "Quick switch": "快捷切换",
     "Quick samplers": "常用采样参数",
     "Temperature": "温度",

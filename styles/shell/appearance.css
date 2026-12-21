@@ -103,6 +103,20 @@ html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup)
     box-shadow: var(--pt-shadow-field);
 }
 
+/* A picker's arrow is the app's own chevron in the theme's colour (two short strokes), not SillyTavern's
+   small filled triangle. */
+html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) select:not([multiple], [size]) {
+    padding-inline-end: 36px;
+    background-image: linear-gradient(45deg, transparent calc(50% - 1px), var(--pt-text-secondary) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(-45deg, transparent calc(50% - 1px), var(--pt-text-secondary) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+    background-position: right 19px center, right 14px center;
+    background-repeat: no-repeat;
+    background-size: 6px 6px;
+}
+
+html.pt-touch.pt-rtl :is(.drawer-content, .popup, #character_popup, #select_chat_popup) select:not([multiple], [size]) {
+    background-position: left 14px center, left 19px center;
+}
+
 html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.text_pole, select, textarea):focus {
     border-color: color-mix(in srgb, var(--pt-accent) 70%, transparent);
     outline: 3px solid color-mix(in srgb, var(--pt-accent) 22%, transparent);
@@ -283,8 +297,8 @@ html.pt-touch input[type='range']:not(.pt-slider):focus-visible {
 /* SillyTavern slider number inputs: match Pocket Tavern's value field with room for 7-digit context sizes. */
 html.pt-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.neo-range-input, .range-block-counter input[type='number']) {
     box-sizing: border-box;
-    width: 88px !important;
-    min-width: 84px !important;
+    width: 80px !important;
+    min-width: 72px !important;
     height: 36px !important;
     min-height: 36px !important;
     margin: var(--pt-space-1) 0 !important;

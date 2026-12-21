@@ -20,6 +20,8 @@ const PANEL_MIN = 360;
 const PANEL_SNAP = 60;
 let panelEdge: HTMLElement | null = null;
 let panelEdgeFrame = 0;
+/** The edge was dragged so far that the page took the whole width. */
+let draggedFull = false;
 
 function savedPanelWidth() {
     try {
@@ -37,11 +39,18 @@ function applyPanelWidth(width: number) {
     root.classList.toggle('pt-panel-sized', !!width);
     // Dragged well past what leaves the chat 420px: the panel takes the whole width (issue #13).
     const most = panelMostWidth();
-    root.classList.toggle('pt-panel-full', !!width && width > most + PANEL_SNAP);
+    draggedFull = !!width && width > most + PANEL_SNAP;
+    syncPanelFull();
     if (panelEdge) {
         panelEdge.setAttribute('aria-valuemax', String(Math.round(most + PANEL_SNAP + 1)));
         panelEdge.setAttribute('aria-valuenow', String(Math.round(width || panelWidthNow() || PANEL_MIN)));
     }
+}
+
+/** A page fills the window when it was dragged that wide, and whenever there is no chat to sit beside. */
+export function syncPanelFull() {
+    const root = document.documentElement;
+    root.classList.toggle('pt-panel-full', draggedFull || root.classList.contains('pt-no-chat'));
 }
 
 /** The widest the panel gets while the chat keeps 420px beside it. */

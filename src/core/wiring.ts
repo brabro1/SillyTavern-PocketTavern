@@ -8,7 +8,7 @@ import { setupPersonas } from '../st/personas.ts';
 import { setupKeys } from '../shell/keys.ts';
 import { setupToolPanels } from '../shell/tool-panels.ts';
 import { actionRow, buildPlusButton, faIcon, itemLabel, openChatMenu, renameCurrentChat, setupMenus } from '../shell/menus.ts';
-import { chatsHome, endStartWindow, ensurePhoneHome, recentChatsForHome, setupChatsHome, showHomeNow, syncChatsHome } from '../shell/chats-home.ts';
+import { chatsHome, endStartWindow, ensureHomeSoon, recentChatsForHome, setupChatsHome, showHomeNow, syncChatsHome } from '../shell/chats-home.ts';
 import { applyAppearance, setAppearance, setupAppearance, syncThemeNotes } from '../themes/appearance.ts';
 import { setupStThemes, stThemeColors } from '../themes/st-themes.ts';
 import { currentShell, isFocusMode, setFocusMode, setupAppShell, syncTabsButton } from '../shell/app-shell.ts';
@@ -65,7 +65,7 @@ export function setupFeatures() {
     setupChatsHome({ active: () => active, settings: () => settings, context: ctx, isWide, renameCurrentChat });
     setupAppearance({ active: () => active, settings: () => settings, EASE: () => EASE, MOTION_LABELS: () => MOTION_LABELS, applyState, syncExtras, saveSettings, $j, isWide });
     setupStThemes({ active: () => active, settings: () => settings, context: ctx, applyAppearance, saveSettings });
-    setupAppShell({ active: () => active, settings: () => settings, context: ctx, chatsHome: () => chatsHome, EASE: () => EASE, buzz, endStartWindow, ensurePhoneHome, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncThemeNotes, ui });
+    setupAppShell({ active: () => active, settings: () => settings, context: ctx, chatsHome: () => chatsHome, EASE: () => EASE, buzz, endStartWindow, ensureHomeSoon, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncThemeNotes, ui });
     setupMoves({ active: () => active, settings: () => settings, EASE: () => EASE, motionAllowed });
     setupPages({ settings: () => settings, isWide, lorebookUiOn, showHomeNow, refreshShell: () => currentShell()?.update() });
     setupHistory({

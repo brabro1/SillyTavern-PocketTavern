@@ -12,7 +12,6 @@ import { emptyState } from '../ui/feedback.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { tag } from '../ui/tag.ts';
 import { searchBox } from '../ui/field.ts';
-import { svgIcon } from '../ui/icons.ts';
 import type { PageSpec } from '../shell/page.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
 
@@ -65,8 +64,6 @@ export function characterPage(actions: {
         title: 'Character',
         long: '',
         icon: 'user',
-        /** The header shows the character's own name, never translated. */
-        rawTitle: () => actions.character()?.name ?? '',
         render: body => {
             const who = actions.character();
             if (!who) {
@@ -81,7 +78,7 @@ export function characterPage(actions: {
             star.setAttribute('aria-pressed', String(who.favorite));
             const more = iconButton({ icon: 'ellipsis', label: 'More actions', onClick: event => actions.menu(event.currentTarget as HTMLElement) });
             const name = h('div', { class: 'pt-character-name', role: 'heading', 'aria-level': '2', raw: who.name, dir: 'auto' });
-            // Their picture, blurred and faded, as a soft wash of colour behind the top.
+            // Picture first fills the top with their picture; Quiet hides it (styles/views/picture-first.css).
             const backdrop = who.picture ? h('div', { class: 'pt-character-backdrop', 'aria-hidden': 'true' }, [h('img', { src: who.picture, alt: '', decoding: 'async' })]) : null;
             const hero = h('div', { class: 'pt-character-hero' }, [
                 backdrop,
@@ -146,7 +143,6 @@ export function characterPage(actions: {
                     const fileId = String(chat.file_id ?? chat.file_name).replace(/\.jsonl$/i, '');
                     return chatRow({
                         who: chatTitle(chat.file_name).text,
-                        picture: svgIcon('chats', 'pt-character-chat-icon'),
                         fileName: '',
                         preview: chat.mes ?? '',
                         count: Number(chat.chat_items),

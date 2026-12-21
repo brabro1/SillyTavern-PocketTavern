@@ -494,10 +494,9 @@ await step('tapping the text of a reply does not change its version', async () =
     if (afterTap !== 1) throw new Error(`a tap on the text changed the version to ${afterTap}`);
 });
 
-await step('closing a chat returns to the Welcome home screen; Chats opens pinned and recent chats as rows, no message box, Search everything finds settings, a row opens its chat', async () => {
+await step('closing a chat returns to Chats: pinned and recent chats as rows, no message box, Search everything finds settings, a row opens its chat', async () => {
     await page.locator('#pt-appbar .pt-ab-back').click();
-    await until(() => SillyTavern.getContext().getCurrentChatId?.() === undefined && !document.documentElement.dataset.ptPage && !!document.querySelector('#pt-no-chat .pt-welcome'), null, 10000);
-    await page.locator('#pt-no-chat .pt-welcome button', { hasText: 'Show chats' }).click();
+    await until(() => SillyTavern.getContext().getCurrentChatId?.() === undefined, null, 10000);
     await until(() => document.documentElement.dataset.ptPage === 'pt-chats' && document.querySelectorAll('#pt-page .pt-chat-row').length > 0, null, 10000);
     const home = await page.evaluate(() => {
         const row = document.querySelector('#pt-page .pt-chat-row');
@@ -1358,14 +1357,13 @@ await step('the character list view keeps rows apart, and closing the chat shows
             document.body.classList.toggle('charListGrid', wasGrid);
         }, wasGrid);
     }
-    // Closing the chat returns cleanly to the Welcome home screen, without the message box; Chats opens a chat again.
+    // Closing the chat returns to Chats, without the message box; a row opens a chat again.
     await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
     await page.waitForTimeout(400);
     await page.evaluate(() => document.getElementById('option_close_chat')?.click());
-    await until(() => SillyTavern.getContext().getCurrentChatId?.() === undefined && !document.documentElement.dataset.ptPage && !!document.querySelector('#pt-no-chat .pt-welcome'), null, 10000);
-    if (await page.evaluate(() => getComputedStyle(document.getElementById('form_sheld')).display !== 'none')) throw new Error('the message box shows on the Welcome home screen');
-    await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
-    await until(() => document.documentElement.dataset.ptPage === 'pt-chats' && document.querySelectorAll('#pt-page .pt-chat-row').length > 0, null, 10000);
+    await until(() => SillyTavern.getContext().getCurrentChatId?.() === undefined && document.documentElement.dataset.ptPage === 'pt-chats', null, 10000);
+    if (await page.evaluate(() => getComputedStyle(document.getElementById('form_sheld')).display !== 'none')) throw new Error('the message box shows on Chats');
+    await until(() => document.querySelectorAll('#pt-page .pt-chat-row').length > 0, null, 10000);
     await page.locator('#pt-page .pt-chat-row-main').first().click();
     await until(() => !document.documentElement.dataset.ptPage && document.querySelectorAll('#chat .mes').length > 0, null, 10000);
 });
@@ -2051,13 +2049,12 @@ await step('desktop layout: Chats sits in the panel beside the chat, Escape clos
             title: document.querySelector('.pt-ab-title')?.textContent,
         }));
         if (beside.page !== 'pt-chats' || !beside.menu || beside.title !== 'Seraphina') throw new Error(`Chats beside the chat: ${JSON.stringify(beside)}`);
-        // Home closes the chat and returns cleanly to the Welcome home screen; Show chats reopens the list.
+        // Home closes the chat, and Chats has the window to itself.
         await tab.locator('#pt-appbar .pt-ab-home').click();
-        await tab.waitForFunction(() => SillyTavern.getContext().getCurrentChatId?.() === undefined && !document.documentElement.dataset.ptPage && !!document.querySelector('#pt-no-chat .pt-welcome'), null, { timeout: 8000 });
-        await tab.locator('#pt-no-chat .pt-welcome button', { hasText: 'Show chats' }).click();
+        await tab.waitForFunction(() => SillyTavern.getContext().getCurrentChatId?.() === undefined && document.documentElement.dataset.ptPage === 'pt-chats', null, { timeout: 8000 });
         await tab.waitForFunction(() => document.querySelector('#pt-page .pt-chat-row-main'));
         await tab.evaluate(() => [...document.querySelectorAll('#pt-page .pt-chat-row-main')].find(row => row.querySelector('.pt-rc-title')?.textContent === 'Seraphina').click());
-        await tab.waitForFunction(() => document.querySelectorAll('#chat .mes').length > 0 && !document.querySelector('#pt-no-chat'), null, { timeout: 10000 });
+        await tab.waitForFunction(() => document.querySelectorAll('#chat .mes').length > 0, null, { timeout: 10000 });
         await tab.locator('#pt-appbar .pt-ab-menu').click();
         await tab.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-list-row')].find(row => row.textContent.includes('Search this chat'))?.click());
         await tab.waitForFunction(() => document.activeElement?.closest?.('.pt-chat-finder'));

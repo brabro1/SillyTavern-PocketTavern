@@ -413,6 +413,7 @@ export default {
     "Type in the message box how the AI should steer, then pick an action. With nothing typed, each action works like the normal one.": "اكتب في مربع الرسالة كيف يجب أن يوجّه الذكاء الاصطناعي ثم اختر إجراءً. إن لم تكتب شيئًا، يعمل كل إجراء مثل العادي.",
     "Steer the reply": "توجيه الرد",
     "Your message": "رسالتك",
+    "Edit character": "تعديل الشخصية",
     "More actions": "إجراءات أخرى",
     "Guided response": "رد موجَّه",
     "Writes the next reply the way your instruction says": "يكتب الرد التالي كما تقول تعليماتك",
@@ -586,11 +587,7 @@ export default {
     "1 more chat": "دردشة واحدة أخرى",
     "{count} more chats": "{count} دردشات أخرى",
     "All chats": "كل الدردشات",
-    "Welcome back": "مرحبًا بعودتك",
-    "Pick up a chat, start one with a character, or ask the Assistant.": "تابع دردشة، أو ابدأ واحدة مع شخصية، أو اسأل المساعد.",
-    "Pick up a chat, or start one with a character.": "تابع دردشة، أو ابدأ واحدة مع شخصية.",
     "Ask the Assistant": "اسأل المساعد",
-    "Show chats": "عرض الدردشات",
     "Close the chat": "إغلاق الدردشة",
 
     // The character page
@@ -973,7 +970,6 @@ export default {
     // Focus mode, quick switch, AI quick samplers, quick filters, welcome and code copy
     "Focus mode": "وضع التركيز",
     "Exit focus mode": "إنهاء وضع التركيز",
-    "Pick up where you left off": "أكمل من حيث توقفت",
     "Quick switch": "تبديل سريع",
     "Quick samplers": "إعدادات التوليد السريعة",
     "Temperature": "الحرارة",

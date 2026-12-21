@@ -1,11 +1,12 @@
 // The Chats home (DESIGN.md → Chats): the Chats page's recent and pinned chats, its search over everything
-// (chats, characters, lorebooks, settings), SillyTavern's welcome screen kept in step, and opening a chat from there.
+// (chats, characters, lorebooks, settings), Chats as the home while no chat is open, and opening a chat from there.
 // The page itself is src/views/chats.ts; this file feeds it from SillyTavern.
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { characterLibraryOpen } from '../compat/character-library.ts';
 import { currentShell } from './app-shell.ts';
 import { refreshOwnPage } from './page.ts';
+import { syncPanelFull } from './panel-edge.ts';
 import { enter } from './moves.ts';
 import { activeTabs, closePages, currentPageId, drawerById, extensionDrawers, openPage, pageInfo } from './pages.ts';
 import { openChatRowMenu } from '../st/chat-history.ts';
@@ -14,13 +15,9 @@ import { isShown } from './history.ts';
 import { syncCharAccent } from '../features/char-accent.ts';
 import { syncChatCover } from '../features/chat-cover.ts';
 import { fullPicture } from '../features/pictures.ts';
-import { lookValue } from '../themes/customize.ts';
 import { openLorebook } from '../st/lorebooks.ts';
 import { revealSetting, SEARCH_PAGES, settingItems } from '../st/settings.ts';
-import { chatsWelcome } from '../views/chats.ts';
-import { parseChatTime } from '../ui/chat-row.ts';
 import { safe } from '../core/lifecycle.ts';
-import { VERSION } from '../../changelog.ts';
 
 import type { AppDeps } from '../core/deps.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
@@ -79,13 +76,31 @@ export async function openGroup(groupId: string | number, chatId?: string): Prom
 }
 
 export async function openChatFile(chat: RecentChat) {
-    const context = deps.context();
     const file = String(chat.file_name ?? '').replace(/\.jsonl$/, '');
     if (isOpenChat(chat)) {
         if (!deps.isWide() || !keepChatsPanel()) closePages();
         return true;
     }
-    if (!keepChatsPanel()) closePages();
+    return makingWay(() => openRecentChat(chat, file));
+}
+
+/**
+ * Opens a chat and lets the page make way for it: before, when a chat is open behind it; after, when there is none,
+ * so the home never flashes in between. The Chats page itself stays: beside the chat on desktop, and on a phone until
+ * the chat is there (syncChatsHome).
+ */
+async function makingWay<T>(open: () => Promise<T>): Promise<T> {
+    const page = currentPageId();
+    const wait = noChatOpen();
+    if (page !== 'pt-chats' && !wait) closePages();
+    const result = await open();
+    if (page && page !== 'pt-chats' && wait && currentPageId() === page && !noChatOpen()) closePages();
+    if (!deps.isWide() && currentPageId() === 'pt-chats' && !noChatOpen()) closePages();
+    return result;
+}
+
+async function openRecentChat(chat: RecentChat, file: string) {
+    const context = deps.context();
     if (chat.group) return openGroup(chat.group, file);
     const id = context.characters.findIndex(character => character.avatar === chat.avatar);
     if (id === -1) return false;
@@ -103,18 +118,15 @@ export async function openChatFile(chat: RecentChat) {
 export const chatsHome = {
     observer: null as MutationObserver | null,
     timer: 0,
-    empty: null as HTMLElement | null,
     pinned: null as RecentChat[] | null,
     recent: [] as RecentChat[],
     recentLoaded: false,
     recentLoading: false,
-    noChat: null as boolean | null,
     homeTimer: 0,
     leaving: false,
     leaveTimer: 0,
     startUntil: Date.now() + 20000,
     welcome: null as typeof import('/scripts/welcome-screen.js') | null,
-    version: '',
 };
 
 /**
@@ -127,15 +139,11 @@ export function endStartWindow() {
     document.documentElement.classList.remove('pt-starting');
 }
 
-/** SillyTavern's Assistant (its start screen's) and its version text, for the Chats page and the welcome. */
+/** SillyTavern's Assistant (its start screen's), for the Chats page. */
 export function loadStartModules() {
     import('/scripts/welcome-screen.js').then(module => {
         chatsHome.welcome = module;
-        if (deps?.active() && deps.context().getCurrentChatId?.() === undefined) syncChatsWelcome();
-    }).catch(() => {});
-    import('/script.js').then(module => {
-        chatsHome.version = String(module.displayVersion ?? '');
-        if (deps?.active() && deps.context().getCurrentChatId?.() === undefined) syncChatsWelcome();
+        refreshChatsHome();
     }).catch(() => {});
 }
 
@@ -148,8 +156,7 @@ export function assistantEntry() {
     return {
         picture: exists ? `/thumbnail?type=avatar&file=${encodeURIComponent(avatarFile)}` : 'img/logo.png',
         open: () => {
-            if (!keepChatsPanel()) closePages();
-            module.openPermanentAssistantChat();
+            makingWay(async () => module.openPermanentAssistantChat());
         },
     };
 }
@@ -204,7 +211,6 @@ export async function recentChatsForHome() {
         chatsHome.recent = filtered;
         // If characters have not finished loading yet on startup, keep recentLoaded false so we retry once they arrive.
         chatsHome.recentLoaded = response.ok && (hasOwners || !Array.isArray(list) || list.length === 0);
-        if (context.getCurrentChatId?.() === undefined) syncChatsWelcome();
         return filtered;
     } catch {
         return [];
@@ -357,11 +363,7 @@ export async function searchIndexForHome() {
         rawTitle: character.name,
         picture: character.avatar && character.avatar !== 'none' ? `/thumbnail?type=avatar&file=${encodeURIComponent(character.avatar)}` : '',
         text: `${character.name} ${character.tags?.join?.(' ') ?? ''}`,
-        run: async () => {
-            if (!keepChatsPanel()) closePages();
-            await deps.context().selectCharacterById(id);
-            if (!deps.isWide() && currentPageId() === 'pt-chats') closePages();
-        },
+        run: () => makingWay(async () => deps.context().selectCharacterById(id)),
     }));
     const groups = (context.groups ?? []).map(group => ({
         kind: 'character',
@@ -369,11 +371,7 @@ export async function searchIndexForHome() {
         subtitle: 'Group chat',
         icon: 'users',
         text: group.name,
-        run: async () => {
-            if (!keepChatsPanel()) closePages();
-            await openGroup(group.id);
-            if (!deps.isWide() && currentPageId() === 'pt-chats') closePages();
-        },
+        run: () => makingWay(() => openGroup(group.id)),
     }));
     const lorebooks = (await lorebookNames()).map((name: string) => ({ kind: 'lorebook', rawTitle: name, icon: 'book', text: name, run: () => openLorebook(name) }));
     const found = allSettingItems().map(item => ({
@@ -400,57 +398,26 @@ export function refreshChatsHome() {
     }), 150);
 }
 
-/** Welcome home screen while no chat is open, on both phone and desktop (issue #21). */
-export function syncChatsWelcome() {
-    const want = deps.active() && deps.settings().appShell && (chatsHome.leaving || deps.context().getCurrentChatId?.() === undefined);
-    if (!want) {
-        chatsHome.empty?.remove();
-        chatsHome.empty = null;
-        return;
-    }
-    const context = deps.context();
-    const hasOwners = (context.characters?.length ?? 0) > 0 || (context.groups?.length ?? 0) > 0;
-    if (!chatsHome.recentLoaded && !chatsHome.recentLoading && hasOwners) {
-        recentChatsForHome();
-    }
-    const assistant = assistantEntry();
-    const listOpen = currentPageId() === 'pt-chats';
-    const pictureFirst = lookValue(deps.settings(), 'uiStyle') === 'pictures';
-    // Deduplicate recent chats by character/group so each quick-continue card is a distinct person.
-    const seen = new Set();
-    const picks = [];
-    // Picture first opens on the last chat itself; Quiet keeps your pinned chats first.
-    const chats = pictureFirst ? [...chatsHome.recent ?? []].sort((a, b) => (parseChatTime(b.last_mes) || 0) - (parseChatTime(a.last_mes) || 0)) : chatsHome.recent ?? [];
-    for (const chat of chats) {
-        const ownerKey = chat.group ? `g:${chat.group}` : `c:${chat.avatar}`;
-        if (seen.has(ownerKey)) continue;
-        seen.add(ownerKey);
-        const who = chatOwner(chat);
-        picks.push({
-            id: `${ownerKey}:${chat.file_name}`,
-            name: who.name,
-            picture: who.picture,
-            fullPicture: fullPicture(who.picture),
-            preview: chat.mes ?? '',
-            time: chat.last_mes ?? '',
-            open: () => openChatFile(chat),
-        });
-        if (picks.length >= 3) break;
-    }
-    const key = `${pictureFirst}|${!!assistant}|${listOpen}|${chatsHome.version}|${picks.map(p => `${p.id}:${p.time}:${p.preview.slice(0, 40)}`).join(',')}`;
-    if (chatsHome.empty?.isConnected && chatsHome.empty.dataset.key === key) return;
-    const next = h('div', { id: 'pt-no-chat', class: 'pt-no-chat-empty', 'data-key': key }, [chatsWelcome({
-        // Pocket Tavern's version first; SillyTavern's without its build tag ("1.16.1 'release' (82b64a4)").
-        version: [`Pocket Tavern ${VERSION}`, chatsHome.version.match(/^SillyTavern\s+[\d.]+/)?.[0] ?? ''].filter(Boolean).join(' · '),
-        assistant: assistant?.open ?? null,
-        showChats: listOpen ? null : () => openPage('pt-chats'),
-        chooseCharacter: () => currentShell()?.onTab('rightNavHolder'),
-        recent: picks,
-        pictureFirst,
-    })]);
-    if (chatsHome.empty?.isConnected) chatsHome.empty.replaceWith(next);
-    else document.body.append(next);
-    chatsHome.empty = next;
+/**
+ * With no chat open the Chats page is the home: whenever nothing else is on screen, it is. On desktop it (like any
+ * page then) fills the room the chat would take (html.pt-no-chat, src/shell/panel-edge.ts).
+ */
+export function ensureHome() {
+    window.clearTimeout(chatsHome.homeTimer);
+    chatsHome.homeTimer = 0;
+    if (!deps.active() || !deps.settings().appShell || !noChatOpen() || currentPageId() || characterLibraryOpen()) return;
+    openPage('pt-chats');
+}
+
+/** The same once SillyTavern has settled: between two of its own pages none is open for a moment. */
+export function ensureHomeSoon() {
+    window.clearTimeout(chatsHome.homeTimer);
+    chatsHome.homeTimer = window.setTimeout(safe(SOURCE, ensureHome), 170);
+}
+
+/** No chat is open, or the open one is closing right now. */
+export function noChatOpen() {
+    return chatsHome.leaving || deps.context().getCurrentChatId?.() === undefined;
 }
 
 /**
@@ -493,16 +460,6 @@ export function fadeInChat() {
     enter([document.querySelector(CHAT)], deps.isWide() ? 'tab' : 'push');
 }
 
-/**
- * On a phone with no chat open, closing the last page returns cleanly to the Welcome home screen
- * (issue #21), rather than forcing the Chats list back over it.
- */
-export function ensurePhoneHome() {
-    window.clearTimeout(chatsHome.homeTimer);
-    chatsHome.homeTimer = 0;
-    if (deps.active() && deps.settings().appShell && deps.context().getCurrentChatId?.() === undefined) syncChatsWelcome();
-}
-
 /** Ctrl/⌘ K: the Chats page with its search field focused. */
 export function focusChatsSearch() {
     if (currentPageId() !== 'pt-chats') openPage('pt-chats');
@@ -510,10 +467,8 @@ export function focusChatsSearch() {
 }
 
 /**
- * With no chat open: the Chats page is what you see (a phone shows it as the place's screen, desktop
- * in the panel), SillyTavern's start screen and the message box step aside, and desktop's chat column
- * says where chats come from. SillyTavern still draws its start screen underneath; its buttons do the
- * pinning and renaming.
+ * With no chat open: the Chats page is what you see, and SillyTavern's start screen and the message box
+ * step aside. SillyTavern still draws its start screen underneath; its buttons do the pinning and renaming.
  */
 export function syncChatsHome() {
     const root = document.documentElement;
@@ -521,15 +476,12 @@ export function syncChatsHome() {
     const chat = document.querySelector(CHAT);
     root.classList.toggle('pt-starting', on && Date.now() < chatsHome.startUntil);
     if (!on) {
-        chatsHome.noChat = null;
         chatClosed();
         window.clearTimeout(chatsHome.homeTimer);
         chatsHome.homeTimer = 0;
         root.classList.remove('pt-no-chat');
         chatsHome.observer?.disconnect();
         chatsHome.observer = null;
-        chatsHome.empty?.remove();
-        chatsHome.empty = null;
         window.clearTimeout(chatsHome.timer);
         chatsHome.timer = 0;
         return;
@@ -541,17 +493,17 @@ export function syncChatsHome() {
         }));
         chatsHome.observer.observe(chat, { childList: true });
     }
-    const noChat = chatsHome.leaving || deps.context().getCurrentChatId?.() === undefined;
+    const noChat = noChatOpen();
     root.classList.toggle('pt-no-chat', noChat);
-    syncChatsWelcome();
+    syncPanelFull();
     // At start with no chat, close SillyTavern's auto-reopened locked Characters panel (panel locks mean
-    // nothing in Pocket Tavern), leaving the clean Welcome home screen visible — and never covering
-    // startup extension panels such as Character Library (issue #21).
+    // nothing in Pocket Tavern), so Chats shows — and never covering startup extension panels such as
+    // Character Library (issue #21).
     const starting = Date.now() < chatsHome.startUntil;
-    chatsHome.noChat = noChat;
     if (noChat && !characterLibraryOpen()) {
         if (starting && currentPageId() === 'rightNavHolder') closePages();
-        else refreshChatsHome();
+        if (currentPageId()) refreshChatsHome();
+        else ensureHome();
     }
     // On a phone a chat that opens (from anywhere) takes the screen; desktop keeps the list beside it.
     else if (!noChat && !deps.isWide() && currentPageId() === 'pt-chats') closePages();

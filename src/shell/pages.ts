@@ -241,9 +241,10 @@ export function characterCardShown() {
     return isShown(document.getElementById('rm_ch_create_block')) || isShown(document.getElementById('rm_group_chats_block'));
 }
 
-/** Leaves the open chat for SillyTavern's start screen with the recent chats. */
+/** Leaves the open chat for Chats, the home. */
 export function goHome() {
-    closePages();
+    // The list beside the chat is the home already: it only takes the whole window.
+    if (currentPageId() !== 'pt-chats') closePages();
     // SillyTavern's own "Close chat" (it waits until a reply has finished).
     const close = () => document.getElementById('option_close_chat')?.click();
     // The Chats home is painted first (src/shell/chats-home.ts → showHomeNow), then SillyTavern closes the chat.

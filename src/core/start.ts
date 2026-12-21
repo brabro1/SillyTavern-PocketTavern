@@ -148,7 +148,7 @@ function init() {
     const refreshShell = () => currentShell()?.update();
     eventSource?.on?.(event_types.APP_READY, safe(SOURCE, () => {
         buildSettings();
-        // Re-fetch recent chats now that SillyTavern has loaded characters & groups so "Pick up where you left off" appears on first load.
+        // Re-fetch recent chats now that SillyTavern has loaded characters & groups so Chats lists them on first load.
         chatsHome.recentLoaded = false;
         applyState();
         // SillyTavern puts back the last message box text on load; sort it into the right chat.

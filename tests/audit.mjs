@@ -53,7 +53,7 @@ for (const size of sizes) {
     await settle(3500);
     await close();
     if (!await page.evaluate(() => document.documentElement.classList.contains('pt-on'))) { report.push(`${size.name}: Pocket Tavern not on`); await context.close(); continue; }
-    await shot('welcome');
+    await shot('start');
     await page.evaluate(async () => { const c = SillyTavern.getContext(); await c.selectCharacterById(String(c.characters.findIndex(x => x.name === 'Seraphina'))); });
     await settle(2500);
     await page.evaluate(() => document.getElementById('chat').scrollTo(0, 1e9));

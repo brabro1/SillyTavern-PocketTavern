@@ -12,34 +12,9 @@
     box-shadow: var(--pt-shadow-raise), 0 0 0 1px rgb(255 255 255 / 0.14);
 }
 
-/* The picture behind the top, softly blurred and fading out downwards with a contrast scrim so hero text
-   and action icons always read cleanly over any portrait. The blur stays on this layer alone (zero fixed children). */
+/* Their picture across the top is Picture first's (styles/views/picture-first.css). */
 .pt-character-backdrop {
-    position: absolute;
-    inset: calc(-1 * var(--pt-space-4)) calc(-1 * var(--pt-space-4)) auto;
-    z-index: -1;
-    height: 200px;
-    overflow: hidden;
-    contain: strict;
-    opacity: 0.24;
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(to bottom, #000 18%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 18%, transparent 100%);
-}
-
-.pt-character-backdrop::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--pt-bg) 35%, transparent), var(--pt-bg));
-}
-
-.pt-character-backdrop img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: blur(14px) saturate(1.1);
-    transform: scale(1.15);
+    display: none;
 }
 
 .pt-character-head {
@@ -139,12 +114,25 @@
     min-width: max-content;
 }
 
-/* A chat of theirs is shown by its name, with a quiet chat icon in place of the picture. */
-.pt-character-chat-icon {
-    width: 24px;
-    height: 24px;
-    margin: var(--pt-space-2);
-    color: var(--pt-text-secondary);
+/* Phones: only Chat keeps its icon, so the three stay on one row in every language, as on the card. */
+html.pt-phone .pt-character-actions > .pt-button {
+    padding-inline: var(--pt-space-2);
+}
+
+html.pt-phone .pt-character-actions > .pt-button:not(:first-child) .pt-svg {
+    display: none;
+}
+
+/* The narrowest phones: a smaller picture leaves the name its room. */
+@media (max-width: 359px) {
+    .pt-character-hero {
+        gap: var(--pt-space-3);
+    }
+
+    .pt-character-hero > .pt-avatar {
+        width: 72px;
+        height: 72px;
+    }
 }
 
 /* Under the name: who made the card. */

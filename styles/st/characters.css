@@ -20,7 +20,7 @@ html.pt-on #right-nav-panel > .right_menu {
 /* -- Characters page ------------------------------------------------------ */
 
 html.pt-touch #right-nav-panel {
-    padding: 8px 16px 0;
+    padding: var(--pt-space-2) var(--pt-edge) 0;
 }
 
 html.pt-touch #CharListButtonAndHotSwaps {
@@ -273,13 +273,17 @@ html.pt-charpage #character_sort_order {
     height: 42px;
 }
 
-/* Grid view (SillyTavern's grid button): three big cards per row. */
+/* Grid view (SillyTavern's grid button): three across on a phone and beside a chat, as many as fit on a wide page. */
 html.pt-charpage body.charListGrid #rm_print_characters_block {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-content: start;
     gap: 12px;
     padding-inline-end: 0;
+}
+
+html.pt-desktop.pt-charpage.pt-panel-full body.charListGrid #rm_print_characters_block {
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
 }
 
 html.pt-charpage body.charListGrid #rm_print_characters_block > :is(.character_select, .group_select, .bogus_folder_select) {
@@ -387,9 +391,9 @@ html.pt-charpage #avatar_div .pt-hero-name {
     align-self: end;
     min-width: 0;
     color: var(--pt-text-primary);
-    font-size: var(--pt-text-xl);
-    font-weight: 800;
-    line-height: 1.2;
+    font-size: var(--pt-text-lg);
+    font-weight: 600;
+    line-height: 1.25;
     text-align: start;
     overflow-wrap: anywhere;
 }
@@ -414,9 +418,13 @@ html.pt-charpage .pt-card-go-btn.pt-card-go-chat {
     grid-column: 1 / -1;
 }
 
-/* On a phone the column beside the picture is narrow: one above the other, so neither label is cut. */
-html.pt-phone.pt-charpage .pt-card-go {
-    grid-template-columns: minmax(0, 1fr);
+/* On a phone the column beside the picture is narrow: the two under Chat are their words alone. */
+html.pt-phone.pt-charpage .pt-card-go-btn:not(.pt-card-go-chat) {
+    padding: 0 var(--pt-space-1);
+}
+
+html.pt-phone.pt-charpage .pt-card-go-btn:not(.pt-card-go-chat) .pt-svg {
+    display: none;
 }
 
 html.pt-charpage .pt-card-go[hidden] {
@@ -481,23 +489,31 @@ html.pt-charpage #right-nav-panel:has(#rm_ch_create_block:not([style*="none"])) 
 }
 
 html.pt-charpage #avatar_controls {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     flex: none !important;
     /* SillyTavern's height: 100% (of a header that was side by side) held the tools to the header's
        height once they sit under the picture, and More… spilled under the Description tabs (issue #4). */
     height: auto !important;
-    flex-direction: column !important;
     align-items: stretch !important;
     align-self: stretch !important;
     width: 100% !important;
     max-width: none !important;
     gap: 8px;
+    padding: 0;
+}
+
+/* SillyTavern's own few pixels around the card and the list's toolbar: the page's edge is enough. */
+html.pt-charpage #form_create {
+    padding-inline: 0;
+}
+
+html.pt-charpage #charListFixedTop {
+    padding-top: 0;
 }
 
 html.pt-charpage #avatar_controls .form_create_bottom_buttons_block {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    width: 100%;
+    display: contents;
 }
 
 html.pt-charpage #avatar_controls .form_create_bottom_buttons_block > .menu_button {
@@ -525,10 +541,9 @@ html.pt-charpage .pt-btn-label {
     white-space: nowrap;
 }
 
+/* The label holds SillyTavern's More… picker and Pocket Tavern's button for it, the last tile. */
 html.pt-charpage #avatar_controls > label {
-    flex: 0 0 auto;
-    width: 100%;
-    height: auto;
+    display: contents;
 }
 
 /* The card's header (picture, name, tools, More…) never shrinks. In a page shorter than the
@@ -643,7 +658,7 @@ html.pt-charpage .pt-char-toolbar {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 4px 0 8px;
+    margin: 0 0 8px;
 }
 
 html.pt-charpage .pt-ctool-search {
@@ -733,8 +748,8 @@ html.pt-charpage .pt-char-filters {
     display: flex;
     align-items: center;
     gap: var(--pt-space-2);
-    margin: 0 calc(-1 * var(--pt-space-4)) var(--pt-space-2);
-    padding: var(--pt-space-1) var(--pt-space-4);
+    margin: 0 calc(-1 * var(--pt-edge)) var(--pt-space-2);
+    padding: var(--pt-space-1) var(--pt-edge);
     overflow-x: auto;
     scrollbar-width: none;
 }
@@ -1404,35 +1419,31 @@ html.pt-charpage #char-management-dropdown {
 
 html.pt-charpage .pt-char-more {
     display: flex;
-    flex: 1 1 100%;
-    width: 100%;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--pt-space-2);
+    gap: var(--pt-space-1);
     min-width: 0;
-    min-height: 44px;
+    height: 56px;
     margin: 0;
-    padding: 0 var(--pt-space-3);
+    padding: 0;
     border: 1px solid var(--pt-border);
     border-radius: var(--pt-radius-sm);
     background: var(--pt-surface);
     color: var(--pt-text-primary);
     font: inherit;
-    font-size: var(--pt-text-sm);
-    font-weight: 650;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
 
 html.pt-charpage .pt-char-more svg {
-    width: 18px;
-    height: 18px;
-    color: var(--pt-text-secondary);
+    width: 20px;
+    height: 20px;
 }
 
 @media (hover: hover) {
     html.pt-charpage .pt-char-more:hover {
-        border-color: color-mix(in srgb, var(--pt-text-secondary) 36%, var(--pt-border));
+        background: var(--pt-surface-elevated);
     }
 }
 

@@ -413,6 +413,7 @@ export default {
     "Type in the message box how the AI should steer, then pick an action. With nothing typed, each action works like the normal one.": "Escreva na caixa de mensagem para onde a IA deve ir e escolha uma ação. Sem nada escrito, cada ação funciona como a normal.",
     "Steer the reply": "Guiar a resposta",
     "Your message": "Sua mensagem",
+    "Edit character": "Editar personagem",
     "More actions": "Mais ações",
     "Guided response": "Resposta guiada",
     "Writes the next reply the way your instruction says": "Escreve a próxima resposta do jeito que sua instrução pede",
@@ -586,11 +587,7 @@ export default {
     "1 more chat": "Mais 1 chat",
     "{count} more chats": "Mais {count} chats",
     "All chats": "Todos os chats",
-    "Welcome back": "Bem-vindo de volta",
-    "Pick up a chat, start one with a character, or ask the Assistant.": "Retome um chat, comece um com um personagem ou pergunte ao Assistente.",
-    "Pick up a chat, or start one with a character.": "Retome um chat ou comece um com um personagem.",
     "Ask the Assistant": "Perguntar ao Assistente",
-    "Show chats": "Mostrar chats",
     "Close the chat": "Fechar o chat",
 
     // The character page
@@ -973,7 +970,6 @@ export default {
     // Focus mode, quick switch, AI quick samplers, quick filters, welcome and code copy
     "Focus mode": "Modo foco",
     "Exit focus mode": "Sair do modo foco",
-    "Pick up where you left off": "Continue de onde parou",
     "Quick switch": "Troca rápida",
     "Quick samplers": "Ajustes rápidos",
     "Temperature": "Temperatura",

@@ -1,4 +1,4 @@
-/* The last chat as one large picture (src/ui/hero-card.ts), at the top of Chats and the welcome in the Picture first
+/* The last chat as one large picture (src/ui/hero-card.ts), at the top of Chats in the Picture first
    style. The words sit on a neutral scrim, so they read the same on any picture and in any theme. */
 .pt-hero-card {
     position: relative;

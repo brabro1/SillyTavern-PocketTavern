@@ -437,7 +437,8 @@ for (const layout of ['phone', 'desktop']) {
                 await page.locator('dialog.popup[open] .popup-input').fill(to);
                 await page.locator('dialog.popup[open] .popup-button-ok').click();
                 // Past chats keep the old name: No.
-                await waitFor(page, 'the past chats question', () => !!document.querySelector('dialog.popup[open] .popup-button-cancel'), null, 15000);
+                // The name prompt has a Cancel too, and is still there while it closes.
+                await waitFor(page, 'the past chats question', () => { const open = [...document.querySelectorAll('dialog.popup[open]')]; return open.length === 1 && !open[0].querySelector('.popup-input')?.checkVisibility() && !!open[0].querySelector('.popup-button-cancel'); }, null, 15000);
                 await page.locator('dialog.popup[open] .popup-button-cancel').click();
                 await waitFor(page, 'the renamed card', n => document.getElementById('character_name_pole')?.value === n && document.documentElement.classList.contains('pt-card-peek'), to, 15000);
             };
@@ -478,7 +479,8 @@ for (const layout of ['phone', 'desktop']) {
             } finally {
                 await page.evaluate(async was => (await import('/script.js')).setActiveCharacter(was || null), activeBefore).catch(() => {});
                 if (await page.evaluate(() => SillyTavern.getContext().characters.some(character => character.name !== 'Seraphina' && character.name.startsWith('Seraphina PT')))) {
-                    await page.keyboard.press('Escape');
+                    // Only a sheet or a question left open by a failure: Escape on the card itself closes the page.
+                    if (await page.evaluate(() => !!document.querySelector('dialog[open]'))) await page.keyboard.press('Escape');
                     await more();
                     await rename('Seraphina');
                 }

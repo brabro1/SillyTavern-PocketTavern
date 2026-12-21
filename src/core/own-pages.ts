@@ -45,7 +45,7 @@ import { aiStatus, aiQuickRows, aiQuickSliders, openPresetsOn } from '../st/ai.t
 import { filterByTag } from '../st/character-list.ts';
 import { aboutCharacter, characterTarget, pickCharacterLorebook, favoriteCharacter, openCharacterPage, editCharacter, fetchCharacterChats, isCurrentCharacter, openCharacterChatFor, openCharacterMenu, targetCharacter } from '../st/characters.ts';
 import { openDraftPreview, openDraftRefine } from '../shell/menus.ts';
-import { afterOpening, assistantEntry, chatOwner, ensurePhoneHome, isOpenChat, isPinnedChat, loadStartModules, openChatFile, openHomeChatMenu, recentChatsForHome, searchIndexForHome, syncChatsWelcome } from '../shell/chats-home.ts';
+import { afterOpening, assistantEntry, chatOwner, ensureHome, isOpenChat, isPinnedChat, loadStartModules, openChatFile, openHomeChatMenu, recentChatsForHome, searchIndexForHome } from '../shell/chats-home.ts';
 import { pickChatLook, setAppearance, stChatStyleName } from '../themes/appearance.ts';
 import { currentTheme, importSillyTavernTheme, loadSillyTavernThemes, stThemes } from '../themes/st-themes.ts';
 import type { StTheme } from '../themes/st-themes.ts';
@@ -415,7 +415,6 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
     onPageChange(() => {
         currentShell()?.update();
         scheduleHistorySync();
-        syncChatsWelcome();
-        ensurePhoneHome();
+        ensureHome();
     });
 }

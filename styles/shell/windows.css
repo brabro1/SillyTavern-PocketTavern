@@ -19,7 +19,7 @@ html.pt-desktop.pt-shell.pt-has-wins #top-settings-holder .drawer-content.openDr
 }
 
 html.pt-desktop.pt-shell .pt-appbar.pt-ab-page .pt-ab-popout:not([hidden]),
-html.pt-desktop.pt-shell .pt-appbar.pt-ab-chats-panel .pt-ab-panel-popout {
+html.pt-desktop.pt-shell .pt-appbar.pt-ab-chats-panel .pt-ab-panel-popout:not([hidden]) {
     display: inline-flex;
 }
 

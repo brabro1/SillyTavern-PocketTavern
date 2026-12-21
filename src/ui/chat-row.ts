@@ -162,7 +162,7 @@ export function chatWhen(time: number | string | undefined) {
  * One chat on the Chats home: avatar, who, when, ⋯; the last message preview; the chat's own
  * name and how many messages. The open chat gets an accent edge and "Open now".
  * @param options.who the character's or group's name (user data)
- * @param options.picture an avatar (src/ui/avatar.ts)
+ * @param [options.picture] an avatar (src/ui/avatar.ts); none on a character's own page
  * @param options.fileName the chat file's name
  * @param options.preview the last message (user data)
  * @param [options.count] how many messages
@@ -170,7 +170,7 @@ export function chatWhen(time: number | string | undefined) {
  * @param [options.open] it is the chat open right now
  * @param [options.onPicture] tapping the picture does this instead (a character's page)
  */
-export function chatRow({ who, picture, fileName, preview, count, time, open = false, pinned = false, onOpen, onMenu, onPicture = null }: { who: string; picture: Node; fileName: string; preview: string; count?: number; time?: number | string; open?: boolean; pinned?: boolean; onOpen: () => void; onMenu?: ((button: HTMLElement) => void) | null; onPicture?: (() => void) | null; }) {
+export function chatRow({ who, picture, fileName, preview, count, time, open = false, pinned = false, onOpen, onMenu, onPicture = null }: { who: string; picture?: Node; fileName: string; preview: string; count?: number; time?: number | string; open?: boolean; pinned?: boolean; onOpen: () => void; onMenu?: ((button: HTMLElement) => void) | null; onPicture?: (() => void) | null; }) {
     const name = h('b', { class: 'pt-rc-title', raw: who, dir: 'auto' });
     const line = h('span', { class: 'pt-rc-line' }, [name]);
     const when = chatWhen(time);
@@ -187,7 +187,7 @@ export function chatRow({ who, picture, fileName, preview, count, time, open = f
         if (onPicture && event.target instanceof Element && (event.target as Element).closest('.pt-chat-row-picture')) onPicture();
         else onOpen();
     } }, [
-        h('span', { class: `pt-chat-row-picture${onPicture ? ' pt-chat-row-picture--link' : ''}`, title: onPicture ? 'Character page' : undefined }, [picture, pinned ? h('span', { class: 'pt-chat-row-pin', title: 'Pinned' }, [svgIcon('bookmark')]) : null]),
+        picture ? h('span', { class: `pt-chat-row-picture${onPicture ? ' pt-chat-row-picture--link' : ''}`, title: onPicture ? 'Character page' : undefined }, [picture, pinned ? h('span', { class: 'pt-chat-row-pin', title: 'Pinned' }, [svgIcon('bookmark')]) : null]) : null,
         h('span', { class: 'pt-rc-body' }, [line, previewBubble(preview), meta.childNodes.length ? meta : null]),
     ]);
     const moreBtn = onMenu ? rowMenuButton(onMenu) : null;

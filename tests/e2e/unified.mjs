@@ -163,7 +163,7 @@ async function walk(layout) {
     try {
         await wait(2000);
         await ready();
-        await step('Welcome', async () => {});
+        await step('Start', async () => {});
         await step('Chats', () => tab('chat'));
         await step('Characters', () => tab('rightNavHolder'));
         await step('A character', () => page.evaluate(() => document.querySelector('#rm_print_characters_block .character_select')?.click()));
