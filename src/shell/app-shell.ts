@@ -6,7 +6,7 @@ import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { isShown, scheduleHistorySync } from '../shell/history.ts';
 import { IS_IOS, isTypingField, keyboardUp } from '../shell/layout.ts';
-import { closeOwnPage, currentOwnPage, isOwnPage, pageSpec, refreshOwnPage, scrollOwnPageToTop } from '../shell/page.ts';
+import { closeOwnPage, currentOwnPage, homeScreenOpen, isOwnPage, pageSpec, refreshOwnPage, scrollHomeToTop, scrollOwnPageToTop } from '../shell/page.ts';
 import { activeTabs, backFromPage, characterCardShown, closeDrawers, closePages, currentPageId, drawerById, extensionDrawers, goHome, openPage, pageInfo, placeOf, showCharacterList } from '../shell/pages.ts';
 import { enter } from '../shell/moves.ts';
 import type { Move } from '../shell/moves.ts';
@@ -311,7 +311,7 @@ class Shell {
             onclick: () => openFloatingWindow('pt-chats'),
         }, [deps.ui('pip')]);
         // Desktop split-view column headers (DESIGN.md → Desktop navigation):
-        // - panelSlot labels the Chats page, beside a chat or filling the window;
+        // - panelSlot labels the Chats page beside a chat;
         // - mainSlot holds the primary bar controls (panel header for other pages, chat header otherwise);
         // - deskChat keeps the open chat's own header visible over the chat while another panel is open.
         this.panelSlotTitle = h('span', { class: 'pt-ab-panel-title', text: 'Chats' });
@@ -831,16 +831,14 @@ class Shell {
         if (currentSheet()) closeSheet(true);
         // Character Library's panel covers the chat and pages: any tab leaves it.
         if (closeCharacterLibrary() && id === 'chat') return;
-        // Desktop with a chat open: a page sits beside it, and its tab hides it again. With no chat a page fills the
-        // window, and its tab does what it does on a phone: back to the place's root, or to its top.
-        const beside = deps.isWide() && this.inChat;
         if (id === 'chat') {
             const open = currentPageId();
-            // Desktop: the list in the panel beside the chat; Chats again hides it. With no chat it is the home and stays.
+            // Desktop: the list in the panel beside the chat; Chats again hides it. With no chat Chats is the main
+            // screen, so its tab closes what is open beside it, or goes to its top.
             // Leaving another place resets it to its root so returning to AI/Settings opens its hub (issue #32).
             if (deps.isWide()) {
                 if (open && open !== 'pt-chats') delete this.lastInPlace[placeOf(open)];
-                if (open === 'pt-chats' && !beside) scrollOwnPageToTop();
+                if (!open && homeScreenOpen()) scrollHomeToTop();
                 else if (open === 'pt-chats') closePages();
                 else openPage('pt-chats');
                 return;
@@ -859,7 +857,7 @@ class Shell {
         // When Pocket Tavern's Lorebook UI is off for this layout, Lorebooks opens SillyTavern's own World Info (issue #16).
         if (id === 'pt-lorebooks' && !deps.lorebookUiOn()) {
             if (open === LOREBOOK_PAGE) {
-                if (beside) {
+                if (deps.isWide()) {
                     delete this.lastInPlace[id];
                     closePages();
                 } else {
@@ -873,7 +871,7 @@ class Shell {
         // With the Extensions button on and no extra extension top-bar drawers, open SillyTavern's Extensions directly.
         if (id === 'pt-extensions' && !extensionDrawers().length) {
             if (open === 'extensions-settings-button') {
-                if (beside) {
+                if (deps.isWide()) {
                     delete this.lastInPlace[id];
                     closePages();
                 } else if (!closePageSection()) {
@@ -888,7 +886,7 @@ class Shell {
         // remembered sub-page so toggling it open again returns to its root (issue #19); on a phone
         // it goes back to the place's root, or to its top.
         if (open && placeOf(open) === id) {
-            if (beside) {
+            if (deps.isWide()) {
                 delete this.lastInPlace[id];
                 closePages();
                 return;
@@ -997,7 +995,8 @@ class Shell {
 
     /** The elements that make up a scene, in place; the page behind them stays solid so nothing shows through. */
     sceneParts(scene: Scene, last: Scene): (Element | null)[] {
-        if (!scene.page) return deps.isWide() || !this.inChat ? [] : [document.getElementById('chat')];
+        if (!scene.page && !this.inChat) return last.page ? [] : [document.querySelector('#pt-home > .pt-page-body')];
+        if (!scene.page) return deps.isWide() ? [] : [document.getElementById('chat')];
         if (isOwnPage(scene.page)) return [document.querySelector('#pt-page > .pt-page-body')];
         if (scene.part.startsWith('entry')) return [openLoreEntry()];
         const content = drawerById(scene.page)?.querySelector(':scope > .drawer-content');
@@ -1126,7 +1125,7 @@ class Shell {
             }
             this.search.hidden = !SEARCH_PAGES.includes(pageId) || !!editorMode;
             this.setSearchLabel(t('Find a setting'));
-            this.popoutBtn.hidden = !wide || !!editorMode || !!openEntry || !this.chatHeaderInfo().hasChat;
+            this.popoutBtn.hidden = !wide || !!editorMode || !!openEntry;
             this.menu.hidden = true;
             this.focusBtn.hidden = true;
             this.appbar.classList.remove('pt-ab-chat');
@@ -1183,7 +1182,6 @@ class Shell {
         }
         this.appbar.classList.remove('pt-ab-page');
         this.appbar.classList.toggle('pt-ab-chats-panel', wide && pageId === 'pt-chats');
-        this.panelPopout.hidden = !this.chatHeaderInfo().hasChat;
         this.who.disabled = false;
         const chat = this.chatHeaderInfo();
         this.titleEl.textContent = chat.name;

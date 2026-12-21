@@ -19,7 +19,7 @@
     border: 1px solid var(--pt-border);
     border-radius: var(--pt-radius-full);
     background: var(--pt-surface-elevated);
-    box-shadow: var(--pt-shadow-float);
+    box-shadow: var(--pt-shadow-raise);
     color: var(--pt-text-primary);
     cursor: pointer;
 }
@@ -66,7 +66,8 @@ html.pt-rtl .pt-scroll-arrow svg {
 }
 
 /* On a page that fills the window the strip ends where the column does, not at the window's edge. */
-html.pt-desktop.pt-panel-full .pt-quick-picks {
+html.pt-desktop.pt-panel-full .pt-quick-picks,
+.pt-home .pt-quick-picks {
     margin-inline: 0;
     padding-inline: 0;
     scroll-padding-inline: 0;

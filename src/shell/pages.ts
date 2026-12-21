@@ -5,7 +5,7 @@ import { characterTarget, endCardPeek, openCharacterPage } from '../st/character
 import { closePromptEditor } from '../st/ai.ts';
 import { closeLoreEntry } from '../st/lorebooks.ts';
 import { CHARACTER_LIST, OPEN_PAGE, TOP_DRAWERS } from '../st/selectors.ts';
-import { closeOwnPage, currentOwnPage, isOwnPage, openOwnPage } from './page.ts';
+import { closeOwnPage, currentOwnPage, homeScreenOpen, isOwnPage, openOwnPage } from './page.ts';
 import { focusFloatingWindow, handlePageOpenInWindow, isFloatingWindowOpen } from './windows.ts';
 import { isShown } from './history.ts';
 import { safe } from '../core/lifecycle.ts';
@@ -126,6 +126,11 @@ export function pageInfo(drawer: HTMLElement): { title: string; long: string; ic
 
 export function openPage(id: string | null | undefined) {
     if (id !== CHARACTER_LIBRARY_BUTTON) closeCharacterLibrary();
+    // Chats is the main screen already (desktop with no chat open): whatever is beside it closes.
+    if (id === 'pt-chats' && homeScreenOpen()) {
+        closePages();
+        return;
+    }
     if (handlePageOpenInWindow(id)) return;
     if (isFloatingWindowOpen(id)) {
         focusFloatingWindow(id, { uncollapse: true, pulse: true });
@@ -243,8 +248,8 @@ export function characterCardShown() {
 
 /** Leaves the open chat for Chats, the home. */
 export function goHome() {
-    // The list beside the chat is the home already: it only takes the whole window.
-    if (currentPageId() !== 'pt-chats') closePages();
+    // On a phone the list is the home itself; on desktop it leaves the panel for the main screen.
+    if (deps?.isWide?.() || currentPageId() !== 'pt-chats') closePages();
     // SillyTavern's own "Close chat" (it waits until a reply has finished).
     const close = () => document.getElementById('option_close_chat')?.click();
     // The Chats home is painted first (src/shell/chats-home.ts → showHomeNow), then SillyTavern closes the chat.

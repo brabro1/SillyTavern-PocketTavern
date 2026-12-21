@@ -5,8 +5,7 @@ import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { characterLibraryOpen } from '../compat/character-library.ts';
 import { currentShell } from './app-shell.ts';
-import { refreshOwnPage } from './page.ts';
-import { syncPanelFull } from './panel-edge.ts';
+import { homeScreenOpen, refreshHomeScreen, refreshOwnPage, syncHomeScreen } from './page.ts';
 import { enter } from './moves.ts';
 import { activeTabs, closePages, currentPageId, drawerById, extensionDrawers, openPage, pageInfo } from './pages.ts';
 import { openChatRowMenu } from '../st/chat-history.ts';
@@ -348,8 +347,8 @@ export async function searchIndexForHome() {
             icon: tab.icon,
             text: `${tab.label} ${t(tab.label)} ${placeKeywords[tab.id]?.() ?? ''}`.trim(),
             run: () => {
-                if (tab.id === 'chat' && currentPageId() === 'pt-chats') {
-                    document.querySelector('#pt-page .pt-search-box-clear')?.click();
+                if (tab.id === 'chat' && (homeScreenOpen() || currentPageId() === 'pt-chats')) {
+                    document.querySelector(`${chatsRoot()} .pt-search-box-clear`)?.click();
                     return;
                 }
                 currentShell()?.onTab(tab.id);
@@ -390,22 +389,30 @@ export function refreshChatsHome() {
     window.clearTimeout(chatsHome.timer);
     chatsHome.timer = window.setTimeout(safe(SOURCE, () => {
         chatsHome.timer = 0;
-        if (!deps.active() || currentPageId() !== 'pt-chats') return;
+        if (!deps.active() || (currentPageId() !== 'pt-chats' && !homeScreenOpen())) return;
         // Never wipe active search results while the user is typing a query in Search everything.
         const activeInput = document.activeElement;
         if (activeInput?.matches?.('.pt-chats-search input') && (activeInput as HTMLInputElement).value.trim()) return;
-        refreshOwnPage();
+        if (homeScreenOpen()) refreshHomeScreen();
+        else refreshOwnPage();
     }), 150);
 }
 
+/** Where Chats is drawn: the main screen on desktop with no chat open, a page otherwise. */
+const chatsRoot = () => (homeScreenOpen() ? '#pt-home' : '#pt-page');
+
 /**
- * With no chat open the Chats page is the home: whenever nothing else is on screen, it is. On desktop it (like any
- * page then) fills the room the chat would take (html.pt-no-chat, src/shell/panel-edge.ts).
+ * With no chat open Chats is the home. On desktop it is the main screen, in the chat's place, and pages open beside
+ * it as they do beside a chat. On a phone it is the page you see whenever nothing else is on screen.
  */
 export function ensureHome() {
     window.clearTimeout(chatsHome.homeTimer);
     chatsHome.homeTimer = 0;
-    if (!deps.active() || !deps.settings().appShell || !noChatOpen() || currentPageId() || characterLibraryOpen()) return;
+    const want = deps.active() && deps.settings().appShell && noChatOpen();
+    const wide = deps.isWide();
+    if (want && wide && currentPageId() === 'pt-chats') closePages();
+    syncHomeScreen(want && wide ? 'pt-chats' : null);
+    if (!want || wide || currentPageId() || characterLibraryOpen()) return;
     openPage('pt-chats');
 }
 
@@ -462,8 +469,8 @@ export function fadeInChat() {
 
 /** Ctrl/⌘ K: the Chats page with its search field focused. */
 export function focusChatsSearch() {
-    if (currentPageId() !== 'pt-chats') openPage('pt-chats');
-    requestAnimationFrame(safe(SOURCE, () => document.querySelector('#pt-page .pt-chats-search input')?.focus()));
+    if (!homeScreenOpen() && currentPageId() !== 'pt-chats') openPage('pt-chats');
+    requestAnimationFrame(safe(SOURCE, () => document.querySelector(`${chatsRoot()} .pt-chats-search input`)?.focus()));
 }
 
 /**
@@ -480,6 +487,7 @@ export function syncChatsHome() {
         window.clearTimeout(chatsHome.homeTimer);
         chatsHome.homeTimer = 0;
         root.classList.remove('pt-no-chat');
+        syncHomeScreen(null);
         chatsHome.observer?.disconnect();
         chatsHome.observer = null;
         window.clearTimeout(chatsHome.timer);
@@ -495,17 +503,19 @@ export function syncChatsHome() {
     }
     const noChat = noChatOpen();
     root.classList.toggle('pt-no-chat', noChat);
-    syncPanelFull();
     // At start with no chat, close SillyTavern's auto-reopened locked Characters panel (panel locks mean
     // nothing in Pocket Tavern), so Chats shows — and never covering startup extension panels such as
     // Character Library (issue #21).
     const starting = Date.now() < chatsHome.startUntil;
-    if (noChat && !characterLibraryOpen()) {
-        if (starting && currentPageId() === 'rightNavHolder') closePages();
-        if (currentPageId()) refreshChatsHome();
-        else ensureHome();
+    if (noChat) {
+        if (starting && currentPageId() === 'rightNavHolder' && !characterLibraryOpen()) closePages();
+        const shown = homeScreenOpen() || currentPageId() === 'pt-chats';
+        ensureHome();
+        if (shown) refreshChatsHome();
+        return;
     }
+    syncHomeScreen(null);
     // On a phone a chat that opens (from anywhere) takes the screen; desktop keeps the list beside it.
-    else if (!noChat && !deps.isWide() && currentPageId() === 'pt-chats') closePages();
+    if (!deps.isWide() && currentPageId() === 'pt-chats') closePages();
     else refreshChatsHome();
 }

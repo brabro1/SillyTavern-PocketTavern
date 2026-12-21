@@ -40,7 +40,7 @@ html.pt-desktop.pt-page-open.pt-panel-full {
 }
 
 /* A grid of pictures uses more of the window than words do. */
-html.pt-desktop.pt-page-wide {
+html.pt-desktop.pt-panel-full.pt-page-wide {
     --pt-page-col: 1160px;
 }
 
@@ -161,8 +161,41 @@ html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-main {
     display: none;
 }
 
-/* No chat open: the page has no neighbour, so there is no edge to drag. */
-html.pt-desktop.pt-no-chat #pt-panel-edge {
+/* -- The main screen: Chats in the chat's place while no chat is open (src/shell/page.ts → syncHomeScreen) -- */
+
+/* It has its own title, over the same centred column as its rows, so the header keeps to the panel beside it. */
+.pt-home {
+    --pt-edge: max(var(--pt-space-6), calc((var(--pt-avail) - var(--pt-page-col)) / 2));
+
+    position: fixed;
+    inset: 0 var(--pt-right) 0 var(--pt-left);
+    z-index: var(--pt-z-chat);
+    display: flex;
+    flex-direction: column;
+    background: var(--pt-bg);
+    color: var(--pt-text-primary);
+}
+
+.pt-home-title {
+    flex: 0 0 var(--topBarBlockSize);
+    padding-inline: var(--pt-edge);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-2xl);
+    font-weight: 700;
+    line-height: var(--topBarBlockSize);
+    letter-spacing: -0.02em;
+}
+
+html.pt-desktop.pt-shell.pt-no-chat:not(.pt-page-open) .pt-appbar {
+    display: none;
+}
+
+html.pt-desktop.pt-shell.pt-no-chat.pt-page-open:not(.pt-panel-full) .pt-appbar {
+    right: auto;
+    width: var(--pt-panel-w);
+}
+
+html.pt-desktop.pt-page-open.pt-panel-full .pt-home {
     display: none;
 }
 

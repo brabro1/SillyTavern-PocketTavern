@@ -2038,11 +2038,11 @@ await step('desktop layout: Chats sits in the panel beside the chat, Escape clos
             if (context.characterId === undefined && !context.groupId) await context.selectCharacterById('0');
         });
         await tab.waitForTimeout(1500);
-        // With no chat open the Chats list fills the panel; a chat opens beside it, and the header is the chat's.
+        // Chats lists the chats in the panel beside the open one, and the header is the chat's.
         if (await tab.evaluate(() => document.documentElement.dataset.ptPage) !== 'pt-chats') await tab.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
-        await tab.waitForFunction(() => document.querySelector('#pt-page .pt-chat-row-main'));
-        await tab.evaluate(() => [...document.querySelectorAll('#pt-page .pt-chat-row-main')].find(row => row.querySelector('.pt-rc-title')?.textContent === 'Seraphina').click());
-        await tab.waitForFunction(() => document.querySelector('#pt-page .pt-chat-row--open .pt-rc-title')?.textContent === 'Seraphina' && document.querySelector('.pt-ab-title')?.textContent === 'Seraphina', null, { timeout: 10000 });
+        await tab.waitForFunction(() => document.querySelector(':is(#pt-home, #pt-page) .pt-chat-row-main'));
+        await tab.evaluate(() => [...document.querySelectorAll(':is(#pt-home, #pt-page) .pt-chat-row-main')].find(row => row.querySelector('.pt-rc-title')?.textContent === 'Seraphina').click());
+        await tab.waitForFunction(() => document.querySelector(':is(#pt-home, #pt-page) .pt-chat-row--open .pt-rc-title')?.textContent === 'Seraphina' && document.querySelector('.pt-ab-title')?.textContent === 'Seraphina', null, { timeout: 10000 });
         const beside = await tab.evaluate(() => ({
             page: document.documentElement.dataset.ptPage,
             menu: !document.querySelector('#pt-appbar .pt-ab-menu').hidden,
@@ -2051,9 +2051,9 @@ await step('desktop layout: Chats sits in the panel beside the chat, Escape clos
         if (beside.page !== 'pt-chats' || !beside.menu || beside.title !== 'Seraphina') throw new Error(`Chats beside the chat: ${JSON.stringify(beside)}`);
         // Home closes the chat, and Chats has the window to itself.
         await tab.locator('#pt-appbar .pt-ab-home').click();
-        await tab.waitForFunction(() => SillyTavern.getContext().getCurrentChatId?.() === undefined && document.documentElement.dataset.ptPage === 'pt-chats', null, { timeout: 8000 });
-        await tab.waitForFunction(() => document.querySelector('#pt-page .pt-chat-row-main'));
-        await tab.evaluate(() => [...document.querySelectorAll('#pt-page .pt-chat-row-main')].find(row => row.querySelector('.pt-rc-title')?.textContent === 'Seraphina').click());
+        await tab.waitForFunction(() => SillyTavern.getContext().getCurrentChatId?.() === undefined && !document.documentElement.dataset.ptPage && !!document.getElementById('pt-home'), null, { timeout: 8000 });
+        await tab.waitForFunction(() => document.querySelector(':is(#pt-home, #pt-page) .pt-chat-row-main'));
+        await tab.evaluate(() => [...document.querySelectorAll(':is(#pt-home, #pt-page) .pt-chat-row-main')].find(row => row.querySelector('.pt-rc-title')?.textContent === 'Seraphina').click());
         await tab.waitForFunction(() => document.querySelectorAll('#chat .mes').length > 0, null, { timeout: 10000 });
         await tab.locator('#pt-appbar .pt-ab-menu').click();
         await tab.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-list-row')].find(row => row.textContent.includes('Search this chat'))?.click());
@@ -2065,7 +2065,7 @@ await step('desktop layout: Chats sits in the panel beside the chat, Escape clos
         await tab.keyboard.press(process.platform === 'darwin' ? 'Meta+KeyK' : 'Control+KeyK');
         await tab.waitForFunction(() => document.activeElement?.closest?.('.pt-chats-search'));
         await tab.keyboard.type('chat width');
-        await tab.waitForFunction(() => [...document.querySelectorAll('#pt-page .pt-list-header')].some(el => el.textContent === 'Settings'), null, { timeout: 5000 });
+        await tab.waitForFunction(() => [...document.querySelectorAll(':is(#pt-home, #pt-page) .pt-list-header')].some(el => el.textContent === 'Settings'), null, { timeout: 5000 });
         await tab.keyboard.press('Enter');
         await tab.waitForFunction(() => document.documentElement.dataset.ptPage === 'user-settings-button' && !document.getElementById('pt-sheet'), null, { timeout: 5000 });
         await tab.keyboard.press('Escape');

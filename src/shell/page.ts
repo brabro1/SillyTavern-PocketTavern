@@ -10,6 +10,8 @@ import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 export type PageSpec = { title: string; long?: string; icon: string; render: (body: HTMLElement) => void; rawTitle?: () => string };
 const pages: Map<string, PageSpec> = new Map();
 let open: { id: string; el: HTMLElement; body: HTMLElement; } | null = null;
+/** Chats in the chat's place on desktop, while no chat is open: the main screen, not a page (DESIGN.md → Chats). */
+let home: { el: HTMLElement; body: HTMLElement } | null = null;
 let listener = () => {};
 let refreshHook: (() => void) | null = null;
 
@@ -80,6 +82,7 @@ export function closeOwnPage(quiet = false) {
 /** Draws the open page again in place (after something it shows changed). */
 export function refreshOwnPage() {
     refreshHook?.();
+    refreshHomeScreen();
     if (!open) return;
     const top = open.body.scrollTop;
     open.body.replaceChildren();
@@ -90,4 +93,44 @@ export function refreshOwnPage() {
 /** Tapping the place you are on scrolls its page back to the top. */
 export function scrollOwnPageToTop() {
     open?.body.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/**
+ * Shows or removes the main screen: the page with this id, drawn in the chat's place with its title. Pages open
+ * beside it as they do beside a chat, so it never counts as an open page.
+ */
+export function syncHomeScreen(id: string | null) {
+    const spec = id ? pages.get(id) : null;
+    if (!spec) {
+        home?.el.remove();
+        home = null;
+        return;
+    }
+    if (home?.el.isConnected) return;
+    const body = h('div', { class: 'pt-page-body' });
+    const el = h('section', { id: 'pt-home', class: 'pt-home', 'data-page': id, 'aria-label': spec.title, lang: currentLang(), dir: isRtl() ? 'rtl' : 'ltr' }, [
+        h('div', { class: 'pt-home-title', role: 'heading', 'aria-level': '1', text: spec.title }),
+        body,
+    ]);
+    shieldFromDrawerAutoClose(el);
+    spec.render(body);
+    document.body.append(el);
+    home = { el, body };
+}
+
+/** Draws the main screen again in place. */
+export function refreshHomeScreen() {
+    if (!home) return;
+    const top = home.body.scrollTop;
+    home.body.replaceChildren();
+    pages.get(home.el.dataset.page!)!.render(home.body);
+    home.body.scrollTop = top;
+}
+
+export function homeScreenOpen() {
+    return !!home;
+}
+
+export function scrollHomeToTop() {
+    home?.body.scrollTo({ top: 0, behavior: 'smooth' });
 }

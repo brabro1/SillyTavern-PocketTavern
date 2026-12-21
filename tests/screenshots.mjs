@@ -410,7 +410,7 @@ if (want('recent')) {
     await page.locator('#pt-appbar .pt-ab-back').click();
     await until(() => SillyTavern.getContext().getCurrentChatId?.() === undefined);
     await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
-    await until(() => document.querySelector('#pt-page .pt-chat-row'));
+    await until(() => document.querySelector(':is(#pt-home, #pt-page) .pt-chat-row'));
     await shot('recent');
 }
 

@@ -1044,13 +1044,14 @@ for (const layout of ['phone', 'desktop']) {
                 }
                 await waitFor(page, 'Character Library closes', () => !document.documentElement.classList.contains('pt-charlib-open'));
                 await page.waitForTimeout(200);
-                const afterCl = await page.evaluate(() => ({
-                    // With no chat open, Chats comes back; beside a chat no page does.
-                    pageOpen: document.documentElement.classList.contains('pt-page-open') !== (SillyTavern.getContext().getCurrentChatId?.() === undefined),
+                const afterCl = await page.evaluate(phone => ({
+                    // With no chat open Chats comes back: a page on a phone, the main screen on a computer.
+                    pageOpen: document.documentElement.classList.contains('pt-page-open') !== (phone && SillyTavern.getContext().getCurrentChatId?.() === undefined),
+                    home: !!document.getElementById('pt-home'),
                     barDisplay: getComputedStyle(document.getElementById('pt-appbar')).display,
                     edgeDisplay: getComputedStyle(document.getElementById('pt-panel-edge')).display,
-                }));
-                if (afterCl.pageOpen || afterCl.barDisplay === 'none' || (!phone && afterCl.edgeDisplay !== 'none')) {
+                }), phone);
+                if (afterCl.pageOpen || (afterCl.barDisplay === 'none' && !afterCl.home) || (!phone && afterCl.edgeDisplay !== 'none')) {
                     throw new Error(`after Character Library close: ${JSON.stringify(afterCl)}`);
                 }
             } finally {
