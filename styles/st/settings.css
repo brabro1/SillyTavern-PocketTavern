@@ -720,6 +720,11 @@ html.pt-setnav #user-settings-block-content #color-picker-block > .flex-containe
     font-size: 14px;
 }
 
+/* Its own on switch (SillyTavern 1.20) sits at the end of the title's row, beside Expand. */
+html.pt-setnav #CustomCSS-block .title_restorable > label[for="customCSSEnabled"] {
+    margin-inline: auto 12px;
+}
+
 /* Custom CSS section: clean code card with generous writing height. */
 html.pt-setnav #CustomCSS-block #customCSS {
     min-height: max(260px, 44vh);
