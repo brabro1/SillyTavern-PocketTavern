@@ -10,6 +10,7 @@ import { closeViewer, viewerOpen } from '../features/picture-viewer.ts';
 import { closeFullscreenEditor, fullscreenEditorOpen } from '../features/fullscreen-editor.ts';
 import { leavePromptEditor, promptEditorOpen, promptFull, setPromptFull } from '../st/ai.ts';
 import { closeLoreEntry, openLoreEntry } from '../st/lorebooks.ts';
+import { createDepth } from '../views/create.ts';
 import { SUB_PAGES } from '../views/settings.ts';
 import { closePageSection, pageSectionOpen } from '../st/settings.ts';
 import { CHARACTER_POPUP, CHARACTER_POPUP_CLOSE, CHAT, CHAT_HISTORY_POPUP, CHAT_HISTORY_CLOSE, MESSAGE_EDITOR, PROMPT_MANAGER_POPUP } from '../st/selectors.ts';
@@ -101,6 +102,7 @@ export function openOverlays() {
 function pageDepth(id: string | null): number {
     if (!id || id === 'pt-chats') return 0;
     if (id === 'pt-story') return 1;
+    if (id === 'pt-create') return pageDepth(SUB_PAGES[id] ?? null) + 1 + createDepth();
     if (SUB_PAGES[id]) return pageDepth(SUB_PAGES[id]) + 1;
     if (id === 'rightNavHolder' && deps.characterCardShown?.()) return 2;
     const place = deps.placeOf?.(id);

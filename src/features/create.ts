@@ -1,9 +1,6 @@
-// Create's own work (DESIGN.md → Create): what is being made, what the AI is asked for each part, and saving it. A
-// character, a persona and a lorebook entry are all made by SillyTavern itself: its form and its own create and save.
-import { t } from '../core/i18n.ts';
-import { CREATE_CHARACTER_BUTTON, CREATE_FIELDS, OLD_LORE_FILTER } from '../st/selectors.ts';
-import { ask, readyToAsk } from './ask.ts';
-import { currentRecap } from './story.ts';
+// What Create is making (DESIGN.md → Create): the new character, persona and lorebook entry, and the ones people already
+// have that they are improving, with every part's text and its versions. Asking the AI is in create-ai.ts, saving in
+// create-save.ts. Kept in the browser until saved.
 import type { AppDeps } from '../core/deps.ts';
 
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
@@ -11,28 +8,43 @@ let deps: Pick<AppDeps, 'context'> = null!;
 
 export type Kind = 'character' | 'persona' | 'lore';
 export type Length = 'short' | 'medium' | 'detailed';
-/** One part of it: a page of its own, kept before the next one starts. */
-export type Part = 'who' | 'personality' | 'talk' | 'first' | 'persona' | 'lore';
 export type Scope = 'all' | 'only' | 'not';
+/** Another opening has a number of its own; every other part is there once. */
+export type Part = 'who' | 'personality' | 'scenario' | 'talk' | 'first' | `opening-${number}` | 'note' | 'tags' | 'persona' | 'lore';
 
-/** Something being made. `{{char}}` and `{{user}}` stand in its texts; people see the names (shown() and written()). */
+/** What of one you already have can be put back: how it was when it was opened here. */
+export type Original = { title: string; texts: Partial<Record<Part, string>>; openings: Part[]; keys: string[] };
+
+/** Something being made or improved. `{{char}}` and `{{user}}` stand in its texts; people see the names (shown() and written()). */
 export type Making = {
+    /** The one it improves: an avatar file, or an entry's number in `book`. Empty for something new. */
+    of: string;
     idea: string;
     feel: string[];
     length: Length;
     /** Made to fit the character of the open chat. */
     fit: boolean;
-    /** Past the idea: the parts are open. */
+    /** Who they are to you, how the story is told, its tense and language, what to mind, whose world it shares. */
+    tie: string;
+    told: '' | 'third' | 'first' | 'second';
+    tense: '' | 'present' | 'past';
+    language: string;
+    mind: string;
+    like: string;
+    /** The parts that are not drafted (or improved) with the rest. */
+    skip: Part[];
+    /** What should be better, for one you have. */
+    goals: string[];
+    better: string;
+    /** Past the idea: its parts show. */
     started: boolean;
-    /** The AI drafts each part as it is reached; otherwise you write and it helps when asked. */
-    helped: boolean;
-    at: number;
+    open: Part | null;
     name: string;
     /** A persona's title. */
     title: string;
     texts: Partial<Record<Part, string>>;
-    /** What the text was before the AI last changed it. */
-    before: { part: Part; text: string } | null;
+    versions: Partial<Record<Part, { list: string[]; at: number }>>;
+    openings: Part[];
     /** The words that bring a lorebook entry up. */
     keys: string[];
     /** The lorebook it goes in, or '' for a new one called `newBook`. */
@@ -41,42 +53,235 @@ export type Making = {
     scope: Scope;
     /** The characters its scope is about (avatar file names). */
     who: string[];
+    /** A new picture (a data URL), or ''. */
+    picture: string;
+    original: Original | null;
+    /** When it was last worked on. */
+    used: number;
 };
 
-export const PARTS: Record<Kind, Part[]> = { character: ['who', 'personality', 'talk', 'first'], persona: ['persona'], lore: ['lore'] };
-export const FEELS = ['Warm', 'Funny', 'Dark', 'Mysterious', 'Romantic', 'Epic'];
+export const FEELS = ['Warm', 'Funny', 'Dark', 'Mysterious', 'Romantic', 'Epic', 'Cozy', 'Tense', 'Sad', 'Strange'];
+/** The parts a draft or an improvement leaves out unless they are picked: they cost time and are seldom missed. */
+const EXTRAS: Part[] = ['note', 'tags'];
+/** Versions kept for each part, and things people have that are kept half-improved. */
+const VERSIONS = 10;
+const KEPT = 12;
 
-const fresh = (): Making => ({ idea: '', feel: [], length: 'medium', fit: true, started: false, helped: false, at: 0, name: '', title: '', texts: {}, before: null, keys: [], book: '', newBook: '', scope: 'all', who: [] });
+const fresh = (): Making => ({
+    of: '', idea: '', feel: [], length: 'medium', fit: true, tie: '', told: '', tense: '', language: '', mind: '', like: '', skip: [...EXTRAS], goals: [], better: '',
+    started: false, open: null, name: '', title: '', texts: {}, versions: {}, openings: [], keys: [], book: '', newBook: '', scope: 'all', who: [], picture: '', original: null, used: 0,
+});
 
-/** One of each, so looking at another kind never loses the one you were on. Kept in the browser until it is saved. */
+/** Every one that is not saved yet: a new one under its kind, one you have under its kind and what it is. */
 const STORE = 'pt-create';
-const makings: Record<Kind, Making> = { character: fresh(), persona: fresh(), lore: fresh() };
+/** Their pictures, apart: they are large, and the rest is written at every key. */
+const PICTURES = 'pt-create-pictures';
+let makings: Record<string, Making> = {};
+
+const keyOf = (kind: Kind, item?: Pick<Making, 'of' | 'book'>) => (item?.of ? `${kind}:${kind === 'lore' ? `${item.book}:` : ''}${item.of}` : kind);
 
 export function setupCreate(supplied: typeof deps) {
     deps = supplied;
     try {
-        const kept = JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Record<Kind, Partial<Making>>>;
-        for (const kind of Object.keys(makings) as Kind[]) if (kept[kind]) makings[kind] = { ...fresh(), ...kept[kind], before: null };
+        const kept = JSON.parse(localStorage.getItem(STORE) ?? '{}') as Record<string, Partial<Making>>;
+        const pictures = JSON.parse(localStorage.getItem(PICTURES) ?? '{}') as Record<string, string>;
+        makings = Object.fromEntries(Object.entries(kept).map(([key, item]) => [key, { ...fresh(), ...item, picture: pictures[key] ?? '' }]));
     } catch {
         // Nothing kept, or it cannot be read: start empty.
+        makings = {};
     }
 }
 
-export const making = (kind: Kind) => makings[kind];
+/** The new one of this kind. */
+export const making = (kind: Kind): Making => (makings[kind] ??= fresh());
+
+/** The ones people have with changes that are not saved, last worked on first. */
+export const unsaved = (kind: Kind) => Object.entries(makings)
+    .filter(([key, item]) => key.startsWith(`${kind}:`) && item.of && isChanged(kind, item))
+    .map(([, item]) => item)
+    .sort((a, b) => b.used - a.used);
+
+/** Whether this is still what is being made: it was not saved or started over in the meantime. */
+export const isLive = (kind: Kind, item: Making) => makings[keyOf(kind, item)] === item;
 
 export function keepMaking() {
+    const kept = Object.entries(makings);
+    // One you have is kept only while it has changes, and not forever.
+    const spare = kept.filter(([key, item]) => item.of && !isChanged(key.split(':')[0] as Kind, item)).map(([key]) => key);
+    const old = kept.filter(([key, item]) => item.of && !spare.includes(key)).sort(([, a], [, b]) => b.used - a.used).slice(KEPT).map(([key]) => key);
     try {
-        localStorage.setItem(STORE, JSON.stringify(makings));
+        localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(kept.filter(([key]) => !spare.includes(key) && !old.includes(key)).map(([key, item]) => [key, { ...item, picture: '' }]))));
     } catch {
         // Storage is full or off: it still lives while the page is open.
     }
 }
 
-/** Clears one: all of it, or only what came after the idea. */
-export function startOver(kind: Kind, keepIdea = false) {
-    const { idea, feel, length, fit, book } = makings[kind];
-    makings[kind] = { ...fresh(), ...(keepIdea ? { idea, feel, length, fit, book } : {}) };
+/** Sets or takes away its new picture. */
+export function setPicture(item: Making, picture: string) {
+    item.picture = picture;
+    item.used = Date.now();
     keepMaking();
+    keepPictures();
+}
+
+function keepPictures() {
+    try {
+        localStorage.setItem(PICTURES, JSON.stringify(Object.fromEntries(Object.entries(makings).filter(([, item]) => item.picture).map(([key, item]) => [key, item.picture]))));
+    } catch {
+        // Too large to keep: it still lives while the page is open.
+    }
+}
+
+/** Clears a new one: all of it, or only what came after the idea. */
+export function startOver(kind: Kind, keepIdea = false) {
+    const { idea, feel, length, fit, tie, told, tense, language, mind, like, skip, book } = making(kind);
+    makings[kind] = { ...fresh(), ...(keepIdea ? { idea, feel, length, fit, tie, told, tense, language, mind, like, skip, book } : {}) };
+    keepMaking();
+    keepPictures();
+}
+
+/** After an entry is saved: the next one, with the same lorebook, feel and who it is for. */
+export function nextLike(item: Making, book: string) {
+    const { feel, length, fit, told, tense, language, mind, like, scope, who } = item;
+    makings.lore = { ...fresh(), feel, length, fit, told, tense, language, mind, like, scope, who, book };
+    keepMaking();
+}
+
+/** Forgets one: it was saved. */
+export function forget(kind: Kind, item: Making) {
+    if (item.of) delete makings[keyOf(kind, item)];
+    else startOver(kind);
+    keepMaking();
+    keepPictures();
+}
+
+/* -- One you have ------------------------------------------------------------------------------------- */
+
+/** Opens one people have, as SillyTavern has it now. What was changed here and not saved is still changed. */
+export function improve(kind: Kind, found: { of: string; book?: string; name: string } & Original): Making {
+    const key = keyOf(kind, { of: found.of, book: found.book ?? '' });
+    const had = makings[key];
+    const original: Original = { title: found.title, texts: found.texts, openings: found.openings, keys: found.keys };
+    const item: Making = { ...fresh(), ...had, of: found.of, book: found.book ?? '', name: found.name, started: true, original, used: Date.now() };
+    const was = had?.original;
+    if (!was || !isChanged(kind, had)) {
+        Object.assign(item, { title: found.title, texts: { ...found.texts }, openings: [...found.openings], keys: [...found.keys], versions: {}, open: item.open, skip: [...found.openings, ...EXTRAS] });
+    } else {
+        // Changed somewhere else since: a part nobody touched here follows it.
+        for (const part of new Set([...Object.keys(found.texts), ...Object.keys(was.texts)]) as Set<Part>) {
+            if ((item.texts[part] ?? '') !== (was.texts[part] ?? '')) continue;
+            item.texts[part] = found.texts[part] ?? '';
+            delete item.versions[part];
+        }
+        if (item.title === was.title) item.title = found.title;
+        if (item.keys.join() === was.keys.join()) item.keys = [...found.keys];
+        if (item.openings.join() === was.openings.join()) item.openings = [...found.openings];
+    }
+    item.open ??= kind === 'character' ? null : kind;
+    makings[key] = item;
+    keepMaking();
+    return item;
+}
+
+/** One you have, back as it was when it was opened. */
+export function putBack(item: Making) {
+    const { original } = item;
+    if (!original) return;
+    Object.assign(item, { title: original.title, texts: { ...original.texts }, openings: [...original.openings], keys: [...original.keys], versions: {}, picture: '' });
+    keepMaking();
+    keepPictures();
+}
+
+/* -- Parts --------------------------------------------------------------------------------------------- */
+
+/** Its parts, in the order they show. */
+export function partsOf(kind: Kind, item: Making): Part[] {
+    if (kind !== 'character') return [kind];
+    return ['who', 'personality', 'scenario', 'talk', 'first', ...item.openings, 'note', 'tags'];
+}
+
+export const isOpening = (part: Part): part is `opening-${number}` => part.startsWith('opening-');
+
+/** Whether a part of one you have is no longer how it was. A name in place of its stand-in is no change. */
+export function partChanged(kind: Kind, item: Making, part: Part) {
+    const now = item.texts[part] ?? '';
+    const was = item.original?.texts[part] ?? '';
+    return now !== was && written(kind, item, now) !== written(kind, item, was);
+}
+
+/** The parts that differ, with the title, the words, the openings' number and the picture counted as one each. */
+export function changes(kind: Kind, item: Making): string[] {
+    const { original } = item;
+    if (!original) return [];
+    const parts = new Set([...partsOf(kind, item), ...original.openings]);
+    return [
+        ...[...parts].filter(part => partChanged(kind, item, part) || (isOpening(part) && original.openings.includes(part) && !item.openings.includes(part))),
+        ...(item.title !== original.title ? ['title'] : []),
+        ...(item.keys.join('\n') !== original.keys.join('\n') ? ['keys'] : []),
+        ...(item.picture ? ['picture'] : []),
+    ];
+}
+
+const isChanged = (kind: Kind, item: Making) => changes(kind, item).length > 0;
+
+export function addOpening(item: Making): Part {
+    const last = Math.max(0, ...[...item.openings, ...(item.original?.openings ?? [])].map(part => Number(part.slice(8))));
+    const part: Part = `opening-${last + 1}`;
+    item.openings.push(part);
+    item.open = part;
+    keepMaking();
+    return part;
+}
+
+export function removeOpening(item: Making, part: Part) {
+    item.openings = item.openings.filter(other => other !== part);
+    delete item.texts[part];
+    delete item.versions[part];
+    if (item.open === part) item.open = null;
+    keepMaking();
+}
+
+/** What someone types goes to the version that shows; version 1 of one you have stays how it was. */
+export function typed(item: Making, part: Part, text: string) {
+    const versions = item.versions[part];
+    const was = item.original?.texts[part];
+    if (versions && !(versions.at === 0 && was?.trim())) versions.list[versions.at] = text;
+    else if (was?.trim()) {
+        const list = [...(versions?.list ?? [was]), text];
+        if (list.length > VERSIONS) list.splice(1, 1);
+        item.versions[part] = { list, at: list.length - 1 };
+    }
+    item.texts[part] = text;
+    item.used = Date.now();
+    keepMaking();
+}
+
+/** A new version from the AI, after the one it came from. */
+export function addVersion(item: Making, part: Part, text: string) {
+    const now = item.texts[part] ?? '';
+    const list = [...(item.versions[part]?.list ?? (now.trim() ? [now] : [])), text];
+    // The oldest goes, but never how it was.
+    if (list.length > VERSIONS) list.splice(item.original?.texts[part]?.trim() ? 1 : 0, 1);
+    item.versions[part] = { list, at: list.length - 1 };
+    item.texts[part] = text;
+    item.used = Date.now();
+    keepMaking();
+}
+
+export function showVersion(item: Making, part: Part, at: number) {
+    const versions = item.versions[part];
+    if (!versions?.list[at] && versions?.list[at] !== '') return;
+    versions.at = at;
+    item.texts[part] = versions.list[at];
+    keepMaking();
+}
+
+/** What a part's text is compared with: how it was, or the version before this one. */
+export function comparedWith(item: Making, part: Part): string | null {
+    const versions = item.versions[part];
+    const was = item.original?.texts[part];
+    if (was?.trim()) return was === item.texts[part] ? null : was;
+    return versions && versions.at > 0 ? versions.list[versions.at - 1] : null;
 }
 
 /* -- Names and what stands for them ------------------------------------------------------------------- */
@@ -91,220 +296,16 @@ export function openCharacter() {
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The name behind each stand-in, for this kind. A persona's text says {{user}} for the persona itself. */
-function names(kind: Kind): [string, string][] {
-    const item = makings[kind];
+function names(kind: Kind, item: Making): [string, string][] {
     if (kind === 'persona') return [['{{user}}', item.name]];
     return [...(kind === 'character' ? [['{{char}}', item.name] as [string, string]] : []), ['{{user}}', deps.context().name1]];
 }
 
 /** A text as people read it: names where SillyTavern puts them. */
-export const shown = (kind: Kind, text: string) => names(kind).reduce((words, [macro, name]) => (name.trim() ? words.replaceAll(macro, name.trim()) : words), text);
+export const shown = (kind: Kind, item: Making, text: string) => names(kind, item).reduce((words, [macro, name]) => (name.trim() ? words.replace(new RegExp(escape(macro), 'gi'), () => name.trim()) : words), text);
 
 /** What someone typed, with the stand-ins back, so the card still works with another persona or a new name. */
-export const written = (kind: Kind, text: string) => names(kind).reduce((words, [macro, name]) => {
+export const written = (kind: Kind, item: Making, text: string) => names(kind, item).reduce((words, [macro, name]) => {
     if (name.trim().length < 2) return words;
     return words.replace(new RegExp(`(^|[^\\p{L}\\p{N}])${escape(name.trim())}(?![\\p{L}\\p{N}])`, 'gu'), (_, before: string) => before + macro);
 }, text);
-
-/* -- What the AI is asked ------------------------------------------------------------------------------ */
-
-const WORDS: Record<Part, Record<Length, number>> = {
-    who: { short: 60, medium: 120, detailed: 220 },
-    personality: { short: 50, medium: 100, detailed: 180 },
-    talk: { short: 60, medium: 100, detailed: 160 },
-    first: { short: 60, medium: 130, detailed: 250 },
-    persona: { short: 50, medium: 100, detailed: 180 },
-    lore: { short: 40, medium: 80, detailed: 150 },
-};
-
-const TASKS: Record<Part, string> = {
-    who: 'Write who this character is: age, looks, what they do, where they live, and the one thing about their past that matters. First line exactly "Name: " and the character\'s name. Then an empty line, then the text.',
-    personality: 'Write this character\'s personality: how they treat people, what they want, what they hide, their habits and their limits. Show it through what they do, not a list of adjectives.',
-    talk: 'Write example lines that show how this character talks. Two or three short exchanges. Every line starts with "[USER]: " or "[CHAR]: ", and an empty line comes between exchanges.',
-    first: 'Write the first message this character sends, the one that opens the story: where it happens, what [CHAR] is doing, and something [USER] can answer. Actions between *asterisks*, speech in quotes. Never say what [USER] does, thinks or says.',
-    persona: 'Write the persona the user plays in the roleplay: looks, manner, what they are good and bad at, and what they want. Write about them as [USER], in the third person. First line exactly "Name: " and their name. Second line exactly "Title: " and two to four words for what they are. Then an empty line, then the text.',
-    lore: 'Write one lorebook entry: a place, a thing, a group, an event or a rule of this story\'s world, as facts another writer can use. First line exactly "Name: " and what it is called. Second line exactly "Words: " and three to five words or short names, separated by commas, that people would say when it comes up. Then an empty line, then the text.',
-};
-
-const cut = (text: string | undefined, most: number) => {
-    const words = String(text ?? '').trim();
-    return words.length > most ? `${words.slice(0, most)}…` : words;
-};
-
-/** SillyTavern fills in {{macros}} in what it sends, so the AI reads and writes [CHAR] and [USER] instead. */
-const forAi = (text: string) => text.replaceAll('{{char}}', '[CHAR]').replaceAll('{{user}}', '[USER]');
-const fromAi = (text: string) => text.replaceAll('[CHAR]', '{{char}}').replaceAll('[USER]', '{{user}}');
-
-/** The open chat's character and where the story is, for a persona or lore made to fit it. */
-function fitting(kind: Kind) {
-    const character = kind !== 'character' && makings[kind].fit ? openCharacter() : null;
-    if (!character) return [];
-    const context = deps.context();
-    const real = (text: string | undefined, most: number) => cut(String(text ?? '').replaceAll('{{char}}', character.name).replaceAll('{{user}}', context.name1), most);
-    const recap = currentRecap()?.text ?? context.chat.filter(message => !message.is_system).slice(-6).map(message => `${message.name}: ${cut(message.mes, 500)}`).join('\n');
-    return [
-        `[It must fit this story with ${character.name}]`,
-        real(character.data?.description ?? character.description, 3000),
-        real(character.data?.personality ?? character.personality, 1000),
-        ...(recap ? ['[The story so far]', real(recap, 3000)] : []),
-        '',
-    ].filter((text, i) => text || i > 3);
-}
-
-function promptFor(kind: Kind, part: Part, change: string) {
-    const item = makings[kind];
-    const now = item.texts[part] ?? '';
-    const earlier = PARTS[kind].slice(0, PARTS[kind].indexOf(part)).filter(name => item.texts[name]?.trim());
-    const head = [
-        ...fitting(kind),
-        '[The idea]',
-        item.idea.trim() || 'Anything you like. Surprise me.',
-        ...(item.feel.length ? [`The feel: ${item.feel.join(', ').toLowerCase()}.`] : []),
-        '',
-        ...(item.name.trim() ? [`[Name] ${item.name.trim()}`, ''] : []),
-        ...earlier.flatMap(name => ['[Already written]', forAi(item.texts[name]!), '']),
-    ];
-    const rules = [
-        `- About ${WORDS[part][item.length]} words${change ? ', unless the change asks for another length' : ''}.`,
-        '- Concrete and specific. No clichés, no lists of adjectives, nothing about the text itself.',
-        ...(kind === 'character' ? ['- Write [CHAR] for the character and [USER] for the person who talks to them, exactly like that.'] : []),
-        ...(item.name.trim() && part !== 'personality' && part !== 'talk' && part !== 'first' ? ['- Keep the name given above.'] : []),
-        '- Write in the language of the idea.',
-        '- Plain text only: no headings, no notes, no introduction.',
-    ];
-    const text = change
-        ? [...head, '[The text now]', ...lead(kind, part), forAi(now), '', `Write it again with this change: ${change}`, 'Keep everything the change does not touch, and keep the same first lines.', '', TASKS[part], '', 'Rules:', ...rules]
-        : [...head, TASKS[part], '', 'Rules:', ...rules];
-    return text.join('\n');
-}
-
-/** The first lines a part has besides its text, as the AI writes them. */
-function lead(kind: Kind, part: Part) {
-    const item = makings[kind];
-    if (part === 'who') return [`Name: ${item.name}`, ''];
-    if (part === 'persona') return [`Name: ${item.name}`, `Title: ${item.title}`, ''];
-    if (part === 'lore') return [`Name: ${item.name}`, `Words: ${item.keys.join(', ')}`, ''];
-    return [];
-}
-
-/** Takes "Name:", "Title:" and "Words:" off the top of an answer; whatever is left is the text. */
-function read(answer: string) {
-    const found: Record<string, string> = {};
-    const lines = answer.replace(/^```\w*\n?|```$/g, '').trim().split('\n');
-    while (lines.length) {
-        const line = lines[0].replace(/[*_#]/g, '').trim();
-        const match = /^(name|title|words)\s*[:：]\s*(.*)$/i.exec(line);
-        if (!match && line) break;
-        if (match) found[match[1].toLowerCase()] = match[2].trim().replace(/^["“]|["”]$/g, '');
-        lines.shift();
-    }
-    return { name: found.name, title: found.title, words: found.words, text: lines.join('\n').trim() };
-}
-
-/** The part being written right now. */
-export const createRun: { busy: Kind | null } = { busy: null };
-
-/** Writes a part, or changes the one there is. `onChange` runs when it starts and when it ends. */
-export async function writePart(kind: Kind, part: Part, change: string, onChange: () => void) {
-    if (!readyToAsk()) return;
-    const item = makings[kind];
-    createRun.busy = kind;
-    onChange();
-    try {
-        const answer = await ask({
-            systemPrompt: 'You help someone write for a roleplay: characters, personas and the world they live in. You answer with the text they asked for and nothing else.',
-            prompt: promptFor(kind, part, change),
-            // Room for languages that take more tokens a word.
-            tokens: Math.max(400, WORDS[part][item.length] * 4 + 150),
-        });
-        // Stopped, or started over while it was written.
-        if (answer === null || makings[kind] !== item) return;
-        const got = read(answer);
-        if (!got.text) throw new Error('The answer came back empty.');
-        const old = item.texts[part] ?? '';
-        item.before = old.trim() ? { part, text: old } : null;
-        if (got.name && (part === 'who' || part === 'persona' || part === 'lore') && !item.name.trim()) item.name = got.name;
-        if (got.title && part === 'persona') item.title = got.title;
-        if (got.words && part === 'lore') item.keys = [...new Set(got.words.split(/[,，、]/).map(word => word.trim()).filter(Boolean))].slice(0, 8);
-        item.texts[part] = written(kind, fromAi(got.text));
-        keepMaking();
-    } catch (error) {
-        console.warn('[Pocket Tavern]', 'Create: the part could not be written.', error);
-        globalThis.toastr?.error(t('It could not be written. Check the connection and try again.'));
-    } finally {
-        createRun.busy = null;
-        onChange();
-    }
-}
-
-/* -- Saving, through SillyTavern ----------------------------------------------------------------------- */
-
-/** SillyTavern keeps a half-written new character in this object, by field name. */
-type CreateSave = Record<string, unknown>;
-
-/** Example lines as SillyTavern's cards hold them: a <START> before each exchange. */
-const examples = (text: string) => text.replace(/^(user|you)(?=\s*:)/gim, '{{user}}').trim().split(/\n\s*\n/).filter(part => part.trim()).map(part => `<START>\n${part.trim()}`).join('\n');
-
-/** Makes the character with SillyTavern's own form and Create. Returns its avatar file name, or null when it was not made. */
-export async function saveCharacter(): Promise<string | null> {
-    const context = deps.context();
-    const item = makings.character;
-    const { createOrEditCharacter } = await import('/script.js');
-    const form = context.createCharacterData as CreateSave;
-    // A new character someone left half-written in SillyTavern's form comes back as it was.
-    const kept = { ...form };
-    const known = new Set(context.characters.map(character => character.avatar));
-    const values: Record<keyof typeof CREATE_FIELDS, string> = {
-        name: item.name.trim(),
-        description: item.texts.who?.trim() ?? '',
-        personality: item.texts.personality?.trim() ?? '',
-        first_message: item.texts.first?.trim() ?? '',
-        mes_example: examples(item.texts.talk ?? ''),
-    };
-    const blank = { creator_notes: '', post_history_instructions: '', system_prompt: '', tags: '', creator: '', character_version: '', scenario: '', depth_prompt_prompt: '', world: '', extra_books: [], alternate_greetings: [], avatar: null, extensions: {} };
-    try {
-        Object.assign(form, blank, values);
-        document.querySelector(CREATE_CHARACTER_BUTTON)?.click();
-        for (const [key, selector] of Object.entries(CREATE_FIELDS)) {
-            const field = document.querySelector<HTMLInputElement>(selector);
-            if (!field) throw new Error(`SillyTavern's form has no ${key}.`);
-            field.value = values[key as keyof typeof values];
-        }
-        await createOrEditCharacter();
-    } finally {
-        Object.assign(form, kept);
-    }
-    return deps.context().characters.find(character => !known.has(character.avatar))?.avatar ?? null;
-}
-
-/** Makes the persona with SillyTavern's own command. Returns its avatar file name, or null when it was not made. */
-export async function savePersona(): Promise<string | null> {
-    const item = makings.persona;
-    const command = deps.context().SlashCommandParser.commands['persona-create'] as { callback?: (args: Record<string, string>, value: string) => Promise<string> } | undefined;
-    if (!command?.callback) throw new Error('SillyTavern has no command to make a persona.');
-    return (await command.callback({ name: item.name.trim(), title: item.title.trim(), description: item.texts.persona?.trim() ?? '', select: 'false' }, '')) || null;
-}
-
-/** Adds the entry to its lorebook, a new one if it was asked for. Returns the lorebook's name, or null when it was not saved. */
-export async function saveLore(): Promise<string | null> {
-    const item = makings.lore;
-    const context = deps.context();
-    const world = await import('/scripts/world-info.js');
-    const book = item.book || item.newBook.trim();
-    if (!item.book && !(await world.createNewWorldInfo(book))) return null;
-    const data = await context.loadWorldInfo(book);
-    const entry = data && world.createWorldInfoEntry(book, data);
-    if (!data || !entry) throw new Error('The lorebook could not be opened.');
-    Object.assign(entry, { comment: item.name.trim(), key: [...item.keys], content: item.texts.lore?.trim() ?? '', addMemo: true });
-    if (item.scope !== 'all' && item.who.length) {
-        // SillyTavern names a character here by its file, without the ending.
-        const files = item.who.map(avatar => avatar.replace(/\.[^.]+$/, ''));
-        entry.characterFilter = document.querySelector(OLD_LORE_FILTER)
-            ? { isExclude: item.scope === 'not', names: files, tags: [] }
-            : files.map(name => ({ type: 'character', name, state: item.scope === 'not' ? 'excluded' : 'oneOf' }));
-    }
-    await world.saveWorldInfo(book, data, true);
-    // Its editor, if this lorebook is the one in it, shows the new entry.
-    world.reloadEditor(book);
-    return book;
-}

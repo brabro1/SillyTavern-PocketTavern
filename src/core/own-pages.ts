@@ -43,9 +43,7 @@ import { chatsPage } from '../views/chats.ts';
 import { editingRecap, storyPage } from '../views/story.ts';
 import { currentRecap, recapRun, saveRecap, stopRecap, storyMap, storyNumbers, writeRecap } from '../features/story.ts';
 import { createPage } from '../views/create.ts';
-import { createRun, FEELS, keepMaking, making, openCharacter, PARTS, saveCharacter, saveLore, savePersona, shown, startOver, writePart, written } from '../features/create.ts';
-import { stopAsking } from '../features/ask.ts';
-import { openCreate, pickBook, pickWho } from '../shell/create-page.ts';
+import { openCreate } from '../shell/create-page.ts';
 import { currentPins, jumpToMessage, removePin } from '../features/message-pins.ts';
 import { characterPage } from '../views/character.ts';
 import { aiStatus, aiQuickRows, aiQuickSliders, openPresetsOn } from '../st/ai.ts';
@@ -68,6 +66,7 @@ import { lorebookList, openLorebook, openLorebookSettings, pickActiveLorebooks }
 import { installApp, isStandalone, openSillyTavernSection, openSillyTavernUpdates, openWhatsNew, pickTheme, SETTINGS_SECTIONS, setSwitch, SEARCH_PAGES, settingSearchField, statusText, syncSettingsInputs, updatePocketTavern, updateStatusLine, yourThemeColors } from '../st/settings.ts';
 import { $j, ctx, isWide, lorebookUiOn, readMode, saveSettings, settings, ui, writeMode } from './state.ts';
 import { applyState } from './activation.ts';
+import { createActions } from './create-actions.ts';
 import { safe } from './lifecycle.ts';
 import { FA_MAP, svgIcon } from '../ui/icons.ts';
 
@@ -151,43 +150,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         },
         numbers: storyNumbers,
     }));
-    definePage('pt-create', createPage({
-        parts: PARTS,
-        feels: FEELS,
-        making,
-        keep: keepMaking,
-        startOver,
-        shown,
-        written,
-        run: createRun,
-        write: (kind, part, change, onChange) => void writePart(kind, part, change, onChange),
-        stop: stopAsking,
-        openName: () => openCharacter()?.name ?? '',
-        whoNames: avatars => avatars.map(avatar => ctx().characters.find(character => character.avatar === avatar)?.name).filter(name => name !== undefined),
-        pickWho,
-        ownBook: () => {
-            const own = String(openCharacter()?.data?.extensions?.world ?? '');
-            return lorebookList().some(book => book.name === own) ? own : '';
-        },
-        pickBook,
-        save: async kind => {
-            try {
-                const made = await (kind === 'character' ? saveCharacter() : kind === 'persona' ? savePersona() : saveLore());
-                // SillyTavern has said why it was not made; what was written is still here.
-                if (!made) return;
-                startOver(kind);
-                if (kind === 'character') openCharacterPage(ctx().characters.findIndex(character => character.avatar === made));
-                else if (kind === 'persona') openPage('persona-management-button');
-                else {
-                    globalThis.toastr?.success(t('Entry saved'));
-                    openLorebook(made);
-                }
-            } catch (error) {
-                console.warn('[Pocket Tavern]', 'Create: could not save.', error);
-                globalThis.toastr?.error(t('It could not be saved. What you wrote is still here.'));
-            }
-        },
-    }));
+    definePage('pt-create', createPage(createActions()));
     definePage('pt-character', characterPage({
         character: () => {
             const character = targetCharacter();

@@ -5,9 +5,10 @@ import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
 import { listGroup, listRow } from '../ui/list.ts';
+import { PERSONA_LIST } from './selectors.ts';
 import type { AppDeps } from '../core/deps.ts';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'closeSheet' | 'context' | 'openCreate' | 'settings' | 'showSheet' | 'ui' | 'updatePersonaButton'> = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'closeSheet' | 'context' | 'openCreate' | 'openImprove' | 'settings' | 'showSheet' | 'ui' | 'updatePersonaButton'> = null!;
 
 export function setupPersonas(supplied: typeof deps) {
     deps = supplied;
@@ -142,6 +143,7 @@ function openPersonaTools(anchor: HTMLElement | null) {
         document.querySelector(selector)?.click();
     };
     const gridOn = !!document.querySelector('#user_avatar_block.gridView');
+    const using = document.querySelector(`${PERSONA_LIST} .avatar-container.selected`)?.dataset.avatarId;
     showSheet(new deps.MenuSheet({
         title: t('Personas'),
         anchor,
@@ -150,6 +152,10 @@ function openPersonaTools(anchor: HTMLElement | null) {
                 closeSheet(true);
                 deps.openCreate('persona');
             } }),
+            using ? listRow({ title: 'Improve with help', subtitle: 'The persona you use now, made better', icon: 'sprout', end: 'none', onClick: () => {
+                closeSheet(true);
+                deps.openImprove('persona', using);
+            } }) : null,
             listRow({ title: 'Usage stats', subtitle: 'How much each persona has written', icon: 'chart', end: 'none', onClick: press('#persona-management-button .user_stats_button') }),
             listRow({ title: 'Backup', subtitle: 'Save every persona to a file', icon: 'file-export', end: 'none', onClick: press('#personas_backup') }),
             listRow({ title: 'Restore', subtitle: 'Bring personas back from a backup file', icon: 'file-import', end: 'none', onClick: press('#personas_restore') }),

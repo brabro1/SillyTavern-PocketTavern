@@ -11,6 +11,9 @@ export function setupAsk(supplied: typeof deps) {
     deps = supplied;
 }
 
+/** What a model that thinks first may need on top: it counts its thoughts as part of the answer, and an answer cut short is lost. */
+const THINKING = 1500;
+
 let asking = false;
 /** Ends the wait for an answer that is no longer wanted. */
 let letGo = () => {};
@@ -22,13 +25,14 @@ export function readyToAsk() {
     return !why;
 }
 
-/** The answer without its thinking, or null when it was stopped. `tokens` is the room it needs. */
+/** The answer without its thinking, or null when it was stopped. `tokens` is the room the answer needs. */
 export async function ask({ systemPrompt, prompt, tokens }: { systemPrompt: string; prompt: string; tokens: number }): Promise<string | null> {
     asking = true;
     try {
         const have = responseTokens();
+        const need = tokens + (deps.context().mainApi === 'openai' ? THINKING : 0);
         const answer = await Promise.race([
-            deps.context().generateRaw({ systemPrompt, prompt, trimNames: false, ...(have < tokens ? { responseLength: tokens } : {}) }),
+            deps.context().generateRaw({ systemPrompt, prompt, trimNames: false, ...(have < need ? { responseLength: need } : {}) }),
             new Promise<null>(resolve => { letGo = () => resolve(null); }),
         ]);
         return answer === null ? null : String(answer ?? '').replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, '').trim();

@@ -111,6 +111,9 @@ export const CREATE_FIELDS = {
     personality: '#personality_textarea',
     first_message: '#firstmessage_textarea',
     mes_example: '#mes_example_textarea',
+    scenario: '#scenario_pole',
+    creator_notes: '#creator_notes_textarea',
+    tags: '#tags_textarea',
 } as const;
 /** The character list's row of filter buttons (favourites, groups, folders, tags, clear). */
 export const CHARACTER_FILTERS = '#rm_characters_block .rm_tag_filter';

@@ -39,7 +39,10 @@ import { setupAsk } from '../features/ask.ts';
 import { setupChatStore } from '../features/chat-store.ts';
 import { sceneAside, setupScene } from '../features/scene.ts';
 import { setupCreate } from '../features/create.ts';
-import { openCreate, setupCreatePage } from '../shell/create-page.ts';
+import { setupCreateAi } from '../features/create-ai.ts';
+import { setupCreatePrompts } from '../features/create-prompts.ts';
+import { setupCreateSave } from '../features/create-save.ts';
+import { openCreate, openImprove, setupCreatePage } from '../shell/create-page.ts';
 import { setupMessagePins } from '../features/message-pins.ts';
 import { setupKeepAwake } from '../features/keep-awake.ts';
 import { setupServerWatch } from '../features/server-watch.ts';
@@ -177,6 +180,9 @@ export function setupFeatures() {
     });
     setupStory({ context: ctx, onChange: refreshStory });
     setupCreate({ context: ctx });
+    setupCreatePrompts({ context: ctx });
+    setupCreateAi({ context: ctx });
+    setupCreateSave({ context: ctx });
     setupCreatePage({ context: ctx, normalizeText });
     setupKeepAwake({ active: () => active, settings: () => settings, generating: () => extras.generating });
     setupServerWatch({ active: () => active, settings: () => settings, context: ctx, isWide, buzz });
@@ -215,7 +221,7 @@ export function setupFeatures() {
 
 /** src/st/personas.ts: the Personas page, with the switches and helpers from here. */
 export function setupPersonaScreens() {
-    setupPersonas({ active: () => active, settings: () => settings, context: ctx, ui, showSheet, closeSheet, MenuSheet, openCreate, updatePersonaButton });
+    setupPersonas({ active: () => active, settings: () => settings, context: ctx, ui, showSheet, closeSheet, MenuSheet, openCreate, openImprove, updatePersonaButton });
 }
 
 /** src/compat/: other extensions' patches, with the helpers from here. */
@@ -255,6 +261,7 @@ export function setupCompat() {
 export function setupCharacterScreens() {
     setupCharacters({
         openCreate,
+        openImprove,
         context: ctx,
         active: () => active,
         settings: () => settings,

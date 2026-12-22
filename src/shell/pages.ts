@@ -11,6 +11,7 @@ import { isShown } from './history.ts';
 import { safe } from '../core/lifecycle.ts';
 import { AI_PAGES } from '../views/ai.ts';
 import { SETTINGS_OWN_PAGES, SETTINGS_PAGES, SUB_PAGES } from '../views/settings.ts';
+import { backInCreate } from '../views/create.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import type { AppDeps } from '../core/deps.ts';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
@@ -195,6 +196,7 @@ export function closeDrawers() {
 export function backFromPage() {
     const id = currentPageId();
     // Pages opened from another settings page (the Draft helper from Pocket Tavern, the theme editor from Customize).
+    if (id === 'pt-create' && backInCreate()) return;
     if (SUB_PAGES[id as string]) {
         openPage(SUB_PAGES[id as string]);
         return;

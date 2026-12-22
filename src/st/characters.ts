@@ -28,7 +28,7 @@ const LOG = '[Pocket Tavern]';
  * What start-up hands over (src/core/wiring.ts) (set once by setupCharacters()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'buzz' | 'closePages' | 'closeSheet' | 'context' | 'currentPageId' | 'currentSheet' | 'isShown' | 'isWide' | 'openCreate' | 'openPage' | 'pickFromSelect' | 'settings' | 'shell' | 'showSheet' | 'ui' | 'wireOnce'> = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'buzz' | 'closePages' | 'closeSheet' | 'context' | 'currentPageId' | 'currentSheet' | 'isShown' | 'isWide' | 'openCreate' | 'openImprove' | 'openPage' | 'pickFromSelect' | 'settings' | 'shell' | 'showSheet' | 'ui' | 'wireOnce'> = null!;
 
 export function setupCharacters(supplied: typeof deps) {
     deps = supplied;
@@ -707,6 +707,7 @@ export function openCharacterMenu(anchor: HTMLElement) {
         anchor,
         fill: body => {
             body.append(listGroup({ rows: [
+                row('sprout', 'Improve with help', () => deps.openImprove('character', character.avatar)),
                 row('file-export', 'Export', () => openExportSheet(chid)),
                 row('copy', 'Duplicate', () => actOnCharacter('duplicate', chid)),
                 row('book', 'Lorebooks', () => actOnCharacter('lorebook', chid)),
@@ -750,6 +751,7 @@ export function openCardMenu(chid: string | number | null, anchor: HTMLElement |
                     characterTarget.from = 'characters';
                     editCharacter(chid, { fromPage: false });
                 }),
+                row('sprout', 'Improve with help', () => deps.openImprove('character', character.avatar)),
             ] }));
             body.append(listGroup({ rows: [
                 row('star', favorite ? 'Remove from favourites' : 'Add to favourites', () => favoriteCharacter(chid)),

@@ -7,10 +7,24 @@
     gap: var(--pt-space-6);
 }
 
-.pt-create-part {
+.pt-create-top {
     display: flex;
     flex-direction: column;
-    gap: var(--pt-space-4);
+    gap: var(--pt-space-2);
+}
+
+.pt-create-block,
+.pt-create-body,
+.pt-create-tools,
+.pt-create-have,
+.pt-create .pt-list-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-2);
+}
+
+.pt-create .pt-list-section > .pt-list-header {
+    margin-bottom: 0;
 }
 
 /* Chips are 44px tall around a 32px shape, so rows of them already have room between. */
@@ -21,21 +35,16 @@
     column-gap: var(--pt-space-2);
 }
 
-.pt-create-tools {
-    display: flex;
-    flex-direction: column;
-    gap: var(--pt-space-2);
-    margin-top: calc(-1 * var(--pt-space-2));
-}
-
 /* A field's label is this page's heading for it, like the ones over its chips and choices. */
 .pt-create .pt-form-label {
     color: var(--pt-text-secondary);
     font-weight: 600;
 }
 
-.pt-create-tools > .pt-create-chips {
-    min-height: 44px;
+.pt-create .pt-fold-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-5);
 }
 
 .pt-create-state {
@@ -46,9 +55,186 @@
     font-size: var(--pt-text-sm);
 }
 
-/* What is being written is read as much as edited. */
-.pt-create-text {
+.pt-create-wait {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+}
+
+.pt-create-idea.pt-text-field {
     min-height: 112px;
+}
+
+/* An idea is a sentence or two: all of it shows. */
+.pt-create-idea-row .pt-list-row-title {
+    overflow: visible;
+    white-space: normal;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.pt-create .pt-create-line,
+.pt-create .pt-create-unsaved {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The words may read the other way and are cut at their own end; they still start under the title. */
+[dir="rtl"] .pt-create .pt-create-line {
+    text-align: right;
+}
+
+.pt-create .pt-create-unsaved {
+    color: var(--pt-accent);
+}
+
+.pt-create-crumb {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    min-width: 0;
+}
+
+.pt-create-crumb-name {
+    overflow: hidden;
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-md);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* -- The thing itself: its picture beside its name -- */
+
+.pt-create-slot[hidden] {
+    display: none;
+}
+
+.pt-create-head {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-4);
+}
+
+.pt-create-face {
+    position: relative;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pt-radius-sm);
+    background: none;
+    cursor: pointer;
+}
+
+.pt-create-noface {
+    color: var(--pt-text-secondary);
+}
+
+.pt-create-noface-icon {
+    width: 24px;
+    height: 24px;
+}
+
+.pt-create-names {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--pt-space-2);
+    min-width: 0;
+}
+
+.pt-create-name.pt-text-field {
+    font-size: var(--pt-text-lg);
+    font-weight: 600;
+}
+
+.pt-create-title {
+    overflow-wrap: anywhere;
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-lg);
+    font-weight: 600;
+}
+
+.pt-create-cost,
+.pt-create-about {
+    margin: 0;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    line-height: 1.5;
+}
+
+.pt-create-cost:empty {
+    display: none;
+}
+
+.pt-create-goals:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-5);
+}
+
+/* -- Its parts -- */
+
+.pt-create-step {
+    width: 100%;
+}
+
+.pt-create-note {
+    flex: none;
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+}
+
+.pt-create-step--done > .pt-list-row-icon,
+.pt-create-step--changed > .pt-list-row-icon,
+.pt-create-step--changed > .pt-create-note {
+    color: var(--pt-accent);
+}
+
+.pt-create-step--writing > .pt-list-row-icon {
+    animation: pt-spin 0.8s linear infinite;
+}
+
+.pt-create-chevron {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--pt-text-secondary);
+}
+
+.pt-create-step[aria-expanded="true"] > .pt-create-chevron {
+    transform: rotate(180deg);
+}
+
+.pt-create-piece {
+    min-width: 0;
+}
+
+.pt-create-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-2);
+    padding: 0 var(--pt-space-3) var(--pt-space-3);
+}
+
+.pt-create-piece--single {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-2);
+}
+
+.pt-create-piece--single > .pt-create-part {
+    padding: 0;
+}
+
+/* What is being written is read as much as edited. */
+.pt-create-text.pt-text-field {
+    min-height: 144px;
     line-height: 1.6;
 }
 
@@ -56,9 +242,63 @@
     opacity: 0.6;
 }
 
-.pt-create-name .pt-text-field {
-    font-size: var(--pt-text-lg);
-    font-weight: 600;
+.pt-create-diff {
+    max-height: 60vh;
+    padding: var(--pt-space-3);
+    overflow-y: auto;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-md);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.pt-create-diff del {
+    color: var(--pt-text-secondary);
+    text-decoration: line-through;
+}
+
+.pt-create-diff ins {
+    border-radius: var(--pt-radius-xs);
+    background: color-mix(in srgb, var(--pt-accent) 20%, transparent);
+    color: var(--pt-text-primary);
+    text-decoration: none;
+}
+
+.pt-create-versions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 44px;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+}
+
+.pt-create-at {
+    min-width: 40px;
+    text-align: center;
+}
+
+.pt-create-words {
+    margin-inline-end: auto;
+}
+
+.pt-create-at ~ .pt-create-words {
+    margin-inline-start: var(--pt-space-2);
+}
+
+.pt-create-picked[hidden] {
+    display: none;
+}
+
+.pt-create-picked-text {
+    color: var(--pt-accent);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
 }
 
 .pt-create-change {
@@ -72,30 +312,59 @@
     min-width: 0;
 }
 
-.pt-create-step--done > .pt-list-row-icon {
-    color: var(--pt-accent);
+/* -- Checking it over and trying it out -- */
+
+.pt-create-last:not([hidden]),
+.pt-create-lore:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-6);
 }
 
-.pt-create-step .pt-list-row-subtitle {
+.pt-create-finding .pt-list-row-subtitle {
     display: block;
-    /* The words may read the other way; they still start where the title does. */
-    text-align: match-parent;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: visible;
+    white-space: normal;
 }
 
-.pt-create-step--next {
+.pt-create-talk {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-3);
+}
+
+.pt-create-said {
+    align-self: flex-start;
+    max-width: 88%;
+    padding: var(--pt-space-2) var(--pt-space-3);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-md);
+    line-height: 1.5;
+}
+
+.pt-create-said--you {
+    align-self: flex-end;
+    background: color-mix(in srgb, var(--pt-accent) 16%, transparent);
+}
+
+.pt-create-said p {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.pt-create-by {
+    display: block;
     color: var(--pt-text-secondary);
-    cursor: default;
-}
-
-.pt-create-step--next .pt-list-row-title {
-    color: inherit;
+    font-size: var(--pt-text-sm);
 }
 
 /* The buttons stay in reach at the foot of the page while its fields scroll. */
 .pt-create-bar {
+    align-items: center;
     position: sticky;
     bottom: calc(-1 * (var(--pt-space-6) + var(--pt-safe-bottom)));
     z-index: 1;

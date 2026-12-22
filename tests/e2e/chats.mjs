@@ -115,7 +115,7 @@ const openRow = name => [...document.querySelectorAll(':is(#pt-home, #pt-page) .
 
 const made = await makeChats();
 
-for (const layout of ['phone', 'desktop']) {
+for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'desktop'])) {
     const phone = layout === 'phone';
     const context = await browser.newContext(phone
         ? { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }
