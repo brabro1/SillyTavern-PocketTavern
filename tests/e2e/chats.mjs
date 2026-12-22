@@ -187,19 +187,15 @@ for (const layout of ['phone', 'desktop']) {
             if (new Set(home.picks).size !== home.picks.length) throw new Error(`a pick shows twice: ${home.picks}`);
         });
 
-        await step('Recent | By character toggle switches cleanly and quick + New chat opens its sheet', async () => {
+        await step('Recent | By character toggle switches cleanly, and search stands alone', async () => {
             await page.locator(':is(#pt-home, #pt-page) .pt-chats-mode-btn[data-mode="character"]').click();
             await waitFor(page, 'By character view active', () => document.querySelector(':is(#pt-home, #pt-page) .pt-chats-mode-btn[data-mode="character"]')?.getAttribute('aria-selected') === 'true'
                 && [...document.querySelectorAll(':is(#pt-home, #pt-page) .pt-list-header')].some(el => el.textContent === 'Characters'));
             await page.screenshot({ path: `${OUT}/${layout}-by-character.png` });
             await page.locator(':is(#pt-home, #pt-page) .pt-chats-mode-btn[data-mode="recent"]').click();
             await waitFor(page, 'Recent view restored', () => document.querySelector(':is(#pt-home, #pt-page) .pt-chats-mode-btn[data-mode="recent"]')?.getAttribute('aria-selected') === 'true');
-            await page.locator(':is(#pt-home, #pt-page) .pt-chats-new').click();
-            await waitFor(page, 'New chat sheet open', () => !!document.querySelector('#pt-sheet .pt-list-row'));
-            const sheetRows = await page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(el => el.textContent));
-            if (!sheetRows.includes('Choose a character')) throw new Error(`unexpected New chat sheet rows: ${JSON.stringify(sheetRows)}`);
-            await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
-            await waitFor(page, 'New chat sheet closed', () => !document.getElementById('pt-sheet'));
+            // A chat starts from a character: no + beside search.
+            if (await page.evaluate(() => document.querySelectorAll('.pt-chats-search button:not(.pt-search-box *)').length)) throw new Error('a button beside Search everything');
         });
 
         await step("a Most chatted character card opens that person's page, not a chat, and Back returns to Chats", async () => {
@@ -314,11 +310,11 @@ for (const layout of ['phone', 'desktop']) {
             await toggle.click();
             const open = await page.evaluate(() => {
                 const card = document.querySelector(':is(#pt-home, #pt-page) .pt-chat-group-card--open');
-                return { actions: [...card.querySelectorAll('.pt-chat-group-action')].map(el => el.textContent), rows: card.querySelectorAll('.pt-chat-row').length, expanded: card.querySelector('.pt-chat-group-toggle').getAttribute('aria-expanded') };
+                return { actions: [...card.querySelectorAll('.pt-chat-group-action')].map(el => el.textContent), rows: card.querySelectorAll('.pt-chat-row').length, others: [...card.querySelectorAll('.pt-chat-group-panel .pt-rc-title')].map(el => el.textContent), who: card.querySelector('.pt-rc-title').textContent, expanded: card.querySelector('.pt-chat-group-toggle').getAttribute('aria-expanded') };
             });
             await page.screenshot({ path: `${OUT}/${layout}-group.png` });
             await toggle.click();
-            if (open.actions.join() !== 'New chat,All chats,Character' || open.rows < 2 || open.expanded !== 'true') throw new Error(JSON.stringify(open));
+            if (open.actions.join() !== 'New chat,All chats,Character' || open.rows < 2 || open.expanded !== 'true' || open.others.includes(open.who)) throw new Error(JSON.stringify(open));
         });
 
         await step("a row's ⋯ offers New chat, All chats, Pin, Rename and Delete, and does not open the chat", async () => {
@@ -371,8 +367,8 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, 'wait 9', () => document.querySelectorAll('#chat .mes').length > 0 && document.querySelector('.pt-ab-title')?.textContent === 'Seraphina', null, 10000);
             await page.waitForTimeout(600);
             if (!phone) {
-                const alone = await page.evaluate(() => ({ page: document.documentElement.dataset.ptPage ?? '', home: !!document.getElementById('pt-home') }));
-                if (alone.page || alone.home) throw new Error(`the chat does not have the room to itself: ${JSON.stringify(alone)}`);
+                const alone = await page.evaluate(() => ({ page: document.documentElement.dataset.ptPage ?? '', home: !!document.getElementById('pt-home'), lit: document.querySelectorAll('.pt-tab-on').length }));
+                if (alone.page || alone.home || alone.lit) throw new Error(`the chat does not have the room to itself: ${JSON.stringify(alone)}`);
                 await page.locator('.pt-tab[data-tab="chat"]').click();
                 await waitFor(page, 'the list beside the chat', () => document.documentElement.dataset.ptPage === 'pt-chats' && !!document.querySelector('#pt-page .pt-chat-row--open'));
             }
@@ -417,15 +413,16 @@ for (const layout of ['phone', 'desktop']) {
             }
         });
 
-        if (!phone) await step('Chats fills the window: one header line, chats in columns, and it makes room for a panel with no empty wait', async () => {
+        if (!phone) await step('Chats fills the window: one header line, one list with columns that line up, and it makes room for a panel with no empty wait', async () => {
             const look = () => page.evaluate(() => {
                 const at = sel => { const b = document.querySelector(`#pt-home ${sel}`).getBoundingClientRect(); return { left: b.left, right: b.right, mid: Math.round(b.top + b.height / 2) }; };
-                const rows = [...document.querySelectorAll('#pt-home .pt-chats-rows')].sort((a, b) => b.children.length - a.children.length)[0];
-                return { title: at('.pt-home-title').mid, search: at('.pt-search-box').mid, add: at('.pt-chats-new'), columns: getComputedStyle(rows).gridTemplateColumns.split(' ').length, width: innerWidth, over: document.querySelector('#pt-home > .pt-page-body').scrollWidth - document.querySelector('#pt-home > .pt-page-body').clientWidth };
+                const rows = [...document.querySelectorAll('#pt-home .pt-chats-rows > *')].map(row => row.querySelector('.pt-chat-row-main'));
+                const edges = sel => [...new Set(rows.map(row => row.querySelector(sel)).filter(Boolean).map(el => Math.round(el.getBoundingClientRect().left)))];
+                return { title: at('.pt-home-title').mid, search: at('.pt-search-box').mid, end: at('.pt-search-box').right, names: edges('.pt-rc-title'), words: edges('.pt-bubble'), tall: Math.max(...rows.map(row => row.offsetHeight)), width: innerWidth, over: document.querySelector('#pt-home > .pt-page-body').scrollWidth - document.querySelector('#pt-home > .pt-page-body').clientWidth };
             });
             const wide = await look();
-            if (Math.abs(wide.title - wide.search) > 2 || Math.abs(wide.title - wide.add.mid) > 2) throw new Error(`the header is not one line: ${JSON.stringify(wide)}`);
-            if (wide.columns < 2 || wide.add.right < wide.width - 120 || wide.over > 1) throw new Error(`Chats does not fill the window: ${JSON.stringify(wide)}`);
+            if (Math.abs(wide.title - wide.search) > 2) throw new Error(`the header is not one line: ${JSON.stringify(wide)}`);
+            if (wide.names.length !== 1 || wide.words.length !== 1 || wide.tall > 64 || wide.end < wide.width - 120 || wide.over > 1) throw new Error(`Chats does not fill the window: ${JSON.stringify(wide)}`);
             await page.locator('.pt-tab[data-tab="rightNavHolder"]').click();
             await waitFor(page, 'Characters beside Chats', () => document.documentElement.dataset.ptPage === 'rightNavHolder');
             await page.waitForTimeout(400);
@@ -440,6 +437,25 @@ for (const layout of ['phone', 'desktop']) {
             await page.waitForTimeout(400);
             const filled = await page.evaluate(() => [...document.querySelectorAll('.pt-tab')].filter(tab => Number(getComputedStyle(tab.querySelector('.pt-svg-filled') ?? tab.querySelector('.pt-svg')).opacity) === 1).map(tab => tab.dataset.tab));
             if (filled.join() !== 'chat') throw new Error(`filled tabs: ${filled.join(', ')}`);
+        });
+
+        if (!phone) await step('scrolled, the arrow of Most chatted passes under the search field', async () => {
+            const over = await page.evaluate(() => {
+                const list = document.querySelector('#pt-home .pt-quick-picks');
+                const arrow = list.parentElement.querySelector('.pt-scroll-arrow--end');
+                const search = document.querySelector('#pt-home .pt-chats-search').getBoundingClientRect();
+                const body = document.querySelector('#pt-home > .pt-page-body');
+                arrow.style.cssText = 'display: grid';
+                const box = arrow.getBoundingClientRect();
+                body.scrollTop += box.top + box.height / 2 - (search.top + search.height / 2);
+                const now = arrow.getBoundingClientRect();
+                const hit = document.elementFromPoint(now.left + now.width / 2, now.top + now.height / 2);
+                const result = { met: Math.abs(now.top - search.top) < 60, over: arrow.contains(hit) };
+                arrow.style.cssText = '';
+                body.scrollTop = 0;
+                return result;
+            });
+            if (!over.met || over.over) throw new Error(JSON.stringify(over));
         });
 
         if (!phone) {

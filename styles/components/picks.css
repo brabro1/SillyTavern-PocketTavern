@@ -4,6 +4,8 @@
    see; the wheel and a mouse drag scroll it too (src/ui/picks.ts → scrollRow). */
 .pt-scroll-row {
     position: relative;
+    /* Its arrows stack inside the row, so they pass under a search field that stays at the top, like the pictures. */
+    isolation: isolate;
 }
 
 .pt-scroll-arrow {

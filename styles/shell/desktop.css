@@ -206,7 +206,7 @@ html.pt-page-open .pt-home::before {
 }
 
 @container pt-home (min-width: 860px) {
-    /* One header: the title at the start, search in the middle, New chat at the end. */
+    /* One header: the title at the start, search at the end. */
     .pt-home-title {
         position: absolute;
         inset-block-start: 0;
@@ -218,35 +218,22 @@ html.pt-page-open .pt-home::before {
 
     .pt-home .pt-chats-search {
         box-sizing: border-box;
-        justify-content: center;
+        justify-content: flex-end;
         height: var(--topBarBlockSize);
         padding-block: 0;
     }
 
     .pt-home .pt-chats-search > .pt-search-box {
-        flex: 0 1 min(560px, 50%);
+        flex: 0 1 min(400px, 50%);
     }
 
-    .pt-home .pt-chats-new {
-        position: absolute;
-        inset-inline-end: var(--pt-edge);
-    }
-
-    /* With a mouse the header's field and button are 36px, so they keep clear of the window's top edge. */
+    /* With a mouse the field is 36px, so it keeps clear of the window's top edge. */
     @media (pointer: fine) {
-        .pt-home .pt-chats-search .pt-search-box-input,
-        .pt-home .pt-chats-new {
+        .pt-home .pt-chats-search .pt-search-box-input {
             height: 36px;
             min-height: 36px;
-        }
-
-        .pt-home .pt-chats-search .pt-search-box-input {
             padding-block: 0;
             font-size: var(--pt-text-body);
-        }
-
-        .pt-home .pt-chats-new {
-            width: 36px;
         }
     }
 
@@ -258,34 +245,82 @@ html.pt-page-open .pt-home::before {
         --pt-avatar-size: 72px;
     }
 
-    .pt-home .pt-chats-rows {
+    /* The chats are one list with columns that line up, one line each: who, the last words, their other chats,
+       when, ⋯. The row's own boxes give way (display: contents) so its parts sit in the columns. */
+    .pt-home .pt-chat-row-main {
+        align-items: center;
+        min-height: 60px;
+        padding-block: var(--pt-space-2);
+    }
+
+    .pt-home .pt-rc-body {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: calc(var(--pt-space-8) + 2 * var(--pt-space-3));
+        grid-template-columns: clamp(150px, 20cqi, 260px) minmax(0, 1fr) 140px 96px;
+        align-items: center;
+        column-gap: var(--pt-space-5);
+        row-gap: 0;
+        padding-inline-end: var(--pt-space-8);
     }
 
-    /* What a search finds is in the same columns. */
-    .pt-home .pt-list-group {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: var(--pt-space-8);
+    .pt-home .pt-rc-line {
+        display: contents;
     }
 
-    /* The hairlines are between rows, so the first row of the grid has none. */
-    .pt-home .pt-chats-rows > :nth-child(2)::before,
-    .pt-home .pt-list-group > .pt-list-row:nth-child(2)::before {
-        content: none;
-    }
-}
-
-@container pt-home (min-width: 1280px) {
-    .pt-home :is(.pt-chats-rows, .pt-list-group) {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    .pt-home .pt-rc-title {
+        grid-row: 1;
+        grid-column: 1;
     }
 
-    .pt-home .pt-chats-rows > :nth-child(3)::before,
-    .pt-home .pt-list-group > .pt-list-row:nth-child(3)::before {
-        content: none;
+    .pt-home .pt-rc-meta {
+        grid-row: 2;
+        grid-column: 1;
+        flex-wrap: nowrap;
+        margin: 0;
+    }
+
+    /* A renamed chat has its name under who it is with; the rest of the row stays centred on both lines. */
+    .pt-home .pt-chat-row .pt-bubble {
+        grid-row: 1 / span 2;
+        grid-column: 2;
+        align-self: center;
+    }
+
+    .pt-home .pt-chat-row .pt-bubble-text {
+        -webkit-line-clamp: 1;
+    }
+
+    .pt-home .pt-rc-body:not(:has(> .pt-rc-meta)) .pt-rc-title {
+        grid-row: 1 / span 2;
+    }
+
+    .pt-home :is(.pt-rc-when, .pt-rc-now) {
+        grid-row: 1 / span 2;
+        grid-column: 4;
+        justify-self: end;
+    }
+
+    html.pt-desktop .pt-home .pt-chat-row > button.pt-rc-more {
+        top: calc(50% - 16px);
+    }
+
+    /* "2 more chats" sits in its column of the row it belongs to. */
+    .pt-home .pt-chat-group-toggle {
+        position: absolute;
+        inset-block-start: var(--pt-space-2);
+        inset-inline-end: calc(var(--pt-space-8) + 96px + var(--pt-space-5));
+        width: auto;
+        min-width: 140px;
+        margin: 0;
+        white-space: nowrap;
+        padding-inline: var(--pt-space-3);
+    }
+
+    .pt-home .pt-chat-group-panel .pt-chat-row-main {
+        min-height: 44px;
+    }
+
+    .pt-home .pt-chat-group-panel .pt-rc-title {
+        font-weight: 500;
     }
 }
 

@@ -18,28 +18,6 @@
     min-width: 0;
 }
 
-.pt-chats-new {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: var(--pt-radius-sm);
-    background: var(--pt-accent);
-    color: var(--pt-on-accent);
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.pt-chats-new .pt-svg {
-    width: 20px;
-    height: 20px;
-}
-
 .pt-chats-results {
     display: flex;
     flex-direction: column;
@@ -158,6 +136,15 @@ html.pt-edges-lines .pt-chats-rows > :is(.pt-chat-row, .pt-chat-group-card) {
 .pt-chat-group-card--open .pt-chat-group-panel {
     display: flex;
     animation: pt-fade var(--pt-dur) var(--pt-ease);
+}
+
+.pt-chat-group-card--open .pt-chat-group-panel--still {
+    animation: none;
+}
+
+/* The other chats line up with the words above them; whose they are is already said. */
+.pt-chat-group-panel .pt-chat-row-main {
+    padding-inline-start: calc(var(--pt-space-3) + 40px + var(--pt-space-3));
 }
 
 .pt-chat-group-actions {

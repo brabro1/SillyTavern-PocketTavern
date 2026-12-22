@@ -97,53 +97,6 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
             settings.chatsView = mode;
             saveSettings();
         },
-        newChat: anchor => {
-            const context = ctx();
-            const open = context.getCurrentChatId?.() !== undefined;
-            const currentName = context.groupId
-                ? (context.groups?.find(g => String(g.id) === String(context.groupId))?.name ?? '')
-                : (context.name2 ?? '');
-            const assistant = assistantEntry();
-            showSheet(new MenuSheet({
-                title: t('New chat'),
-                anchor,
-                fill: body => {
-                    const rows: (HTMLButtonElement | HTMLDivElement)[] = [];
-                    if (open && currentName) {
-                        rows.push(listRow({
-                            rawTitle: t('New chat with {name}', { name: currentName }),
-                            subtitle: 'Start a fresh chat with this character',
-                            icon: 'chat-plus',
-                            onClick: () => {
-                                closeSheet(true);
-                                document.querySelector(START_NEW_CHAT)?.click();
-                            },
-                        }));
-                    }
-                    rows.push(listRow({
-                        title: 'Choose a character',
-                        subtitle: 'Pick someone from your Characters list',
-                        icon: 'users',
-                        onClick: () => {
-                            closeSheet(true);
-                            currentShell()?.onTab('rightNavHolder');
-                        },
-                    }));
-                    if (assistant) {
-                        rows.push(listRow({
-                            title: 'Ask the Assistant',
-                            subtitle: 'Quick chat without picking a character',
-                            icon: 'bot',
-                            onClick: () => {
-                                closeSheet(true);
-                                assistant.open();
-                            },
-                        }));
-                    }
-                    body.append(listGroup({ rows }));
-                },
-            }));
-        },
         get assistant() {
             return assistantEntry();
         },

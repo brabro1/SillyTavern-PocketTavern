@@ -5,7 +5,7 @@
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { avatar } from '../ui/avatar.ts';
-import { chatRow, chatWhen, parseChatTime } from '../ui/chat-row.ts';
+import { chatRow, chatTitle, chatWhen, parseChatTime } from '../ui/chat-row.ts';
 import { emptyState } from '../ui/feedback.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { heroCard } from '../ui/hero-card.ts';
@@ -70,8 +70,6 @@ export function chatsPage(actions: {
     /** 'recent' or 'character'. */
     chatsView?: () => string;
     setChatsView?: (mode: string) => void;
-    /** The + beside the search field. */
-    newChat?: (anchor: HTMLElement) => void;
     /** SillyTavern's Assistant, when it has one. */
     assistant: { picture: string; open: () => void } | null;
     /** What to do with the character (or group) of a chat. */
@@ -120,15 +118,18 @@ export function chatsPage(actions: {
                 }
                 results.querySelector('.pt-list-row, .pt-chat-row-main')?.click();
             });
-            const newBtn = actions.newChat ? h('button', {
-                type: 'button',
-                class: 'pt-chats-new pt-focus pt-press',
-                'aria-label': 'New chat',
-                title: 'New chat',
-                onclick: event => actions.newChat!(event.currentTarget as HTMLElement),
-            }, [svgIcon('plus')]) : null;
-            body.append(h('div', { class: 'pt-chats-search' }, [search, newBtn]), results);
+            body.append(h('div', { class: 'pt-chats-search' }, [search]), results);
 
+            /** A chat in the dropdown under its character: the character is named above it, so it says which chat it is. */
+            const otherRow = (chat: RecentChat) => chatRow({
+                who: chatTitle(chat.file_name).text,
+                fileName: '',
+                preview: chat.mes ?? '',
+                time: parseChatTime(chat.last_mes),
+                open: actions.isOpen(chat),
+                onOpen: () => actions.openChat(chat),
+                onMenu: button => actions.chatMenu(chat, button),
+            });
             const row = (chat: RecentChat) => {
                 const who = actions.owner(chat);
                 return chatRow({
@@ -168,7 +169,7 @@ export function chatsPage(actions: {
                         action('history', 'All chats', actions.withOwner.allChats),
                         actions.withOwner.character && !latest.group ? action('user', 'Character', actions.withOwner.character) : null,
                     ]),
-                    ...chats.slice(1).map(row),
+                    ...chats.slice(1).map(otherRow),
                 ]);
                 const name = actions.owner(latest).name;
                 const toggle = h('button', { type: 'button', class: 'pt-chat-group-toggle pt-focus' }, [
@@ -182,8 +183,13 @@ export function chatsPage(actions: {
                     if (open) openGroups.add(key);
                     else openGroups.delete(key);
                 };
-                toggle.addEventListener('click', () => setOpen(!card.classList.contains('pt-chat-group-card--open')));
+                toggle.addEventListener('click', () => {
+                    panel.classList.remove('pt-chat-group-panel--still');
+                    setOpen(!card.classList.contains('pt-chat-group-card--open'));
+                });
                 card.append(toggle, panel);
+                // Drawn again while open, it stays as it is instead of fading in once more.
+                panel.classList.toggle('pt-chat-group-panel--still', openGroups.has(key));
                 setOpen(openGroups.has(key));
                 return card;
             };
