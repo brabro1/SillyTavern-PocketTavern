@@ -1,6 +1,15 @@
 /** Shown in Settings → About → What's new, and once after each update. Newest first; the last six releases (AGENTS.md → 8.1). */
 export const CHANGES = [
     {
+        version: '3.5.5',
+        items: [
+            "Ready for SillyTavern 1.20, and Pocket Tavern now starts from 7 files instead of more than 200, which helps most on a slow connection.",
+            "Sync: what you delete on one device no longer comes back there after Sync now.",
+            "The last words you typed are kept, and voice input keeps going, when SillyTavern reloads the chat you are in.",
+            "Changing a character's picture no longer stops Pocket Tavern, and a renamed character stays the one SillyTavern opens at start-up.",
+        ],
+    },
+    {
         version: '3.5.2',
         items: [
             "Enhance my draft polishes what you typed, while Write for me writes the message in its own words from your idea, and every Draft helper setting now does its job.",
@@ -44,15 +53,6 @@ export const CHANGES = [
             "Long chats scroll more smoothly, and switching chats and opening pages are quicker.",
             "New XS text size (#38), a switch for SillyTavern's full timestamps (#39), and slash commands no longer leave \"is writing…\" on screen (#40).",
             "World Info Drawer (#20) and WorldInfo Info (#17) fit in cleanly, and many small fixes across Chats, Characters, Lorebooks and Settings.",
-        ],
-    },
-    {
-        version: '3.2.3',
-        items: [
-            "Sync keeps your devices up to date by itself, within seconds, without reloading.",
-            "Edit, rename, re-picture, tag or delete any character without opening their chat.",
-            "Extension menus stay open when tapped (#37), connection profiles apply reliably, and your persona stays with each chat.",
-            "On a phone, the Welcome screen scrolls above the tab bar so no recent chat is cut off.",
         ],
     },
 ];
