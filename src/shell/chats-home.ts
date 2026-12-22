@@ -1,7 +1,6 @@
 // The Chats home (DESIGN.md → Chats): the Chats page's recent and pinned chats, its search over everything
 // (chats, characters, lorebooks, settings), Chats as the home while no chat is open, and opening a chat from there.
 // The page itself is src/views/chats.ts; this file feeds it from SillyTavern.
-import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { characterLibraryOpen } from '../compat/character-library.ts';
 import { currentShell } from './app-shell.ts';
@@ -13,7 +12,6 @@ import { CHAT, LOREBOOK_PICKER, STOP_BUTTON, WELCOME_RECENT_CHATS } from '../st/
 import { isShown } from './history.ts';
 import { syncCharAccent } from '../features/char-accent.ts';
 import { syncChatCover } from '../features/chat-cover.ts';
-import { fullPicture } from '../features/pictures.ts';
 import { openLorebook } from '../st/lorebooks.ts';
 import { revealSetting, SEARCH_PAGES, settingItems } from '../st/settings.ts';
 import { safe } from '../core/lifecycle.ts';

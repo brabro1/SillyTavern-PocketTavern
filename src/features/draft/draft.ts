@@ -109,7 +109,7 @@ function changeBox(text: string) {
     setBox(text);
 }
 
-function replyIsRunning() {
+export function replyIsRunning() {
     const stop = document.querySelector(STOP_BUTTON);
     return !!stop && stop.offsetParent !== null && getComputedStyle(stop).display !== 'none';
 }
@@ -202,7 +202,7 @@ async function withProfile<T>(name: string, fn: () => Promise<T>): Promise<T> {
 }
 
 /** The Response length (tokens) set for the API in use, or 0 when it cannot be read. */
-function responseTokens() {
+export function responseTokens() {
     const c = ctx();
     if (c.mainApi === 'openai') return Number(c.chatCompletionSettings?.openai_max_tokens) || 0;
     return Number(document.querySelector(RESPONSE_LENGTH_TEXT)?.value) || 0;

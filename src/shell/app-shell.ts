@@ -1070,8 +1070,8 @@ class Shell {
         this.appbar.classList.toggle('pt-ab-root', !!pageId && !card && isRoot);
         root.classList.toggle('pt-page-wide', (pageId === 'rightNavHolder' && !card) || pageId === 'backgrounds-button' || pageId === 'persona-management-button');
         for (const [id, button] of this.tabs) {
-            // On desktop a chat with nothing beside it is no place on the rail: Chats lights up while the list shows.
-            const on = id === tabId && !(wide && !pageId && this.chatHeaderInfo().hasChat);
+            // On desktop a chat with nothing (or its own story) beside it is no place on the rail: Chats lights up while the list shows.
+            const on = id === tabId && !(wide && (!pageId || pageId === 'pt-story') && this.chatHeaderInfo().hasChat);
             button.classList.toggle('pt-tab-on', on);
             if (on) button.setAttribute('aria-current', 'page');
             else button.removeAttribute('aria-current');

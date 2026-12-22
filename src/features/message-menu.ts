@@ -237,9 +237,9 @@ export function openMessageMenu(message: HTMLElement) {
                         deps.closeSheet(true);
                         deps.buzz(8);
                         const nowPinned = toggleMessagePin(message);
-                        globalThis.toastr?.success(t(nowPinned ? 'Message pinned.' : 'Message unpinned.'), '', { timeOut: 2000 });
+                        globalThis.toastr?.success(t(nowPinned ? 'Saved to Moments.' : 'Removed from Moments.'), '', { timeOut: 2000 });
                     },
-                }, [deps.ui('bookmark', 'pt-menu-row-icon'), h('span', { text: pinned ? 'Unpin message' : 'Pin message' })]));
+                }, [deps.ui('bookmark', 'pt-menu-row-icon'), h('span', { text: pinned ? 'Remove from Moments' : 'Save moment' })]));
             }
             const danger: HTMLButtonElement[] = [];
             const edit = message.querySelector('.mes_edit');

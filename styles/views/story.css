@@ -1,0 +1,166 @@
+/* The Story page (DESIGN.md → Story; src/views/story.ts). */
+
+.pt-story-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-6);
+}
+
+/* The recap is read, not scanned: the reading size and room between its lines. */
+.pt-story-text {
+    margin: 0;
+    max-width: 62ch;
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-md);
+    line-height: 1.6;
+}
+
+.pt-story-text + .pt-story-text {
+    margin-top: var(--pt-space-1);
+}
+
+.pt-story-state {
+    margin: 0;
+    max-width: 62ch;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    line-height: 1.45;
+}
+
+.pt-story-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pt-space-2);
+    margin-top: var(--pt-space-2);
+}
+
+.pt-story-quote {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+}
+
+/* -- Map: a row a path. The lines are drawn cell by cell, 24px a step, so they meet from row to row. -- */
+
+.pt-paths {
+    display: flex;
+    flex-direction: column;
+    margin-inline: calc(-1 * var(--pt-space-3));
+}
+
+.pt-path {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    min-height: 64px;
+    margin: 0;
+    padding: 0 var(--pt-space-3);
+    border: 0;
+    border-radius: var(--pt-radius-sm);
+    background: transparent;
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    text-align: start;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pt-path:active,
+.pt-path--here {
+    background: var(--pt-surface);
+}
+
+@media (hover: hover) {
+    .pt-path:hover {
+        background: var(--pt-surface);
+    }
+}
+
+.pt-path > .pt-list-row-text {
+    align-self: center;
+    padding-block: var(--pt-space-2);
+}
+
+.pt-path > :is(.pt-list-row-chevron, .pt-path-here) {
+    flex: 0 0 auto;
+    align-self: center;
+    margin-inline-start: var(--pt-space-2);
+}
+
+.pt-path-here {
+    color: var(--pt-accent);
+    font-size: var(--pt-text-xs);
+    font-weight: 650;
+}
+
+.pt-path-cell,
+.pt-path-dot {
+    position: relative;
+    flex: 0 0 24px;
+}
+
+.pt-path-cell--line::before,
+.pt-path-cell--turn::after,
+.pt-path-dot::before,
+.pt-path-dot::after {
+    content: "";
+    position: absolute;
+    box-sizing: border-box;
+}
+
+/* A line that goes on past this row. */
+.pt-path-cell--line::before {
+    inset-block: 0;
+    inset-inline-start: 7px;
+    width: 2px;
+    background: var(--pt-line);
+}
+
+.pt-path-cell--on::before {
+    background: var(--pt-accent);
+}
+
+/* The turn from the parent's line to this path's dot. */
+.pt-path-cell--turn::after {
+    inset-block: 0 calc(50% - 1px);
+    inset-inline: 7px 0;
+    border: solid var(--pt-line);
+    border-width: 0;
+    border-inline-start-width: 2px;
+    border-block-end-width: 2px;
+    border-end-start-radius: 10px;
+}
+
+.pt-path-cell--turn-on::after {
+    z-index: 1;
+    border-color: var(--pt-accent);
+}
+
+/* The path's own dot, and the start of the line its own paths leave from. */
+.pt-path-dot::after {
+    top: calc(50% - 6px);
+    inset-inline-start: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--pt-text-muted);
+}
+
+.pt-path--on > .pt-path-dot::after {
+    background: var(--pt-accent);
+}
+
+.pt-path-dot--more::before {
+    inset-block: 50% 0;
+    inset-inline-start: 7px;
+    width: 2px;
+    background: var(--pt-line);
+}
+
+.pt-path-dot--way::before {
+    background: var(--pt-accent);
+}

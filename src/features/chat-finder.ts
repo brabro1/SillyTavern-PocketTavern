@@ -6,6 +6,7 @@ import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { unfold } from '../views/messages.ts';
 import { CHAT } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
+import { bringMessage } from './chat-scroll.ts';
 
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'chat finder';
@@ -89,17 +90,9 @@ async function showFinderHit(index: number) {
     finder.index = (index + finder.hits.length) % finder.hits.length;
     const id = finder.hits[finder.index];
     finder.bar.querySelector('.pt-find-count')!.textContent = `${finder.index + 1}/${finder.hits.length}`;
-    // Older messages may not be on the page yet: ask SillyTavern to load more.
-    for (let tries = 0; tries < 60 && !document.querySelector(`${CHAT} .mes[mesid="${id}"]`); tries++) {
-        if (finder.seq !== token || !finder.bar || !deps.active()) return;
-        const more = document.getElementById('show_more_messages');
-        if (!more) break;
-        more.click();
-        await new Promise(resolve => setTimeout(resolve, 150));
-    }
+    const mes = await bringMessage(id, () => finder.seq === token && !!finder.bar && deps.active());
     if (finder.seq !== token || !finder.bar || !deps.active()) return;
     clearFinderMarks();
-    const mes = document.querySelector(`${CHAT} .mes[mesid="${id}"]`);
     if (!mes) {
         // The matched message may have been deleted while search was open; refresh hits once.
         if (id >= (deps.context().chat?.length ?? 0)) runChatSearch();

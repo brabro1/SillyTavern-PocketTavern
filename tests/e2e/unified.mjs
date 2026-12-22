@@ -197,12 +197,18 @@ async function walk(layout) {
             await context.selectCharacterById(String(context.characters.length - 1));
         });
         await wait(1500);
-        await step('A chat', () => page.evaluate(() => { if (document.documentElement.dataset.ptPage) document.querySelector('.pt-tab-on')?.click(); }));
+        await step('A chat', () => page.evaluate(small => { if (document.documentElement.dataset.ptPage) document.querySelector(small ? '.pt-tab[data-tab="chat"]' : '.pt-tab-on')?.click(); }, phone));
         for (const [name, button] of [['The chat menu', '.pt-ab-menu'], ['Reply and tools', '.pt-plus-btn'], ['Who you are', '.pt-persona-chip']]) {
             await step(name, () => page.evaluate(sel => [...document.querySelectorAll(sel)].find(item => item.checkVisibility())?.click(), button));
             await page.keyboard.press('Escape');
             await wait(400);
         }
+        await step('Story', async () => {
+            await page.evaluate(() => [...document.querySelectorAll('.pt-ab-menu')].find(item => item.checkVisibility())?.click());
+            await wait(500);
+            await page.locator('#pt-sheet .pt-list-row', { hasText: 'Story' }).click();
+        });
+        for (const part of ['Moments', 'Map']) await step(`Story, ${part}`, () => page.locator('#pt-page .pt-segment', { hasText: part }).click());
     } finally {
         await page.evaluate(was => {
             Object.assign(SillyTavern.getContext().extensionSettings.mobileUI, was);

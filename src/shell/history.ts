@@ -98,6 +98,7 @@ export function openOverlays() {
 
 function pageDepth(id: string | null): number {
     if (!id || id === 'pt-chats') return 0;
+    if (id === 'pt-story') return 1;
     if (SUB_PAGES[id]) return pageDepth(SUB_PAGES[id]) + 1;
     if (id === 'rightNavHolder' && deps.characterCardShown?.()) return 2;
     const place = deps.placeOf?.(id);

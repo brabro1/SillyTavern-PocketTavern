@@ -114,3 +114,20 @@ export function stopChatScroll() {
     newest.timers.clear();
     newest.until = 0;
 }
+
+/**
+ * A message of the open chat, by its number. Older ones may not be on the page yet: SillyTavern is asked for more until
+ * it is there. `wanted` says whether anyone still waits for it.
+ */
+export async function bringMessage(id: number, wanted: () => boolean): Promise<HTMLElement | null> {
+    const find = () => document.querySelector(`${CHAT} > .mes[mesid="${id}"]`);
+    // You asked for another place than the newest message: a chat that has just opened stops holding on to it.
+    newest.until = 0;
+    for (let tries = 0; tries < 60 && !find(); tries++) {
+        const more = document.getElementById('show_more_messages');
+        if (!more || !wanted()) break;
+        more.click();
+        await new Promise(resolve => setTimeout(resolve, 150));
+    }
+    return wanted() ? find() : null;
+}

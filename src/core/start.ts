@@ -34,7 +34,7 @@ import { active, ctx, EXTENSION_ROOT, isWide, loadSettings, LOG, setPaused, sett
 import { HOTSWAP_ENABLED } from '../st/selectors.ts';
 import { applyState, chatLoading, onGenerating, onScreenChange, onStrayScroll, scheduleIosViewport, setFeatureClasses, syncConnectionBanner, syncIosViewport } from './activation.ts';
 import { setupAiScreenHelpers, setupCharacterScreens, setupCompat, setupFeatures, setupLorebookHelpers, setupMessageView, setupPersonaScreens, setupSettingsHelpers } from './wiring.ts';
-import { registerOwnPages } from './own-pages.ts';
+import { refreshStory, registerOwnPages } from './own-pages.ts';
 import { safe } from './lifecycle.ts';
 
 const SOURCE = 'start';
@@ -242,6 +242,7 @@ function init() {
             foldLongMessages();
             markMissingAvatars();
             syncPinnedMarks();
+            refreshStory();
         }), 220);
     };
     if (event_types.MESSAGE_DELETED) {

@@ -40,6 +40,9 @@ import { SECTIONS as DRAFT_SECTIONS } from '../features/draft/engine.ts';
 import { builtInInstruction, draftSettings, profileNames, resetDraftSettings, saveDraftSettings, setupDraft, standaloneInstalled } from '../features/draft/draft.ts';
 import { onVoiceChatReset } from '../features/voice/voice.ts';
 import { chatsPage } from '../views/chats.ts';
+import { editingRecap, storyPage } from '../views/story.ts';
+import { currentRecap, recapRun, saveRecap, stopRecap, storyMap, storyNumbers, writeRecap } from '../features/story.ts';
+import { currentPins, jumpToMessage, removePin } from '../features/message-pins.ts';
 import { characterPage } from '../views/character.ts';
 import { aiStatus, aiQuickRows, aiQuickSliders, openPresetsOn } from '../st/ai.ts';
 import { filterByTag } from '../st/character-list.ts';
@@ -50,12 +53,12 @@ import { pickChatLook, setAppearance, stChatStyleName } from '../themes/appearan
 import { currentTheme, importSillyTavernTheme, loadSillyTavernThemes, stThemes } from '../themes/st-themes.ts';
 import type { StTheme } from '../themes/st-themes.ts';
 import { currentShell } from '../shell/app-shell.ts';
-import { extensionDrawers, openPage, showCharacterList } from '../shell/pages.ts';
+import { closePages, currentPageId, extensionDrawers, openPage, showCharacterList } from '../shell/pages.ts';
+import { isFloatingWindowOpen } from '../shell/windows.ts';
+import type { RecentChat } from '../ui/chat-row.ts';
 import { scheduleHistorySync } from '../shell/history.ts';
 import { openChoiceSheet } from '../shell/choice-sheet.ts';
-import { closeSheet, MenuSheet, showSheet } from '../shell/sheet.ts';
-import { listGroup, listRow } from '../ui/list.ts';
-import { START_NEW_CHAT } from '../st/selectors.ts';
+import { LAST_MESSAGE_BRANCH } from '../st/selectors.ts';
 import { ggPresent } from '../compat/guided-generations.ts';
 import { lorebookList, openLorebook, openLorebookSettings, pickActiveLorebooks } from '../st/lorebooks.ts';
 import { installApp, isStandalone, openSillyTavernSection, openSillyTavernUpdates, openWhatsNew, pickTheme, SETTINGS_SECTIONS, setSwitch, SEARCH_PAGES, settingSearchField, statusText, syncSettingsInputs, updatePocketTavern, updateStatusLine, yourThemeColors } from '../st/settings.ts';
@@ -68,6 +71,12 @@ const SOURCE = 'own-pages';
 
 /** A character's page opened from Chats (a quick pick, a chat's picture): Back returns to Chats. */
 export const characterFromChats: { chid: string | null } = { chid: null };
+
+/** Draws the Story page again, in the panel or in its own window, unless someone is writing in it. */
+export function refreshStory() {
+    if (!(currentPageId() === 'pt-story' || isFloatingWindowOpen('pt-story')) || editingRecap(ctx().getCurrentChatId() ?? '')) return;
+    refreshOwnPage();
+}
 
 /** Opens a chat's character's page, without opening the chat. */
 function showCharacterFromChats(chat: { avatar?: string }) {
@@ -107,6 +116,37 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         },
     }));
     loadStartModules();
+    const openPath = (file: string) => {
+        const context = ctx();
+        if (file === context.getCurrentChatId()) return void (isWide() || closePages());
+        void openChatFile({ file_name: file, ...(context.groupId ? { group: context.groupId } : { avatar: context.characters[context.characterId as number]?.avatar }) } as RecentChat);
+    };
+    definePage('pt-story', storyPage({
+        chat: () => ctx().getCurrentChatId() ?? '',
+        count: () => ctx().chat?.length ?? 0,
+        recap: currentRecap,
+        run: recapRun,
+        write: writeRecap,
+        stop: stopRecap,
+        save: saveRecap,
+        moments: currentPins,
+        goTo: mesId => {
+            // On a phone the page covers the chat.
+            if (!isWide()) closePages();
+            void jumpToMessage(mesId);
+        },
+        forget: mesId => {
+            removePin(mesId);
+            refreshOwnPage();
+        },
+        map: storyMap,
+        openPath,
+        newPath: () => {
+            if (!isWide()) closePages();
+            document.querySelector(LAST_MESSAGE_BRANCH)?.click();
+        },
+        numbers: storyNumbers,
+    }));
     definePage('pt-character', characterPage({
         character: () => {
             const character = targetCharacter();

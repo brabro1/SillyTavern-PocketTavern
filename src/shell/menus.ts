@@ -7,12 +7,11 @@ import { h } from '../core/dom.ts';
 import { PICTURE_MENU_ITEMS } from '../st/selectors.ts';
 import { t } from '../core/i18n.ts';
 import { openChatFinder } from '../features/chat-finder.ts';
-import { openChatInsights } from '../features/chat-insights.ts';
-import { currentPins, openPinnedSheet } from '../features/message-pins.ts';
 import { cancelDraft, canUndo, cycleWritingAs, draftRunning, isDrafting, previewNote, refineChoices, refineDraft, runDraft, startDraft, stopDraft, undoDraft, writingAsName } from '../features/draft/draft.ts';
 import { openTranslateSheet } from '../features/translate.ts';
 import { isFocusMode, toggleFocusMode } from './app-shell.ts';
 import { closeSheet, currentSheet, MenuSheet, showSheet } from './sheet.ts';
+import { openPage } from './pages.ts';
 import { aiQuickRows } from '../st/ai.ts';
 import { activeLorebookScopes, lorebookList, openLorebookScope } from '../st/lorebooks.ts';
 import { listGroup, listRow } from '../ui/list.ts';
@@ -282,9 +281,10 @@ export function openChatMenu() {
                 closeSheet(true);
                 openChatFinder();
             },
-            pins: () => openPinnedSheet(),
-            pinCount: currentPins().length,
-            insights: () => openChatInsights(),
+            story: () => {
+                closeSheet(true);
+                openPage('pt-story');
+            },
             focus: () => {
                 closeSheet(true);
                 toggleFocusMode();

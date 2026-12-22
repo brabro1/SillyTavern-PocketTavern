@@ -35,6 +35,8 @@ export const CHARACTER_POPUP_CLOSE = '#character_cross';
 
 /** The chat's scroll container; SillyTavern empties it when a chat loads. */
 export const CHAT = '#chat';
+/** The last message's Create branch button. */
+export const LAST_MESSAGE_BRANCH = '#chat > .last_mes .mes_create_branch';
 /** The text box SillyTavern puts in a message while you edit it. */
 export const MESSAGE_EDITOR = '#curEditTextarea' as Selector<HTMLTextAreaElement>;
 /** SillyTavern's Delete messages confirmation bar and its buttons inside #form_sheld. */

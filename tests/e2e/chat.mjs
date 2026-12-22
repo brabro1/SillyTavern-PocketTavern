@@ -307,31 +307,21 @@ for (const layout of ['phone', 'desktop']) {
             }
         });
 
-        await step('Story Moments pins a message, jumps from Pinned messages, and Chat insights shows local stats', async () => {
+        await step('Save moment marks the message and lists it in Story → Moments; removing it there takes the mark off', async () => {
             try {
-                // Pin the last message via its ⋯ menu.
                 await page.evaluate(() => document.querySelector('#chat .mes.last_mes .extraMesButtonsHint')?.click());
                 await page.waitForFunction(() => !!document.querySelector('#pt-sheet.pt-sheet-open .pt-menu-row'), null, { timeout: 5000 });
-                await page.locator('#pt-sheet .pt-menu-row', { hasText: 'Pin message' }).click();
+                await page.locator('#pt-sheet .pt-menu-row', { hasText: 'Save moment' }).click();
                 await page.waitForFunction(() => !!document.querySelector('#chat .mes.last_mes.pt-mes-pinned'), null, { timeout: 5000 });
-                // Open Chat ⋯ → Pinned messages and verify the pin is listed, then unpin it cleanly.
                 await page.locator('#pt-appbar .pt-ab-menu').click();
-                await page.waitForFunction(() => !!document.querySelector('#pt-sheet.pt-sheet-open .pt-list-row'), null, { timeout: 5000 });
-                await page.locator('#pt-sheet .pt-list-row', { hasText: 'Pinned messages' }).click();
-                await page.waitForFunction(() => document.querySelectorAll('#pt-sheet .pt-pin-row').length >= 1, null, { timeout: 5000 });
-                await page.locator('#pt-sheet .pt-pin-row .pt-icon-btn').first().click();
+                await page.locator('#pt-sheet .pt-list-row', { hasText: 'Story' }).click();
+                await page.waitForFunction(() => document.documentElement.dataset.ptPage === 'pt-story', null, { timeout: 5000 });
+                await page.locator('#pt-page .pt-segment', { hasText: 'Moments' }).click();
+                await page.locator('#pt-page .pt-list-row .pt-icon-button').first().click();
                 await page.waitForFunction(() => !document.querySelector('#chat .mes.pt-mes-pinned'), null, { timeout: 5000 });
-                await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
-                await page.waitForFunction(() => !document.getElementById('pt-sheet'), null, { timeout: 5000 });
-                // Open Chat ⋯ → Chat insights and verify KPIs + voice balance render.
-                await page.locator('#pt-appbar .pt-ab-menu').click();
-                await page.waitForFunction(() => !!document.querySelector('#pt-sheet.pt-sheet-open .pt-list-row'), null, { timeout: 5000 });
-                await page.locator('#pt-sheet .pt-list-row', { hasText: 'Chat insights' }).click();
-                await page.waitForFunction(() => document.querySelectorAll('#pt-sheet .pt-insight-card').length === 3 && !!document.querySelector('#pt-sheet .pt-insight-bar'), null, { timeout: 5000 });
-                await page.waitForTimeout(300);
-                await page.screenshot({ path: `${OUT}/${layout}-insights.png` });
-                await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
-                await page.waitForFunction(() => !document.getElementById('pt-sheet'), null, { timeout: 5000 });
+                await page.locator('#pt-page .pt-segment', { hasText: 'Recap' }).click();
+                await page.locator('#pt-appbar .pt-ab-back').click();
+                await page.waitForFunction(() => !document.documentElement.dataset.ptPage, null, { timeout: 5000 });
             } finally {
                 await page.evaluate(() => {
                     const s = SillyTavern.getContext().extensionSettings.mobileUI;
