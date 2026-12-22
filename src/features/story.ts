@@ -5,6 +5,8 @@ import { chatTitle } from '../ui/chat-row.ts';
 import { readFromChat, saveWithChat } from './chat-store.ts';
 import { ask, readyToAsk, stopAsking } from './ask.ts';
 import { storyOptions } from './story-options.ts';
+import { plainLine, roomFor, weigh } from './story-text.ts';
+import type { Memory } from './memory.ts';
 import type { AppDeps } from '../core/deps.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
 
@@ -57,26 +59,6 @@ export async function saveRecap(text: string, upTo: number) {
 /** The recap being written: which messages it reads now, out of how many. */
 export const recapRun: { busy: boolean; from: number; to: number; total: number } = { busy: false, from: 0, to: 0, total: 0 };
 
-/** A message as the recap reads it. */
-function line(message: StMessage) {
-    const words = String(message.mes ?? '').replace(/<[^>]+>/g, ' ').replace(/[ \t]+/g, ' ').trim();
-    return words ? `${message.name}: ${words}` : '';
-}
-
-/** About how many tokens a text is: other scripts take more of them per letter than English does. */
-function weigh(text: string) {
-    let other = 0;
-    for (const letter of text) if (letter.charCodeAt(0) > 0x2ff) other++;
-    return other + (text.length - other) / 3.6;
-}
-
-/** How much of the chat one request can hold. */
-function roomFor() {
-    const context = deps.context();
-    const limit = context.mainApi === 'openai' ? Number(context.chatCompletionSettings?.openai_max_context) : Number(context.maxContext);
-    return Math.min(16000, Math.max(1200, ((limit || 4096) - recapKind().tokens - 500) * 0.75));
-}
-
 function recapPrompt(before: string, lines: string[]) {
     const you = deps.context().name1;
     const { recapLanguage, recapNotes } = storyOptions();
@@ -122,12 +104,12 @@ export async function writeRecap() {
     const same = () => deps.context().getCurrentChatId() === chatId;
     Object.assign(recapRun, { busy: true, from: next + 1, to: next + 1, total: chat.length });
     try {
-        const room = roomFor();
+        const room = roomFor(context, recapKind().tokens);
         while (next < chat.length) {
             const lines: string[] = [];
             const start = next;
             for (let used = weigh(text); next < chat.length; next++) {
-                const words = chat[next]?.is_system ? '' : line(chat[next]);
+                const words = chat[next]?.is_system ? '' : plainLine(chat[next]);
                 const size = weigh(words);
                 if (lines.length && used + size > room) break;
                 // One message longer than the room keeps its start.
@@ -177,9 +159,12 @@ export type StoryPath = {
     paths: StoryPath[];
 };
 
-type Saved = { file: string; parent: string; messages: StMessage[] | null };
+type Meta = { main_chat?: string; pocket_tavern?: { memory?: { items?: Memory[] } } };
+type Saved = { file: string; parent: string; messages: StMessage[] | null; remembers: Memory[] };
 
 const bare = (name: unknown) => String(name ?? '').replace(/\.jsonl$/i, '');
+
+const remembered = (meta: Meta | undefined) => (Array.isArray(meta?.pocket_tavern?.memory?.items) ? meta.pocket_tavern.memory.items : []);
 
 async function post(url: string, body: Record<string, unknown>) {
     const response = await fetch(url, { method: 'POST', headers: deps.context().getRequestHeaders(), body: JSON.stringify(body) });
@@ -188,13 +173,13 @@ async function post(url: string, body: Record<string, unknown>) {
 }
 
 /** A saved chat's messages and the chat it came from, from SillyTavern. */
-async function readChat(file: string): Promise<{ parent: string; messages: StMessage[] }> {
+async function readChat(file: string): Promise<Omit<Saved, 'file'> & { messages: StMessage[] }> {
     const context = deps.context();
     const character = context.characters[context.characterId as number];
     const lines = await (context.groupId ? post('/api/chats/group/get', { id: file }) : post('/api/chats/get', { ch_name: character?.name, file_name: file, avatar_url: character?.avatar }));
-    const list = (Array.isArray(lines) ? lines : []) as (StMessage & { chat_metadata?: { main_chat?: string } })[];
+    const list = (Array.isArray(lines) ? lines : []) as (StMessage & { chat_metadata?: Meta })[];
     const head = list[0]?.chat_metadata ? list[0] : null;
-    return { parent: bare(head?.chat_metadata?.main_chat), messages: head ? list.slice(1) : list };
+    return { parent: bare(head?.chat_metadata?.main_chat), messages: head ? list.slice(1) : list, remembers: remembered(head?.chat_metadata) };
 }
 
 /** Every saved chat with this character or group, and the chat each one came from. */
@@ -212,7 +197,7 @@ async function savedChats(): Promise<Map<string, Saved>> {
         return found;
     }
     const list = await post('/api/characters/chats', { avatar_url: context.characters[context.characterId as number]?.avatar, metadata: true });
-    const chats = (Object.values(list ?? {}) as (RecentChat & { chat_metadata?: { main_chat?: string } })[]).filter(chat => chat?.file_name);
+    const chats = (Object.values(list ?? {}) as (RecentChat & { chat_metadata?: Meta })[]).filter(chat => chat?.file_name);
     // TauriTavern lists them without where they came from, so there each one is read too.
     if (chats.length && !chats.some(chat => chat.chat_metadata)) {
         await readAll(chats.slice(0, MAX_PATHS).map(chat => bare(chat.file_name)));
@@ -220,9 +205,15 @@ async function savedChats(): Promise<Map<string, Saved>> {
     }
     for (const chat of chats) {
         const file = bare(chat.file_name);
-        found.set(file, { file, parent: bare(chat.chat_metadata?.main_chat), messages: null });
+        found.set(file, { file, parent: bare(chat.chat_metadata?.main_chat), messages: null, remembers: remembered(chat.chat_metadata) });
     }
     return found;
+}
+
+/** The other saved chats with this character or group that remember something. */
+export async function chatsThatRemember(): Promise<{ title: string; items: Memory[] }[]> {
+    const open = bare(deps.context().getCurrentChatId());
+    return [...(await savedChats()).values()].filter(chat => chat.file !== open && chat.remembers.length).map(chat => ({ title: chatTitle(chat.file).text, items: chat.remembers }));
 }
 
 /** How many messages two chats share from the start. */
@@ -243,7 +234,7 @@ export async function storyMap(): Promise<StoryPath | null> {
     const open = bare(context.getCurrentChatId());
     if (!open) return null;
     const chats = await savedChats();
-    chats.set(open, { file: open, parent: bare(context.chatMetadata?.main_chat), messages: messages() });
+    chats.set(open, { file: open, parent: bare(context.chatMetadata?.main_chat), messages: messages(), remembers: [] });
     // Up to where it started; a chat that is gone, or a circle, ends the climb.
     const way = [open];
     for (let up = chats.get(open)!.parent; up && chats.has(up) && !way.includes(up); up = chats.get(up)!.parent) way.push(up);

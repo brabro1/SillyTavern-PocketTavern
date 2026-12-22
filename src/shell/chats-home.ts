@@ -339,7 +339,7 @@ export async function searchIndexForHome() {
         { kind: 'place', title: 'Pocket Tavern', icon: 'pocket', text: 'Pocket Tavern', run: () => openPage('pt-pocket') },
         ...(createOffered() ? [{ kind: 'place', title: 'Create with help', icon: 'sprout', text: `Create New character persona lorebook entry ${t('Create with help')} ${t('New character')}`, run: () => deps.openCreate('character') }] : []),
         { kind: 'place', title: 'Create with help', subtitle: 'Settings', icon: 'sprout', text: `Create settings length instruction words second look ${t('Create with help')} ${t('Settings')}`, run: () => openPage('pt-create-settings') },
-        { kind: 'place', title: 'Story and Scene view', icon: 'book-open', text: `Story Scene view recap moments map ${t('Story and Scene view')}`, run: () => openPage('pt-story-settings') },
+        { kind: 'place', title: 'Story tools', icon: 'book-open', text: `Story tools Scene view recap moments map Memory Right now What happens next Texts ${t('Story tools')} ${t('Memory')} ${t('Right now')} ${t('What happens next')} ${t('Texts')} ${t('Scene view')}`, run: () => openPage('pt-story-settings') },
         { kind: 'place', title: 'Voice input', icon: 'mic', text: `Voice input Mic Dictation Speech ${t('Voice input')}`, run: () => openPage('pt-voice') },
     ].filter(item => !seen.has(item.title));
     const places = [

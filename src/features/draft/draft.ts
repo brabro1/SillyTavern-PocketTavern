@@ -103,7 +103,7 @@ function setBox(text: string, focus = true) {
 }
 
 /** Puts a new text in the box and remembers the old one for Undo. */
-function changeBox(text: string) {
+export function changeBox(text: string) {
     const old = box()?.value ?? '';
     if (old !== text) state.undo = [...state.undo, old].slice(-20);
     setBox(text);

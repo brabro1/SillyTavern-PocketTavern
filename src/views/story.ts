@@ -12,7 +12,7 @@ import type { PageSpec } from '../shell/page.ts';
 import type { Pin } from '../features/message-pins.ts';
 import type { Recap, StoryNumbers, StoryPath } from '../features/story.ts';
 
-type Tab = 'recap' | 'moments' | 'map';
+type Tab = 'recap' | 'memory' | 'moments' | 'map';
 
 /** Moments shown under the recap; the rest are on their own tab. */
 const LATEST = 3;
@@ -37,7 +37,9 @@ export type StoryActions = {
     newPath: () => void;
     numbers: () => StoryNumbers | null;
     /** What people want on the page. */
-    options: () => { moments: boolean; map: boolean; numbers: boolean };
+    options: () => { memory: boolean; moments: boolean; map: boolean; numbers: boolean };
+    /** Draws the Memory tab (src/views/memory.ts). */
+    memoryTab: (chat: string, redraw: () => void) => Node[];
 };
 
 /** What the page is showing: kept while the same chat is open, so drawing it again never loses your place or your words. */
@@ -45,6 +47,11 @@ const view: { chat: string; tab: Tab; draft: string | null } = { chat: '', tab: 
 
 /** Someone is writing in the recap: the page is not drawn again under them. */
 export const editingRecap = (chat: string) => view.draft !== null && view.chat === chat;
+
+/** Opens on this tab the next time the page is drawn. */
+export function showStoryTab(tab: Tab) {
+    view.tab = tab;
+}
 
 export function storyPage(actions: StoryActions): PageSpec {
     const momentRow = (pin: Pin) => h('div', { class: 'pt-list-row pt-list-row--object' }, [
@@ -191,9 +198,9 @@ export function storyPage(actions: StoryActions): PageSpec {
                 return;
             }
             const part = h('div', { class: 'pt-story-part' });
-            const draw = () => part.replaceChildren(...(view.tab === 'recap' ? recapTab(draw) : view.tab === 'moments' ? momentsTab() : mapTab()));
-            const { moments, map } = actions.options();
-            const options = [{ value: 'recap', label: 'Recap' }, ...(moments ? [{ value: 'moments', label: 'Moments' }] : []), ...(map ? [{ value: 'map', label: 'Map' }] : [])];
+            const draw = () => part.replaceChildren(...(view.tab === 'recap' ? recapTab(draw) : view.tab === 'memory' ? actions.memoryTab(chat, draw) : view.tab === 'moments' ? momentsTab() : mapTab()));
+            const { memory, moments, map } = actions.options();
+            const options = [{ value: 'recap', label: 'Recap' }, ...(memory ? [{ value: 'memory', label: 'Memory' }] : []), ...(moments ? [{ value: 'moments', label: 'Moments' }] : []), ...(map ? [{ value: 'map', label: 'Map' }] : [])];
             if (!options.some(option => option.value === view.tab)) view.tab = 'recap';
             const tabs = options.length < 2 ? '' : segments({
                 label: 'Story',

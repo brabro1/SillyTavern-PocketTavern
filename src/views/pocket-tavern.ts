@@ -32,6 +32,10 @@ export const SWITCH_GROUPS: { title: string; page?: string; switches: Switch[] }
         { key: 'ggButton', id: 'pt_ggbutton', label: 'Guided Generations button', hint: 'Its row of buttons becomes one button next to Send, with every action named and explained. Off shows its own row again.', only: 'gg' },
         { key: 'storyPage', id: 'pt_story', label: 'Story', hint: "In a chat's ⋯: a recap, saved moments and a map of its paths." },
         { key: 'sceneView', id: 'pt_sceneview', label: 'Scene view', hint: "In a chat's ⋯: the story a few lines at a time, with the character on screen." },
+        { key: 'memory', id: 'pt_memory', label: 'Memory', hint: 'In Story: what the AI must not forget, however long the chat gets.' },
+        { key: 'rightNow', id: 'pt_rightnow', label: 'Right now', hint: 'Where everyone is and how they are, at the top of the chat.' },
+        { key: 'nextHelp', id: 'pt_next', label: 'What happens next', hint: 'In +: ideas for what you do, or what the story does.' },
+        { key: 'textThem', id: 'pt_texts', label: 'Texts', hint: "In a chat's ⋯: messages with the character on the phone, outside the scene." },
     ] },
     // Shown on Settings → Messages, with the other choices about how messages look.
     { title: 'Messages', page: 'messages', switches: [
@@ -120,7 +124,7 @@ export function pocketTavernPage(actions: {
     openDraft: () => void;
     /** Create's own settings page. */
     openCreateSettings: () => void;
-    /** Story's and Scene view's. */
+    /** The Story tools'. */
     openStorySettings: () => void;
     /** Voice input's own settings page. */
     openVoice: () => void;
@@ -143,7 +147,7 @@ export function pocketTavernPage(actions: {
             body.append(listGroup({ rows: [
                 listRow({ title: 'Draft helper', subtitle: 'Enhance, write or continue your message', icon: 'wand', onClick: actions.openDraft }),
                 listRow({ title: 'Create with help', subtitle: 'What it starts with, how it writes, what it shows', icon: 'sprout', onClick: actions.openCreateSettings }),
-                listRow({ title: 'Story and Scene view', subtitle: 'The recap, moments and map of a chat, and chats as scenes', icon: 'book-open', onClick: actions.openStorySettings }),
+                listRow({ title: 'Story tools', subtitle: 'Recap, memory, right now, ideas, texts, scenes', icon: 'book-open', onClick: actions.openStorySettings }),
                 listRow({ title: 'Voice input', subtitle: 'Speak to type with chat context', icon: 'mic', onClick: actions.openVoice }),
                 listRow({
                     title: 'Sync across devices',

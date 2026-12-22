@@ -47,9 +47,8 @@ export function setStoryOption(which: 'story' | 'scene', key: string, value: unk
     deps.save();
 }
 
-export function resetStoryOptions() {
-    deps.settings().story = {};
-    deps.settings().scene = {};
+export function resetStoryOptions(which: 'story' | 'scene') {
+    deps.settings()[which] = {};
     deps.save();
 }
 

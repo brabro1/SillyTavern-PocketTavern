@@ -16,7 +16,10 @@ import { syncTypingIndicator } from '../views/messages.ts';
 import { draftSettingsPage } from '../views/draft-settings.ts';
 import { voiceSettingsPage } from '../views/voice-settings.ts';
 import { syncPage } from '../views/sync.ts';
-import { defineOptionPages } from './option-pages.ts';
+import { defineOptionPages, openToolSettings } from './option-pages.ts';
+import { drawMemoryTab, setupPlaying } from './play.ts';
+import { editingMemory } from '../views/memory.ts';
+import { playOffered } from '../features/play-options.ts';
 import { defineCustomizePages, lookActions } from './customize-pages.ts';
 import { LOOK_DEFAULTS, lookValue } from '../themes/customize.ts';
 import { fullPicture } from '../features/pictures.ts';
@@ -81,7 +84,7 @@ export const characterFromChats: { chid: string | null } = { chid: null };
 
 /** Draws the Story page again, in the panel or in its own window, unless someone is writing in it. */
 export function refreshStory() {
-    if (!(currentPageId() === 'pt-story' || isFloatingWindowOpen('pt-story')) || editingRecap(ctx().getCurrentChatId() ?? '')) return;
+    if (!(currentPageId() === 'pt-story' || isFloatingWindowOpen('pt-story')) || editingRecap(ctx().getCurrentChatId() ?? '') || editingMemory(ctx().getCurrentChatId() ?? '')) return;
     refreshOwnPage();
 }
 
@@ -153,8 +156,10 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
             document.querySelector(LAST_MESSAGE_BRANCH)?.click();
         },
         numbers: storyNumbers,
-        options: storyOptions,
+        options: () => ({ ...storyOptions(), memory: playOffered('memory') }),
+        memoryTab: drawMemoryTab,
     }));
+    setupPlaying({ refreshStory, openToolSettings });
     definePage('pt-create', createPage(createActions()));
     definePage('pt-character', characterPage({
         character: () => {

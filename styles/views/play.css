@@ -1,0 +1,391 @@
+/* What helps while you play (DESIGN.md → Playing along): the Memory tab, the Right now strip and sheet, What happens next, Texts,
+   and the line above the message box. src/views/memory.ts, now.ts, next.ts, texts.ts, note-bar.ts. */
+
+/* -- Memory -- */
+
+.pt-memory-text {
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-body);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.pt-list-row-title + .pt-memory-text {
+    color: var(--pt-text-secondary);
+}
+
+.pt-memory-row {
+    padding-block: var(--pt-space-2);
+}
+
+.pt-memory-waiting > .pt-list-group {
+    background: var(--pt-accent-soft);
+}
+
+.pt-memory-edit,
+.pt-now-sheet,
+.pt-next {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-4);
+}
+
+.pt-memory-edit {
+    padding: var(--pt-space-3);
+}
+
+/* -- Right now: a strip under the header; the chat makes room for it. -- */
+
+html.pt-on .pt-now {
+    display: none;
+}
+
+html.pt-chat.pt-now-on .pt-now {
+    position: absolute;
+    top: 0;
+    inset-inline: 0;
+    z-index: 31;
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-3);
+    box-sizing: border-box;
+    min-height: 44px;
+    margin: 0;
+    padding: var(--pt-space-1) var(--pt-space-4);
+    border: 0;
+    border-bottom: 1px solid var(--pt-line);
+    border-radius: 0;
+    background: var(--pt-bg);
+    box-shadow: none;
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    text-align: start;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.pt-chat.pt-now-two .pt-now {
+    min-height: 48px;
+}
+
+html.pt-desktop.pt-chat .pt-now {
+    border-radius: 0 0 var(--pt-radius-sm) var(--pt-radius-sm);
+}
+
+@media (hover: hover) {
+    html.pt-chat .pt-now:hover {
+        background: var(--pt-surface);
+    }
+}
+
+.pt-now-icon {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    color: var(--pt-text-secondary);
+}
+
+.pt-now-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.pt-now-first,
+.pt-now-second {
+    overflow: hidden;
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-now-second {
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-xs);
+    font-weight: 500;
+}
+
+html.pt-chat.pt-now-on #chat {
+    padding-top: calc(48px + var(--pt-space-2));
+    scroll-padding-top: calc(48px + var(--pt-space-2));
+}
+
+/* The "Not connected" banner goes below it. */
+html.pt-chat.pt-now-on:not(.pt-page-open.pt-phone, .pt-scene, .pt-editing) .pt-banners {
+    margin-block-start: 48px;
+}
+
+html.pt-chat.pt-now-on.pt-banner-connection:not(.pt-editing) #chat {
+    padding-top: calc(96px + var(--pt-space-6));
+    scroll-padding-top: calc(96px + var(--pt-space-6));
+}
+
+html.pt-scene .pt-now,
+html.pt-editing .pt-now,
+html.pt-del-mode .pt-now {
+    visibility: hidden;
+}
+
+.pt-now-sheet {
+    padding-bottom: var(--pt-space-2);
+}
+
+/* -- What happens next -- */
+
+.pt-idea {
+    min-height: 60px;
+    padding-block: var(--pt-space-2);
+}
+
+.pt-idea--waiting {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--pt-space-2);
+    padding-inline: var(--pt-space-4);
+}
+
+.pt-idea--waiting > span {
+    width: 40%;
+    height: 10px;
+    border-radius: var(--pt-radius-xs);
+    background: var(--pt-surface-elevated);
+    animation: pt-play-wait 1.4s var(--pt-ease) infinite alternate;
+}
+
+.pt-idea--waiting > span + span {
+    width: 75%;
+}
+
+.pt-next-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--pt-space-2);
+}
+
+.pt-next-wish {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+}
+
+.pt-next-wish > .pt-text-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pt-next-wish > .pt-button {
+    flex: 0 0 auto;
+}
+
+/* -- Texts -- */
+
+.pt-texts-top {
+    position: sticky;
+    top: calc(-1 * var(--pt-space-2));
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    margin: calc(-1 * var(--pt-space-2)) calc(-1 * var(--pt-edge)) 0;
+    padding: var(--pt-space-2) var(--pt-edge);
+    border-bottom: 1px solid var(--pt-divider);
+    background: var(--pt-bg);
+}
+
+.pt-texts-who {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-3);
+}
+
+.pt-texts-list {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: var(--pt-space-1);
+}
+
+.pt-texts-time {
+    align-self: center;
+    padding-block: var(--pt-space-3) var(--pt-space-1);
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-xs);
+}
+
+.pt-text {
+    max-width: min(80%, 44ch);
+    margin: 0;
+    padding: var(--pt-space-2) var(--pt-space-4);
+    border: 0;
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-md);
+    line-height: 1.4;
+    text-align: start;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pt-text--me {
+    align-self: flex-end;
+    background: var(--pt-accent);
+    color: var(--pt-on-accent);
+}
+
+.pt-text--last {
+    margin-bottom: var(--pt-space-2);
+}
+
+.pt-text--typing {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-1);
+    min-height: 38px;
+    cursor: default;
+}
+
+.pt-text--typing > span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--pt-text-secondary);
+    animation: pt-play-wait 0.6s var(--pt-ease) infinite alternate;
+}
+
+.pt-text--typing > span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.pt-text--typing > span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+.pt-texts-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: center;
+    gap: var(--pt-space-3);
+    max-width: 40ch;
+    padding-block: var(--pt-space-4);
+    text-align: center;
+}
+
+.pt-texts-bar {
+    position: sticky;
+    bottom: calc(-1 * (var(--pt-space-6) + var(--pt-safe-bottom)));
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    margin: auto calc(-1 * var(--pt-edge)) calc(-1 * (var(--pt-space-6) + var(--pt-safe-bottom)));
+    padding: var(--pt-space-2) var(--pt-edge) calc(var(--pt-space-2) + var(--pt-safe-bottom));
+    background: var(--pt-bg);
+}
+
+.pt-texts-bar > .pt-text-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pt-texts-bar > .pt-icon-button {
+    background: var(--pt-accent);
+    color: var(--pt-on-accent);
+}
+
+/* -- The line above the message box -- */
+
+@media (max-width: 340px) {
+    .pt-note-icon {
+        display: none;
+    }
+}
+
+html.pt-on .pt-note-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    box-sizing: border-box;
+    width: calc(100% - 2 * var(--pt-space-2));
+    min-height: 48px;
+    margin: 0 var(--pt-space-2) var(--pt-space-2);
+    padding-inline-start: var(--pt-space-3);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-shadow-float);
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    animation: pt-fade var(--pt-dur) var(--pt-ease);
+}
+
+html:is(.pt-draft-open, .pt-voice-open, .pt-editing, .pt-del-mode) .pt-note-bar {
+    display: none;
+}
+
+.pt-note-icon {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    color: var(--pt-accent);
+}
+
+.pt-note-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.35;
+    white-space: normal;
+}
+
+.pt-note-button {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 var(--pt-space-2);
+    border: 0;
+    border-radius: var(--pt-radius-sm);
+    background: transparent;
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pt-note-button--main {
+    color: var(--pt-accent);
+}
+
+@keyframes pt-play-wait {
+    from {
+        opacity: 0.35;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+html.pt-motion-off :is(.pt-idea--waiting > span, .pt-text--typing > span, .pt-note-bar) {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pt-idea--waiting > span,
+    .pt-text--typing > span,
+    html.pt-on .pt-note-bar {
+        animation: none;
+    }
+}

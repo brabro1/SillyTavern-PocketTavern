@@ -20,6 +20,8 @@ import { chatMenu } from '../views/chat-menu.ts';
 import { plusMenu } from '../views/plus-menu.ts';
 import { safe } from '../core/lifecycle.ts';
 
+import { openNext, openNow, openTexts, textLabel } from './play.ts';
+import { playOffered } from '../features/play-options.ts';
 import { sceneOffered, storyOffered } from '../features/story-options.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'menus';
@@ -79,6 +81,15 @@ function draftMenuItems() {
     ];
     if (canUndo()) items.push({ title: 'Undo', subtitle: 'Brings back the text you had before', icon: 'undo', run: () => { closeSheet(true); undoDraft(); } });
     return items;
+}
+
+/** What happens next, in the + menu's Write group. */
+function nextMenuItem(anchor: HTMLElement) {
+    if (!playOffered('next') || isDrafting()) return [];
+    return [{ title: 'What happens next', subtitle: 'Ideas for what you do, or what the story does', icon: 'dices', run: () => {
+        closeSheet(true);
+        requestAnimationFrame(safe(SOURCE, () => openNext(anchor)));
+    } }];
 }
 
 /** Refine: the ready changes, or your own. */
@@ -186,7 +197,7 @@ function openPlusMenu(anchor: HTMLElement) {
         subtitle: '',
         anchor,
         fill: body => {
-            const groups = plusMenu({ quick, write: inChat ? draftMenuItems() : [], reply, tools });
+            const groups = plusMenu({ quick, write: inChat ? [...draftMenuItems(), ...nextMenuItem(anchor)] : [], reply, tools });
             body.append(...(groups.length ? groups : [h('p', { class: 'pt-menu-foot', text: 'Open a chat first.' })]));
         },
     }));
@@ -287,6 +298,14 @@ export function openChatMenu() {
                 closeSheet(true);
                 openPage('pt-story');
             } : null,
+            now: playOffered('now') ? () => {
+                closeSheet(true);
+                requestAnimationFrame(safe(SOURCE, openNow));
+            } : null,
+            text: playOffered('texts') ? { label: textLabel(), run: () => {
+                closeSheet(true);
+                openTexts();
+            } } : null,
             scene: deps.settings().chatStyle && sceneOffered() ? () => {
                 closeSheet(true);
                 toggleScene();

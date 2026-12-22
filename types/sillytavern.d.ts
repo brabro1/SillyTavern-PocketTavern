@@ -198,6 +198,12 @@ interface SillyTavernContext {
     SlashCommandNamedArgument: StSlashCommandFactory;
     ARGUMENT_TYPE: Record<string, string>;
 
+    /** The Connection Manager's own way to ask a saved connection without switching to it; missing in older versions. */
+    ConnectionManagerRequestService?: {
+        getSupportedProfiles(): { id: string; name: string }[];
+        sendRequest(profileId: string, messages: { role: string; content: string }[], maxTokens: number, custom?: { includePreset?: boolean; signal?: AbortSignal }): Promise<{ content: string }>;
+    };
+
     getCurrentChatId(): string | undefined;
     getRequestHeaders(options?: { omitContentType?: boolean }): Record<string, string>;
     getCurrentLocale?(): string;

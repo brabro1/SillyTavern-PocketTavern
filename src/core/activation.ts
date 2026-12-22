@@ -9,6 +9,7 @@ import { cancelSwipe, foldLongMessages, markSingleVersions, onSwipeEnd, onSwipeM
 import { syncCharAccent } from '../features/char-accent.ts';
 import { syncChatCover } from '../features/chat-cover.ts';
 import { sceneChanged, syncScene } from '../features/scene.ts';
+import { syncPlaying } from './play.ts';
 import { syncFormatBar } from '../features/format-bar.ts';
 import { syncPinnedMarks } from '../features/message-pins.ts';
 import { promptEditor, syncPromptEditorSession, syncPromptNameBox, syncPresetTabs, syncTriggerChips } from '../st/ai.ts';
@@ -128,6 +129,7 @@ export function syncExtras() {
     syncCharAccent();
     syncChatCover();
     syncScene();
+    syncPlaying();
     foldLongMessages();
     markMissingAvatars();
     syncLoreEntries();

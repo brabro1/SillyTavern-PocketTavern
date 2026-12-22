@@ -31,6 +31,14 @@ const DEFAULTS = Object.freeze({
     create: {},
     story: {},
     scene: {},
+    /** What helps while you play (4.0): Memory, Right now, What happens next, Texts; their settings are under `play` (src/features/play-options.ts). */
+    memory: true,
+    rightNow: true,
+    nextHelp: true,
+    textThem: true,
+    play: {},
+    /** The first start's steps were done or left (src/shell/first-start.ts). */
+    firstStartSeen: false,
     /** Voice speech-to-text microphone button in the message box with chat-context accuracy. */
     voiceInput: true,
     /** Voice input preferences (engine, language, press mode, context accuracy, Whisper endpoint/model). */
@@ -149,7 +157,7 @@ export type StThemeColors = { name: string; [color: string]: unknown };
 
 type Widen<T> = T extends string ? string : T extends number ? number : T extends boolean ? boolean : T;
 /** Keys whose saved value may come from an older version in another shape: code checks them before use. */
-type Loose = 'create' | 'story' | 'scene' | 'voice' | 'customThemes' | 'userCss' | 'recentLanguages' | 'pinnedMessages';
+type Loose = 'create' | 'story' | 'scene' | 'play' | 'voice' | 'customThemes' | 'userCss' | 'recentLanguages' | 'pinnedMessages';
 
 /**
  * Pocket Tavern's settings (extension_settings.mobileUI). Every default has its kind; keys from older
@@ -160,6 +168,7 @@ export type Settings = { -readonly [K in Exclude<keyof typeof DEFAULTS, Loose>]:
     create: unknown;
     story: unknown;
     scene: unknown;
+    play: unknown;
     customThemes: unknown;
     userCss: unknown;
     recentLanguages: string[];

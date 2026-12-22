@@ -437,6 +437,31 @@ try {
     fail("SillyTavern themes keep their own message colours", error);
 }
 
+// What an AI finds in a chat, its ideas and its texts come back as plain lines; models dress them up in their own ways.
+try {
+    const { readLook, alike } = await import(new URL('src/features/look-prompts.ts', root));
+    const { readIdeas, readTexts } = await import(new URL('src/features/play-prompts.ts', root));
+    const range = { first: 10, last: 40 };
+    const look = text => readLook(text, range);
+    const is = (got, want) => JSON.stringify(got) === JSON.stringify(want);
+    const cases = {
+        'a person': is(look('PERSON #12: Marrick | the harbour master').found, [{ kind: 'people', name: 'Marrick', text: 'The harbour master', at: 12 }]),
+        'bold and a list': is(look('- **PROMISE** #13: Never to tell').found, [{ kind: 'promises', name: '', text: 'Never to tell', at: 13 }]),
+        'a number that cannot be': look('EVENT #900: The boat left').found[0]?.at === 40,
+        'a new wording': is(look('CHANGE 2 #20: Marrick is dead').changed, [{ known: 2, text: 'Marrick is dead', at: 20 }]),
+        'nothing found': !look('NONE').found.length && !look('EVENT: none').found.length && look('Sorry, I see nothing.').scene === null,
+        'right now': is(look('PLACE: Cellar\nHERE: Marrick | asleep\nHERE: Ida\nYOU: you are cold').scene, { where: 'Cellar', when: '', people: [{ name: 'Marrick', doing: 'asleep' }, { name: 'Ida', doing: '' }], you: 'cold', carry: '', between: '' }),
+        'the same said twice': alike('Marrick never tells who opened the gate.', 'Marrick will never tell who opened the gate') && !alike('Marrick opened the gate', 'Ida keeps bees on the roof'),
+        ideas: is(readIdeas('Sure!\n1. DO: Lie | Say it was empty. | "Nobody."\nI smile.\n**STORY:** A knock | Someone is there.\nSTORY: Rain | It starts.', 1), { you: [{ title: 'Lie', what: 'Say it was empty.', words: '"Nobody."\nI smile.' }], story: [{ title: 'A knock', what: 'Someone is there.', words: '' }] }),
+        texts: is(readTexts('Ida: you home?\n\n*she waits*\n"ok"', 'Ida Bell'), ['you home?', 'ok']),
+    };
+    const wrong = Object.entries(cases).filter(([, right]) => !right).map(([name]) => name);
+    if (wrong.length) fail('Reading what the AI found', wrong.join('; '));
+    else ok(`What the AI finds in a chat, its ideas and its texts are read right (${Object.keys(cases).length} answers)`);
+} catch (error) {
+    fail('Reading what the AI found', error);
+}
+
 // Create reads what the AI wrote again on the device: what is wrong is found, and good writing is left alone.
 try {
     const { faultsOf } = await import(new URL('src/features/create-faults.ts', root));

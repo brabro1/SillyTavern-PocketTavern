@@ -7,8 +7,11 @@ import type { PageSpec } from '../shell/page.ts';
 /** SillyTavern pages that belong to Settings (and any page another extension adds). */
 export const SETTINGS_PAGES = ['user-settings-button', 'persona-management-button', 'backgrounds-button', 'extensions-settings-button'];
 
+/** The open chat's own pages: no tab is lit for them, and Back returns to the chat. */
+export const CHAT_PAGES = ['pt-story', 'pt-texts'];
+
 /** Pocket Tavern's own pages inside Settings: Back from them returns to Settings. */
-export const SETTINGS_OWN_PAGES = ['pt-appearance', 'pt-display', 'pt-interface', 'pt-css', 'pt-pocket', 'pt-about', 'pt-draft', 'pt-create-settings', 'pt-create-part', 'pt-story-settings', 'pt-sync', 'pt-voice', 'pt-theme-edit', 'pt-code'];
+export const SETTINGS_OWN_PAGES = ['pt-appearance', 'pt-display', 'pt-interface', 'pt-css', 'pt-pocket', 'pt-about', 'pt-draft', 'pt-create-settings', 'pt-create-part', 'pt-story-settings', 'pt-story-tool', 'pt-sync', 'pt-voice', 'pt-theme-edit', 'pt-code'];
 
 /** Pages opened from another settings page, and that page: Back returns there (the code editor's and Create's are set as they open). */
 export const SUB_PAGES: Record<string, string> = {
@@ -16,6 +19,7 @@ export const SUB_PAGES: Record<string, string> = {
     'pt-create-settings': 'pt-pocket',
     'pt-create-part': 'pt-create-settings',
     'pt-story-settings': 'pt-pocket',
+    'pt-story-tool': 'pt-story-settings',
     'pt-sync': 'pt-pocket',
     'pt-voice': 'pt-pocket',
     'pt-theme-edit': 'pt-appearance',

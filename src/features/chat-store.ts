@@ -15,13 +15,13 @@ export function readFromChat(name: string): unknown {
     return (deps.context().chatMetadata?.[KEY] as Record<string, unknown> | undefined)?.[name];
 }
 
-/** Keeps a value with the open chat; undefined removes it. */
-export async function saveWithChat(name: string, value: unknown) {
+/** Keeps a value with the open chat; undefined removes it. `later` leaves the saving to SillyTavern, which is about to save this chat. */
+export async function saveWithChat(name: string, value: unknown, later = false) {
     const context = deps.context();
     const own = { ...(context.chatMetadata[KEY] as Record<string, unknown> | undefined) };
     if (value === undefined) delete own[name];
     else own[name] = value;
     if (Object.keys(own).length) context.chatMetadata[KEY] = own;
     else delete context.chatMetadata[KEY];
-    await context.saveMetadata();
+    if (!later) await context.saveMetadata();
 }

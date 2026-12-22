@@ -10,7 +10,7 @@ import { focusFloatingWindow, handlePageOpenInWindow, isFloatingWindowOpen } fro
 import { isShown } from './history.ts';
 import { safe } from '../core/lifecycle.ts';
 import { AI_PAGES } from '../views/ai.ts';
-import { SETTINGS_OWN_PAGES, SETTINGS_PAGES, SUB_PAGES } from '../views/settings.ts';
+import { CHAT_PAGES, SETTINGS_OWN_PAGES, SETTINGS_PAGES, SUB_PAGES } from '../views/settings.ts';
 import { backInCreate } from '../views/create.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import type { AppDeps } from '../core/deps.ts';
@@ -81,7 +81,7 @@ export function extensionDrawers() {
 
 /** The place a SillyTavern page belongs to: its tab stays lit, and Back from it returns to that place. */
 export function placeOf(pageId: string | null | undefined): string {
-    if (!pageId || pageId === 'pt-chats' || pageId === 'pt-story') return 'chat';
+    if (!pageId || pageId === 'pt-chats' || CHAT_PAGES.includes(pageId)) return 'chat';
     if (pageId === 'pt-character') return 'rightNavHolder';
     if (pageId === 'pt-create') return placeOf(SUB_PAGES[pageId]);
     if (SETTINGS_OWN_PAGES.includes(pageId!)) return 'pt-settings';

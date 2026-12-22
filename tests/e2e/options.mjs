@@ -1,4 +1,4 @@
-// The settings of what 4.0 brought (DESIGN.md → Settings inventory): Create with help, Story and Scene view. Each is turned off
+// The settings of what 4.0 brought (DESIGN.md → Settings inventory): Create with help and the Story tools. Each is turned off
 // and on, changed, and looked for where it should show; the second look at what the AI wrote is tested with a stand-in.
 // It puts the settings back. Never calls a model. Test SillyTavern only.
 //   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/options.mjs   (LAYOUT=phone or desktop runs one; ENGINE=webkit runs in Safari's engine)
@@ -68,6 +68,13 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         await on('pt-pocket');
         await page.locator('#pt-page .pt-list-row--nav, #pt-page .pt-list-row', { hasText: name }).first().click();
         await wait(300);
+    };
+    /** One tool's page under Story tools. */
+    const tool = async name => {
+        await settingsOf('Story tools');
+        await on('pt-story-settings');
+        await page.locator('#pt-page .pt-list-row').filter({ has: page.locator('.pt-list-row-title', { hasText: new RegExp(`^${name}$`) }) }).click();
+        await on('pt-story-tool');
     };
     /** Create through Search, as it is opened from anywhere, or false when it is not offered in Lorebooks. */
     const create = async () => {
@@ -209,7 +216,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
 
         await step('Story shows what is wanted, writes the recap as asked, and can be turned off', async () => {
             await openChat(0);
-            await set({ story: { map: false, moments: false, recapLength: 'short', recapNotes: 'PT debts' } });
+            await set({ memory: false, story: { map: false, moments: false, recapLength: 'short', recapNotes: 'PT debts' } });
             if (!/Story/.test(await chatMenu())) throw new Error('the menu has no Story');
             await page.locator('#pt-sheet .pt-list-row').filter({ has: page.locator('.pt-list-row-title', { hasText: /^Story$/ }) }).click();
             await on('pt-story');
@@ -218,15 +225,14 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await page.locator('#pt-page .pt-button', { hasText: /Write the recap|Write again|Update/ }).click();
             await waitFor('the recap', () => document.querySelector('#pt-page .pt-story-text')?.textContent.includes('harbour'));
             if (!sent[0].includes('70 words at most') || !sent[0].includes('PT debts')) throw new Error('the choices were not sent');
-            await settingsOf('Story and Scene view');
-            await on('pt-story-settings');
+            await tool('Story');
             await wait(400);
             await shot('story');
             await toggle('Story');
             await openChat(1);
             if (/\bStory\b/.test(await chatMenu())) throw new Error('the menu still has Story');
             await closeSheet();
-            await set({ storyPage: true, story: {} });
+            await set({ storyPage: true, memory: true, story: {} });
         });
 
         await step('Scene view: every chat as one, fewer lines at a time, and none when it is off', async () => {
@@ -252,7 +258,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await page.locator('#pt-sheet .pt-list-row', { hasText: 'Scene view' }).click();
             await wait(500);
             if (!await scene()) throw new Error('it did not turn into a scene again');
-            await settingsOf('Story and Scene view');
+            await tool('Scene view');
             await toggle('Scene view');
             if (await scene()) throw new Error('it is still a scene');
             await openChat(0);
@@ -261,8 +267,10 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         });
 
         await step('nothing on the pages is wider than them, and every control is large enough', async () => {
-            for (const name of ['Create with help', 'Story and Scene view']) {
-                await settingsOf(name);
+            for (const name of ['Create with help', 'Story tools', 'Story', 'Memory', 'Right now', 'What happens next', 'Texts', 'Scene view']) {
+                await (/^(Create|Story tools)/.test(name) ? settingsOf(name) : tool(name));
+                await wait(350);
+                if (/^(Memory|Texts)$/.test(name)) await shot(name.toLowerCase());
                 const found = await page.evaluate(least => {
                     const body = document.querySelector('#pt-page .pt-page-body');
                     return [body.scrollWidth - body.clientWidth, ...[...body.querySelectorAll('button')].filter(el => el.checkVisibility() && el.offsetHeight < least).map(el => `${el.className} ${el.offsetHeight}px`)];
@@ -276,7 +284,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         await page.evaluate(async api => {
             const c = SillyTavern.getContext();
             const own = c.extensionSettings.mobileUI;
-            for (const key of ['create', 'story', 'scene', 'createHelp', 'storyPage', 'sceneView']) delete own[key];
+            for (const key of ['create', 'story', 'scene', 'createHelp', 'storyPage', 'sceneView', 'memory']) delete own[key];
             localStorage.removeItem('pt-create');
             for (const id of [0, 1]) {
                 await c.selectCharacterById(id);

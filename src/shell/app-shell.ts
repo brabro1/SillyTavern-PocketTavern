@@ -19,6 +19,7 @@ import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { closeLoreEntry, editedLorebook, openLoreEntry, syncLorebookMode, wiPage } from '../st/lorebooks.ts';
 import { addSliderSteppers, closePageSection, describeExtensions, describeSettings, openSettingSearch, PAGE_SECTIONS, pageSections, SEARCH_PAGES } from '../st/settings.ts';
 import { fillRanges } from '../st/slider-fill.ts';
+import { CHAT_PAGES } from '../views/settings.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import { composer } from '../views/message-box.ts';
 import { atBottom } from '../views/messages.ts';
@@ -1118,7 +1119,7 @@ class Shell {
         root.classList.toggle('pt-page-wide', (pageId === 'rightNavHolder' && !card) || pageId === 'backgrounds-button' || pageId === 'persona-management-button');
         for (const [id, button] of this.tabs) {
             // On desktop a chat with nothing (or its own story) beside it is no place on the rail: Chats lights up while the list shows.
-            const on = id === tabId && !(wide && (!pageId || pageId === 'pt-story') && this.chatHeaderInfo().hasChat);
+            const on = id === tabId && !(wide && (!pageId || CHAT_PAGES.includes(pageId)) && this.chatHeaderInfo().hasChat);
             button.classList.toggle('pt-tab-on', on);
             if (on) button.setAttribute('aria-current', 'page');
             else button.removeAttribute('aria-current');
