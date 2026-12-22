@@ -449,6 +449,51 @@ const home = document.getElementById('pt-home');
             if (filled.join() !== 'chat') throw new Error(`filled tabs: ${filled.join(', ')}`);
         });
 
+        if (!phone) await step('a panel that closes slides away with what was on it, and Chats follows its edge all the way', async () => {
+            // One of SillyTavern's own pages, one with sections open, and one of Pocket Tavern's.
+            for (const tab of ['rightNavHolder', 'sys-settings-button', 'advanced-formatting-button', 'pt-lorebooks']) {
+                await page.evaluate(id => document.querySelector(`.pt-tab[data-tab="${id}"]`).click(), tab);
+                await waitFor(page, tab, want => document.documentElement.dataset.ptPage === want, tab);
+                await page.waitForTimeout(600);
+                const seen = await page.evaluate(async id => {
+                    const out = [];
+                    document.querySelector(`.pt-tab[data-tab="${id}"]`).click();
+                    const start = performance.now();
+                    while (performance.now() - start < 600) {
+                        await new Promise(requestAnimationFrame);
+                        const panel = document.querySelector('.pt-leaving');
+                        if (!panel) continue;
+                        const content = document.querySelector('[data-pt-leaving]') ?? panel.querySelector('.pt-page');
+                        const box = content?.getBoundingClientRect();
+                        const edge = panel.getBoundingClientRect().right;
+                        const full = !!content && box.height > 300 && getComputedStyle(content).opacity === '1' && getComputedStyle(content).visibility === 'visible';
+                        out.push({ edge: Math.round(edge), gap: Math.round(document.getElementById('pt-home').getBoundingClientRect().left - edge), apart: Math.round((box?.right ?? 0) - edge), full });
+                    }
+                    return out;
+                }, tab);
+                const edges = seen.map(frame => frame.edge);
+                if (new Set(edges).size < 4 || Math.max(...edges) - Math.min(...edges) < 200) throw new Error(`${tab}: the panel did not slide (${edges.join(', ')})`);
+                if (seen.some(frame => !frame.full || Math.abs(frame.apart) > 2)) throw new Error(`${tab}: it was empty, or came apart: ${JSON.stringify(seen.find(frame => !frame.full || Math.abs(frame.apart) > 2))}`);
+                const gaps = seen.map(frame => frame.gap);
+                if (Math.max(...gaps) - Math.min(...gaps) > 3) throw new Error(`${tab}: Chats was ${Math.min(...gaps)} to ${Math.max(...gaps)}px from the panel`);
+                if (await page.evaluate(() => document.querySelectorAll('.pt-leaving, [data-pt-leaving]').length)) throw new Error(`${tab}: something stayed behind`);
+            }
+            // Opened again while it slides away: it is simply open.
+            await page.evaluate(async () => {
+                const tab = document.querySelector('.pt-tab[data-tab="rightNavHolder"]');
+                tab.click();
+                await new Promise(resolve => setTimeout(resolve, 600));
+                tab.click();
+                await new Promise(resolve => setTimeout(resolve, 80));
+                tab.click();
+                await new Promise(resolve => setTimeout(resolve, 700));
+            });
+            const again = await page.evaluate(() => ({ page: document.documentElement.dataset.ptPage, left: Math.round(document.getElementById('right-nav-panel').getBoundingClientRect().left), marks: document.querySelectorAll('.pt-leaving, [data-pt-leaving]').length }));
+            await page.evaluate(() => document.querySelector('.pt-tab[data-tab="rightNavHolder"]').click());
+            await page.waitForTimeout(500);
+            if (again.page !== 'rightNavHolder' || again.left !== 88 || again.marks) throw new Error(`opened again: ${JSON.stringify(again)}`);
+        });
+
         if (!phone) await step('scrolled, the arrow of Most chatted and the large card pass under the search field', async () => {
             const over = await page.evaluate(() => {
                 const list = document.querySelector('#pt-home .pt-quick-picks');

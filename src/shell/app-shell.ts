@@ -113,6 +113,8 @@ class Shell {
     declare aiConnected: boolean;
     declare lastDecoratedPage: string | null;
     declare lastRenderedPage: string | null | undefined;
+    /** SillyTavern's page that is sliding away. */
+    declare leavingPage: string | null | undefined;
     /** What the last render showed (see scene), so a change of it is one of the moves. */
     declare lastScene: Scene | null;
     declare cardObserver: MutationObserver | null;
@@ -1024,16 +1026,25 @@ class Shell {
         const columns = () => [...this.appbar.children].filter(column => column.getClientRects().length);
         const header = roomOf(columns().at(-1) ?? this.appbar);
         const title = (this.appbar.classList.contains('pt-ab-chats-panel') ? this.panelSlotTitle : this.titleEl).textContent;
-        const closing = opening ? 0 : roomOf(this.appbar).width - header.width;
+        // One of SillyTavern's own pages stays in sight while it slides away, on the section it was on.
+        const last = opening ? null : this.lastRenderedPage ?? null;
+        const drawer = drawerById(last)?.querySelector<HTMLElement>(':scope > .drawer-content') ?? null;
+        this.leavingPage = drawer && last;
         return () => {
             for (const { element, room } of beside) changeRoom(element, room);
             const own = columns();
             const chat = own.pop();
             if (chat) changeRoom(chat, header);
             if (!opening) {
-                const page = closedPage();
-                page?.removeAttribute('id');
-                leave(h('div', { class: 'pt-leaving', 'aria-hidden': 'true', inert: true }, [h('div', { class: 'pt-leaving-title', raw: title ?? '' }), page]), closing);
+                const own = closedPage();
+                own?.page.removeAttribute('id');
+                const panel = h('div', { class: `pt-leaving${drawer ? ' pt-leaving--drawer' : ''}`, 'aria-hidden': 'true', inert: true }, [h('div', { class: 'pt-leaving-title', raw: title ?? '' }), own?.page]);
+                leave(panel, drawer, () => {
+                    this.leavingPage = null;
+                    this.resetSections(currentPageId());
+                });
+                const body = own?.page.querySelector('.pt-page-body');
+                if (body) body.scrollTop = own!.top;
                 return true;
             }
             const panel = document.getElementById('pt-page') ?? document.querySelector(OPEN_PAGE);
@@ -1068,11 +1079,16 @@ class Shell {
         return [...content.children].filter(child => !(sections && child.classList.contains('pt-sec-pills')) && getComputedStyle(child).display !== 'none');
     }
 
+    /** Pages with sections go back to their list of sections, but for the open one and the one still sliding away. */
+    resetSections(pageId: string | null | undefined) {
+        for (const nav of PAGE_SECTIONS) if (nav.pageId !== pageId && nav.pageId !== this.leavingPage && !isFloatingWindowOpen(nav.pageId)) nav.reset();
+    }
+
     renderContent(pageId: string | null | undefined) {
         syncFloatingWindowHeaders();
         const root = document.documentElement;
         // Settings and Formatting open on their list of sections again next time (unless open in a floating window).
-        for (const nav of PAGE_SECTIONS) if (nav.pageId !== pageId && !isFloatingWindowOpen(nav.pageId)) nav.reset();
+        this.resetSections(pageId);
         root.classList.toggle('pt-page-open', !!pageId);
         if (pageId) root.dataset.ptPage = pageId;
         else delete root.dataset.ptPage;

@@ -449,7 +449,7 @@ html.pt-desktop.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) {
 
 /* -- Pages: a panel beside the rail ---------------------------------------- */
 
-html.pt-desktop #top-settings-holder .drawer-content.openDrawer {
+html.pt-desktop #top-settings-holder .drawer-content:is(.openDrawer, [data-pt-leaving]) {
     position: fixed !important;
     left: var(--pt-rail-w) !important;
     width: var(--pt-panel-w) !important;
@@ -462,7 +462,7 @@ html.pt-desktop #top-settings-holder .drawer-content.openDrawer {
 html.pt-desktop #user-settings-block-content,
 html.pt-desktop #rm_api_block > div,
 html.pt-desktop #rm_extensions_block .extensions_block,
-html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly:not(#GroupFavDelOkBack) {
+html.pt-desktop .drawer-content:is(.openDrawer, [data-pt-leaving]) .flex-container.spaceEvenly:not(#GroupFavDelOkBack) {
     flex-direction: column;
     flex-wrap: nowrap;
 }
@@ -471,11 +471,24 @@ html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly:not(#Grou
    and stacked at full width with SillyTavern's square buttons each one became a 371px tile (issue #44). */
 html.pt-desktop #user-settings-block-content > *,
 html.pt-desktop #rm_extensions_block :is(#extensions_settings, #extensions_settings2),
-html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly:not(#GroupFavDelOkBack) > * {
+html.pt-desktop .drawer-content:is(.openDrawer, [data-pt-leaving]) .flex-container.spaceEvenly:not(#GroupFavDelOkBack) > * {
     width: 100% !important;
     min-width: 0 !important;
     max-width: none !important;
     flex: 0 0 auto !important;
+}
+
+/* SillyTavern has closed this drawer already; it stays in sight until it has slid away. (!important beats
+   SillyTavern's own closing: display none and a height that shrinks.) */
+html.pt-desktop #top-settings-holder .drawer-content[data-pt-leaving] {
+    display: block !important;
+    overflow-y: auto;
+    transition: none !important;
+    pointer-events: none !important;
+}
+
+html.pt-desktop #top-settings-holder .drawer-content[data-pt-leaving]:is(.fillLeft, .fillRight, .bg-drawer-layout) {
+    display: flex !important;
 }
 
 /* A panel that just closed, sliding back under the rail: its title, and its page when that is Pocket Tavern's own. */
@@ -487,6 +500,11 @@ html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly:not(#Grou
     border-right: 1px solid var(--pt-line);
     background: var(--pt-bg);
     pointer-events: none;
+}
+
+/* Only the title: the drawer under it is SillyTavern's own. */
+.pt-leaving--drawer {
+    bottom: auto;
 }
 
 .pt-leaving-title {
@@ -502,7 +520,7 @@ html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly:not(#Grou
     letter-spacing: -0.02em;
 }
 
-.pt-leaving > .pt-page {
+html.pt-desktop .pt-leaving > .pt-page {
     left: 0;
     width: 100%;
 }

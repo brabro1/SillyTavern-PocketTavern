@@ -13,7 +13,9 @@ import { isFloatingWindowOpen } from '../shell/windows.ts';
 import { chatTitleNode, messageCount, parseChatTime, previewBubble } from '../ui/chat-row.ts';
 import { CHARACTER_MORE, START_NEW_CHAT } from './selectors.ts';
 import { openFilterSheet, removeListTop, setupCharacterList, startBulkSelect, syncFilterBar, syncListTop, unwatchCardMenu, watchCardMenu } from './character-list.ts';
+import { filterField } from '../ui/filter.ts';
 import { listGroup, listRow } from '../ui/list.ts';
+import { openLorebook } from './lorebooks.ts';
 import { safe } from '../core/lifecycle.ts';
 import { DIRECT_MORE, pickExternalMedia, pickPersonaLinks, setupCharacterActions } from './character-actions.ts';
 
@@ -486,10 +488,19 @@ async function pickPeekedLorebook(chid: string | number | null) {
     showSheet(new deps.MenuSheet({
         title: t('Lorebook'),
         subtitle: t('Linked to {name} and exported with the card', { name: character.name }),
-        fill: body => body.append(listGroup({ rows: [
-            listRow({ title: 'None', icon: current ? 'x' : 'check', end: 'none', onClick: () => choose('') }),
-            ...names.map((name: string) => listRow({ rawTitle: name, icon: name === current ? 'check' : 'book', end: 'none', onClick: () => choose(name) })),
-        ] })),
+        fill: body => {
+            if (names.length > 8) body.append(filterField(body, 'Filter lorebooks'));
+            if (current && names.includes(current)) {
+                body.append(listGroup({ rows: [listRow({ title: 'Open the lorebook', icon: 'book', onClick: () => {
+                    closeSheet(true);
+                    openLorebook(current);
+                } })] }));
+            }
+            body.append(listGroup({ rows: [
+                listRow({ title: 'None', icon: current ? 'x' : 'check', end: 'none', onClick: () => choose('') }),
+                ...names.map((name: string) => listRow({ rawTitle: name, icon: name === current ? 'check' : 'book', end: 'none', onClick: () => choose(name) })),
+            ] }));
+        },
     }));
 }
 

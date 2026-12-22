@@ -182,7 +182,6 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         edit: () => editCharacter(characterTarget.chid, { fromPage: true, open: () => openPage('rightNavHolder') }),
         favorite: () => favoriteCharacter(characterTarget.chid),
         menu: anchor => openCharacterMenu(anchor),
-        openLorebook: name => openLorebook(name),
         pickLorebook: () => pickCharacterLorebook(characterTarget.chid),
         // Characters, showing only this tag.
         showTag: id => {

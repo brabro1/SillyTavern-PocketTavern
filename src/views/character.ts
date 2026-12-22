@@ -53,9 +53,7 @@ export function characterPage(actions: {
     favorite: () => void;
     /** Export, Duplicate, Lorebooks, Pictures from the web, Delete. */
     menu: (button: HTMLElement) => void;
-    /** Their lorebook's page in Lorebooks. */
-    openLorebook: (name: string) => void;
-    /** Link a lorebook to them. */
+    /** A menu to change their lorebook, take it off or open it. */
     pickLorebook: () => void;
     /** Characters, showing only this tag. */
     showTag: (id: string) => void;
@@ -112,14 +110,14 @@ export function characterPage(actions: {
                 button({ label: 'Edit', icon: 'pencil', onClick: actions.edit }),
             ]));
 
-            // What they are connected to: their lorebook (opens it in Lorebooks) and their tags (each opens
+            // What they are connected to: their lorebook (a menu to change it, take it off or open it) and their tags (each opens
             // Characters showing only that tag).
             const links = [listRow({
                 title: 'Lorebook',
                 icon: 'book',
                 end: 'picker',
                 value: who.lorebook || t('None'),
-                onClick: () => (who.lorebook ? actions.openLorebook(who.lorebook) : actions.pickLorebook()),
+                onClick: actions.pickLorebook,
             })];
             body.append(listGroup({ rows: links }));
             if (who.tags.length) {

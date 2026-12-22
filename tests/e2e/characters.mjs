@@ -229,6 +229,50 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             if (links.lorebook !== (links.world || 'None')) throw new Error(`the Lorebook row: ${JSON.stringify(links)}`);
         });
 
+        await step('the Lorebook row opens a menu: another lorebook, None, or the one they have', async () => {
+            const world = () => page.evaluate(() => SillyTavern.getContext().characters.find(character => character.name === 'Seraphina')?.data?.extensions?.world || '');
+            const value = () => page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.querySelector('.pt-list-row-title')?.textContent === 'Lorebook')?.querySelector('.pt-list-row-value')?.textContent);
+            const menu = async () => {
+                await page.locator('#pt-page .pt-list-row', { hasText: 'Lorebook' }).first().click();
+                await page.locator('#pt-sheet .pt-list-row').first().waitFor();
+                await page.waitForTimeout(350);
+                return page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(el => el.textContent));
+            };
+            const choose = async name => {
+                await page.locator('#pt-sheet .pt-list-row').filter({ has: page.locator('.pt-list-row-title', { hasText: new RegExp(`^${name}$`) }) }).click();
+                await page.waitForTimeout(900);
+            };
+            const was = await world();
+            try {
+                const rows = await menu();
+                await page.screenshot({ path: `${OUT}/${layout}-lorebook-menu.png` });
+                if (await page.evaluate(() => document.documentElement.dataset.ptPage) !== 'pt-character') throw new Error('it left their page');
+                if (!rows.includes('None') || !rows.includes('Eldoria') || rows.includes('Open the lorebook') !== !!was) throw new Error(rows.join('|'));
+                await choose('None');
+                if (await world() || await value() !== 'None') throw new Error(`None left ${await world()} / ${await value()}`);
+                if ((await menu()).includes('Open the lorebook')) throw new Error('there is nothing to open');
+                await choose('Eldoria');
+                if (await world() !== 'Eldoria' || await value() !== 'Eldoria') throw new Error(`it has ${await world()} / ${await value()}`);
+                await menu();
+                await choose('Open the lorebook');
+                await waitFor(page, 'the lorebook', () => document.documentElement.dataset.ptPage === 'WI-SP-button');
+                await page.waitForTimeout(400);
+                await page.evaluate(() => [...document.querySelectorAll('.pt-ab-back')].find(el => el.checkVisibility()).click());
+                await waitFor(page, 'Lorebooks', () => document.documentElement.dataset.ptPage === 'pt-lorebooks');
+            } finally {
+                await page.evaluate(async name => {
+                    const c = SillyTavern.getContext();
+                    await c.writeExtensionField(c.characters.findIndex(character => character.name === 'Seraphina'), 'world', name);
+                }, was);
+            }
+            await page.evaluate(() => document.querySelector('.pt-tab[data-tab="rightNavHolder"]').click());
+            await page.waitForTimeout(700);
+            if (await page.evaluate(() => document.documentElement.dataset.ptPage) !== 'pt-character') {
+                await page.evaluate(() => [...document.querySelectorAll('#rm_print_characters_block .character_select')].find(card => card.querySelector('.ch_name')?.textContent.trim() === 'Seraphina')?.click());
+                await waitFor(page, 'their page', () => document.documentElement.dataset.ptPage === 'pt-character');
+            }
+        });
+
         await step('a long description shows three lines, and More shows all of it with its line breaks', async () => {
             const about = await page.evaluate(async () => {
                 const el = document.querySelector('#pt-page .pt-character-about');
@@ -386,7 +430,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await openCard();
             await page.evaluate(() => document.getElementById('world_button').click());
             await waitFor(page, 'the lorebook sheet', () => document.querySelector('#pt-sheet .pt-sheet-title, #pt-sheet [role="heading"]')?.textContent === 'Lorebook' && !!document.querySelector('#pt-sheet .pt-list-row'));
-            const none = await page.evaluate(() => document.querySelector('#pt-sheet .pt-list-row-title')?.textContent);
+            const none = await page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(el => el.textContent).filter(name => name !== 'Open the lorebook')[0]);
             await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
             await waitFor(page, 'sheet closed', () => !document.getElementById('pt-sheet'));
             if (none !== 'None') throw new Error(`the lorebook sheet starts with ${none}`);

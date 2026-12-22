@@ -83,25 +83,41 @@ export function changeRoom(element: Element | null | undefined, from: Room) {
     );
 }
 
-/** The panel that just closed, on its way back under the rail. */
-let leaving: HTMLElement | null = null;
+/** The panel that just closed, on its way back under the rail, and SillyTavern's own drawer when that was in it. */
+let leaving: { panel: HTMLElement; drawer: HTMLElement | null; after: () => void } | null = null;
 
-/** Slides a closed panel's picture away: nothing in it can be used, and it is gone when the move ends. */
-export function leave(panel: HTMLElement, width: number) {
+/**
+ * Slides a closed panel away with what was on it: nothing in it can be used, and it is gone when the move ends.
+ * SillyTavern's drawer stays where it is in the page and is only kept in sight (styles/shell/desktop.css).
+ */
+export function leave(panel: HTMLElement, drawer: HTMLElement | null, after: () => void) {
     endLeaving();
-    if (!glides() || !panel.animate) return;
-    leaving = panel;
+    if (!glides() || !panel.animate) {
+        after();
+        return;
+    }
+    const mine = leaving = { panel, drawer, after };
     document.body.append(panel);
-    const move = panel.animate([{ transform: 'none' }, { transform: `translate3d(${-Math.round(width)}px, 0, 0)` }], { duration: TIME.push, easing: deps.EASE(), id: ID, fill: 'forwards' });
-    move.onfinish = move.oncancel = safe('moves', () => {
-        if (leaving === panel) endLeaving();
-    });
+    drawer?.setAttribute('data-pt-leaving', '');
+    const width = Math.round(panel.getBoundingClientRect().width);
+    for (const element of [panel, drawer]) {
+        const move = element?.animate([{ transform: 'none' }, { transform: `translate3d(${-width}px, 0, 0)` }], { duration: TIME.push, easing: deps.EASE(), id: ID, fill: 'forwards' });
+        if (move && element === panel) move.onfinish = move.oncancel = safe('moves', () => {
+            if (leaving === mine) endLeaving();
+        });
+    }
 }
 
 export function endLeaving() {
-    const panel = leaving;
+    if (!leaving) return;
+    const { panel, drawer, after } = leaving;
     leaving = null;
-    panel?.remove();
+    panel.remove();
+    if (drawer) {
+        stopMoves(drawer);
+        drawer.removeAttribute('data-pt-leaving');
+    }
+    after();
 }
 
 /** Whether things slide at all: not with Animations → Light or Off, or the system's Reduce motion. */

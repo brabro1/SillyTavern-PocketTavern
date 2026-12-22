@@ -518,13 +518,13 @@ html.pt-shell #sheld {
    place in the layout, so SillyTavern's own code sees nothing change. Opacity, because children can turn
    visibility back on (the character cards do) but cannot undo a parent's opacity. (!important beats SillyTavern's
    own drawer styles while it closes; the open drawer's rules below win as soon as it opens again.) */
-html.pt-shell #top-settings-holder .drawer-content.closedDrawer {
+html.pt-shell #top-settings-holder .drawer-content.closedDrawer:not([data-pt-leaving]) {
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
 }
 
-html.pt-shell #top-settings-holder .drawer-content.openDrawer {
+html.pt-shell #top-settings-holder .drawer-content:is(.openDrawer, [data-pt-leaving]) {
     top: var(--topBarBlockSize) !important;
     left: 0 !important;
     width: 100dvw !important;

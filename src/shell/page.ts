@@ -73,19 +73,20 @@ export function openOwnPage(id: string | null | undefined) {
 }
 
 /** The page that closed last, until its panel has slid away (src/shell/moves.ts → leave). */
-let closed: HTMLElement | null = null;
+let closed: { page: HTMLElement; top: number } | null = null;
 
 export function closedPage() {
-    const page = closed;
+    const last = closed;
     closed = null;
-    return page;
+    return last;
 }
 
 /** Closes the open page. `quiet` skips the change callback (when another page opens straight after). */
 export function closeOwnPage(quiet = false) {
     if (!open) return;
+    // Out of the document it forgets how far it was scrolled.
+    closed = !quiet && glides() ? { page: open.el, top: open.body.scrollTop } : null;
     open.el.remove();
-    closed = !quiet && glides() ? open.el : null;
     open = null;
     if (!quiet) listener();
 }
