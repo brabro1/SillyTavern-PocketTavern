@@ -6,7 +6,7 @@
     "js": "dist/index.js",
     "css": "dist/style.css",
     "author": "brabro1",
-    "version": "3.5.2",
+    "version": "3.5.5",
     "homePage": "https://github.com/brabro1/SillyTavern-PocketTavern",
     "auto_update": false,
     "hooks": {

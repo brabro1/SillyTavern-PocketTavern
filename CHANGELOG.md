@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.5.5
+
+A small update for people who use Pocket Tavern: it is ready for SillyTavern 1.20, starts from far fewer files, and fixes lost text, sync and character problems.
+
+### Both
+
+- **Ready for SillyTavern 1.20.** SillyTavern's new Custom CSS switch sits neatly in its row, and a connection profile that fails to apply no longer stays named on the AI page.
+- **A lighter start.** Pocket Tavern now loads as 7 files instead of more than 200, which helps most on a slow connection.
+- **Sync fixes.** A chat, character or lorebook you delete on one device no longer comes back there after **Sync now**, and a chat SillyTavern cannot read is left alone instead of being replaced.
+- **Nothing you type or say is lost.** The last words in the message box are kept, and voice input keeps going, when SillyTavern reloads the chat you are in.
+- **Character fixes.** Changing a character's picture with **Sharp character pictures** or **Animated pictures** on no longer stops Pocket Tavern. Renaming a character keeps it as the one SillyTavern opens at start-up. A character's description shows their own name where it used the open chat's.
+- **Small fixes.** Names and message text at the top of a menu are never translated, and a chat with no messages no longer looks as if it is still loading.
+
 ## 3.5.2
 
 A clearer Draft helper where every option does its own job, Characters that opens sharp and smooth, and extension panels such as Character Library that fit in cleanly (#45).
