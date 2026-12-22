@@ -6,3 +6,6 @@ export function convertCharacterBook(characterBook: unknown): { entries: Record<
 export function saveWorldInfo(name: string, data: unknown, immediately?: boolean): Promise<void>;
 export function setWorldInfoButtonClass(chid: number | string | undefined, forceValue?: boolean): void;
 export function updateWorldInfoList(): Promise<void>;
+export function createNewWorldInfo(name: string, options?: { interactive?: boolean }): Promise<boolean>;
+export function createWorldInfoEntry(name: string, data: { entries: Record<string, unknown> }): Record<string, unknown> | undefined;
+export function reloadEditor(file: string, loadIfNotSelected?: boolean): void;

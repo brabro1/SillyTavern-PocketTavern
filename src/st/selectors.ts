@@ -93,6 +93,16 @@ export const START_NEW_CHAT = '#option_start_new_chat';
 
 // ---- Characters ------------------------------------------------------------------------------
 
+/** SillyTavern's New character button: it shows its empty form. */
+export const CREATE_CHARACTER_BUTTON = '#rm_button_create';
+/** That form's fields, by the name SillyTavern keeps a half-written character's text under. */
+export const CREATE_FIELDS = {
+    name: '#character_name_pole',
+    description: '#description_textarea',
+    personality: '#personality_textarea',
+    first_message: '#firstmessage_textarea',
+    mes_example: '#mes_example_textarea',
+} as const;
 /** The character list's row of filter buttons (favourites, groups, folders, tags, clear). */
 export const CHARACTER_FILTERS = '#rm_characters_block .rm_tag_filter';
 /** The list itself (a grid of cards, or rows); SillyTavern empties and fills it on every search, sort or page. */
@@ -142,6 +152,8 @@ export const WORLD_INFO_DRAWER = '#WorldInfo';
 /** The lorebook picker in World Info (its options name every lorebook). */
 export const LOREBOOK_PICKER = '#world_editor_select' as Selector<HTMLSelectElement>;
 /** SillyTavern's buttons that open Character, Chat and Persona lorebook dialogs. */
+/** Only before SillyTavern 1.20: an entry's one Exclude switch for all its characters. Newer ones say it for each. */
+export const OLD_LORE_FILTER = '#entry_edit_template [name="character_exclusion"]';
 export const CHARACTER_LORE_BUTTON = '#world_button';
 export const CHAT_LORE_BUTTON = '.chat_lorebook_button';
 export const PERSONA_LORE_BUTTON = '#persona_lore_button';

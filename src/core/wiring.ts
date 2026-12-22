@@ -35,6 +35,10 @@ import { setupChatCover } from '../features/chat-cover.ts';
 import { setupFormatBar } from '../features/format-bar.ts';
 import { refreshStory } from './own-pages.ts';
 import { setupStory } from '../features/story.ts';
+import { setupAsk } from '../features/ask.ts';
+import { setupChatStore } from '../features/chat-store.ts';
+import { setupCreate } from '../features/create.ts';
+import { openCreate, setupCreatePage } from '../shell/create-page.ts';
 import { setupMessagePins } from '../features/message-pins.ts';
 import { setupKeepAwake } from '../features/keep-awake.ts';
 import { setupServerWatch } from '../features/server-watch.ts';
@@ -63,7 +67,7 @@ export function setupFeatures() {
     setupKeys({ active: () => active, isWide });
     setupToolPanels({ active: () => active, settings: () => settings });
     setupMenus({ active: () => active, settings: () => settings, context: ctx, buzz, ui });
-    setupChatsHome({ active: () => active, settings: () => settings, context: ctx, isWide, renameCurrentChat });
+    setupChatsHome({ active: () => active, settings: () => settings, context: ctx, isWide, openCreate, renameCurrentChat });
     setupAppearance({ active: () => active, settings: () => settings, EASE: () => EASE, MOTION_LABELS: () => MOTION_LABELS, applyState, syncExtras, saveSettings, $j, isWide });
     setupStThemes({ active: () => active, settings: () => settings, context: ctx, applyAppearance, saveSettings });
     setupAppShell({ active: () => active, settings: () => settings, context: ctx, chatsHome: () => chatsHome, EASE: () => EASE, buzz, endStartWindow, ensureHomeSoon, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncThemeNotes, ui });
@@ -160,7 +164,11 @@ export function setupFeatures() {
     setupChatCover({ active: () => active, context: ctx, leaving: () => chatsHome.leaving });
     setupFormatBar({ active: () => active, settings: () => settings, buzz });
     setupMessagePins({ active: () => active, settings: () => settings, saveSettings, context: ctx, motionAllowed });
-    setupStory({ context: ctx, isConnected, onChange: refreshStory });
+    setupChatStore({ context: ctx });
+    setupAsk({ context: ctx, isConnected });
+    setupStory({ context: ctx, onChange: refreshStory });
+    setupCreate({ context: ctx });
+    setupCreatePage({ context: ctx, normalizeText });
     setupKeepAwake({ active: () => active, settings: () => settings, generating: () => extras.generating });
     setupServerWatch({ active: () => active, settings: () => settings, context: ctx, isWide, buzz });
     setupDrafts({ active: () => active, settings: () => settings, context: ctx });
@@ -198,7 +206,7 @@ export function setupFeatures() {
 
 /** src/st/personas.ts: the Personas page, with the switches and helpers from here. */
 export function setupPersonaScreens() {
-    setupPersonas({ active: () => active, settings: () => settings, context: ctx, ui, showSheet, closeSheet, MenuSheet, updatePersonaButton });
+    setupPersonas({ active: () => active, settings: () => settings, context: ctx, ui, showSheet, closeSheet, MenuSheet, openCreate, updatePersonaButton });
 }
 
 /** src/compat/: other extensions' patches, with the helpers from here. */
@@ -237,6 +245,7 @@ export function setupCompat() {
 /** src/st/characters.ts: the Characters screens, with the switches and helpers from here. */
 export function setupCharacterScreens() {
     setupCharacters({
+        openCreate,
         context: ctx,
         active: () => active,
         settings: () => settings,

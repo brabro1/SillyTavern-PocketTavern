@@ -20,7 +20,7 @@ import type { AppDeps } from '../core/deps.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
 const SOURCE = 'chats home';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'context' | 'isWide' | 'settings' | 'renameCurrentChat'> = null!;
+let deps: Pick<AppDeps, 'active' | 'context' | 'isWide' | 'openCreate' | 'settings' | 'renameCurrentChat'> = null!;
 
 export function setupChatsHome(supplied: typeof deps) {
     deps = supplied;
@@ -336,6 +336,7 @@ export async function searchIndexForHome() {
         { kind: 'place', title: 'Formatting', icon: 'type', text: `Formatting ${t('Formatting')} ${t('Prompt formatting')}`, run: () => openPage('advanced-formatting-button') },
         { kind: 'place', title: 'Backgrounds', icon: 'image', text: `Backgrounds ${t('Backgrounds')} ${t('Chat backgrounds')}`, run: () => openPage('backgrounds-button') },
         { kind: 'place', title: 'Pocket Tavern', icon: 'pocket', text: 'Pocket Tavern', run: () => openPage('pt-pocket') },
+        { kind: 'place', title: 'Create with help', icon: 'sprout', text: `Create New character persona lorebook entry ${t('Create with help')} ${t('New character')}`, run: () => deps.openCreate('character') },
         { kind: 'place', title: 'Voice input', icon: 'mic', text: `Voice input Mic Dictation Speech ${t('Voice input')}`, run: () => openPage('pt-voice') },
     ].filter(item => !seen.has(item.title));
     const places = [

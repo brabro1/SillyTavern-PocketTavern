@@ -27,7 +27,7 @@ const NOT_THEMED = [
     '.online_status_indicator', 'toolcool-color-picker', '.pt-pick-card *', '#shadow_select_chat_popup', '.gg-version-badge',
 ].join(',');
 /** Where the reading font or a code font belongs, or a glyph is drawn with an icon or emoji font. */
-const OTHER_FONTS = '#send_textarea, .edit_textarea, .monospace, code, pre, textarea[data-macros], [class*="fa-"], .switch_input_type_icon, .pt-code, .pt-user-css *, [style*="font-family"], .drag-handle, .bg_example *';
+const OTHER_FONTS = '#send_textarea, .edit_textarea, .monospace, code, pre, textarea[data-macros], [class*="fa-"], .switch_input_type_icon, .pt-code, .pt-user-css *, [style*="font-family"], .drag-handle, .bg_example *, .paginationjs a';
 /** Moves that are the app's own: the page move, and the few keyframes in styles/shell/motion.css. */
 const OWN_MOVES = /^(pt-(fade|up|down|pulse|spin|send-press|stop-pulse|win-pulse|ctx-grow|sync-slide)|fa-spin|hide-scroll)$/;
 
@@ -189,6 +189,14 @@ async function walk(layout) {
             for (const title of ['Connection settings', 'Presets & samplers', 'Prompts', 'Formatting']) await step(title, async () => { await root('pt-ai'); await row(title); });
         } else {
             for (const [name, id] of [['Presets', 'ai-config-button'], ['API', 'sys-settings-button'], ['Personas', 'persona-management-button'], ['Formatting', 'advanced-formatting-button'], ['Backgrounds', 'backgrounds-button']]) await step(name, () => tab(id));
+        }
+        for (const kind of ['Character', 'Persona', 'Lore']) {
+            await step(`Create, ${kind}`, async () => {
+                await root('pt-lorebooks');
+                await row('Create with help');
+                await page.locator('#pt-page .pt-segment', { hasText: kind }).click();
+            });
+            await step(`Create, ${kind}, a part`, () => page.locator('#pt-page .pt-create-bar .pt-button').first().click());
         }
         await step('Settings', () => root('pt-settings'));
         for (const title of ['Appearance', 'Messages', 'Interface', 'Pocket Tavern', 'About', 'Look', 'Display', 'Chat', 'Characters', 'Sounds and more', ...(phone ? ['Personas', 'Extensions'] : [])]) await step(`Settings, ${title}`, async () => { await root('pt-settings'); await row(title); });

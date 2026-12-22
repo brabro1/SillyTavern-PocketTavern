@@ -7,7 +7,7 @@ import { safe } from '../core/lifecycle.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import type { AppDeps } from '../core/deps.ts';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'closeSheet' | 'context' | 'settings' | 'showSheet' | 'ui' | 'updatePersonaButton'> = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'closeSheet' | 'context' | 'openCreate' | 'settings' | 'showSheet' | 'ui' | 'updatePersonaButton'> = null!;
 
 export function setupPersonas(supplied: typeof deps) {
     deps = supplied;
@@ -146,6 +146,10 @@ function openPersonaTools(anchor: HTMLElement | null) {
         title: t('Personas'),
         anchor,
         fill: body => body.append(listGroup({ rows: [
+            listRow({ title: 'Create with help', subtitle: 'Your idea, drafted part by part', icon: 'sprout', end: 'none', onClick: () => {
+                closeSheet(true);
+                deps.openCreate('persona');
+            } }),
             listRow({ title: 'Usage stats', subtitle: 'How much each persona has written', icon: 'chart', end: 'none', onClick: press('#persona-management-button .user_stats_button') }),
             listRow({ title: 'Backup', subtitle: 'Save every persona to a file', icon: 'file-export', end: 'none', onClick: press('#personas_backup') }),
             listRow({ title: 'Restore', subtitle: 'Bring personas back from a backup file', icon: 'file-import', end: 'none', onClick: press('#personas_restore') }),

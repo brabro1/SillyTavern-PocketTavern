@@ -66,8 +66,9 @@ export function helpText(text: string, id: string | null) {
  * @param [options.value] may be user data; set as is
  * @param [options.placeholder] (translated)
  * @param [options.onChange] when the field is left with a new value
+ * @param [options.onEnter] Enter in a one-line field
  */
-export function textField({ value = '', placeholder, multiline = false, inputmode, onInput, onChange }: { value?: string; placeholder?: string; multiline?: boolean; inputmode?: string; onInput?: (value: string) => void; onChange?: (value: string) => void; }) {
+export function textField({ value = '', placeholder, multiline = false, inputmode, onInput, onChange, onEnter }: { value?: string; placeholder?: string; multiline?: boolean; inputmode?: string; onInput?: (value: string) => void; onChange?: (value: string) => void; onEnter?: () => void; }) {
     const control = h(multiline ? 'textarea' : 'input', {
         class: `pt-text-field${multiline ? ' pt-text-field--area' : ''} pt-focus`,
         placeholder,
@@ -87,6 +88,12 @@ export function textField({ value = '', placeholder, multiline = false, inputmod
         onInput?.(control.value);
     });
     if (onChange) control.addEventListener('change', () => onChange(control.value));
+    if (onEnter) {
+        control.enterKeyHint = 'send';
+        control.addEventListener('keydown', event => {
+            if ((event as KeyboardEvent).key === 'Enter' && !(event as KeyboardEvent).isComposing) onEnter();
+        });
+    }
     if (multiline) requestAnimationFrame(safe('text area', grow));
     return control;
 }

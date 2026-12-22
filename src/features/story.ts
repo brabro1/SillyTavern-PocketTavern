@@ -2,19 +2,18 @@
 // goes wherever the chat goes; the paths a chat branched into, read from SillyTavern's saved chats; its numbers.
 import { t } from '../core/i18n.ts';
 import { chatTitle } from '../ui/chat-row.ts';
-import { replyIsRunning, responseTokens } from './draft/draft.ts';
+import { readFromChat, saveWithChat } from './chat-store.ts';
+import { ask, readyToAsk, stopAsking } from './ask.ts';
 import type { AppDeps } from '../core/deps.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
 
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'context' | 'isConnected'> & { onChange: () => void } = null!;
+let deps: Pick<AppDeps, 'context'> & { onChange: () => void } = null!;
 
 export function setupStory(supplied: typeof deps) {
     deps = supplied;
 }
 
-/** The chat metadata key Pocket Tavern keeps the recap under. */
-const KEY = 'pocket_tavern';
 /** Room asked for the recap's own words, in tokens. */
 const RECAP_TOKENS = 700;
 /** More saved chats than this are not compared for the Map. */
@@ -35,7 +34,7 @@ const messages = () => deps.context().chat ?? [];
 /** This chat's recap: its own, or what SillyTavern's Summarize last wrote for it. */
 export function currentRecap(): Recap | null {
     const chat = messages();
-    const saved = (deps.context().chatMetadata?.[KEY] as { recap?: Partial<Recap> } | undefined)?.recap;
+    const saved = readFromChat('recap') as Partial<Recap> | undefined;
     if (typeof saved?.text === 'string' && saved.text.trim()) return { text: saved.text, upTo: Math.min(Number(saved.upTo) || 0, chat.length) };
     for (let i = chat.length - 1; i >= 0; i--) {
         const memory = chat[i]?.extra?.memory;
@@ -46,20 +45,11 @@ export function currentRecap(): Recap | null {
 
 /** Saves the recap with the chat, through SillyTavern. Empty text removes it. */
 export async function saveRecap(text: string, upTo: number) {
-    const context = deps.context();
-    const own = { ...(context.chatMetadata[KEY] as Record<string, unknown> | undefined) };
-    if (text.trim()) own.recap = { text: text.trim(), upTo };
-    else delete own.recap;
-    if (Object.keys(own).length) context.chatMetadata[KEY] = own;
-    else delete context.chatMetadata[KEY];
-    await context.saveMetadata();
+    await saveWithChat('recap', text.trim() ? { text: text.trim(), upTo } : undefined);
 }
 
 /** The recap being written: which messages it reads now, out of how many. */
 export const recapRun: { busy: boolean; from: number; to: number; total: number } = { busy: false, from: 0, to: 0, total: 0 };
-let stopped = false;
-/** Ends the wait for a reply that is no longer wanted. */
-let letGo = () => {};
 
 /** A message as the recap reads it. */
 function line(message: StMessage) {
@@ -104,8 +94,7 @@ function recapPrompt(before: string, lines: string[]) {
     };
 }
 
-const clean = (text: string) => String(text ?? '')
-    .replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, '')
+const clean = (text: string) => text
     .replace(/^\s*(\*\*|#+\s*)?(recap|the story so far)(\*\*)?\s*:?\s*\n+/i, '')
     .trim();
 
@@ -114,11 +103,8 @@ const clean = (text: string) => String(text ?? '')
  * written again from the first message. A long story is read in parts; what is done is kept when you stop.
  */
 export async function writeRecap() {
-    if (recapRun.busy) return;
+    if (recapRun.busy || !readyToAsk()) return;
     const context = deps.context();
-    const toast = (kind: 'warning' | 'error', text: string) => globalThis.toastr?.[kind](t(text));
-    if (!deps.isConnected()) return void toast('warning', 'Connect to an AI first.');
-    if (replyIsRunning()) return void toast('warning', 'Wait for the current reply to finish.');
     const chatId = context.getCurrentChatId();
     const chat = [...messages()];
     const old = currentRecap();
@@ -127,7 +113,6 @@ export async function writeRecap() {
     let next = fresh ? 0 : old.upTo;
     const same = () => deps.context().getCurrentChatId() === chatId;
     Object.assign(recapRun, { busy: true, from: next + 1, to: next + 1, total: chat.length });
-    stopped = false;
     try {
         const room = roomFor();
         while (next < chat.length) {
@@ -144,20 +129,17 @@ export async function writeRecap() {
             if (!lines.length) break;
             Object.assign(recapRun, { from: start + 1, to: next });
             deps.onChange();
-            const have = responseTokens();
-            const reply = clean(await Promise.race([
-                context.generateRaw({ ...recapPrompt(text, lines), trimNames: false, ...(have < RECAP_TOKENS ? { responseLength: RECAP_TOKENS } : {}) }),
-                new Promise<string>(resolve => { letGo = () => resolve(''); }),
-            ]));
-            if (stopped || !same()) return;
+            const answer = await ask({ ...recapPrompt(text, lines), tokens: RECAP_TOKENS });
+            if (answer === null || !same()) return;
+            const reply = clean(answer);
             if (!reply) throw new Error('The recap came back empty.');
             text = reply;
             await saveRecap(text, next);
         }
     } catch (error) {
-        if (stopped || !same()) return;
+        if (!same()) return;
         console.warn('[Pocket Tavern]', 'Story: the recap could not be written.', error);
-        toast('error', 'The recap could not be written. Check the connection and try again.');
+        globalThis.toastr?.error(t('The recap could not be written. Check the connection and try again.'));
     } finally {
         recapRun.busy = false;
         deps.onChange();
@@ -165,10 +147,7 @@ export async function writeRecap() {
 }
 
 export function stopRecap() {
-    if (!recapRun.busy) return;
-    stopped = true;
-    deps.context().stopGeneration();
-    letGo();
+    if (recapRun.busy) stopAsking();
 }
 
 /* -- The Map ----------------------------------------------------------------------------------------- */

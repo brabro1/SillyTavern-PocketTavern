@@ -353,7 +353,7 @@ for (const layout of ['phone', 'desktop']) {
                 rows: [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(node => node.textContent),
                 sidebar: document.getElementById('pt-sheet')?.classList.contains('pt-sheet-sidebar') ?? false,
             }));
-            if (sheetInfo.rows.slice(0, 3).join('|') !== 'Usage stats|Backup|Restore' || !/^(Grid|List) view$/.test(sheetInfo.rows[3])) throw new Error(JSON.stringify(sheetInfo));
+            if (sheetInfo.rows.slice(0, 4).join('|') !== 'Create with help|Usage stats|Backup|Restore' || !/^(Grid|List) view$/.test(sheetInfo.rows[4])) throw new Error(JSON.stringify(sheetInfo));
             if (!phone && !sheetInfo.sidebar) throw new Error('Desktop sidebar sheet did not dock inside sidebar (.pt-sheet-sidebar)');
             if (!phone) {
                 await page.waitForTimeout(350);

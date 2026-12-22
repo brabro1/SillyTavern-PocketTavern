@@ -79,9 +79,10 @@ export function extensionDrawers() {
 }
 
 /** The place a SillyTavern page belongs to: its tab stays lit, and Back from it returns to that place. */
-export function placeOf(pageId: string | null | undefined) {
+export function placeOf(pageId: string | null | undefined): string {
     if (!pageId || pageId === 'pt-chats' || pageId === 'pt-story') return 'chat';
     if (pageId === 'pt-character') return 'rightNavHolder';
+    if (pageId === 'pt-create') return placeOf(SUB_PAGES[pageId]);
     if (SETTINGS_OWN_PAGES.includes(pageId!)) return 'pt-settings';
     if (pageId === LOREBOOK_PAGE) return 'pt-lorebooks';
     if (deps?.isWide?.()) {

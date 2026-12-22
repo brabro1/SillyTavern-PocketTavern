@@ -653,6 +653,16 @@ Opened from the chat's ⋯. It answers what a reader asks after time away: where
 - **Map:** the chat this story started in and every chat that branched from it, as a tree, a row each. The title is the name someone gave the chat, or else the first words written on that path; under it the message it left from and how many it has. The way to the open chat is drawn in the accent, everything else in `--pt-line`, and the open chat says **You are here**. Tapping a path opens it. **New path from here** is SillyTavern's own Create branch on the last message. The tree is read from SillyTavern's chats each time; Pocket Tavern stores none of it.
 - **Never:** a timeline of dates, cards behind the rows, or a second place for any of this: Pinned messages and Chat insights became this page.
 
+### Create (with help)
+One page for making a **character**, a **persona** or a **lorebook entry** from an idea in your own words. A segmented control under the title picks which: **Character | Persona | Lore**. It is a guest of the place it was opened from: that place stays lit and ‹ goes back to it. It opens from **Create with help**, the first row of Characters' ＋ and of Personas' ⋯, a row under New lorebook in Lorebooks, and Search everything. Its icon is the sprout.
+- **The idea:** Your idea (a text area whose placeholder is an example), **Feel** (chips, as many as you like) and **Length** (Short, Medium, Detailed). For a persona or lore with a chat open: **Fit it to {name}**, on at first, which lets the AI read that character's card and the story's recap. Then **Write it myself** and **Draft it**.
+- **The parts, one at a time:** a character is Who they are (with the name), Personality, How they talk and First message; a persona and an entry are one part each. The part you are on is a field you can type in. Under it: **Again**, **Shorter**, **More detail**, **Undo** after the AI changed it, and one line to **say what to change**. Parts you kept are rows above it with a filled-in check and the start of their text; the ones to come are quiet rows below. A kept row opens that part again, and Your idea goes back to the idea.
+- **The button at the foot** stays in reach while the page scrolls: **Keep** (or **Skip** when the part is empty, not as the primary button), and on the last part **Create character**, **Save persona** or **Save entry**. It is the only thing that saves. Then the new character's page, Personas or the lorebook opens.
+- **An entry also has** the words that bring it up, who can use it (**Everyone | Only some | All but some**, with a picker for the characters) and the lorebook it goes in, a new one included.
+- **Names, never macros:** people read "Old Marrick" and their own name; `{{char}}` and `{{user}}` are put back as they type, so the card works for anyone.
+- **Nothing is lost:** each of the three is kept in the browser, half-made, until it is saved or you choose **Start over**.
+- The AI is asked only when you press something, without the preset, and nothing reaches a chat. SillyTavern makes and saves all three itself (its new character form, its `/persona-create`, its lorebook save).
+
 ### Character page
 - **Top:**
   - Picture (96, SillyTavern's shape) and name (`title`). The header says "Character".

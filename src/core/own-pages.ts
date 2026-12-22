@@ -42,6 +42,10 @@ import { onVoiceChatReset } from '../features/voice/voice.ts';
 import { chatsPage } from '../views/chats.ts';
 import { editingRecap, storyPage } from '../views/story.ts';
 import { currentRecap, recapRun, saveRecap, stopRecap, storyMap, storyNumbers, writeRecap } from '../features/story.ts';
+import { createPage } from '../views/create.ts';
+import { createRun, FEELS, keepMaking, making, openCharacter, PARTS, saveCharacter, saveLore, savePersona, shown, startOver, writePart, written } from '../features/create.ts';
+import { stopAsking } from '../features/ask.ts';
+import { openCreate, pickBook, pickWho } from '../shell/create-page.ts';
 import { currentPins, jumpToMessage, removePin } from '../features/message-pins.ts';
 import { characterPage } from '../views/character.ts';
 import { aiStatus, aiQuickRows, aiQuickSliders, openPresetsOn } from '../st/ai.ts';
@@ -147,6 +151,43 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         },
         numbers: storyNumbers,
     }));
+    definePage('pt-create', createPage({
+        parts: PARTS,
+        feels: FEELS,
+        making,
+        keep: keepMaking,
+        startOver,
+        shown,
+        written,
+        run: createRun,
+        write: (kind, part, change, onChange) => void writePart(kind, part, change, onChange),
+        stop: stopAsking,
+        openName: () => openCharacter()?.name ?? '',
+        whoNames: avatars => avatars.map(avatar => ctx().characters.find(character => character.avatar === avatar)?.name).filter(name => name !== undefined),
+        pickWho,
+        ownBook: () => {
+            const own = String(openCharacter()?.data?.extensions?.world ?? '');
+            return lorebookList().some(book => book.name === own) ? own : '';
+        },
+        pickBook,
+        save: async kind => {
+            try {
+                const made = await (kind === 'character' ? saveCharacter() : kind === 'persona' ? savePersona() : saveLore());
+                // SillyTavern has said why it was not made; what was written is still here.
+                if (!made) return;
+                startOver(kind);
+                if (kind === 'character') openCharacterPage(ctx().characters.findIndex(character => character.avatar === made));
+                else if (kind === 'persona') openPage('persona-management-button');
+                else {
+                    globalThis.toastr?.success(t('Entry saved'));
+                    openLorebook(made);
+                }
+            } catch (error) {
+                console.warn('[Pocket Tavern]', 'Create: could not save.', error);
+                globalThis.toastr?.error(t('It could not be saved. What you wrote is still here.'));
+            }
+        },
+    }));
     definePage('pt-character', characterPage({
         character: () => {
             const character = targetCharacter();
@@ -219,6 +260,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         pickActive: pickActiveLorebooks,
         openSettings: openLorebookSettings,
         create: () => document.getElementById('world_create_button')?.click(),
+        createWithHelp: () => openCreate('lore'),
         importBook: () => document.getElementById('world_import_button')?.click(),
         openBook: openLorebook,
     }));

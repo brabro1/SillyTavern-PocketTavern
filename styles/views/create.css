@@ -1,0 +1,114 @@
+/* Create (DESIGN.md → Create; src/views/create.ts). */
+
+.pt-create {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: var(--pt-space-6);
+}
+
+.pt-create-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-4);
+}
+
+/* Chips are 44px tall around a 32px shape, so rows of them already have room between. */
+.pt-create-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--pt-space-2);
+}
+
+.pt-create-tools {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-2);
+    margin-top: calc(-1 * var(--pt-space-2));
+}
+
+/* A field's label is this page's heading for it, like the ones over its chips and choices. */
+.pt-create .pt-form-label {
+    color: var(--pt-text-secondary);
+    font-weight: 600;
+}
+
+.pt-create-tools > .pt-create-chips {
+    min-height: 44px;
+}
+
+.pt-create-state {
+    margin: 0;
+    margin-inline-end: auto;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+}
+
+/* What is being written is read as much as edited. */
+.pt-create-text {
+    min-height: 112px;
+    line-height: 1.6;
+}
+
+.pt-create-part .pt-text-field:disabled {
+    opacity: 0.6;
+}
+
+.pt-create-name .pt-text-field {
+    font-size: var(--pt-text-lg);
+    font-weight: 600;
+}
+
+.pt-create-change {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-1);
+}
+
+.pt-create-change > .pt-text-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pt-create-step--done > .pt-list-row-icon {
+    color: var(--pt-accent);
+}
+
+.pt-create-step .pt-list-row-subtitle {
+    display: block;
+    /* The words may read the other way; they still start where the title does. */
+    text-align: match-parent;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-create-step--next {
+    color: var(--pt-text-secondary);
+    cursor: default;
+}
+
+.pt-create-step--next .pt-list-row-title {
+    color: inherit;
+}
+
+/* The buttons stay in reach at the foot of the page while its fields scroll. */
+.pt-create-bar {
+    position: sticky;
+    bottom: calc(-1 * (var(--pt-space-6) + var(--pt-safe-bottom)));
+    z-index: 1;
+    display: flex;
+    gap: var(--pt-space-2);
+    margin-top: auto;
+    /* Over the page's own room at its foot and sides, so nothing shows under or beside it. */
+    margin-inline: calc(-1 * var(--pt-edge));
+    margin-bottom: calc(-1 * (var(--pt-space-6) + var(--pt-safe-bottom)));
+    padding: var(--pt-space-3) var(--pt-edge) calc(var(--pt-space-4) + var(--pt-safe-bottom));
+    background: var(--pt-bg);
+}
+
+.pt-create-bar > .pt-button {
+    flex: 1 1 0;
+}

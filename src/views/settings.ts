@@ -10,13 +10,14 @@ export const SETTINGS_PAGES = ['user-settings-button', 'persona-management-butto
 /** Pocket Tavern's own pages inside Settings: Back from them returns to Settings. */
 export const SETTINGS_OWN_PAGES = ['pt-appearance', 'pt-display', 'pt-interface', 'pt-css', 'pt-pocket', 'pt-about', 'pt-draft', 'pt-sync', 'pt-voice', 'pt-theme-edit', 'pt-code'];
 
-/** Pages opened from another settings page, and that page: Back returns there (the code editor's is set as it opens). */
+/** Pages opened from another settings page, and that page: Back returns there (the code editor's and Create's are set as they open). */
 export const SUB_PAGES: Record<string, string> = {
     'pt-draft': 'pt-pocket',
     'pt-sync': 'pt-pocket',
     'pt-voice': 'pt-pocket',
     'pt-theme-edit': 'pt-appearance',
     'pt-code': 'pt-css',
+    'pt-create': 'pt-chats',
 };
 
 /**

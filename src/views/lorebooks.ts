@@ -32,6 +32,8 @@ export function lorebooksPage(actions: {
     openSettings: () => void;
     /** SillyTavern's own New button (it asks for a name). */
     create: () => void;
+    /** An entry made with the AI's help. */
+    createWithHelp: () => void;
     /** SillyTavern's own Import button. */
     importBook: () => void;
     /** A lorebook's page. */
@@ -72,6 +74,7 @@ export function lorebooksPage(actions: {
             ] }));
             body.append(listGroup({ rows: [
                 listRow({ title: 'New lorebook', icon: 'plus', end: 'none', onClick: actions.create }),
+                listRow({ title: 'Create with help', subtitle: 'An entry from your idea', icon: 'sprout', onClick: actions.createWithHelp }),
                 listRow({ title: 'Import', subtitle: 'A lorebook file (.json, .lorebook or .png)', icon: 'file-import', end: 'none', onClick: actions.importBook }),
             ] }));
             if (books.length) {

@@ -28,7 +28,7 @@ const LOG = '[Pocket Tavern]';
  * What start-up hands over (src/core/wiring.ts) (set once by setupCharacters()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'buzz' | 'closePages' | 'closeSheet' | 'context' | 'currentPageId' | 'currentSheet' | 'isShown' | 'isWide' | 'openPage' | 'pickFromSelect' | 'settings' | 'shell' | 'showSheet' | 'ui' | 'wireOnce'> = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'buzz' | 'closePages' | 'closeSheet' | 'context' | 'currentPageId' | 'currentSheet' | 'isShown' | 'isWide' | 'openCreate' | 'openPage' | 'pickFromSelect' | 'settings' | 'shell' | 'showSheet' | 'ui' | 'wireOnce'> = null!;
 
 export function setupCharacters(supplied: typeof deps) {
     deps = supplied;
@@ -1045,6 +1045,14 @@ function openCharActions() {
                     },
                 }, [ui('check', 'pt-menu-row-icon'), h('span', { text: t('Select several') })]));
             }
+            rows.unshift(h('button', {
+                type: 'button',
+                class: 'pt-menu-row',
+                onclick: () => {
+                    closeSheet(true);
+                    deps.openCreate('character');
+                },
+            }, [ui('sprout', 'pt-menu-row-icon'), h('span', { text: 'Create with help' })]));
             body.append(h('div', { class: 'pt-menu-list' }, rows));
         },
     }));

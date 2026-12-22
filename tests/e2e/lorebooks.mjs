@@ -58,15 +58,15 @@ for (const layout of ['phone', 'desktop']) {
         await page.waitForTimeout(400);
         await page.screenshot({ path: `${OUT}/${layout}-home.png` });
 
-        await step('the Lorebooks page: Global lorebooks with how many are on, Activation settings, New lorebook, Import, then every lorebook (issue #26)', async () => {
+        await step('the Lorebooks page: Global lorebooks with how many are on, Activation settings, New lorebook, Create with help, Import, then every lorebook (issue #26)', async () => {
             const shown = await page.evaluate(() => ({
                 titles: [...document.querySelectorAll('#pt-page .pt-list-row-title')].map(node => node.textContent),
                 value: document.querySelector('#pt-page .pt-list-row--picker .pt-list-row-value')?.textContent,
                 books: [...document.getElementById('world_editor_select').options].filter(option => option.value !== '').map(option => option.textContent.trim()),
                 active: document.getElementById('world_info').selectedOptions.length,
             }));
-            if (shown.titles.slice(0, 4).join('|') !== 'Global lorebooks|Activation settings|New lorebook|Import') throw new Error(JSON.stringify(shown.titles));
-            if (shown.titles.slice(4).join('|') !== shown.books.join('|')) throw new Error(`rows ${JSON.stringify(shown.titles.slice(4))} vs ${JSON.stringify(shown.books)}`);
+            if (shown.titles.slice(0, 5).join('|') !== 'Global lorebooks|Activation settings|New lorebook|Create with help|Import') throw new Error(JSON.stringify(shown.titles));
+            if (shown.titles.slice(5).join('|') !== shown.books.join('|')) throw new Error(`rows ${JSON.stringify(shown.titles.slice(5))} vs ${JSON.stringify(shown.books)}`);
             if (shown.value !== `${shown.active} of ${shown.books.length}`) throw new Error(`value ${shown.value}`);
         });
 
