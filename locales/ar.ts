@@ -1977,4 +1977,5 @@ export default {
     "Your characters' pictures come first: your last chat as a large card, bigger portraits, and their picture at the top of the chat.": "صور شخصياتك أولًا: آخر دردشة في بطاقة كبيرة، وصور أكبر، وصورة الشخصية أعلى الدردشة.",
     "Continue the chat with {name}": "متابعة الدردشة مع {name}",
     "Continue": "متابعة",
+    "Settings of the app itself: speed, backups and updates": "إعدادات التطبيق نفسه: السرعة والنسخ الاحتياطي والتحديثات",
 };

@@ -184,13 +184,28 @@ for (const layout of ['phone', 'desktop']) {
             await page.waitForTimeout(350);
             const tabs = await page.evaluate(() => [...document.querySelectorAll('.world_entry.pt-entry-open .pt-etab')].map(el => el.dataset.etab));
             if (tabs.join(',') !== 'content,triggers,placement,advanced') throw new Error(JSON.stringify(tabs));
+            // TauriTavern hides what its watcher counts as out of sight; an opened entry stays (issue #47).
+            const kept = await page.evaluate(() => {
+                const css = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#world_popup_entries_list > .world_entry { content-visibility: auto; } #world_popup_entries_list > .world_entry.dormant { content-visibility: hidden; } #world_popup_entries_list > .world_entry.dormant > .world_entry_form > .inline-drawer > .inline-drawer-header { display: none; }' }));
+                const open = document.querySelector('.world_entry.pt-entry-open');
+                const was = open.classList.contains('dormant');
+                open.classList.add('dormant');
+                try {
+                    return ['.pt-entry-tabs', 'textarea[name="content"], .tt-codemirror-editor'].every(want => [...open.querySelectorAll(want)].some(el => el.checkVisibility({ contentVisibilityAuto: true }) && el.offsetHeight > 0));
+                } finally {
+                    css.remove();
+                    open.classList.toggle('dormant', was);
+                }
+            });
+            if (!kept) throw new Error('an entry TauriTavern counts as out of sight goes blank');
             // Content tab shows textarea[name="content"], hides raw Placement controls, and uses the top bar instead of a duplicate inner back arrow (issue #28).
             const onContent = await page.evaluate(() => {
                 const open = document.querySelector('.world_entry.pt-entry-open');
                 const innerBack = open.querySelector('.world_entry_thin_controls > .inline-drawer-toggle');
                 const appBack = document.querySelector('#pt-appbar .pt-ab-back');
                 return {
-                    contentShown: getComputedStyle(open.querySelector('textarea[name="content"]')).display !== 'none',
+                    // TauriTavern shows its own text editor in place of the textarea.
+                    contentShown: getComputedStyle(open.querySelector('textarea[name="content"]')).display !== 'none' || !!open.querySelector('.tt-codemirror-editor')?.checkVisibility(),
                     placementHidden: getComputedStyle(open.querySelector('.WIEnteryHeaderControls')).display === 'none',
                     innerBackHidden: !innerBack || getComputedStyle(innerBack).display === 'none',
                     appBackShown: !!appBack && getComputedStyle(appBack).display !== 'none',

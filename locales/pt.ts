@@ -1977,4 +1977,5 @@ export default {
     "Your characters' pictures come first: your last chat as a large card, bigger portraits, and their picture at the top of the chat.": "As imagens dos seus personagens vêm primeiro: seu último chat em um cartão grande, retratos maiores e a imagem deles no topo do chat.",
     "Continue the chat with {name}": "Continuar o chat com {name}",
     "Continue": "Continuar",
+    "Settings of the app itself: speed, backups and updates": "Ajustes do próprio app: velocidade, cópias e atualizações",
 };

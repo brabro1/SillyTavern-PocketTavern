@@ -1977,4 +1977,5 @@ export default {
     "Your characters' pictures come first: your last chat as a large card, bigger portraits, and their picture at the top of the chat.": "キャラクターの画像が主役。最後のチャットを大きなカードで、ポートレートも大きく、チャットの上部にも画像を表示します。",
     "Continue the chat with {name}": "{name} とのチャットを続ける",
     "Continue": "続ける",
+    "Settings of the app itself: speed, backups and updates": "アプリ自体の設定：速度、バックアップ、更新",
 };

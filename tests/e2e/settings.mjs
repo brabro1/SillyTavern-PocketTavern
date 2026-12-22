@@ -322,6 +322,23 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await back(page, phone);
         });
 
+        await step('inside TauriTavern: its own settings have a row, and About leaves out what that app does itself', async () => {
+            await page.evaluate(() => {
+                window.__TAURITAVERN__ ??= { standIn: true };
+                if (!document.getElementById('tauritavern_settings_button')) document.body.append(Object.assign(document.createElement('div'), { id: 'tauritavern_settings_button', hidden: true, onclick: () => { window.__ptTauri = true; } }));
+            });
+            try {
+                await openOwn(page, 'About', 'pt-about');
+                const titles = await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row-title')].map(el => el.textContent));
+                if (titles.includes('SillyTavern updates') || titles.includes('Install as an app') || !titles.includes('Update Pocket Tavern')) throw new Error(JSON.stringify(titles));
+                await back(page, phone);
+                await page.evaluate(tapRow, 'TauriTavern');
+                if (!await page.evaluate(() => window.__ptTauri || !window.__TAURITAVERN__.standIn)) throw new Error('the row opened nothing');
+            } finally {
+                await page.evaluate(() => { if (window.__TAURITAVERN__?.standIn) { delete window.__TAURITAVERN__; document.getElementById('tauritavern_settings_button')?.remove(); } });
+            }
+        });
+
         await step('Personas: card Edit button, Global Settings toggle rows, sidebar-docked sheet on desktop, and universal full-screen editor (⛶)', async () => {
             // On desktop from here on a chat is open, so pages are panels beside it.
             if (!phone) {

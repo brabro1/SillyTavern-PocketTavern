@@ -1977,4 +1977,5 @@ export default {
     "Your characters' pictures come first: your last chat as a large card, bigger portraits, and their picture at the top of the chat.": "角色图片优先：最近的聊天显示为大卡片，肖像更大，聊天顶部显示角色图片。",
     "Continue the chat with {name}": "继续与 {name} 的聊天",
     "Continue": "继续",
+    "Settings of the app itself: speed, backups and updates": "应用自身的设置：速度、备份和更新",
 };

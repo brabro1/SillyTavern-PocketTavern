@@ -1,0 +1,10 @@
+/* TauriTavern (the SillyTavern app for phones and computers, issue #47). Keyed on the class only TauriTavern puts on a
+   lorebook entry, so nothing here matches in SillyTavern.
+   It stops drawing the entries far from the visible part of the list and marks them .dormant. An opened entry fills the
+   page as its own fixed layer, which its watcher counts as out of sight, so the entry went blank a moment after it opened. */
+
+/* !important beats TauriTavern's #world_popup_entries_list > .world_entry.dormant. "visible" also beats its "auto" for
+   entries in sight, which contains fixed layers opened from the entry. */
+html.pt-lorecards #world_popup_entries_list > .world_entry.pt-entry-open {
+    content-visibility: visible !important;
+}

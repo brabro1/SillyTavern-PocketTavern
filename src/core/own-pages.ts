@@ -72,6 +72,7 @@ import { applyState } from './activation.ts';
 import { createActions } from './create-actions.ts';
 import { safe } from './lifecycle.ts';
 import { FA_MAP, svgIcon } from '../ui/icons.ts';
+import { inTauriTavern, tauriTavernSettings } from '../compat/tauritavern.ts';
 
 const SOURCE = 'own-pages';
 
@@ -209,6 +210,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         openSection: section => openSillyTavernSection(section, 'pt-settings'),
         searchField: () => settingSearchField(SEARCH_PAGES),
         sillyTavernSections: SETTINGS_SECTIONS,
+        tauriTavern: tauriTavernSettings,
         desktop: isWide,
         extensionPages: extensionDrawers,
         iconFor: drawerIcon,
@@ -412,8 +414,8 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         version: VERSION,
         openWhatsNew: () => openWhatsNew(),
         updatePocketTavern: row => updatePocketTavern(row as HTMLButtonElement),
-        openSillyTavernUpdates: () => openSillyTavernUpdates(),
-        installApp: () => isStandalone() ? null : () => installApp(),
+        sillyTavernUpdates: () => inTauriTavern() ? null : () => openSillyTavernUpdates(),
+        installApp: () => isStandalone() || inTauriTavern() ? null : () => installApp(),
         openLink: url => window.open(url, '_blank', 'noopener'),
     }));
     onPageChange(() => {

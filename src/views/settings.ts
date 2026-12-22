@@ -28,13 +28,14 @@ export const SUB_PAGES: Record<string, string> = {
  * @param actions.openPage opens one of SillyTavern's pages by its drawer id, or one of Pocket Tavern's
  * @param [actions.openSection] opens one SillyTavern settings section directly at depth 1
  * @param [actions.searchField] Search settings: a field whose results show in place
+ * @param [actions.tauriTavern] opens TauriTavern's own settings; null outside it
  * @param [actions.desktop] true while the desktop direct rail is shown
  * @param actions.extensionPages pages other extensions added
  * @param [actions.iconFor] builds a 20px icon node for a drawer icon name
  * @param [actions.separateExtensions] true while Extensions has its own navigation button (issue #18)
  * @param actions.themeName the theme in use (may be a SillyTavern theme's own name)
  */
-export function settingsPage(actions: { openPage: (id: string) => void; openSection?: (section: string) => void; searchField?: () => HTMLElement; sillyTavernSections?: { id: string; icon: string; title: string; note: string; }[]; desktop?: () => boolean; extensionPages: () => { id: string; title: string; icon: string; }[]; iconFor?: (name: string) => Node | undefined; separateExtensions?: () => boolean; themeName: () => string; version: string; }): PageSpec {
+export function settingsPage(actions: { openPage: (id: string) => void; openSection?: (section: string) => void; searchField?: () => HTMLElement; sillyTavernSections?: { id: string; icon: string; title: string; note: string; }[]; tauriTavern?: () => (() => void) | null; desktop?: () => boolean; extensionPages: () => { id: string; title: string; icon: string; }[]; iconFor?: (name: string) => Node | undefined; separateExtensions?: () => boolean; themeName: () => string; version: string; }): PageSpec {
     return {
         title: 'Settings',
         long: '',
@@ -84,6 +85,9 @@ export function settingsPage(actions: { openPage: (id: string) => void; openSect
                     listRow({ title: 'SillyTavern', subtitle: 'Its own settings, by section', icon: 'tavern', onClick: () => actions.openPage('user-settings-button') }),
                 ] }));
             }
+
+            const tauriTavern = actions.tauriTavern?.();
+            if (tauriTavern) body.append(listGroup({ rows: [listRow({ rawTitle: 'TauriTavern', subtitle: 'Settings of the app itself: speed, backups and updates', icon: 'phone', onClick: tauriTavern })] }));
 
             if (others.length) {
                 body.append(listGroup({

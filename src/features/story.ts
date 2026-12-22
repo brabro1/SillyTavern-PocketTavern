@@ -201,19 +201,24 @@ async function readChat(file: string): Promise<{ parent: string; messages: StMes
 async function savedChats(): Promise<Map<string, Saved>> {
     const context = deps.context();
     const found = new Map<string, Saved>();
+    const readAll = (files: string[]) => Promise.all(files.map(async file => {
+        const chat = await readChat(file).catch(() => null);
+        if (chat) found.set(file, { file, ...chat });
+    }));
     if (context.groupId) {
         // SillyTavern lists a group's chats by name only, so each one is read.
         const group = context.groups.find(item => String(item.id) === String(context.groupId));
-        const files = (group?.chats ?? []).slice(-MAX_PATHS);
-        await Promise.all(files.map(async file => {
-            const chat = await readChat(file).catch(() => null);
-            if (chat) found.set(file, { file, ...chat });
-        }));
+        await readAll((group?.chats ?? []).slice(-MAX_PATHS));
         return found;
     }
     const list = await post('/api/characters/chats', { avatar_url: context.characters[context.characterId as number]?.avatar, metadata: true });
-    for (const chat of Object.values(list ?? {}) as (RecentChat & { chat_metadata?: { main_chat?: string } })[]) {
-        if (!chat?.file_name) continue;
+    const chats = (Object.values(list ?? {}) as (RecentChat & { chat_metadata?: { main_chat?: string } })[]).filter(chat => chat?.file_name);
+    // TauriTavern lists them without where they came from, so there each one is read too.
+    if (chats.length && !chats.some(chat => chat.chat_metadata)) {
+        await readAll(chats.slice(0, MAX_PATHS).map(chat => bare(chat.file_name)));
+        return found;
+    }
+    for (const chat of chats) {
         const file = bare(chat.file_name);
         found.set(file, { file, parent: bare(chat.chat_metadata?.main_chat), messages: null });
     }

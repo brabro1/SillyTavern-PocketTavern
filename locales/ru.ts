@@ -1977,4 +1977,5 @@ export default {
     "Your characters' pictures come first: your last chat as a large card, bigger portraits, and their picture at the top of the chat.": "Картинки персонажей на первом месте: последний чат крупной карточкой, большие портреты и их картинка вверху чата.",
     "Continue the chat with {name}": "Продолжить чат с {name}",
     "Continue": "Продолжить",
+    "Settings of the app itself: speed, backups and updates": "Настройки самого приложения: скорость, копии и обновления",
 };

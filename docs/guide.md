@@ -128,6 +128,10 @@ Other extensions keep working. Their settings are in **Settings → Extensions**
 - **Moonlit Echoes:** keep **Settings → Appearance** on **Your theme** and pick its chat style in SillyTavern's **Look** settings.
 - **ScenePulse** (under **+ → Tools**), **Chat Completion Tabs**, **Chat Top Bar**, **Character Library** and **Message Summarize** fit in without changes.
 
+### TauriTavern
+
+Pocket Tavern also runs inside **TauriTavern**, the app version of SillyTavern. Install it there the same way, under **Extensions → Install extension**. TauriTavern's own settings are in **Settings → TauriTavern**, and it updates itself, so **SillyTavern updates** and **Install as an app** are not in **Settings → About** there. If a search in Settings misses something, set TauriTavern's **Panel Runtime** to **Off**.
+
 ---
 
 ## Where did it go? (coming from 2.x)
