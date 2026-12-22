@@ -105,8 +105,8 @@
 /* On a computer they sit over the chat column, not across the rail and panel. */
 html.pt-desktop .pt-banners {
     inset-inline: auto;
-    left: calc(var(--pt-left, 0px) + (var(--pt-avail, 100vw) - var(--pt-col, 100vw)) / 2);
-    width: var(--pt-col, auto);
+    left: calc(var(--pt-left, 0px) + (var(--pt-avail, 100vw) - var(--pt-col, 100vw)) / 2 + var(--pt-room-left, 0px));
+    width: calc(var(--pt-col, 100vw) + var(--pt-room-width, 0px));
 }
 
 /* The "Not connected to an AI" banner belongs to the chat; on a phone, hide it while a full-screen page

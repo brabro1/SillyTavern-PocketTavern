@@ -24,6 +24,13 @@ const DEFAULTS = Object.freeze({
     stCustomCss: false,
     /** The Draft helper (built in from the Draft Enhancer extension): Enhance, Write and Continue in +. */
     draftHelper: true,
+    /** Create with help, a chat's Story page and Scene view (4.0); their own settings (src/features/create-options.ts, story-options.ts). */
+    createHelp: true,
+    storyPage: true,
+    sceneView: true,
+    create: {},
+    story: {},
+    scene: {},
     /** Voice speech-to-text microphone button in the message box with chat-context accuracy. */
     voiceInput: true,
     /** Voice input preferences (engine, language, press mode, context accuracy, Whisper endpoint/model). */
@@ -142,7 +149,7 @@ export type StThemeColors = { name: string; [color: string]: unknown };
 
 type Widen<T> = T extends string ? string : T extends number ? number : T extends boolean ? boolean : T;
 /** Keys whose saved value may come from an older version in another shape: code checks them before use. */
-type Loose = 'voice' | 'customThemes' | 'userCss' | 'recentLanguages' | 'pinnedMessages';
+type Loose = 'create' | 'story' | 'scene' | 'voice' | 'customThemes' | 'userCss' | 'recentLanguages' | 'pinnedMessages';
 
 /**
  * Pocket Tavern's settings (extension_settings.mobileUI). Every default has its kind; keys from older
@@ -150,6 +157,9 @@ type Loose = 'voice' | 'customThemes' | 'userCss' | 'recentLanguages' | 'pinnedM
  */
 export type Settings = { -readonly [K in Exclude<keyof typeof DEFAULTS, Loose>]: Widen<(typeof DEFAULTS)[K]> } & {
     voice: Record<string, unknown>;
+    create: unknown;
+    story: unknown;
+    scene: unknown;
     customThemes: unknown;
     userCss: unknown;
     recentLanguages: string[];

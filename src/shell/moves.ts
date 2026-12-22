@@ -2,11 +2,12 @@
 //   tab  another place, or the same page showing something else: it fades in
 //   push a page opened from this one: it comes in from the end edge
 //   back the page you came from: it comes in from the start edge
-//   glide  desktop: a panel opens or closes, and what is beside it slides over to its new place
+//   glide  desktop: a panel opens or closes, and what is beside it goes over to its new place
 // Sheets, menus and popups rise from the bottom instead (styles/shell/motion.css). Only transform and opacity move,
-// but for the edge of Chats beside a panel (makeRoom).
+// but for the edges of what is beside a panel (changeRoom).
 import type { AppDeps } from '../core/deps.ts';
 import { isRtl } from '../core/i18n.ts';
+import { safe } from '../core/lifecycle.ts';
 
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'EASE' | 'active' | 'motionAllowed' | 'settings'> = null!;
@@ -50,16 +51,57 @@ export function glide(element: Element | null | undefined, from: number) {
     element.animate?.([{ transform: `translate3d(${Math.round(from)}px, 0, 0)` }, { transform: 'none' }], { duration: TIME.push, easing: deps.EASE(), id: ID });
 }
 
+/** Where an element's box starts and how wide it is. */
+export type Room = { left: number; width: number };
+export const roomOf = (element: Element): Room => {
+    const { left, width } = element.getBoundingClientRect();
+    return { left, width };
+};
+
+/** The browser can animate --pt-room-left and --pt-room-width (styles/shell/desktop.css). */
+const roomy = () => typeof CSS !== 'undefined' && 'registerProperty' in CSS;
+
 /**
- * Gives an element its new room from the left, its right edge still. The one move that changes the layout as it goes:
- * what hangs on the right edge (search, times, ⋯) must not leave it, and only Chats, a short list, is moved this way.
+ * Takes an element from the room it had to the room it has now, both edges moving on their own: what hangs on a
+ * still edge (search, times, a message's end) never leaves it. The one move that changes the layout as it goes; its
+ * CSS adds the two properties to its left and width. When only its place changed it glides, which costs nothing.
  */
-export function makeRoom(element: Element | null | undefined, from: number) {
+export function changeRoom(element: Element | null | undefined, from: Room) {
     if (!element) return;
     stopMoves(element);
-    const to = element.getBoundingClientRect().left;
-    if (!glides() || Math.abs(from - to) < 1) return;
-    element.animate?.([{ left: `${from}px` }, { left: `${to}px` }], { duration: TIME.push, easing: deps.EASE(), id: ID });
+    const to = roomOf(element);
+    const left = from.left - to.left;
+    const width = from.width - to.width;
+    if (Math.abs(width) < 1 || !roomy()) {
+        glide(element, left);
+        return;
+    }
+    if (!glides()) return;
+    element.animate?.(
+        [{ '--pt-room-left': `${left}px`, '--pt-room-width': `${width}px` }, { '--pt-room-left': '0px', '--pt-room-width': '0px' }],
+        { duration: TIME.push, easing: deps.EASE(), id: ID },
+    );
+}
+
+/** The panel that just closed, on its way back under the rail. */
+let leaving: HTMLElement | null = null;
+
+/** Slides a closed panel's picture away: nothing in it can be used, and it is gone when the move ends. */
+export function leave(panel: HTMLElement, width: number) {
+    endLeaving();
+    if (!glides() || !panel.animate) return;
+    leaving = panel;
+    document.body.append(panel);
+    const move = panel.animate([{ transform: 'none' }, { transform: `translate3d(${-Math.round(width)}px, 0, 0)` }], { duration: TIME.push, easing: deps.EASE(), id: ID, fill: 'forwards' });
+    move.onfinish = move.oncancel = safe('moves', () => {
+        if (leaving === panel) endLeaving();
+    });
+}
+
+export function endLeaving() {
+    const panel = leaving;
+    leaving = null;
+    panel?.remove();
 }
 
 /** Whether things slide at all: not with Animations → Light or Off, or the system's Reduce motion. */

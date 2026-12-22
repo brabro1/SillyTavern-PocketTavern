@@ -9,13 +9,14 @@ import { definePage, onPageChange, refreshOwnPage } from '../shell/page.ts';
 import { aiPage } from '../views/ai.ts';
 import { extensionsPage, settingsPage } from '../views/settings.ts';
 import { appearancePage, messagesPage } from '../views/appearance.ts';
-import { DEVICE_MODES, LOREBOOK_UI_MODES, pocketTavernPage, SWITCH_GROUPS } from '../views/pocket-tavern.ts';
+import { DEVICE_MODES, LOREBOOK_UI_MODES, pocketTavernPage, SWITCH_GROUPS, SWITCHES } from '../views/pocket-tavern.ts';
 import { aboutPage } from '../views/about.ts';
 import { lorebooksPage } from '../views/lorebooks.ts';
 import { syncTypingIndicator } from '../views/messages.ts';
 import { draftSettingsPage } from '../views/draft-settings.ts';
 import { voiceSettingsPage } from '../views/voice-settings.ts';
 import { syncPage } from '../views/sync.ts';
+import { defineOptionPages } from './option-pages.ts';
 import { defineCustomizePages, lookActions } from './customize-pages.ts';
 import { LOOK_DEFAULTS, lookValue } from '../themes/customize.ts';
 import { fullPicture } from '../features/pictures.ts';
@@ -42,8 +43,10 @@ import { onVoiceChatReset } from '../features/voice/voice.ts';
 import { chatsPage } from '../views/chats.ts';
 import { editingRecap, storyPage } from '../views/story.ts';
 import { currentRecap, recapRun, saveRecap, stopRecap, storyMap, storyNumbers, writeRecap } from '../features/story.ts';
+import { createOffered } from '../features/create-options.ts';
+import { storyOptions } from '../features/story-options.ts';
 import { createPage } from '../views/create.ts';
-import { openCreate } from '../shell/create-page.ts';
+import { openCreate, openCreateSettings } from '../shell/create-page.ts';
 import { currentPins, jumpToMessage, removePin } from '../features/message-pins.ts';
 import { characterPage } from '../views/character.ts';
 import { aiStatus, aiQuickRows, aiQuickSliders, openPresetsOn } from '../st/ai.ts';
@@ -149,6 +152,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
             document.querySelector(LAST_MESSAGE_BRANCH)?.click();
         },
         numbers: storyNumbers,
+        options: storyOptions,
     }));
     definePage('pt-create', createPage(createActions()));
     definePage('pt-character', characterPage({
@@ -223,7 +227,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         pickActive: pickActiveLorebooks,
         openSettings: openLorebookSettings,
         create: () => document.getElementById('world_create_button')?.click(),
-        createWithHelp: () => openCreate('lore'),
+        createWithHelp: () => (createOffered() ? () => openCreate('lore') : null),
         importBook: () => document.getElementById('world_import_button')?.click(),
         openBook: openLorebook,
     }));
@@ -291,6 +295,8 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         status: statusText,
         useSillyTavernForNow,
         openDraft: () => openPage('pt-draft'),
+        openCreateSettings: () => openCreateSettings('pt-pocket'),
+        openStorySettings: () => openPage('pt-story-settings'),
         openVoice: () => openPage('pt-voice'),
         openSync: () => openPage('pt-sync'),
         syncStatus: () => {
@@ -376,6 +382,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         enabled: () => !!settings.draftHelper,
         setEnabled: on => setAppearance('draftHelper', on),
     }));
+    defineOptionPages(key => setSwitch(SWITCHES.find(item => item.key === key)!, !settings[key]));
     definePage('pt-voice', voiceSettingsPage({
         enabled: () => !!settings.voiceInput,
         setEnabled: on => {

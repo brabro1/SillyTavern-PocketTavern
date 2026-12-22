@@ -710,6 +710,35 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             }
         });
 
+        if (!phone) {
+            await step('the chat moves with the panel beside it, both ways, and nothing stays behind', async () => {
+                await page.evaluate(() => { if (document.documentElement.dataset.ptPage) document.querySelector('.pt-tab-on')?.click(); });
+                await page.waitForTimeout(500);
+                for (const way of ['open', 'close']) {
+                    // Every frame of the move: the chat stands in the middle of the room the panel leaves it.
+                    const frames = await page.evaluate(async () => {
+                        const seen = [];
+                        const rail = document.querySelector('.pt-tabbar').getBoundingClientRect().right;
+                        document.querySelector('.pt-tab[data-tab="pt-lorebooks"]').click();
+                        const start = performance.now();
+                        while (performance.now() - start < 700) {
+                            await new Promise(requestAnimationFrame);
+                            const panel = document.querySelector('.pt-leaving') ?? (document.documentElement.dataset.ptPage ? document.getElementById('pt-page') : null);
+                            const edge = panel?.getBoundingClientRect().right ?? rail;
+                            const chat = document.getElementById('sheld').getBoundingClientRect();
+                            seen.push({ left: Math.round(chat.left), off: Math.round((chat.left + chat.right - edge - innerWidth) / 2) });
+                        }
+                        return seen;
+                    });
+                    const lefts = new Set(frames.map(frame => frame.left));
+                    const offs = frames.map(frame => frame.off);
+                    if (lefts.size < 4) throw new Error(`${way}: the chat jumped (${[...lefts].join(', ')})`);
+                    if (Math.max(...offs) - Math.min(...offs) > 4) throw new Error(`${way}: the chat is ${Math.min(...offs)} to ${Math.max(...offs)}px from the middle of its room`);
+                }
+                if (await page.locator('.pt-leaving').count()) throw new Error('the closed panel is still there');
+            });
+        }
+
         await step('the unsent message is kept even when SillyTavern reports the same chat again while you type', async () => {
             const result = await page.evaluate(async () => {
                 const ctx = SillyTavern.getContext();

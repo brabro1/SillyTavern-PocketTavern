@@ -6,6 +6,7 @@ import { t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { PERSONA_LIST } from './selectors.ts';
+import { createOffered, improveOffered } from '../features/create-options.ts';
 import type { AppDeps } from '../core/deps.ts';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'closeSheet' | 'context' | 'openCreate' | 'openImprove' | 'settings' | 'showSheet' | 'ui' | 'updatePersonaButton'> = null!;
@@ -148,11 +149,11 @@ function openPersonaTools(anchor: HTMLElement | null) {
         title: t('Personas'),
         anchor,
         fill: body => body.append(listGroup({ rows: [
-            listRow({ title: 'Create with help', subtitle: 'Your idea, drafted part by part', icon: 'sprout', end: 'none', onClick: () => {
+            createOffered() ? listRow({ title: 'Create with help', subtitle: 'Your idea, drafted part by part', icon: 'sprout', end: 'none', onClick: () => {
                 closeSheet(true);
                 deps.openCreate('persona');
-            } }),
-            using ? listRow({ title: 'Improve with help', subtitle: 'The persona you use now, made better', icon: 'sprout', end: 'none', onClick: () => {
+            } }) : null,
+            using && improveOffered() ? listRow({ title: 'Improve with help', subtitle: 'The persona you use now, made better', icon: 'sprout', end: 'none', onClick: () => {
                 closeSheet(true);
                 deps.openImprove('persona', using);
             } }) : null,

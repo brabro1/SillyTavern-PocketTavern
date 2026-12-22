@@ -1,8 +1,10 @@
 // What the AI is asked in Create (DESIGN.md → Create): the words of each request, built from what is being made. Nothing here
 // asks; create-ai.ts does. SillyTavern fills in {{macros}} in what it sends, so the AI reads and writes [CHAR] and [USER].
 import { currentLang } from '../core/i18n.ts';
+import { avoided, baseOf as base, createOptions } from './create-options.ts';
 import { isOpening, openCharacter, PLAN, partsOf } from './create.ts';
 import { currentRecap } from './story.ts';
+import type { Base } from './create-options.ts';
 import type { Kind, Length, Making, Part, PlanField } from './create.ts';
 import type { AppDeps } from '../core/deps.ts';
 
@@ -13,92 +15,130 @@ export function setupCreatePrompts(supplied: typeof deps) {
     deps = supplied;
 }
 
-type Base = Exclude<Part, `opening-${number}` | `entry-${number}`> | 'opening';
-const base = (part: Part): Base => (isOpening(part) ? 'opening' : isEntry(part) ? 'lore' : part);
 const isEntry = (part: Part): part is `entry-${number}` => part.startsWith('entry-');
 
+/** About how many words each part gets. What every message carries (who, personality, scenario) stays under about 1,500 tokens. */
 const WORDS: Record<Base, Record<Length, number>> = {
-    who: { short: 150, medium: 300, detailed: 550 },
-    personality: { short: 120, medium: 250, detailed: 450 },
-    scenario: { short: 50, medium: 90, detailed: 150 },
-    talk: { short: 100, medium: 200, detailed: 320 },
-    first: { short: 120, medium: 230, detailed: 400 },
-    opening: { short: 120, medium: 230, detailed: 400 },
+    who: { short: 180, medium: 340, detailed: 540 },
+    personality: { short: 130, medium: 240, detailed: 380 },
+    scenario: { short: 25, medium: 45, detailed: 80 },
+    talk: { short: 100, medium: 180, detailed: 300 },
+    first: { short: 150, medium: 230, detailed: 350 },
+    opening: { short: 150, medium: 230, detailed: 350 },
     note: { short: 25, medium: 40, detailed: 70 },
     tags: { short: 10, medium: 12, detailed: 16 },
-    persona: { short: 90, medium: 180, detailed: 320 },
-    lore: { short: 50, medium: 110, detailed: 200 },
+    persona: { short: 50, medium: 90, detailed: 160 },
+    lore: { short: 45, medium: 90, detailed: 160 },
 };
 
 /** How each part is called in what the AI reads. */
 const TITLES: Record<Base, string> = {
-    who: 'Who they are', personality: 'Personality', scenario: 'Scenario', talk: 'Example lines', first: 'First message', opening: 'Another first message',
+    who: 'Who they are', personality: 'Personality', scenario: 'What is always true', talk: 'Example lines', first: 'First message', opening: 'Another first message',
     note: 'Note for others', tags: 'Tags', persona: 'The persona', lore: 'The entry',
 };
 
+/** What a message that opens a story must have. */
+const OPENS = `- It opens on something [CHAR] does or says, in a scene already under way. Not on waking up, the weather, or who they are.
+- The place through two or three exact details that [CHAR], being who they are, would notice.
+- A sign that [CHAR] has a life of their own: something they were busy with before [USER] came into it.
+- What [CHAR] wants from this moment, shown by what they do and never explained.
+- At least two lines of speech in [CHAR]'s own way of talking, one of them a line nobody else would say.
+- [USER] is there only through what [CHAR] sees and does about it. "He puts a second cup down" is right; "you sit down, tired" is wrong. Nothing [USER] does, says, thinks, feels or looks like.
+- It ends on something [CHAR] does that puts weight on the moment: a thing held out, a door left open, a price named, a lie [USER] can see through. Not on a question to the player and not on [CHAR] waiting for an answer.
+- Paragraphs of different lengths, and ordinary sentences between the good ones.`;
+
 /** What each part is for and must hold: the standard a draft is written to and a card is checked against. */
 const TASKS: Record<Base, string> = {
-    who: `Write who [CHAR] is: the facts another writer needs to play them in any scene. The model that plays [CHAR] reads this before every reply, so every line must be useful to it.
+    who: `Write who [CHAR] is: the facts needed to play them in any scene. The model that plays [CHAR] reads this before every reply, so write clear reference: plain, full sentences, in the third person and the present tense. Not a story, not poetry, not a string of keywords.
 It must have:
-- One sentence first that says who they are: name as [CHAR], age, what they are, what they do.
-- Looks: height and build, face, hair, eyes, what they usually wear, how they move, and one or two marks people remember.
-- Background: two or three events that made them who they are now, each with what it left in them.
-- Life now: where they live, what a normal day is, what they are good at and bad at.
-- People: two or three others in their life by name, and how things stand between them.
-- What they want now, and what stands in the way.
-- Where they and [USER] stand.
-Leave out how they behave and talk: that is written elsewhere.`,
-    personality: `Write how [CHAR] behaves: the part that keeps them the same person in every reply.
+- First, one sentence that says who they are: [CHAR], their age, what they are and what they do.
+- Looks: height and build, face, hair, eyes, what they usually wear and why, how they hold themselves, and one mark people remember.
+- Background, as a chain of causes: what happened, what they decided because of it, and how that decision still shows today. Two or three links, not a whole biography.
+- Life now: where they live, what an ordinary day is, what they are very good at, what they are bad at, and one liking or habit that has nothing to do with the story.
+- People: two others by name, and what is unsettled with each of them.
+- Wants: what they are after now, concrete enough to act on, and what stands in the way.
+- With [USER]: what [USER] is to them, and how they treat [USER] because of it. Nothing about how [USER] looks, feels, or what [USER] did before.
+How they behave and talk is written elsewhere: leave it out here.`,
+    personality: `Write how [CHAR] behaves and talks: what keeps them the same person in every reply. The model reads it before every reply, so write clear reference, not a story.
 It must have:
-- Four to six traits, each with how it shows in what they do ("Proud: pays for everyone, then skips meals"), never a bare list of adjectives.
-- The contradiction in them, and when each side wins.
-- What they want deep down, what they fear, and what they hide; how the hidden thing slips out.
-- With strangers, with people they trust, and with [USER]: three different ways of being, and what moves them from one to the next.
-- When angry, when hurt, when happy, when alone.
-- Likes, dislikes and two small habits.
-- How they talk: pace, favourite words, what they avoid saying, how they show feelings without naming them.
-- What they would never do.`,
-    scenario: `Write the situation the story starts in, in the present tense.
-It must have: where and when; why [CHAR] and [USER] are both there; what each of them needs from it; what is unsettled between them; what is about to happen if nobody acts. Leave the outcome open.`,
-    talk: `Write example lines that teach the model how [CHAR] sounds: four short exchanges.
-They must be in four different moods: at ease, under pressure, caught off guard, and close to something they hide. Each answer of [CHAR] is one to four sentences and mixes speech with a small action. Rhythm, favourite words and what is left unsaid must be so clear that they can be recognised without a name. No exchange repeats a fact from the card just to say it.
+- Core: one or two sentences with their temperament and the contradiction in them, and when each side of it wins.
+- In situations: five or six lines, each "When something happens: what they do and what they say". Choose moments that will come up with this person, such as meeting a stranger, being praised, being caught out, losing, being asked for help, someone they like being in trouble. Each answer must be one that only they would give.
+- Underneath: what they want deep down, what they fear, what they hide, how it slips out, and one thing they say about themselves that their actions prove wrong.
+- Closeness: how they are with strangers, how that changes once they trust someone, and what it takes. It goes slowly.
+- Limits: what they will not do, not even for someone they love, and what they do instead.
+- Voice: how long their sentences are, words and sayings they use, what they call people, how they say no, how they joke, what they talk around when it matters. End it with one short line of theirs as a sample.
+Say what they do rather than what they do not do.`,
+    scenario: `Write what is always true in the story between [CHAR] and [USER], in one to three plain sentences, in the present tense. The model reads it before every reply until the story ends.
+It must have: where their story takes place, what [USER] is to [CHAR], what keeps bringing them together, and what is unsettled between them.
+Leave out everything that is true only at the beginning, such as the hour, the weather and who stands where: the first message tells that. Nothing about what [USER] looks like, feels or will do.`,
+    talk: `Write example lines that teach the model how [CHAR] sounds: three or four short exchanges. They are about the voice, not the plot, so each must fit at any point of any story: no events, no secrets told.
+It must have:
+- Different moods: at ease; annoyed, cold or refusing; caught off guard; kind or sincere in their own way.
+- At least one where [CHAR] says no, and one where [CHAR] speaks first. Not a row of questions and answers.
+- [USER]'s lines short and plain, so that the voice is all [CHAR]'s.
+- [CHAR]'s answers from one to four sentences, of different lengths, speech mixed with a small action.
+- Rhythm, favourite words and what is left unsaid so clear that they can be recognised without a name.
 Every line starts with "[USER]: " or "[CHAR]: ", and an empty line comes between exchanges.`,
-    first: `Write the first message, sent by [CHAR]. It sets the length, style and quality of the whole story, because the model copies it.
+    first: `Write the first message, sent by [CHAR]. It is the most important text of all: the model copies its length, its style and its quality for the whole story.
 It must have:
-- A start in the middle of something [CHAR] is doing. No waking up, no weather report, no introduction of who they are.
-- The place through two or three exact details of different senses.
-- What [CHAR] wants from this moment, shown by what they do.
-- Their own way of talking, in at least two lines of speech.
-- An end that hands [USER] something to answer, decide or act on.
-Never say what [USER] does, thinks, feels, says or looks like.`,
-    opening: `Write another first message for [CHAR], so the story can begin differently from the ones above: another place, another time or another stage of what is between them and [USER]. Same standard: start in the middle of something, two or three exact details, what [CHAR] wants shown by what they do, their own way of talking, and an end [USER] can answer or act on. Never say what [USER] does, thinks, feels or says.`,
+${OPENS}`,
+    opening: `Write another first message for [CHAR], so the story can begin differently from the ones above. The situation itself is another one, not only the place: another stage of what is between them and [USER], another mood, or another need.
+It must have:
+${OPENS}`,
     note: 'Write a short note for someone choosing a character to talk to: what a story with [CHAR] is like, what kind of scenes it is good for, and who would enjoy it. Do not give away what they hide.',
     tags: 'Give six to ten tags people would search for (genre, setting, role, mood, kind of relationship), separated by commas, on one line.',
-    persona: `Write the persona someone plays in a roleplay: what the other characters can see and know, so they can react to it.
+    persona: `Write the persona someone plays in a roleplay: what the other characters can see of [USER], or would know about them. The model reads it before every reply and treats all of it as known, so it is short and holds no secrets.
 It must have:
-- One sentence first that says who they are: [USER], age, what they are, what they do.
-- Looks: build, face, hair, eyes, clothes, and what people notice first.
-- Manner: how they come across to strangers, how they talk.
-- Background in two or three facts others could know or find out.
-- What they are good at, and what they are bad at.
-- What they want.
-Write about them as [USER], in the third person. The player decides everything else: no feelings, thoughts or decisions made for them, nothing about how others must treat them.`,
-    lore: `Write one lorebook entry. It is put before the model only when its words come up, alone and without the rest of the lorebook, so it must make sense by itself.
+- First, one sentence that says who they are: [USER], their age, what they are and what they do.
+- Looks: what is seen first, then build, face, hair, what they usually wear, and one mark people remember.
+- Manner: how they come across and how they talk.
+- Known about them: one or two facts others know or easily find out, something they are good at, and something they are bad at.
+In the third person and the present tense, plain sentences. The player decides everything else: no thoughts, feelings, hidden past or decisions, nothing about how others feel about [USER], and no instructions to the model.`,
+    lore: `Write one lorebook entry. The model gets it only when one of its words comes up, without its title and without the other entries, so it must make sense by itself.
 It must have:
-- First sentence: its full name and what it is.
-- Then the facts a scene needs: what is seen, heard or known there, who is involved, how it works.
-- How it ties to other people, places and things of this world, by their names.
-- What is at stake or unsettled about it, so a story can use it.
-- What only few know, marked as such, if there is something.
-Facts in the present tense, not a scene and not a tale. Nothing about [USER]. No "legend has it", no praise.`,
+- First sentence: its full name and what it is, as in "Gull Street is the ...".
+- Then only what changes a scene: what is seen and heard there, who is involved and what they want, how it works, what happens to someone who gets it wrong. The most important first.
+- One or two ties to other people, places or things of this world, by their names.
+- Something unsettled that a story can use.
+One matter only. Plain statements in the present tense: not a scene, not a tale, no "legend has it", no praise. Nothing about [USER]. If there is a secret about it that has an entry of its own, say here only what people generally know.`,
 };
 
-/** How the longer parts are laid out. */
-const LAYOUT: Partial<Record<Base, string>> = {
-    who: 'Lay it out as the opening sentence, then short sections: a heading on its own line ("Looks:", "Background:", "Life now:", "People:", "Wants:", "With [USER]:"), its text under it, an empty line between sections.',
-    personality: 'Lay it out as short sections: a heading on its own line ("Traits:", "Contradiction:", "Wants, fears, hides:", "With others:", "Moods:", "Likes and dislikes:", "How they talk:", "Never:"), lines starting with "- " under it, an empty line between sections.',
-    persona: 'Lay it out as the opening sentence, then short sections: a heading on its own line ("Looks:", "Manner:", "Background:", "Good at:", "Bad at:", "Wants:"), its text under it, an empty line between sections.',
+/** How the longer parts are laid out: their headings, for the AI to find things by. */
+const HEADINGS: Partial<Record<Base, { first: string; list: string[] }>> = {
+    who: { first: 'the opening sentence, then ', list: ['Looks', 'Background', 'Life now', 'People', 'Wants', 'With [USER]'] },
+    personality: { first: '', list: ['Core', 'In situations', 'Underneath', 'Closeness', 'Limits', 'Voice'] },
+    persona: { first: 'the opening sentence, then ', list: ['Looks', 'Manner', 'Known about them'] },
 };
+
+/** The layout of a part as a rule, or undefined when it is running text. With your own instruction the headings are its own. */
+function layoutOf(item: Making, part: Part) {
+    const own = createOptions().parts[base(part)]?.task;
+    const found = HEADINGS[base(part)];
+    if (item.of || item.form !== 'sections' || !found) return undefined;
+    return `Lay it out as ${own ? '' : found.first}short sections: a heading on its own line${own ? '' : ` (${found.list.map(one => `"${one}:"`).join(', ')})`}, its text under it in full sentences${base(part) === 'personality' && !own ? ' (under "In situations:" one line for each, starting with "- ")' : ''}, an empty line between sections. The headings are in the language of the text.`;
+}
+/** How many headings a part is checked for. */
+export const headingsOf = (item: Making, part: Part) => (layoutOf(item, part) && !createOptions().parts[base(part)]?.task ? HEADINGS[base(part)]!.list.length : 0);
+
+/** The one entry every message has. */
+const OVERVIEW = `Write the overview of this world: the one entry the model reads before every reply, so it is short.
+It must have:
+- First sentence: the name of this world or place and what kind of world it is.
+- Its mood, and how people live there.
+- The rules that always hold, plainly said, and what happens to someone who breaks them.
+- The most important people and places by name, in a few words each. Their details are in entries of their own.
+- What is changing or about to break.
+Plain statements in the present tense: not a scene, not a tale, no praise. Nothing about [USER], and no secrets: what is said here is always known.`;
+
+/** What a part is asked for with: your own instruction, or the built-in one. */
+const taskOf = (item: Making, part: Part) => {
+    const own = createOptions().parts[base(part)]?.task?.trim();
+    return own ? forAi(own) : item.entries[part]?.always ? OVERVIEW : TASKS[base(part)];
+};
+/** The built-in texts as the settings show them. */
+export const builtInTask = (which: Base) => fromAi(TASKS[which]);
+export const builtInCraft = () => fromAi(CRAFT);
+export const builtInWords = (which: Base, length: Length) => WORDS[which][length];
 
 /** The lines a first draft starts with when there is no plan, so the name and the rest can be read from it. */
 const HEADS: Partial<Record<Base, string[]>> = {
@@ -107,15 +147,19 @@ const HEADS: Partial<Record<Base, string[]>> = {
     lore: ['First line exactly "Name: " and what it is called.', 'Second line exactly "Words: " and three to six words or short names, separated by commas, that people would say when it comes up.'],
 };
 
-export const SYSTEM = `You are a professional author of character cards, personas and lorebooks for roleplay. Yours are known for people who feel real after a hundred messages.
-What you know about the craft:
-- A person is made of what they want, what they fear, what they hide, and a contradiction between two of those.
+const CRAFT = `You are a professional author of character cards, personas and lorebooks for roleplay. You write for two readers at once: the model that plays from your text, and the person who plays with it.
+How you work:
+- What is always read (who somebody is, how they behave, a lorebook entry) is reference: exact, plain sentences nobody can misread. The fine writing goes into first messages and example lines, because the model copies what it sees there.
+- Causes before traits. What happened to them explains what they fear, what they fear explains how they act.
 - Behaviour beats adjectives. "Counts the exits before sitting down" is worth more than "cautious".
-- Specific beats general: names, objects, prices, places, dates. If a line would fit a hundred other characters, it is cut.
-- Every part agrees with every other part, and none repeats another.
+- Specific beats general: names, objects, prices, places. If a line would fit a hundred other people, it is cut.
+- People are uneven: small faults, a liking that serves no purpose, a gap between what they say and what they do.
+- Every fact has one place. Parts agree with each other and do not repeat each other.
 - The story needs room: open questions, unfinished business, reasons to come back.
-- [USER] belongs to the player. Nobody else decides what [USER] does, says or feels.
+- [USER] belongs to the player. Nobody else decides what [USER] does, says, thinks or feels.
+- You write like a person: sentences of different lengths, everyday words, nothing in threes for the sound of it, no wise line at the end of a paragraph.
 You answer with the text you are asked for and nothing else.`;
+export const systemPrompt = () => forAi(createOptions().craft.trim()) || CRAFT;
 
 /** The change that holds a text against what its part must have. */
 const STANDARD = 'Bring it up to a professional standard: add what is missing from the list above, make vague lines specific, turn bare traits into behaviour, cut what repeats. It may get longer.';
@@ -130,6 +174,12 @@ export const CHANGES = {
     'Fewer clichés': 'Take out clichés, stock phrases and empty adjectives. Put something particular to them in their place, or nothing.',
     'Fix mistakes': 'Fix spelling, grammar, punctuation and formatting. Change nothing else.',
 };
+
+/** The change the second look asks for: what it found, and with `whole` the standard as well. */
+export const mendWords = (faults: string[], whole: boolean) => [
+    ...faults,
+    ...(whole ? [STANDARD] : []),
+].join(' ');
 
 /** Whether the answer starts with a name and the rest: only a first draft of something new does. */
 export const asksHead = (item: Making, part: Part, change: string) => !change && !item.of && !isEntry(part) && !Object.keys(item.plan).length && !!HEADS[base(part)];
@@ -174,6 +224,11 @@ function sharing(item: Making) {
 
 const TOLD = { third: 'in the third person', first: 'in the first person, as [CHAR]', second: 'to [USER] as "you"' };
 
+const MARKS = {
+    asterisks: '- Actions between *asterisks*, speech in "quotes". Keep to it from the first line to the last.',
+    prose: '- Written like a novel: actions as plain text without asterisks, speech in "quotes". Keep to it from the first line to the last.',
+};
+
 /** What was chosen about the story, as lines. */
 function choices(kind: Kind, item: Making, part: Part) {
     const tells = kind === 'character' && ['first', 'opening', 'talk'].includes(base(part));
@@ -189,18 +244,20 @@ function choices(kind: Kind, item: Making, part: Part) {
 /** Each question of the plan, as the AI is asked it. */
 const QUESTIONS: Record<PlanField, string> = {
     concept: 'who they are in one sentence, with the thing that makes people want to know more',
-    looks: 'age, build, face, clothes, and the one thing people remember',
-    past: 'the event that still decides how they act',
-    wants: 'what they want right now, concrete enough to act on, and what stands in the way',
-    fears: 'what they are afraid of, and what they do to avoid it',
-    hides: 'what they keep from everyone, and how it slips out',
-    clash: 'two things in them that do not fit together',
-    voice: 'how they talk: pace, favourite words, what they never say, with one short line as an example',
-    tie: 'who [USER] is to them, and what is unfinished between the two',
-    start: 'where the story opens, what is happening, and what is about to go wrong',
-    good: 'two or three things they are good at',
-    bad: 'two or three things they are bad at, that can get them into trouble',
-    noticed: 'what other people notice about them first, and what they get wrong about them',
+    looks: 'age, build, face, what they wear and why, and the one mark people remember',
+    past: 'what happened to them, what they decided because of it, and how that still decides how they act',
+    known: 'one or two things about them that others know or easily find out',
+    wants: 'what they are after right now, concrete enough to act on, and what stands in the way',
+    fears: 'what they are afraid of, and what they do so that it does not happen',
+    hides: 'what they keep from everyone, why, and how it slips out',
+    clash: 'two things in them that do not fit together, and what they say about themselves that is not true',
+    own: 'one liking or habit that has nothing to do with any of this',
+    voice: 'how long their sentences are, words they use, what they call people, how they say no, with one short line as an example',
+    tie: 'who [USER] is to them, what keeps bringing them together, and what is unsettled between the two',
+    start: 'the situation of the first message: where, what [CHAR] is in the middle of, and what has just gone wrong',
+    good: 'two things they are good at that others can see',
+    bad: 'two things they are bad at that can get them into trouble',
+    noticed: 'how they come across to a stranger, and how they talk',
 };
 
 /** The plan, for every part that is written from it. */
@@ -211,7 +268,6 @@ function planned(kind: Kind, item: Making, part: Part) {
             '[The entries of this lorebook]',
             ...Object.values(item.entries).map(entry => `- ${entry!.name}: ${forAi(entry!.about)}`),
             '', `[The one to write now] ${one?.name}: ${forAi(one?.about ?? '')}`,
-            ...(one?.always ? ['It is the overview every message has: the world in short, its mood and its rules. Name the most important people and places, and leave the details to their own entries.'] : []),
             '',
         ];
     }
@@ -235,8 +291,8 @@ export function planPrompt(kind: Exclude<Kind, 'lore'>, item: Making, change: st
         ...(kind === 'persona' ? ['title: two to four words for what they are'] : []),
         ...PLAN[kind].map(field => `${field}: ${QUESTIONS[field]}`),
         '', 'Rules:', ...choices(kind, item, 'who'),
-        ...(named ? ['- Keep the name.'] : ['- Not the first name that comes to mind (no Elara, Lyra, Kael, Seraphina or Thorne).']),
-        '- The lines must need each other: the past explains the fear, the fear blocks the want, the secret makes the tie to [USER] matter.',
+        ...(named ? ['- Keep the name.'] : ['- The name is one that people of that place, time and language really have, first and last. Not the first that comes to mind, and none of these: Elara, Lyra, Kael, Seraphina, Thorne.']),
+        kind === 'character' ? '- The lines must need each other: the past explains the fear, the fear blocks the want, the secret makes the tie to [USER] matter.' : '- Only what others can see, hear or find out about them. What they think, feel and hide is the player\'s.',
         '- Specific and concrete. No clichés, no chosen ones, no amnesia unless the idea has it.',
         languageRule(item, ''), '- Only the words before the colons (name, concept and so on) stay in English.',
     ].join('\n');
@@ -252,13 +308,14 @@ export function bookPrompt(item: Making, count: number, known: string[], change:
         ...(now.length ? [change ? '[The plan now]' : '[An earlier plan. Go another way]', ...now, ''] : []),
         change ? `Make the plan again with this change: ${forAi(change)}. Keep the rest.` : `Plan ${known.length ? `${count} more entries for this lorebook` : `a lorebook of ${count} entries`}.`,
         ...(known.length ? [] : ['The first entry is the overview: the world in short, its mood and its rules.']),
-        'A good lorebook covers what comes up in play: places people go, people and groups with something to gain, things and customs of everyday life, one or two rules of this world, one event that still matters, one trouble that is growing. Choose what this idea needs.',
+        'A good lorebook covers what comes up in play: places people go, people and groups with something to gain, things and customs of everyday life, one or two rules of this world, one event that still matters, one trouble that is growing. Choose what this idea needs. Each entry is about one matter only.',
+        'If the world has a secret, it gets an entry of its own, with the words that only come up when somebody is close to it. The other entries do not give it away.',
         ...(known.length ? [] : ['First a line exactly "Lorebook: " and a short name for this world.']),
         `Then one line for each entry, ${count} lines, exactly like this:`,
         'name | what it is and why it matters, 15 to 30 words | three to six words that bring it up, separated by commas',
         'Rules:', ...choices('lore', item, 'lore'),
         '- The entries belong together: each one is tied to at least one other by name.',
-        '- The words are what people really say in a scene: its name, its short name, what it is called in the street. No word so common that it comes up all the time (man, city, night).',
+        '- The words are what people really say in a scene: its name, its short name, what it is called in the street, one and many of it. No word so common that it comes up all the time (man, city, night, magic).',
         '- Specific and concrete, no clichés. Nothing before or after the lines.',
         languageRule(item, ''),
     ].join('\n');
@@ -278,15 +335,15 @@ function rest(kind: Kind, item: Making, part: Part) {
 const languageRule = (item: Making, now: string) => (item.language.trim() ? `- Write in ${item.language.trim()}.` : now ? '- Write in the language the text is in.' : '- Write in the language of the idea.');
 
 export function wordsFor(item: Making, part: Part) {
-    return WORDS[base(part)][item.length];
+    return createOptions().parts[base(part)]?.words || WORDS[base(part)][item.length];
 }
 
-/** The request for one part: a draft, or with `change` the text there is, changed. `chosen` is the piece to change alone. */
-export function partPrompt(kind: Kind, item: Making, part: Part, change: string, chosen = '') {
-    const now = item.texts[part]?.trim() ?? '';
+/** The request for one part: a draft, or with `change` the text there is (`text`), changed. `chosen` is the piece to change alone. */
+export function partPrompt(kind: Kind, item: Making, part: Part, change: string, chosen = '', text = item.texts[part] ?? '') {
+    const now = text.trim();
     const which = base(part);
     const heads = asksHead(item, part, change) ? HEADS[which]! : [];
-    const layout = !item.of && !change && item.form === 'sections' ? LAYOUT[which] : undefined;
+    const layout = change ? undefined : layoutOf(item, part);
     const idea = item.idea.trim();
     const head = [
         ...fitting(kind, item),
@@ -297,15 +354,17 @@ export function partPrompt(kind: Kind, item: Making, part: Part, change: string,
     const rules = [
         ...choices(kind, item, part),
         ...(which === 'tags' ? [] : [
-            '- Concrete and specific: a detail only this one has beats a general statement. Show, do not explain.',
-            '- No clichés or stock phrases (a mysterious past, eyes that hold secrets, a voice barely above a whisper), no strings of adjectives, no summing up at the end.',
+            '- Concrete and specific: a detail only this one has beats a general statement.',
+            '- No strings of adjectives, no "not this, but that", no summing up at the end.',
+            // The built-in list would only put these words into the plain parts' heads; the second look finds them there.
+            ...(['first', 'opening', 'talk'].includes(which) || createOptions().avoid.trim() ? [`- Never use these or anything like them (… stands for any words): ${avoided().map(phrase => phrase.replace(/\*/g, '…')).join('; ')}.`] : []),
         ]),
-        ...(!item.name.trim() && heads.length ? ['- Choose a name that fits the place and people, not the first one that comes to mind (no Elara, Lyra, Kael, Seraphina or Thorne).'] : []),
+        ...(!item.name.trim() && heads.length ? ['- Choose a name that people of that place, time and language really have, not the first one that comes to mind.'] : []),
         ...(item.name.trim() && heads.length ? ['- Keep the name given above.'] : []),
         ...(kind === 'character' ? ['- Write [CHAR] for the character and [USER] for the person who talks to them, exactly like that.'] : []),
-        ...(['first', 'opening'].includes(which) ? [change ? '- Keep how actions and speech are marked.' : '- Actions between *asterisks*, speech in "quotes".'] : []),
+        ...(['first', 'opening', 'talk'].includes(which) ? [change ? '- Keep how actions and speech are marked.' : MARKS[createOptions().marks]] : []),
         languageRule(item, now),
-        change ? '- Keep the way it is written down (paragraphs, lists, brackets, headings), and keep anything in [[double brackets]] exactly.' : layout ? `- ${layout} The headings are in the language of the text.` : '- Plain running text: no headings, no lists, no notes.',
+        change ? '- Keep the way it is written down (paragraphs, lists, brackets, headings), and keep anything in [[double brackets]] exactly.' : layout ? `- ${layout}` : '- Plain running text: no headings, no lists, no notes.',
         '- Only the text itself: no introduction and no remarks.',
     ];
     if (chosen) {
@@ -314,13 +373,13 @@ export function partPrompt(kind: Kind, item: Making, part: Part, change: string,
     }
     if (change && now) {
         return [...head, `[${TITLES[which]}, the text now]`, forAi(now), '',
-            ...(change.includes(STANDARD) ? ['What this text is for and must have:', TASKS[which], ''] : []),
+            ...(change.includes(STANDARD) ? ['What this text is for and must have:', taskOf(item, part), '', ...(layoutOf(item, part) ? [layoutOf(item, part)!, ''] : [])] : []),
             `Write it again with this change: ${forAi(change)}`, 'Keep every fact and everything the change does not touch. Keep about the same length unless the change says otherwise.', '', 'Rules:', ...rules].join('\n');
     }
-    return [...head, TASKS[which], ...heads, ...(heads.length ? ['Then an empty line, then the text.'] : []), '',
+    return [...head, taskOf(item, part), ...heads, ...(heads.length ? ['Then an empty line, then the text.'] : []), '',
         ...(change ? [`Mind this above all: ${forAi(change)}`, ''] : []),
         ...(now ? ['Take another way than this earlier try:', cut(forAi(now), 1500), ''] : []),
-        'Rules:', `- About ${WORDS[which][item.length]} words.`, ...rules].join('\n');
+        'Rules:', `- About ${wordsFor(item, part)} words.`, ...rules].join('\n');
 }
 
 const WHAT = { character: 'a character to talk to in a roleplay', persona: 'the persona someone plays in a roleplay', lore: 'one thing in the world of a roleplay story: a place, a thing, a group, an event or a rule' };
@@ -347,8 +406,8 @@ export function checkPrompt(kind: Kind, item: Making) {
         ...parts.flatMap(part => [`[${part}]`, cut(forAi(item.texts[part]!), 5000), '']),
         ...(kind === 'character' ? parts.length < 5 ? [`Empty: ${(['who', 'personality', 'scenario', 'talk', 'first'] as Part[]).filter(part => !parts.includes(part)).join(', ')}. That is fine when another part says it.`, ''] : [] : []),
         `This is ${WHAT[kind]}. Read it as a strict but fair editor.`,
-        `What a good one has: ${kind === 'persona' ? 'looks, manner, background, strengths and weaknesses, a wish, and room for the player' : 'a clear want, a fear, something hidden, a contradiction, traits shown as behaviour, a tie to [USER], a voice of its own, and a first message that hands [USER] something to do'}.`,
-        'Find what is missing from that, and what would make the roleplay worse: parts that contradict each other, text that decides what [USER] does or feels, empty general statements, things said twice, a way of talking that does not match the personality, mistakes.',
+        `What a good one has: ${kind === 'persona' ? 'looks, manner, one or two things others know, something they are good and bad at, and nothing others could not see or find out' : 'a past that explains what they fear and want, something hidden, a contradiction, traits shown as what they do in situations, limits, a tie to [USER], a voice of its own, example lines that would fit any story, a scenario that stays true to the end, and a first message that starts in the middle, never acts for [USER] and ends on something that makes an answer needed'}.`,
+        'Find what is missing from that, and what would make the roleplay worse: parts that contradict each other, text that decides what [USER] does or feels, empty general statements, things said twice, worn-out phrases, a way of talking that does not match the personality, mistakes.',
         'Give the ones that matter, six at most. One line each, exactly like this:',
         'part | what is wrong, in at most 15 words | what to change, as an instruction',
         `"part" is one of: ${partsOf(kind, item).join(', ')}. Write the other two in ${appLanguage()}. If it is good as it is, answer only: Nothing.`,
@@ -366,7 +425,7 @@ export function tryPrompt(kind: Kind, item: Making, said: { you: boolean; text: 
         prompt: [
             ...(kind === 'persona' ? text('persona', 'Who [USER] is') : [...text('who', 'Who [CHAR] is'), ...text('personality', 'Personality'), ...text('scenario', 'Scenario'), ...text('talk', 'How [CHAR] talks')]),
             '[So far]', ...said.slice(-8).map(line => `${line.you ? '[USER]' : them}: ${forAi(line.text)}`), '',
-            `Write what ${kind === 'persona' ? 'they answer' : '[CHAR] answers'}, 40 to 100 words. Actions between *asterisks*, speech in "quotes". Only the answer. Same language as the last line.`,
+            `Write what ${kind === 'persona' ? 'they answer' : '[CHAR] answers'}, 40 to 100 words. Only the answer. Same language as the last line.`, MARKS[createOptions().marks],
         ].join('\n'),
     };
 }

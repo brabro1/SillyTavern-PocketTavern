@@ -4,6 +4,7 @@ import { t } from '../core/i18n.ts';
 import { chatTitle } from '../ui/chat-row.ts';
 import { readFromChat, saveWithChat } from './chat-store.ts';
 import { ask, readyToAsk, stopAsking } from './ask.ts';
+import { storyOptions } from './story-options.ts';
 import type { AppDeps } from '../core/deps.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
 
@@ -14,8 +15,13 @@ export function setupStory(supplied: typeof deps) {
     deps = supplied;
 }
 
-/** Room asked for the recap's own words, in tokens. */
-const RECAP_TOKENS = 700;
+/** The recap's length: how it is asked for, and room for its words in tokens. */
+const RECAPS = {
+    short: { ask: 'One short paragraph, 70 words at most.', tokens: 400 },
+    medium: { ask: 'Two or three short paragraphs, 160 words at most.', tokens: 700 },
+    long: { ask: 'Four to six short paragraphs, 350 words at most.', tokens: 1300 },
+};
+const recapKind = () => RECAPS[storyOptions().recapLength] ?? RECAPS.medium;
 /** More saved chats than this are not compared for the Map. */
 const MAX_PATHS = 60;
 
@@ -68,11 +74,12 @@ function weigh(text: string) {
 function roomFor() {
     const context = deps.context();
     const limit = context.mainApi === 'openai' ? Number(context.chatCompletionSettings?.openai_max_context) : Number(context.maxContext);
-    return Math.min(16000, Math.max(1200, ((limit || 4096) - RECAP_TOKENS - 500) * 0.75));
+    return Math.min(16000, Math.max(1200, ((limit || 4096) - recapKind().tokens - 500) * 0.75));
 }
 
 function recapPrompt(before: string, lines: string[]) {
     const you = deps.context().name1;
+    const { recapLanguage, recapNotes } = storyOptions();
     return {
         systemPrompt: 'You keep the notes of a roleplay for its reader. You are not a character in it, and you never continue the story.',
         prompt: [
@@ -80,9 +87,10 @@ function recapPrompt(before: string, lines: string[]) {
             '',
             'Rules:',
             `- Speak to the reader as "you": you is ${you}.`,
-            '- Two or three short paragraphs, 160 words at most. Say what happened, who matters, and what was promised or is still open. The last paragraph says where things stand now.',
+            `- ${recapKind().ask} Say what happened, who matters, and what was promised or is still open. The end says where things stand now.`,
             '- Only what the messages say. Invent nothing.',
-            '- Write in the language of the messages.',
+            recapLanguage.trim() ? `- Write in ${recapLanguage.trim()}.` : '- Write in the language of the messages.',
+            ...(recapNotes.trim() ? [`- Always mind this: ${recapNotes.trim()}`] : []),
             '- Plain text only: no title, no list, no notes about the recap.',
             '',
             ...(before ? ['[The recap so far]', before, ''] : []),
@@ -129,7 +137,7 @@ export async function writeRecap() {
             if (!lines.length) break;
             Object.assign(recapRun, { from: start + 1, to: next });
             deps.onChange();
-            const answer = await ask({ ...recapPrompt(text, lines), tokens: RECAP_TOKENS });
+            const answer = await ask({ ...recapPrompt(text, lines), tokens: recapKind().tokens });
             if (answer === null || !same()) return;
             const reply = clean(answer);
             if (!reply) throw new Error('The recap came back empty.');

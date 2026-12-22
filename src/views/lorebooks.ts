@@ -33,7 +33,8 @@ export function lorebooksPage(actions: {
     /** SillyTavern's own New button (it asks for a name). */
     create: () => void;
     /** An entry made with the AI's help. */
-    createWithHelp: () => void;
+    /** Opens Create, or null when it is off. */
+    createWithHelp: () => (() => void) | null;
     /** SillyTavern's own Import button. */
     importBook: () => void;
     /** A lorebook's page. */
@@ -72,9 +73,10 @@ export function lorebooksPage(actions: {
                 listRow({ title: 'Global lorebooks', subtitle: 'On in every chat', icon: 'book', end: 'picker', value: t('{count} of {total}', { count: active, total: books.length }), onClick: actions.pickActive }),
                 listRow({ title: 'Activation settings', subtitle: 'Scan depth, budget and recursion', icon: 'zap', onClick: actions.openSettings }),
             ] }));
+            const create = actions.createWithHelp();
             body.append(listGroup({ rows: [
                 listRow({ title: 'New lorebook', icon: 'plus', end: 'none', onClick: actions.create }),
-                listRow({ title: 'Create with help', subtitle: 'An entry from your idea', icon: 'sprout', onClick: actions.createWithHelp }),
+                ...(create ? [listRow({ title: 'Create with help', subtitle: 'A whole lorebook or one entry from your idea', icon: 'sprout', onClick: create })] : []),
                 listRow({ title: 'Import', subtitle: 'A lorebook file (.json, .lorebook or .png)', icon: 'file-import', end: 'none', onClick: actions.importBook }),
             ] }));
             if (books.length) {

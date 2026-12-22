@@ -20,6 +20,7 @@ import type { DiffPiece } from '../features/word-diff.ts';
 type Said = { you: boolean; text: string };
 
 export type PartsActions = {
+    options: () => { ideas: boolean; check: boolean; tryOut: boolean; picture: boolean; improve: boolean; plan: boolean };
     parts: (kind: Kind, item: Making) => Part[];
     toDraft: (kind: Kind, item: Making) => Part[];
     toImprove: (kind: Kind, item: Making) => Part[];
@@ -43,7 +44,7 @@ export type PartsActions = {
     /** A text as people read it, and back. */
     shown: (kind: Kind, item: Making, text: string) => string;
     written: (kind: Kind, item: Making, text: string) => string;
-    run: { item: Making | null; doing: Doing | null; part: Part | null; at: number; of: number };
+    run: { item: Making | null; doing: Doing | null; part: Part | null; at: number; of: number; again: boolean };
     changeWords: Record<string, string>;
     write: (kind: Kind, item: Making, parts: Part[], change?: string) => void;
     writePiece: (kind: Kind, item: Making, part: Part, change: string, piece: { from: number; to: number }) => void;
@@ -64,19 +65,19 @@ export type PartsActions = {
 };
 
 const TITLES: Record<string, string> = {
-    who: 'Who they are', personality: 'Personality', scenario: 'Where the story starts', talk: 'How they talk', first: 'First message',
+    who: 'Who they are', personality: 'Personality', scenario: 'What is always true', talk: 'How they talk', first: 'First message',
     note: 'Note for others', tags: 'Tags', persona: 'Who you are', lore: 'What is true about it',
 };
 const HINTS: Record<string, string> = {
     who: 'Age, looks, what they do, where they come from',
-    personality: 'How they treat people, what they want, what they hide',
-    scenario: 'Where you are, and why you are both there',
+    personality: 'What they do when things happen, what they hide, how they talk',
+    scenario: 'Where it takes place and what ties you together. The first message says how it begins.',
     talk: 'A few example lines. Start each with a name and a colon.',
     first: 'The message that opens the story',
     opening: 'Another way the story can open',
     note: 'What a story with them is like. The AI never reads it.',
     tags: 'Fantasy, mystery, slow burn',
-    persona: 'Looks, manner, what they are good and bad at',
+    persona: 'What others can see or know. Keep secrets for the chat.',
     lore: 'The facts, as someone writing the story should know them',
 };
 const SAVE_LABELS: Record<Kind, string> = { character: 'Create character', persona: 'Save persona', lore: 'Save entry' };
@@ -184,7 +185,7 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
             fields.push(title);
         }
         fields.push(cost);
-        const face = kind === 'lore' ? null : h('button', { type: 'button', class: 'pt-create-face pt-focus pt-press', 'aria-label': 'Picture', title: 'Picture', onclick: event => actions.pictureMenu(kind, item, event.currentTarget) }, [
+        const face = kind === 'lore' || !(actions.options().picture || item.picture || actions.pictureOf(kind, item)) ? null : h('button', { type: 'button', class: 'pt-create-face pt-focus pt-press', 'aria-label': 'Picture', title: 'Picture', onclick: event => actions.pictureMenu(kind, item, event.currentTarget) }, [
             item.picture || actions.pictureOf(kind, item)
                 ? avatar({ name: item.name || '?', src: item.picture || actions.pictureOf(kind, item), size: 96 })
                 : h('span', { class: 'pt-avatar pt-avatar--96 pt-create-noface' }, [svgIcon('image-plus', 'pt-create-noface-icon')]),
@@ -429,7 +430,8 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
 
     const main = (): Part => (kind === 'character' ? 'who' : kind);
     const last = slot('last', () => {
-        if (kind === 'lore' || !item.texts[main()]?.trim()) return [];
+        const { check, tryOut } = actions.options();
+        if (kind === 'lore' || !(check || tryOut) || !item.texts[main()]?.trim()) return [];
         const marked = findings.get(item);
         const said = talks.get(item) ?? [];
         const reply = async (text: string) => {
@@ -456,12 +458,12 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
         return [
             section('Before you save',
                 h('div', { class: 'pt-list-group pt-list-group--icon' }, [
-                    row(marked ? 'Check again' : 'Check it over', 'Finds what is missing or does not fit', 'eye', async () => {
+                    check ? row(marked ? 'Check again' : 'Check it over', 'Finds what is missing or does not fit', 'eye', async () => {
                         if (busy()) return;
                         const found = await actions.check(kind, item);
                         if (found) findings.set(item, found);
                         draw(last);
-                    }),
+                    }) : null,
                     ...(marked ?? []).map(one => h('div', { class: 'pt-list-row pt-list-row--none pt-create-finding' }, [
                         h('span', { class: 'pt-list-row-text' }, [h('span', { class: 'pt-list-row-title', text: partTitle(one.part) }), h('span', { class: 'pt-list-row-subtitle', dir: 'auto', raw: one.wrong })]),
                         button({ label: 'Fix it', disabled: busy(), onClick: () => {
@@ -471,10 +473,10 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
                             actions.write(kind, item, [one.part], `${one.change} (${one.wrong})`);
                         } }),
                     ])),
-                    talk,
+                    tryOut ? talk : null,
                 ]),
                 marked && !marked.length && !busy() ? notice({ status: 'ok', text: 'Nothing left to fix.' }) : null),
-            open ? h('div', { class: 'pt-create-tools' }, [
+            open && tryOut ? h('div', { class: 'pt-create-tools' }, [
                 said.length ? h('div', { class: 'pt-create-talk' }, said.map(line => h('div', { class: `pt-create-said${line.you ? ' pt-create-said--you' : ''}` }, [h('span', { class: 'pt-create-by', dir: 'auto', raw: line.you ? you : them }), h('p', { dir: 'auto', raw: line.text })]))) : null,
                 addField('Say something to them', text => void reply(text), { icon: 'send', label: 'Send', disabled: busy() }),
                 said.length && !busy() ? chips(tag({ label: 'Clear', onClick: () => {
@@ -503,8 +505,8 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
 
     const foot: Slot = { box: bar(), fill: () => {
         if (running() && actions.run.doing) {
-            const { doing, part, at, of } = actions.run;
-            const label = doing === 'write' && part && of > 1 ? t('{part}, {at} of {of}', { part: called(part), at, of }) : t(DOING[doing]);
+            const { doing, part, at, of, again } = actions.run;
+            const label = again && part ? t('Reading {part} again…', { part: called(part) }) : doing === 'write' && part && of > 1 ? t('{part}, {at} of {of}', { part: called(part), at, of }) : t(DOING[doing]);
             return [h('p', { class: 'pt-create-state', role: 'status', raw: label }), button({ label: 'Stop', icon: 'stop', onClick: actions.stop })];
         }
         const keep = (asNew: boolean) => async (event: MouseEvent) => {

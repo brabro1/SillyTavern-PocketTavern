@@ -38,6 +38,8 @@ import { setupStory } from '../features/story.ts';
 import { setupAsk } from '../features/ask.ts';
 import { setupChatStore } from '../features/chat-store.ts';
 import { sceneAside, setupScene } from '../features/scene.ts';
+import { setupCreateOptions } from '../features/create-options.ts';
+import { setupStoryOptions } from '../features/story-options.ts';
 import { setupCreate } from '../features/create.ts';
 import { setupCreateAi } from '../features/create-ai.ts';
 import { setupCreatePrompts } from '../features/create-prompts.ts';
@@ -179,6 +181,8 @@ export function setupFeatures() {
         onChange: () => currentShell()?.syncSceneControls(),
     });
     setupStory({ context: ctx, onChange: refreshStory });
+    setupStoryOptions({ settings: () => settings, save: saveSettings });
+    setupCreateOptions({ settings: () => settings, save: saveSettings });
     setupCreate({ context: ctx });
     setupCreatePrompts({ context: ctx });
     setupCreateAi({ context: ctx });

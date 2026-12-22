@@ -20,6 +20,7 @@ import { chatMenu } from '../views/chat-menu.ts';
 import { plusMenu } from '../views/plus-menu.ts';
 import { safe } from '../core/lifecycle.ts';
 
+import { sceneOffered, storyOffered } from '../features/story-options.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'menus';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
@@ -282,11 +283,11 @@ export function openChatMenu() {
                 closeSheet(true);
                 openChatFinder();
             },
-            story: () => {
+            story: storyOffered() ? () => {
                 closeSheet(true);
                 openPage('pt-story');
-            },
-            scene: deps.settings().chatStyle ? () => {
+            } : null,
+            scene: deps.settings().chatStyle && sceneOffered() ? () => {
                 closeSheet(true);
                 toggleScene();
             } : null,

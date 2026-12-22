@@ -17,6 +17,7 @@ import { listGroup, listRow } from '../ui/list.ts';
 import { safe } from '../core/lifecycle.ts';
 import { DIRECT_MORE, pickExternalMedia, pickPersonaLinks, setupCharacterActions } from './character-actions.ts';
 
+import { createOffered, improveOffered } from '../features/create-options.ts';
 import type { AppDeps } from '../core/deps.ts';
 import type { SheetLike } from '../shell/sheet.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
@@ -707,7 +708,7 @@ export function openCharacterMenu(anchor: HTMLElement) {
         anchor,
         fill: body => {
             body.append(listGroup({ rows: [
-                row('sprout', 'Improve with help', () => deps.openImprove('character', character.avatar)),
+                improveOffered() ? row('sprout', 'Improve with help', () => deps.openImprove('character', character.avatar)) : null,
                 row('file-export', 'Export', () => openExportSheet(chid)),
                 row('copy', 'Duplicate', () => actOnCharacter('duplicate', chid)),
                 row('book', 'Lorebooks', () => actOnCharacter('lorebook', chid)),
@@ -751,7 +752,7 @@ export function openCardMenu(chid: string | number | null, anchor: HTMLElement |
                     characterTarget.from = 'characters';
                     editCharacter(chid, { fromPage: false });
                 }),
-                row('sprout', 'Improve with help', () => deps.openImprove('character', character.avatar)),
+                improveOffered() ? row('sprout', 'Improve with help', () => deps.openImprove('character', character.avatar)) : null,
             ] }));
             body.append(listGroup({ rows: [
                 row('star', favorite ? 'Remove from favourites' : 'Add to favourites', () => favoriteCharacter(chid)),
@@ -1047,7 +1048,7 @@ function openCharActions() {
                     },
                 }, [ui('check', 'pt-menu-row-icon'), h('span', { text: t('Select several') })]));
             }
-            rows.unshift(h('button', {
+            if (createOffered()) rows.unshift(h('button', {
                 type: 'button',
                 class: 'pt-menu-row',
                 onclick: () => {

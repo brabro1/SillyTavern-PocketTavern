@@ -16,8 +16,8 @@ export type PlanActions = PartsActions & {
 };
 
 const LABELS: Record<PlanField, string> = {
-    concept: 'In a sentence', looks: 'Looks', past: 'What made them so', wants: 'What they want', fears: 'What they fear', hides: 'What they hide', clash: 'What does not fit together',
-    voice: 'How they talk', tie: 'You and them', start: 'How it begins', good: 'Good at', bad: 'Bad at', noticed: 'What people notice',
+    concept: 'In a sentence', looks: 'Looks', past: 'What made them so', wants: 'What they want', fears: 'What they fear', hides: 'What they hide', clash: 'What does not fit together', own: 'A liking of their own', known: 'What others know',
+    voice: 'How they talk', tie: 'You and them', start: 'How it begins', good: 'Good at', bad: 'Bad at', noticed: 'How they come across',
 };
 const STEP_NAMES: Record<Kind, string> = { character: 'Character', persona: 'Persona', lore: 'Lorebook' };
 
@@ -26,11 +26,11 @@ export const hasText = (kind: Kind, item: Making, actions: PartsActions) => acti
 
 /** Where you are with a new one, and the way back to what is done: the idea, the plan, the thing itself. */
 export function stepsLine(kind: Kind, item: Making, actions: PartsActions, go: (step: Making['step']) => void) {
-    const planned = kind !== 'lore' || actions.isBook(kind, item);
+    const planned = kind === 'lore' ? actions.isBook(kind, item) : actions.options().plan || hasPlan(kind, item);
     const steps: { step: Making['step']; label: string; open: boolean }[] = [
         { step: 'idea', label: 'Idea', open: true },
         ...(planned ? [{ step: 'plan' as const, label: 'Plan', open: hasPlan(kind, item) }] : []),
-        { step: 'card', label: planned ? STEP_NAMES[kind] : 'Entry', open: hasText(kind, item, actions) },
+        { step: 'card', label: kind === 'lore' && !planned ? 'Entry' : STEP_NAMES[kind], open: hasText(kind, item, actions) },
     ];
     return h('nav', { class: 'pt-create-steps', 'aria-label': 'Steps' }, steps.map(({ step, label, open }, i) => {
         const here = item.step === step;

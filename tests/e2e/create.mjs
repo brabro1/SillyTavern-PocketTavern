@@ -46,18 +46,18 @@ const BOOK = ['Lorebook: PT Saltmere', '1. **Saltmere** | A harbour town where t
 
 /** What the stand-in answers, by what it is asked for. */
 function answer(body) {
-    if (body.includes('exactly these lines')) return body.includes('Plan the persona') ? 'name: PT Jules\ntitle: Retired duelist\nconcept: A duelist who quit\nlooks: Tall\nwants: Quiet' : body.includes('this change') ? PLAN.replace('talks to gulls', 'talks to nobody') : PLAN;
+    if (body.includes('exactly these lines')) return body.includes('Plan the persona') ? 'name: PT Jules\ntitle: Retired duelist\nconcept: A duelist who quit\nlooks: Tall\ngood: Listening' : body.includes('this change') ? PLAN.replace('talks to gulls', 'talks to nobody') : PLAN;
     if (body.includes('exactly like this:\nname |')) return BOOK;
     if (body.includes('[The one to write now]')) return `${body.match(/\[The one to write now\] ([^:]*):/)[1]} is written in full.`;
     if (body.includes('Give three ideas')) return '- A clockmaker who only repairs watches that stopped at the same minute.\n- A ferry pilot who refuses to land on one shore.\n- A cook who tastes lies.';
     if (body.includes('strict but fair editor')) return 'who | Says sixty here and forty elsewhere | Make the age sixty everywhere\nnonsense line';
+    if (body.includes('Write what is always true')) return 'The last ferry has gone, and [USER] knocks.';
     if (body.includes('Write what')) return 'Old Marrick: *shrugs* "Ask the gulls."';
     if (body.includes('Write that piece again')) return 'keeps bees';
     if (/with this change: [^\n]*clear/i.test(body)) return '[CHAR] is sixty, plain as day.';
     if (body.includes('with this change')) return body.includes('Shorter') || body.includes('horter') ? '[CHAR] is sixty. Short.' : '[CHAR] is sixty and tired. [[random:a,b]]';
     if (body.includes('Write who [CHAR] is')) return '<think>hm</think>[CHAR] is sixty and has kept the light for thirty years.';
     if (body.includes('Write how [CHAR] behaves')) return 'Short answers. [CHAR] puts the kettle on for [USER].';
-    if (body.includes('Write the situation')) return 'The last ferry has gone, and [USER] knocks.';
     if (body.includes('Write example lines')) return '[USER]: Is it always this bright?\n[CHAR]: No. Mind the step.\n\n[USER]: Do you like it here?\n[CHAR]: The gulls do.';
     if (body.includes('Write the first message')) return '*The door opens.* "Wipe your boots, [USER]."';
     if (body.includes('Write another first message')) return '*Fog.* "Who is there?"';
@@ -94,6 +94,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
         await page.evaluate(() => { const select = document.getElementById('main_api'); select.value = 'openai'; jQuery(select).trigger('change'); });
         await page.waitForTimeout(800);
+        // The second look would ask twice for a stand-in's short answers; e2e/options.mjs tests it.
+        await page.evaluate(() => { SillyTavern.getContext().extensionSettings.mobileUI.create = { second: 'never' }; });
         // Test page only: as if connected.
         await page.evaluate(async () => { (await import('/script.js')).setOnlineStatus('Connected'); });
     };
@@ -244,7 +246,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await page.waitForTimeout(300);
             await ready();
             await openFromCharacters();
-            if (await part(page, 'Where the story starts').innerText().then(text => !text.includes('last ferry'))) throw new Error('a part was lost');
+            if (await part(page, 'What is always true').innerText().then(text => !text.includes('last ferry'))) throw new Error('a part was lost');
             if (await part(page, 'Another opening').count() !== 1) throw new Error('the other opening was lost');
         });
 
@@ -286,7 +288,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await chip(page, 'All a good one has');
             await chip(page, 'Clearer');
             await page.locator('#pt-page .pt-create-goals .pt-fold-head').click();
-            for (const name of ['Personality', 'Where the story starts', 'How they talk', 'First message']) await page.locator('#pt-page .pt-create-goals .pt-tag', { hasText: name }).click();
+            for (const name of ['Personality', 'What is always true', 'How they talk', 'First message']) await page.locator('#pt-page .pt-create-goals .pt-tag', { hasText: name }).click();
             await press(page, 'Improve it');
             await waitFor(page, 'changed', () => !!document.querySelector('#pt-page .pt-create-step--changed') && !document.querySelector('#pt-page .pt-create-state'));
             if (sent.length !== 1 || !sent[0].includes('keeps bees') && !sent[0].includes('tired')) throw new Error(`${sent.length} asked for`);
@@ -454,7 +456,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             sent.length = 0;
             await press(page, 'Write the entries');
             await waitFor(page, 'the entries', () => document.querySelectorAll('#pt-page .pt-create-step--done').length === 2 && !document.querySelector('#pt-page .pt-create-state'));
-            if (sent.length !== 2 || !sent[0].includes('overview every message has') || !sent[1].includes('- Saltmere:')) throw new Error(`${sent.length} asked for`);
+            if (sent.length !== 2 || !sent[0].includes('Write the overview of this world') || !sent[1].includes('- Saltmere:')) throw new Error(`${sent.length} asked for`);
             if (await page.locator('#pt-page .pt-create-name').inputValue() !== 'PT Saltmere') throw new Error('the lorebook has no name');
             await page.locator('#pt-page .pt-create-name').fill(`${book} whole`);
             await shot('book');
@@ -474,6 +476,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
     } finally {
         await page.evaluate(async ({ api, before, book }) => {
             const c = SillyTavern.getContext();
+            delete c.extensionSettings.mobileUI.create;
             localStorage.removeItem('pt-create');
             localStorage.removeItem('pt-create-pictures');
             if (api) { const select = document.getElementById('main_api'); select.value = api; jQuery(select).trigger('change'); }

@@ -33,8 +33,15 @@ function open() {
     const from = currentPageId();
     // Already here: it shows the other one.
     if (from === 'pt-create') return redrawCreate();
-    SUB_PAGES['pt-create'] = from ?? 'pt-chats';
+    // From its own settings: Back goes where it went before, not round in a circle.
+    if (from !== 'pt-create-settings' && from !== 'pt-create-part') SUB_PAGES['pt-create'] = from ?? 'pt-chats';
     openPage('pt-create');
+}
+
+/** Create's settings; Back returns to the page they were opened from. */
+export function openCreateSettings(from: 'pt-create' | 'pt-pocket') {
+    SUB_PAGES['pt-create-settings'] = from;
+    openPage('pt-create-settings');
 }
 
 export function openCreate(kind: Kind) {

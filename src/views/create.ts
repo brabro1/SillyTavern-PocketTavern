@@ -20,6 +20,8 @@ import type { Kind, Length, Making, Part } from '../features/create.ts';
 export type Have = { id: string; name: string; src?: string; note: string; unsaved: boolean };
 
 export type CreateActions = PlanActions & {
+    /** What people want on the page (Settings → Pocket Tavern → Create with help). */
+    openSettings: () => void;
     feels: string[];
     making: (kind: Kind) => Making;
     /** The open chat's character's name, or '' (user data). */
@@ -98,7 +100,7 @@ export function createPage(actions: CreateActions): PageSpec {
         const idea = textField({ value: item.idea, placeholder: IDEA_HINTS[kind], multiline: true, onInput: value => set({ idea: value }) });
         idea.classList.add('pt-create-idea');
         const found = ideas[kind];
-        const suggestions = h('div', { class: 'pt-create-ideas' }, [
+        const suggestions = !actions.options().ideas ? null : h('div', { class: 'pt-create-ideas' }, [
             doing === 'ideas'
                 ? h('div', { class: 'pt-create-wait' }, [h('p', { class: 'pt-create-state', role: 'status', text: 'Thinking of ideas…' }), button({ label: 'Stop', icon: 'stop', onClick: actions.stop })])
                 : chips(tag({ label: found ? 'Three others' : 'Give me ideas', onClick: async () => {
@@ -127,9 +129,10 @@ export function createPage(actions: CreateActions): PageSpec {
             set({ open: actions.parts(kind, item)[0] });
             go('card');
         };
+        const direct = kind === 'lore' ? !whole : !actions.options().plan;
         const begin = async () => {
-            // One entry is short enough to write at once; the rest is planned first.
-            if (kind === 'lore' && !whole) {
+            // One entry is short enough to write at once; the rest is planned first, unless people want it straight away.
+            if (direct) {
                 byHand();
                 return actions.write(kind, item, actions.toDraft(kind, item));
             }
@@ -146,7 +149,7 @@ export function createPage(actions: CreateActions): PageSpec {
             h('div', { class: 'pt-create-block' }, [formField({ label: 'What is your idea?', help: 'A few words are enough. Notes or a whole text work too.', control: idea }), suggestions]),
             kind === 'lore' ? section('How much', segments({
                 label: 'How much',
-                options: [{ value: '1', label: 'One entry' }, { value: '6', label: '6 entries' }, { value: '12', label: '12 entries' }],
+                options: [...new Set([1, 6, 12, item.count])].sort((a, b) => a - b).map(count => (count === 1 ? { value: '1', label: 'One entry' } : { value: String(count), rawLabel: t('{count} entries', { count }) })),
                 value: String(item.count),
                 onChange: value => {
                     set({ count: Number(value) });
@@ -161,7 +164,7 @@ export function createPage(actions: CreateActions): PageSpec {
                 onToggle: on => set({ fit: on }),
             })] }) : null,
             moreChoices(item, wanted, set, draw),
-            written || planned || (!whole && item.name.trim()) ? null : listGroup({ rows: [listRow({ title: 'Improve one you have', subtitle: IMPROVE[kind], icon: 'pencil', onClick: () => {
+            !actions.options().improve || written || planned || (!whole && item.name.trim()) ? null : listGroup({ rows: [listRow({ title: 'Improve one you have', subtitle: IMPROVE[kind], icon: 'pencil', onClick: () => {
                 Object.assign(view, { from: 'have', item: null, book: '', direct: false });
                 draw();
             } })] }),
@@ -172,7 +175,7 @@ export function createPage(actions: CreateActions): PageSpec {
                         actions.startOver(kind, true);
                         draw();
                     } }), button({ label: 'Go on', kind: 'primary', onClick: () => go(written || !planned ? 'card' : 'plan') }))
-                    : bar(button({ label: 'Write it myself', disabled: !!doing, onClick: byHand }), button({ label: kind === 'lore' && !whole ? 'Write the entry' : 'Make a plan', kind: 'primary', icon: 'sprout', disabled: !!doing, onClick: () => void begin() })),
+                    : bar(button({ label: 'Write it myself', disabled: !!doing, onClick: byHand }), button({ label: kind === 'lore' && !whole ? 'Write the entry' : direct ? 'Write it' : 'Make a plan', kind: 'primary', icon: 'sprout', disabled: !!doing, onClick: () => void begin() })),
         ].filter(node => node !== null);
     };
 
@@ -218,7 +221,7 @@ export function createPage(actions: CreateActions): PageSpec {
                     value: item.told,
                     onChange: value => set({ told: value as Making['told'] }),
                 }), segments({
-                    label: 'Tense',
+                    label: 'Past or present',
                     options: [{ value: '', label: 'Any' }, { value: 'present', label: 'Present' }, { value: 'past', label: 'Past' }],
                     value: item.tense,
                     onChange: value => set({ tense: value as Making['tense'] }),
@@ -232,6 +235,7 @@ export function createPage(actions: CreateActions): PageSpec {
                 draw();
             } }))))] : []),
         ];
+        content.push(button({ label: 'Change what new ones start with', kind: 'quiet', icon: 'settings', onClick: actions.openSettings }));
         const node = fold({ label: 'Feel, length and more', content, open: foldOpen });
         node.querySelector('.pt-fold-head')!.addEventListener('click', event => {
             foldOpen = (event.currentTarget as Element).getAttribute('aria-expanded') === 'true';

@@ -1,0 +1,114 @@
+// Create's own settings (DESIGN.md → Create → Its settings): what new ones start with, how the AI writes, what the page
+// shows, and the words each part is asked for with. Kept in Pocket Tavern's settings under `create`.
+import { defaultsOf } from '../ui/setting-fields.ts';
+import type { SettingSection } from '../ui/setting-fields.ts';
+import type { AppDeps } from '../core/deps.ts';
+import type { Length, Making, Part } from './create.ts';
+
+/** Given by setup when Pocket Tavern starts; nothing here runs before that. */
+let deps: Pick<AppDeps, 'settings'> & { save: () => void } = null!;
+
+export function setupCreateOptions(supplied: typeof deps) {
+    deps = supplied;
+}
+
+/** A part as its instruction goes by: every other opening shares one, and so does every entry. */
+export type Base = Exclude<Part, `opening-${number}` | `entry-${number}`> | 'opening';
+export const baseOf = (part: Part): Base => (part.startsWith('opening-') ? 'opening' : part.startsWith('entry-') ? 'lore' : part as Base);
+
+export type CreateOptions = {
+    length: Length;
+    form: Making['form'];
+    told: Making['told'];
+    tense: Making['tense'];
+    marks: 'asterisks' | 'prose';
+    count: number;
+    extras: boolean;
+    language: string;
+    mind: string;
+    plan: boolean;
+    second: 'never' | 'needed' | 'always';
+    profile: string;
+    avoid: string;
+    ideas: boolean;
+    check: boolean;
+    tryOut: boolean;
+    picture: boolean;
+    improve: boolean;
+    /** Your own instruction for the writer, or '' for the built-in one. */
+    craft: string;
+    /** For each part your own instruction and number of words; what is missing is built in. */
+    parts: Partial<Record<Base, { task?: string; words?: number }>>;
+};
+
+export const CREATE_SECTIONS: SettingSection<CreateOptions>[] = [
+    ['New ones start with', [
+        { key: 'length', type: 'select', def: 'medium', label: 'Length', options: [['short', 'Short'], ['medium', 'Medium'], ['detailed', 'Detailed']], hint: 'How much is written for each part.' },
+        { key: 'form', type: 'select', def: 'sections', label: 'Layout', options: [['sections', 'With headings'], ['prose', 'Running text']], hint: 'Headings help the AI find things.' },
+        { key: 'told', type: 'select', def: '', label: 'How the story is told', options: [['', 'Any'], ['third', 'She / he'], ['first', 'I'], ['second', 'You']], hint: 'For the first message, other openings and example lines.' },
+        { key: 'tense', type: 'select', def: '', label: 'Past or present', options: [['', 'Any'], ['present', 'Present'], ['past', 'Past']], hint: 'For the first message, other openings and example lines.' },
+        { key: 'marks', type: 'select', def: 'asterisks', label: 'Actions and speech', options: [['asterisks', '*Actions* ("speech")'], ['prose', 'Like a novel (no asterisks)']], hint: 'The first message sets the style for the whole chat.' },
+        { key: 'count', type: 'number', def: 6, min: 1, max: 20, step: 1, label: 'Entries in a new lorebook', hint: '1 writes a single entry.' },
+        { key: 'extras', type: 'bool', def: false, label: 'Write the note and the tags too', hint: 'The AI never reads them; they help you find a character again.' },
+        { key: 'language', type: 'text', def: '', label: 'Language', placeholder: 'The same as your idea', hint: 'What new ones are written in.' },
+        { key: 'mind', type: 'area', def: '', label: 'Always mind', placeholder: 'No magic. They never lie. Set in 1920.', hint: 'Goes with everything you make or improve. You can still change it for each one.' },
+    ]],
+    ['How the AI writes', [
+        { key: 'plan', type: 'bool', def: true, label: 'Make a plan first', hint: 'You see and change the plan before anything is written. Off writes a character or persona straight from your idea.' },
+        { key: 'second', type: 'select', def: 'needed', label: 'Second look', options: [['needed', 'When something is off'], ['always', 'Always (better, takes twice as long)'], ['never', 'Never']], hint: 'Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long.' },
+        { key: 'profile', type: 'profile', def: '', label: 'Connection profile', hint: 'Write with another API or model from the Connection Manager. Your connection is switched back afterwards.' },
+        { key: 'avoid', type: 'area', def: '', label: 'Words and phrases to avoid', fill: 'avoid', placeholder: 'One on each line. * stands for any words. Empty uses the built-in list.', hint: 'The AI is told not to use them, and the second look takes them out.' },
+    ]],
+    ['On the page', [
+        { key: 'ideas', type: 'bool', def: true, label: 'Give me ideas', hint: 'Three ideas to pick from.' },
+        { key: 'check', type: 'bool', def: true, label: 'Check it over', hint: 'Finds what is missing or does not fit.' },
+        { key: 'tryOut', type: 'bool', def: true, label: 'Try them out', hint: 'Say something and see how they answer.' },
+        { key: 'picture', type: 'bool', def: true, label: 'Picture', hint: 'Choose or draw one while you make them.' },
+        { key: 'improve', type: 'bool', def: true, label: 'Improve with help', hint: 'In the menus of characters and personas, and on this page.' },
+    ]],
+];
+const DEFAULTS = { ...defaultsOf(CREATE_SECTIONS), craft: '', parts: {} } as CreateOptions;
+
+/** The settings as they are now, whatever an older or newer version left there. */
+export function createOptions(): CreateOptions {
+    const saved = (deps?.settings()?.create ?? {}) as Partial<CreateOptions>;
+    const parts = saved.parts && typeof saved.parts === 'object' ? saved.parts : {};
+    return { ...DEFAULTS, ...saved, parts };
+}
+
+const keep = (create: Partial<CreateOptions>) => {
+    deps.settings().create = create;
+    deps.save();
+};
+const saved = () => ({ ...(deps.settings().create as Partial<CreateOptions> | undefined) });
+
+export const setCreateOption = (key: string, value: unknown) => keep({ ...saved(), [key]: value });
+
+/** Your own words or length for one part; empty and 0 go back to the built-in ones. */
+export function setPartOption(part: Base, change: { task?: string; words?: number }) {
+    const parts = { ...createOptions().parts };
+    const { task, words } = { ...parts[part], ...change };
+    if (task?.trim() || words) parts[part] = { ...(task?.trim() ? { task } : {}), ...(words ? { words } : {}) };
+    else delete parts[part];
+    keep({ ...saved(), parts });
+}
+
+export const resetCreateOptions = () => keep({});
+
+/** Whether Create, or improving what people have, is offered at all. */
+export const createOffered = () => deps?.settings()?.createHelp !== false;
+export const improveOffered = () => createOffered() && createOptions().improve;
+
+/* -- Words to avoid ----------------------------------------------------------------------------------- */
+
+/** What models write when they are not thinking. `*` stands for a few words. */
+export const AVOID = [
+    'barely above a whisper', 'voice like velvet', 'eyes sparkl* with', 'eyes that hold secrets', 'smile that does* reach * eyes', 'not quite reach* * eyes',
+    'breath * did* know * holding', 'breath hitch*', 'shiver* down * spine', 'heart pound* in * chest', 'heart hammer*', 'the air * thick with', 'a mix of * and',
+    'a testament to', 'a tapestry of', 'a symphony of', 'dance of shadows', 'dust motes', 'unreadable expression', 'mysterious past', 'predatory grin', 'the silence stretch*',
+    'something shift*', 'a mask of', 'walls * built around', 'like a moth to', 'ministrations', 'little did * know', 'Elara', 'Lyra', 'Kael', 'Seraphina', 'Thorne', 'Blackwood',
+];
+export const avoided = () => {
+    const own = createOptions().avoid.split('\n').map(line => line.trim()).filter(Boolean);
+    return own.length ? own : AVOID;
+};

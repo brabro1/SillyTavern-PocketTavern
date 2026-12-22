@@ -1,10 +1,13 @@
 // Create asking the AI (DESIGN.md → Create): drafting parts one after another, changing one or a piece of it, ideas, checking
 // it over, trying it out and drawing a picture. One thing at a time, stopped when you say so.
 import { t } from '../core/i18n.ts';
+import { withProfile } from './draft/draft.ts';
 import { ask, readyToAsk, stopAsking } from './ask.ts';
 import { addEntry, addVersion, isLive, keepMaking, PLAN, partsOf, written } from './create.ts';
 import { entriesOf } from './create-save.ts';
-import { asksHead, bookPrompt, CHANGES, checkPrompt, forAi, fromAi, ideasPrompt, partPrompt, picturePrompt, planPrompt, SYSTEM, tryPrompt, wordsFor } from './create-prompts.ts';
+import { faultsOf } from './create-faults.ts';
+import { avoided, baseOf, createOptions } from './create-options.ts';
+import { asksHead, bookPrompt, CHANGES, checkPrompt, forAi, fromAi, headingsOf, ideasPrompt, mendWords, partPrompt, picturePrompt, planPrompt, systemPrompt, tryPrompt, wordsFor } from './create-prompts.ts';
 import type { Kind, Making, Part } from './create.ts';
 import type { AppDeps } from '../core/deps.ts';
 
@@ -17,7 +20,7 @@ export function setupCreateAi(supplied: typeof deps) {
 
 export type Doing = 'plan' | 'write' | 'ideas' | 'check' | 'try' | 'picture';
 /** What is being asked right now, and for which one. */
-export const createRun = { item: null as Making | null, doing: null as Doing | null, part: null as Part | null, at: 0, of: 0 };
+export const createRun = { item: null as Making | null, doing: null as Doing | null, part: null as Part | null, at: 0, of: 0, again: false };
 let stopped = false;
 /** Draws what changed: the part that was written, or everything (null). Set by the page. */
 let onChange: (part: Part | null) => void = () => {};
@@ -36,15 +39,15 @@ export function stopCreate() {
 async function run(item: Making, doing: Doing, work: () => Promise<void>) {
     if (createRun.doing || !readyToAsk()) return;
     stopped = false;
-    Object.assign(createRun, { item, doing, part: null, at: 0, of: 0 });
+    Object.assign(createRun, { item, doing, part: null, at: 0, of: 0, again: false });
     onChange(null);
     try {
-        await work();
+        await withProfile(createOptions().profile, work);
     } catch (error) {
         console.warn('[Pocket Tavern]', 'Create: the AI could not answer.', error);
         if (!stopped) globalThis.toastr?.error(t('It could not be written. Check the connection and try again.'));
     } finally {
-        Object.assign(createRun, { item: null, doing: null, part: null });
+        Object.assign(createRun, { item: null, doing: null, part: null, again: false });
         onChange(null);
     }
 }
@@ -73,20 +76,43 @@ const bare = (answer: string) => answer.trim()
 
 const splitWords = (text: string) => [...new Set(text.split(/[,，、\n]/).map(word => word.replace(/^[\s\-#"“*]+|[\s"”.*]+$/g, '')).filter(Boolean))];
 
-async function roomFor(item: Making, part: Part, change: string, piece: string) {
+async function roomFor(item: Making, part: Part, change: string, piece: string, now = item.texts[part] ?? '') {
     if (!change) return Math.max(400, wordsFor(item, part) * 4 + 150);
-    const text = piece || item.texts[part] || '';
+    const text = piece || now;
     const tokens = await deps.context().getTokenCountAsync(text).catch(() => text.length / 2);
     // Held against the standard, a line can become a page.
     const full = !piece && change.includes(CHANGES['All a good one has']) ? wordsFor(item, part) * 4 : 0;
     return Math.max(400, Math.ceil(tokens * 1.8) + 200 + full);
 }
 
+/**
+ * Reads what was just written against the standard, and has it written once more when something is off (or always, by the
+ * settings). The better of the two stays.
+ */
+async function secondLook(kind: Kind, item: Making, part: Part, text: string) {
+    const { second } = createOptions();
+    if (second === 'never') return text;
+    const look = (now: string) => faultsOf(forAi(now), {
+        base: baseOf(part), avoid: avoided(), words: wordsFor(item, part), headings: headingsOf(item, part), name: item.name, second: item.told === 'second',
+    });
+    const faults = look(text);
+    if (!faults.length && second !== 'always') return text;
+    createRun.again = true;
+    onChange(part);
+    const change = mendWords(faults, second === 'always' || faults.some(fault => /missing/.test(fault)));
+    const answer = await ask({ systemPrompt: systemPrompt(), prompt: partPrompt(kind, item, part, change, '', text), tokens: await roomFor(item, part, change, '', text) + 200 }).catch(error => {
+        console.warn('[Pocket Tavern]', 'Create: the second look failed; the first text stays.', error);
+        return null;
+    });
+    const better = answer === null || stopped ? '' : bare(answer).replace(/^\W*name\s*:[^\n]*\n\s*(?:title\s*:[^\n]*\n|words\s*:[^\n]*\n)?\s*/i, '');
+    return better && look(better).length <= faults.length ? better : text;
+}
+
 /** Writes one part, or changes the one there is, or only the `piece` of it at these places. Returns whether it did. */
 async function writeOne(kind: Kind, item: Making, part: Part, change: string, piece?: { from: number; to: number }) {
     const now = item.texts[part] ?? '';
     const chosen = piece ? now.slice(piece.from, piece.to) : '';
-    const answer = await ask({ systemPrompt: SYSTEM, prompt: partPrompt(kind, item, part, change, chosen), tokens: await roomFor(item, part, change, chosen) });
+    const answer = await ask({ systemPrompt: systemPrompt(), prompt: partPrompt(kind, item, part, change, chosen), tokens: await roomFor(item, part, change, chosen) });
     // Stopped, or saved, started over or typed in while it was written.
     if (answer === null || stopped || !isLive(kind, item) || (item.texts[part] ?? '') !== now) return false;
     let text = bare(answer);
@@ -102,6 +128,11 @@ async function writeOne(kind: Kind, item: Making, part: Part, change: string, pi
     }
     if (!text) throw new Error('The answer came back empty.');
     if (part === 'tags') text = splitWords(text).slice(0, 12).join(', ');
+    else if (!piece && part !== 'note' && (!change || change.includes(CHANGES['All a good one has']))) {
+        text = await secondLook(kind, item, part, text);
+        // Stopped now, what the first try wrote stays.
+        if (!isLive(kind, item) || (item.texts[part] ?? '') !== now) return false;
+    }
     text = written(kind, item, fromAi(text, now));
     if (piece) {
         const [lead] = /^\s*/.exec(chosen)!;
@@ -124,7 +155,7 @@ export function writeParts(kind: Kind, item: Making, parts: Part[], change = '')
             if (stopped || !isLive(kind, item)) return;
             if (!partsOf(kind, item).includes(part)) continue;
             const before = createRun.part;
-            Object.assign(createRun, { part, at: i + 1 });
+            Object.assign(createRun, { part, at: i + 1, again: false });
             onChange(before);
             onChange(part);
             await writeOne(kind, item, part, change);
@@ -155,7 +186,7 @@ export async function makePlan(kind: Kind, item: Making, change = '') {
     await run(item, 'plan', async () => {
         const known = kind === 'lore' && item.book ? await entriesOf(item.book) : [];
         const prompt = kind === 'lore' ? bookPrompt(item, item.count, known.slice(0, 40).map(entry => `- ${entry.name}: ${entry.text.slice(0, 160)}`), change) : planPrompt(kind, item, change);
-        const answer = await ask({ systemPrompt: SYSTEM, prompt, tokens: kind === 'lore' ? 200 + item.count * 90 : 1000 });
+        const answer = await ask({ systemPrompt: systemPrompt(), prompt, tokens: kind === 'lore' ? 200 + item.count * 90 : 1000 });
         if (answer === null || stopped || !isLive(kind, item)) return;
         made = kind === 'lore' ? readBook(item, bare(answer), !known.length) : readPlan(kind, item, bare(answer));
         if (!made) throw new Error('The plan could not be read.');
@@ -201,7 +232,7 @@ function readBook(item: Making, answer: string, overview: boolean) {
 export async function getIdeas(kind: Kind, item: Making): Promise<string[]> {
     let ideas: string[] = [];
     await run(item, 'ideas', async () => {
-        const answer = await ask({ systemPrompt: SYSTEM, prompt: ideasPrompt(kind, item), tokens: 500 });
+        const answer = await ask({ systemPrompt: systemPrompt(), prompt: ideasPrompt(kind, item), tokens: 500 });
         if (answer === null || stopped) return;
         ideas = bare(answer).split('\n').map(line => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').replace(/\*\*/g, '').trim()).filter(line => line.length > 10).slice(0, 3)
             .map(line => line.replaceAll('[USER]', deps.context().name1).replaceAll('[CHAR]', t('The character')));

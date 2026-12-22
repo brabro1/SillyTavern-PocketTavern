@@ -36,6 +36,8 @@ export type StoryActions = {
     openPath: (file: string) => void;
     newPath: () => void;
     numbers: () => StoryNumbers | null;
+    /** What people want on the page. */
+    options: () => { moments: boolean; map: boolean; numbers: boolean };
 };
 
 /** What the page is showing: kept while the same chat is open, so drawing it again never loses your place or your words. */
@@ -111,10 +113,10 @@ export function storyPage(actions: StoryActions): PageSpec {
             ]));
         }
 
-        const latest = [...actions.moments()].reverse().slice(0, LATEST);
+        const latest = actions.options().moments ? [...actions.moments()].reverse().slice(0, LATEST) : [];
         if (latest.length) out.push(listGroup({ header: 'Latest moments', rows: latest.map(momentRow) }));
 
-        const numbers = actions.numbers();
+        const numbers = actions.options().numbers ? actions.numbers() : null;
         if (numbers) {
             const row = (title: string, value: string) => listRow({ title, end: 'value', value });
             out.push(listGroup({ header: 'In numbers', rows: [
@@ -190,9 +192,12 @@ export function storyPage(actions: StoryActions): PageSpec {
             }
             const part = h('div', { class: 'pt-story-part' });
             const draw = () => part.replaceChildren(...(view.tab === 'recap' ? recapTab(draw) : view.tab === 'moments' ? momentsTab() : mapTab()));
-            const tabs = segments({
+            const { moments, map } = actions.options();
+            const options = [{ value: 'recap', label: 'Recap' }, ...(moments ? [{ value: 'moments', label: 'Moments' }] : []), ...(map ? [{ value: 'map', label: 'Map' }] : [])];
+            if (!options.some(option => option.value === view.tab)) view.tab = 'recap';
+            const tabs = options.length < 2 ? '' : segments({
                 label: 'Story',
-                options: [{ value: 'recap', label: 'Recap' }, { value: 'moments', label: 'Moments' }, { value: 'map', label: 'Map' }],
+                options,
                 value: view.tab,
                 onChange: value => {
                     view.tab = value as Tab;

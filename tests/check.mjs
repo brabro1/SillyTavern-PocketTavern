@@ -437,6 +437,32 @@ try {
     fail("SillyTavern themes keep their own message colours", error);
 }
 
+// Create reads what the AI wrote again on the device: what is wrong is found, and good writing is left alone.
+try {
+    const { faultsOf } = await import(new URL('src/features/create-faults.ts', root));
+    const { AVOID } = await import(new URL('src/features/create-options.ts', root));
+    const look = { base: 'first', avoid: AVOID, words: 40, headings: 0, name: 'Ida', second: false };
+    const good = '*The smoker has gone out again. Ida shakes it, sniffs, and hands it over without turning round.* "Hold that. No, the other end." *A bee walks along the rim of her glove.* "You came about the honey or about my brother?"';
+    const cases = [
+        ['good writing', good, look, null],
+        ['worn-out words', `${good} Her voice was barely above a whisper.`, look, 'worn-out'],
+        ['acting for the player', `${good} [USER] nods and steps closer.`, look, 'decides for [USER]'],
+        ['a first message without speech', good.replace(/"[^"]*"/g, 'She talks for a while about the hives and the weather.'), look, 'never speaks'],
+        ['ending on a question about you', `${good} What do you do?`, look, 'asking for an answer'],
+        ['too few example lines', '[USER]: Hello.\n[CHAR]: "Mind the step."', { ...look, base: 'talk', words: 10 }, 'exchanges'],
+        ['too thin', 'She keeps bees.', { ...look, base: 'who', words: 200 }, 'thin'],
+        ['its own name on the list', 'Elara keeps bees on the roof of the mill.', { ...look, base: 'who', words: 9, name: 'Elara' }, null],
+    ];
+    const problems = cases.filter(([, text, about, want]) => {
+        const found = faultsOf(text, about);
+        return want ? !found.some(fault => fault.includes(want)) : found.length;
+    }).map(([name, text, about]) => `${name}: ${faultsOf(text, about).join(' ') || 'nothing found'}`);
+    if (problems.length) fail("Create's second look", problems.join('; '));
+    else ok(`Create's second look finds what is wrong and leaves the rest (${cases.length} texts)`);
+} catch (error) {
+    fail("Create's second look", error);
+}
+
 if (failed) {
     console.log(`\n${failed} check(s) failed.`);
     process.exit(1);

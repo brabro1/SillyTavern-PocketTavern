@@ -3,6 +3,8 @@
 // (MIT, by the same author). Pure functions: the open chat is read through the context getter set by useContext().
 // The note itself is written for the model, in English, and is never translated.
 
+import type { SettingField } from '../../ui/setting-fields.ts';
+
 /** SillyTavern's getContext(), set by the runtime (src/features/draft/draft.ts). */
 let ctx: () => SillyTavernContext = () => globalThis.SillyTavern.getContext();
 
@@ -62,23 +64,7 @@ export type DraftSettings = {
 };
 
 /** One field of the settings page. */
-export type DraftField = {
-    key: keyof DraftSettings;
-    type: 'select' | 'bool' | 'number' | 'text' | 'area' | 'profile';
-    def: string | number | boolean;
-    label: string;
-    hint: string;
-    options?: string[][];
-    min?: number;
-    max?: number;
-    step?: number;
-    placeholder?: string;
-    /** A built-in instruction the field can be filled with ('enhance' or 'write'). */
-    fill?: string;
-    showIf?: (s: DraftSettings) => boolean;
-    /** Shown only in this layout. */
-    layout?: string;
-};
+export type DraftField = SettingField<DraftSettings>;
 
 /** What a run asks for besides the settings: who writes, a selection, a Refine change, Clean mode's parts. */
 export type DraftExtra = {

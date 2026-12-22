@@ -8,6 +8,7 @@ import { isMessagePinned, toggleMessagePin } from './message-pins.ts';
 import { CHAT, MESSAGE_EDITOR } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
 
+import { momentsOffered } from './story-options.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'message menu';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
@@ -228,7 +229,7 @@ export function openMessageMenu(message: HTMLElement) {
             }
             const rows = groups[0];
             const mesId = Number(message.getAttribute('mesid'));
-            if (Number.isFinite(mesId)) {
+            if (Number.isFinite(mesId) && momentsOffered()) {
                 const pinned = isMessagePinned(mesId);
                 rows.unshift(h('button', {
                     type: 'button',

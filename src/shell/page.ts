@@ -4,6 +4,7 @@
 // Styles in styles/components/page.css.
 import { h } from '../core/dom.ts';
 import { currentLang, isRtl } from '../core/i18n.ts';
+import { glides } from './moves.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 
 /** One of Pocket Tavern's own pages: its title, its longer name and icon in lists, and what fills its body. */
@@ -71,10 +72,20 @@ export function openOwnPage(id: string | null | undefined) {
     listener();
 }
 
+/** The page that closed last, until its panel has slid away (src/shell/moves.ts → leave). */
+let closed: HTMLElement | null = null;
+
+export function closedPage() {
+    const page = closed;
+    closed = null;
+    return page;
+}
+
 /** Closes the open page. `quiet` skips the change callback (when another page opens straight after). */
 export function closeOwnPage(quiet = false) {
     if (!open) return;
     open.el.remove();
+    closed = !quiet && glides() ? open.el : null;
     open = null;
     if (!quiet) listener();
 }

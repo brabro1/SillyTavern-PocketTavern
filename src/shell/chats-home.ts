@@ -16,6 +16,7 @@ import { openLorebook } from '../st/lorebooks.ts';
 import { revealSetting, SEARCH_PAGES, settingItems } from '../st/settings.ts';
 import { safe } from '../core/lifecycle.ts';
 
+import { createOffered } from '../features/create-options.ts';
 import type { AppDeps } from '../core/deps.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
 const SOURCE = 'chats home';
@@ -336,7 +337,9 @@ export async function searchIndexForHome() {
         { kind: 'place', title: 'Formatting', icon: 'type', text: `Formatting ${t('Formatting')} ${t('Prompt formatting')}`, run: () => openPage('advanced-formatting-button') },
         { kind: 'place', title: 'Backgrounds', icon: 'image', text: `Backgrounds ${t('Backgrounds')} ${t('Chat backgrounds')}`, run: () => openPage('backgrounds-button') },
         { kind: 'place', title: 'Pocket Tavern', icon: 'pocket', text: 'Pocket Tavern', run: () => openPage('pt-pocket') },
-        { kind: 'place', title: 'Create with help', icon: 'sprout', text: `Create New character persona lorebook entry ${t('Create with help')} ${t('New character')}`, run: () => deps.openCreate('character') },
+        ...(createOffered() ? [{ kind: 'place', title: 'Create with help', icon: 'sprout', text: `Create New character persona lorebook entry ${t('Create with help')} ${t('New character')}`, run: () => deps.openCreate('character') }] : []),
+        { kind: 'place', title: 'Create with help', subtitle: 'Settings', icon: 'sprout', text: `Create settings length instruction words second look ${t('Create with help')} ${t('Settings')}`, run: () => openPage('pt-create-settings') },
+        { kind: 'place', title: 'Story and Scene view', icon: 'book-open', text: `Story Scene view recap moments map ${t('Story and Scene view')}`, run: () => openPage('pt-story-settings') },
         { kind: 'place', title: 'Voice input', icon: 'mic', text: `Voice input Mic Dictation Speech ${t('Voice input')}`, run: () => openPage('pt-voice') },
     ].filter(item => !seen.has(item.title));
     const places = [

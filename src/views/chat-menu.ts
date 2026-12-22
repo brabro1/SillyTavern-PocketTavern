@@ -11,11 +11,11 @@ import { listGroup, listRow } from '../ui/list.ts';
  * @param actions.chatFiles every saved chat with this character: export, rename or delete
  * @param actions.deleteMessages pick messages to delete (SillyTavern's own mode)
  */
-export function chatMenu(actions: { search: () => void; story: () => void; scene: (() => void) | null; inScene: boolean; focus?: (() => void) | null; focused?: boolean; translate: (() => void) | null; rename: () => void; chatItems: { label: string; subtitle?: string; icon: string; run: () => void; }[]; chatFiles: () => void; deleteMessages: (() => void) | null; }): HTMLElement[] {
+export function chatMenu(actions: { search: () => void; story: (() => void) | null; scene: (() => void) | null; inScene: boolean; focus?: (() => void) | null; focused?: boolean; translate: (() => void) | null; rename: () => void; chatItems: { label: string; subtitle?: string; icon: string; run: () => void; }[]; chatFiles: () => void; deleteMessages: (() => void) | null; }): HTMLElement[] {
     const groups = [
         listGroup({ rows: [
             listRow({ title: 'Search this chat', icon: 'search', end: 'none', onClick: actions.search }),
-            listRow({ title: 'Story', subtitle: 'Recap, saved moments and every path you tried', icon: 'book-open', end: 'none', onClick: actions.story }),
+            ...(actions.story ? [listRow({ title: 'Story', subtitle: 'Recap, saved moments and every path you tried', icon: 'book-open', end: 'none', onClick: actions.story })] : []),
             ...(actions.scene ? [actions.inScene
                 ? listRow({ title: 'Show as chat', icon: 'message-text', end: 'none', onClick: actions.scene })
                 : listRow({ title: 'Scene view', subtitle: 'The story a few lines at a time, with the character on screen', icon: 'clapperboard', end: 'none', onClick: actions.scene })] : []),

@@ -30,6 +30,8 @@ export const SWITCH_GROUPS: { title: string; page?: string; switches: Switch[] }
         { key: 'formatBar', id: 'pt_fmtbar', label: 'Formatting bar', hint: 'One-tap italic, quote, bold and OOC pills above the message box while typing.' },
         { key: 'sendEffect', id: 'pt_sendfx', label: 'Send animation', hint: 'The send button gives a short press when you send.' },
         { key: 'ggButton', id: 'pt_ggbutton', label: 'Guided Generations button', hint: 'Its row of buttons becomes one button next to Send, with every action named and explained. Off shows its own row again.', only: 'gg' },
+        { key: 'storyPage', id: 'pt_story', label: 'Story', hint: "In a chat's ⋯: a recap, saved moments and a map of its paths." },
+        { key: 'sceneView', id: 'pt_sceneview', label: 'Scene view', hint: "In a chat's ⋯: the story a few lines at a time, with the character on screen." },
     ] },
     // Shown on Settings → Messages, with the other choices about how messages look.
     { title: 'Messages', page: 'messages', switches: [
@@ -41,6 +43,7 @@ export const SWITCH_GROUPS: { title: string; page?: string; switches: Switch[] }
     { title: 'Characters and lorebooks', switches: [
         { key: 'charPage', id: 'pt_charpage', label: 'New character pages', hint: 'Big avatar, labeled tools and tabs on character cards and personas; a Filter sheet, favourites and a card menu on the list.' },
         { key: 'charPreview', id: 'pt_charpreview', label: 'Character preview', hint: 'Choosing a character shows its sheet first: Chat, New chat, Edit and its recent chats. Off opens the chat at once.', only: 'charPage' },
+        { key: 'createHelp', id: 'pt_createhelp', label: 'Create with help', hint: 'Characters, personas and lorebooks from your idea.' },
         { key: 'quickPicks', id: 'pt_quickpicks', label: 'Quick picks in Chats', hint: "Most chatted cards at the top of Chats. Also follows SillyTavern's Characters Hotswap setting." },
         { key: 'recentTools', id: 'pt_recenttools', label: 'Chat list helpers', hint: 'Chat history grouped by date.' },
         { key: 'loreCards', id: 'pt_lorecards', label: 'Lorebook entry cards', hint: 'Entries as cards with keyword chips; an opened entry fills the page.', only: 'loreUi' },
@@ -115,6 +118,10 @@ export function pocketTavernPage(actions: {
     useSillyTavernForNow: () => void;
     /** The Draft helper's own settings page. */
     openDraft: () => void;
+    /** Create's own settings page. */
+    openCreateSettings: () => void;
+    /** Story's and Scene view's. */
+    openStorySettings: () => void;
     /** Voice input's own settings page. */
     openVoice: () => void;
     /** Sync's own page. */
@@ -135,6 +142,8 @@ export function pocketTavernPage(actions: {
             const syncStateText = actions.syncStatus?.() || '';
             body.append(listGroup({ rows: [
                 listRow({ title: 'Draft helper', subtitle: 'Enhance, write or continue your message', icon: 'wand', onClick: actions.openDraft }),
+                listRow({ title: 'Create with help', subtitle: 'What it starts with, how it writes, what it shows', icon: 'sprout', onClick: actions.openCreateSettings }),
+                listRow({ title: 'Story and Scene view', subtitle: 'The recap, moments and map of a chat, and chats as scenes', icon: 'book-open', onClick: actions.openStorySettings }),
                 listRow({ title: 'Voice input', subtitle: 'Speak to type with chat context', icon: 'mic', onClick: actions.openVoice }),
                 listRow({
                     title: 'Sync across devices',

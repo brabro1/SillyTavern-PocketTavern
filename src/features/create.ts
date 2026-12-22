@@ -1,6 +1,7 @@
 // What Create is making (DESIGN.md → Create): the new character, persona and lorebook entry, and the ones people already
 // have that they are improving, with every part's text and its versions. Asking the AI is in create-ai.ts, saving in
 // create-save.ts. Kept in the browser until saved.
+import { createOptions } from './create-options.ts';
 import type { AppDeps } from '../core/deps.ts';
 
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
@@ -13,11 +14,11 @@ export type Scope = 'all' | 'only' | 'not';
 export type Part = 'who' | 'personality' | 'scenario' | 'talk' | 'first' | `opening-${number}` | 'note' | 'tags' | 'persona' | 'lore' | `entry-${number}`;
 
 /** What the plan of a character or a persona says, by the question it answers. */
-export type PlanField = 'concept' | 'looks' | 'past' | 'wants' | 'fears' | 'hides' | 'clash' | 'voice' | 'tie' | 'start' | 'good' | 'bad' | 'noticed';
+export type PlanField = 'concept' | 'looks' | 'past' | 'known' | 'wants' | 'fears' | 'hides' | 'clash' | 'own' | 'voice' | 'tie' | 'start' | 'good' | 'bad' | 'noticed';
 /** The plan's questions, in the order they are asked. */
 export const PLAN: Record<Exclude<Kind, 'lore'>, PlanField[]> = {
-    character: ['concept', 'looks', 'past', 'wants', 'fears', 'hides', 'clash', 'voice', 'tie', 'start'],
-    persona: ['concept', 'looks', 'past', 'good', 'bad', 'wants', 'noticed'],
+    character: ['concept', 'looks', 'past', 'wants', 'fears', 'hides', 'clash', 'own', 'voice', 'tie', 'start'],
+    persona: ['concept', 'looks', 'noticed', 'known', 'good', 'bad'],
 };
 /** One entry of a new lorebook: what it is about comes from the plan; `always` is the one every message has. */
 export type Planned = { name: string; about: string; keys: string[]; always: boolean };
@@ -82,13 +83,14 @@ const EXTRAS: Part[] = ['note', 'tags'];
 /** Versions kept for each part, and things people have that are kept half-improved. */
 const VERSIONS = 10;
 const KEPT = 12;
-/** Entries a new lorebook gets unless another number is chosen. */
-const BOOK = 6;
-
-const fresh = (): Making => ({
-    of: '', idea: '', feel: [], length: 'medium', fit: true, tie: '', told: '', tense: '', language: '', mind: '', like: '', skip: [...EXTRAS], goals: [], better: '',
-    step: 'idea', plan: {}, form: 'sections', count: 1, entries: {}, open: null, name: '', title: '', texts: {}, versions: {}, openings: [], keys: [], book: '', newBook: '', scope: 'all', who: [], picture: '', original: null, used: 0,
-});
+/** A new one as the settings say it starts. */
+const fresh = (kind?: Kind): Making => {
+    const { length, form, told, tense, language, mind, extras, count } = createOptions();
+    return {
+        of: '', idea: '', feel: [], length, fit: true, tie: '', told, tense, language, mind, like: '', skip: extras ? [] : [...EXTRAS], goals: [], better: '',
+        step: 'idea', plan: {}, form, count: kind === 'lore' ? Math.max(1, Math.round(count)) : 1, entries: {}, open: null, name: '', title: '', texts: {}, versions: {}, openings: [], keys: [], book: '', newBook: '', scope: 'all', who: [], picture: '', original: null, used: 0,
+    };
+};
 
 /** Every one that is not saved yet: a new one under its kind, one you have under its kind and what it is. */
 const STORE = 'pt-create';
@@ -111,7 +113,16 @@ export function setupCreate(supplied: typeof deps) {
 }
 
 /** The new one of this kind. */
-export const making = (kind: Kind): Making => (makings[kind] ??= { ...fresh(), ...(kind === 'lore' ? { count: BOOK } : {}) });
+export const making = (kind: Kind): Making => (makings[kind] ??= fresh(kind));
+
+/** The settings changed: a new one nobody has started on begins as they say now. */
+export function startAsSet() {
+    for (const kind of ['character', 'persona', 'lore'] as Kind[]) {
+        const item = makings[kind];
+        if (item && !item.idea.trim() && !item.name.trim() && !Object.keys(item.plan).length && !Object.keys(item.entries).length && !Object.values(item.texts).some(text => text?.trim())) delete makings[kind];
+    }
+    keepMaking();
+}
 
 /** The ones people have with changes that are not saved, last worked on first. */
 export const unsaved = (kind: Kind) => Object.entries(makings)
@@ -153,7 +164,7 @@ function keepPictures() {
 /** Clears a new one: all of it, or only what came after the idea. */
 export function startOver(kind: Kind, keepIdea = false) {
     const { idea, feel, length, fit, tie, told, tense, language, mind, like, skip, book, form, count } = making(kind);
-    makings[kind] = { ...fresh(), ...(kind === 'lore' ? { count: BOOK } : {}), ...(keepIdea ? { idea, feel, length, fit, tie, told, tense, language, mind, like, skip, book, form, count } : {}) };
+    makings[kind] = { ...fresh(kind), ...(keepIdea ? { idea, feel, length, fit, tie, told, tense, language, mind, like, skip, book, form, count } : {}) };
     keepMaking();
     keepPictures();
 }
@@ -180,7 +191,9 @@ export function improve(kind: Kind, found: { of: string; book?: string; name: st
     const key = keyOf(kind, { of: found.of, book: found.book ?? '' });
     const had = makings[key];
     const original: Original = { title: found.title, texts: found.texts, openings: found.openings, keys: found.keys };
-    const item: Making = { ...fresh(), ...had, of: found.of, book: found.book ?? '', name: found.name, step: 'card', original, used: Date.now() };
+    // Its own language and way of telling stay.
+    const plain: Making = Object.assign(fresh(), { told: '', tense: '', language: '' });
+    const item: Making = { ...plain, ...had, of: found.of, book: found.book ?? '', name: found.name, step: 'card', original, used: Date.now() };
     const was = had?.original;
     if (!was || !isChanged(kind, had)) {
         Object.assign(item, { title: found.title, texts: { ...found.texts }, openings: [...found.openings], keys: [...found.keys], versions: {}, open: item.open, skip: [...found.openings, ...EXTRAS], goals: ['All a good one has'] });

@@ -154,6 +154,12 @@ jobs:
           ST_URL: http://127.0.0.1:8000
           CHROME_CHANNEL: chrome
         run: node e2e/create.mjs
+      - name: Settings of Create, Story and Scene view
+        working-directory: extension/tests
+        env:
+          ST_URL: http://127.0.0.1:8000
+          CHROME_CHANNEL: chrome
+        run: node e2e/options.mjs
       - name: Cross-device sync
         working-directory: extension/tests
         env:

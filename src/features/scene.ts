@@ -10,11 +10,14 @@ import { CHAT, CHAT_BACKGROUNDS, EXPRESSION_LAYERS, EXPRESSION_PICTURES, MESSAGE
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { readFromChat, saveWithChat } from './chat-store.ts';
 import { beatsOf } from './scene-beats.ts';
+import { sceneOffered, sceneOptions } from './story-options.ts';
 import type { AppDeps } from '../core/deps.ts';
 
 const SOURCE = 'scene';
 /** This many beats still get a dash each; longer messages say "3 / 20". */
 const MAX_DASHES = 10;
+/** About how many letters show at a time (scene-beats.ts). */
+const LINES = { few: 110, normal: 210, many: 420 };
 /** How far back someone still counts as being in the scene, in messages. */
 const CAST_FROM = 12;
 
@@ -45,7 +48,13 @@ let watcher: MutationObserver | null = null;
 
 export const isScene = () => document.documentElement.classList.contains('pt-scene');
 /** Whether the header offers the other way to see this chat. */
-export const sceneKnown = () => known;
+export const sceneKnown = () => known && sceneOffered() && sceneOptions().button;
+
+/** Whether the open chat shows as a scene: as it was kept with it, or as every chat does. */
+const asScene = () => {
+    const kept = readFromChat('scene');
+    return typeof kept === 'boolean' ? kept : sceneOptions().every;
+};
 
 /* -- On and off ---------------------------------------------------------------------------------------- */
 
@@ -53,7 +62,8 @@ export const sceneKnown = () => known;
 export function toggleScene() {
     const on = !isScene();
     aside = false;
-    if (on !== (readFromChat('scene') === true)) void saveWithChat('scene', on || undefined);
+    // Kept only when it is not what every chat does anyway.
+    if (on !== asScene()) void saveWithChat('scene', on === sceneOptions().every ? undefined : on);
     syncScene();
 }
 
@@ -77,7 +87,7 @@ export function syncScene() {
         sprites.clear();
         switched = true;
     }
-    const saved = !!id && readFromChat('scene') === true;
+    const saved = !!id && sceneOffered() && asScene();
     known ||= saved;
     const want = saved && !aside;
     const root = document.documentElement;
@@ -98,6 +108,7 @@ export function syncScene() {
         return;
     }
     if (!parts.panel?.isConnected) build();
+    if (parts.text) parts.text.dataset.size = sceneOptions().size;
     if (!root.classList.contains('pt-scene')) {
         root.classList.add('pt-scene');
         deps.onChange();
@@ -166,7 +177,7 @@ const drawnMessage = (id: number) => document.querySelector(`${CHAT} > .mes[mesi
 const idOf = (mes: Element) => Number(mes.getAttribute('mesid'));
 const beatsIn = (mes: Element | null | undefined) => {
     const text = mes?.querySelector('.mes_text');
-    return text ? beatsOf(text) : [];
+    return text ? beatsOf(text, LINES[sceneOptions().lines]) : [];
 };
 
 /** Brings the scene up to date soon, once for everything that comes together (a reply streams in many times a second). */
@@ -315,7 +326,7 @@ function cast(message: StMessage | undefined): [string, StMessage | undefined, R
     const star = avatarOf(lead) || (context.groupId ? '' : context.characters[context.characterId as number]?.avatar ?? '');
     if (!star || star === 'none') return [];
     const out: [string, StMessage | undefined, Role][] = [[star, lead, 'lead']];
-    if (!context.groupId || !deps.isWide()) return out;
+    if (!context.groupId || !deps.isWide() || !sceneOptions().others) return out;
     for (const item of until.slice(-CAST_FROM).reverse()) {
         const avatar = avatarOf(item);
         if (avatar && !out.some(([known]) => known === avatar)) out.push([avatar, item, out.length === 1 ? 'left' : 'right']);
@@ -342,10 +353,11 @@ async function dress(message: StMessage | undefined) {
     const people = await Promise.all(cast(message).map(async ([avatar, said, role]) => ({ avatar, role, ...(await pictureOf(avatar, said)) })));
     const stage = parts.stage;
     if (turn !== dressing || !stage) return;
-    const backdrop = backgroundPicture();
+    const { back: kind } = sceneOptions();
+    const backdrop = kind === 'chat' ? backgroundPicture() : '';
     const lead = people.find(person => person.role === 'lead');
     // With no background of its own, the scene is the character's picture, large and out of focus.
-    const behind = backdrop || (lead ? `url("${lead.sprite ? `/characters/${encodeURIComponent(lead.avatar)}` : lead.src}")` : '');
+    const behind = kind === 'plain' ? '' : backdrop || (lead ? `url("${lead.sprite ? `/characters/${encodeURIComponent(lead.avatar)}` : lead.src}")` : '');
     let back = stage.querySelector('.pt-scene-back');
     if (!back) stage.prepend(back = h('div', { class: 'pt-scene-back' }));
     if (back.dataset.image !== behind) {

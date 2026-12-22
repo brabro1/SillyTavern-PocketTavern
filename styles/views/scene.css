@@ -203,6 +203,14 @@ html.pt-docked.pt-fmt-open .pt-scene-panel {
     overflow-wrap: anywhere;
 }
 
+.pt-scene-text[data-size="small"] {
+    font-size: calc(var(--pt-text-chat) * var(--fontScale, 1) * var(--pt-text-scale, 1) * 0.88);
+}
+
+.pt-scene-text[data-size="large"] {
+    font-size: calc(var(--pt-text-chat) * var(--fontScale, 1) * var(--pt-text-scale, 1) * 1.2);
+}
+
 /* A phone held sideways: the words take the room they need, no more. */
 @media (max-height: 520px) {
     .pt-scene-text {

@@ -8,6 +8,20 @@
    popups are dialogs in the middle of the screen.
    ========================================================================== */
 
+/* How far the edges of the chat, Chats and their headers still are from their place while a panel beside them opens
+   or closes (src/shell/moves.ts → changeRoom). Not inherited: each frame lays out only what moves. */
+@property --pt-room-left {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --pt-room-width {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
 html.pt-desktop {
     --pt-rail-w: 88px;
     --pt-rail-item: 60px;
@@ -105,6 +119,10 @@ html.pt-desktop.pt-shell .pt-ab-desk-chat {
     pointer-events: auto;
 }
 
+html.pt-desktop.pt-shell :is(.pt-ab-main, .pt-ab-desk-chat) {
+    margin-left: var(--pt-room-left, 0px);
+}
+
 /* Chats panel open beside chat or welcome: left column gets its own "Chats" header. */
 html.pt-desktop.pt-shell .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
     display: flex;
@@ -169,7 +187,7 @@ html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-main {
     --pt-page-col: 1520px;
 
     position: fixed;
-    inset: 0 var(--pt-right) 0 var(--pt-left);
+    inset: 0 var(--pt-right) 0 calc(var(--pt-left) + var(--pt-room-left, 0px));
     z-index: var(--pt-z-chat);
     display: flex;
     flex-direction: column;
@@ -405,9 +423,9 @@ html.pt-desktop .pt-tab-icon {
 /* -- The chat: a centred column in the space beside the rail and the panel -- */
 
 html.pt-desktop #sheld {
-    left: calc(var(--pt-left) + (var(--pt-avail) - var(--pt-col)) / 2) !important;
+    left: calc(var(--pt-left) + (var(--pt-avail) - var(--pt-col)) / 2 + var(--pt-room-left, 0px)) !important;
     right: auto !important;
-    width: var(--pt-col) !important;
+    width: calc(var(--pt-col) + var(--pt-room-width, 0px)) !important;
     min-width: 0 !important;
     max-width: none !important;
     height: var(--pt-page-h) !important;
@@ -458,6 +476,35 @@ html.pt-desktop .drawer-content.openDrawer .flex-container.spaceEvenly:not(#Grou
     min-width: 0 !important;
     max-width: none !important;
     flex: 0 0 auto !important;
+}
+
+/* A panel that just closed, sliding back under the rail: its title, and its page when that is Pocket Tavern's own. */
+.pt-leaving {
+    position: fixed;
+    inset: 0 auto 0 var(--pt-rail-w);
+    z-index: var(--pt-z-page);
+    width: var(--pt-panel-w);
+    border-right: 1px solid var(--pt-line);
+    background: var(--pt-bg);
+    pointer-events: none;
+}
+
+.pt-leaving-title {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: var(--topBarBlockSize);
+    padding-inline: var(--pt-space-4);
+    border-bottom: 1px solid color-mix(in srgb, var(--pt-border) 70%, transparent);
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-2xl);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.pt-leaving > .pt-page {
+    left: 0;
+    width: 100%;
 }
 
 /* The panel's edge: drag it to make the panel wider (double-click resets).

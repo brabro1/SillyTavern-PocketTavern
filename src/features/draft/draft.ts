@@ -172,7 +172,7 @@ function matchesProfile(profile: Profile | null) {
  * is exactly a saved profile: switching back loads that profile, so anything changed since it was saved would be
  * lost. In every other case the current connection is used, with a warning.
  */
-async function withProfile<T>(name: string, fn: () => Promise<T>): Promise<T> {
+export async function withProfile<T>(name: string, fn: () => Promise<T>): Promise<T> {
     const c = ctx();
     if (!name || !c.SlashCommandParser?.commands?.profile) return fn();
     const current = await slash('/profile').catch(() => '');
