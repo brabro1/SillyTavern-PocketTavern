@@ -4,6 +4,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const root = new URL('../', import.meta.url);
 const rootPath = fileURLToPath(root);
@@ -26,8 +27,8 @@ async function filesIn(folders, extension) {
     }
     return found.sort();
 }
-const MODULES = ['index.js', 'changelog.js', ...await filesIn(['src/', 'locales/'], '.js')];
-const STYLESHEETS = ['style.css', ...await filesIn(['styles/'], '.css')];
+const MODULES = ['index.js', 'changelog.ts', ...await filesIn(['src/', 'locales/'], '.ts')];
+const STYLESHEETS = await filesIn(['styles/'], '.css');
 const readAll = async files => (await Promise.all(files.map(file => readFile(new URL(file, root), 'utf8')))).join('\n');
 
 for (const file of MODULES) {
@@ -42,7 +43,7 @@ for (const file of MODULES) {
 // Every theme meets DESIGN.md's contrast rule (including generated --pt-text-muted and --pt-danger) and stays flat.
 let defaultThemeBg = null;
 try {
-    const { THEMES, themeCss } = await import(new URL('src/themes/themes.js', root));
+    const { THEMES, themeCss } = await import(new URL('src/themes/themes.ts', root));
     defaultThemeBg = THEMES[0]?.bg ?? null;
     const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
     const lum = hex => {
@@ -82,17 +83,26 @@ try {
 const json = async file => JSON.parse(await readFile(new URL(file, root), 'utf8'));
 try {
     const manifest = await json('manifest.json');
-    const { VERSION } = await import(new URL('changelog.js', root));
+    const { VERSION } = await import(new URL('changelog.ts', root));
     if (manifest.version === VERSION) ok(`version ${VERSION} matches the changelog`);
     else fail(`manifest.json version ${manifest.version} differs from changelog ${VERSION}`);
     const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');
     if (changelog.includes(`## ${VERSION}`)) ok('CHANGELOG.md lists this version');
     else fail(`CHANGELOG.md has no "## ${VERSION}" section`);
     // SillyTavern calls manifest hooks by name after an update; a typo would silently stop the reload.
-    const index = await import(new URL('index.js', root));
-    const missing = Object.values(manifest.hooks ?? {}).filter(name => typeof index[name] !== 'function');
-    if (missing.length) fail(`manifest.json hooks name functions index.js does not export: ${missing.join(', ')}`);
-    else ok('manifest.json hooks point at exported functions');
+    // index.js forwards to the built entry for installs whose manifest still names it, so both must export them.
+    const missing = [];
+    for (const file of [manifest.js, 'index.js']) {
+        const entry = await import(new URL(file, root));
+        for (const name of Object.values(manifest.hooks ?? {})) if (typeof entry[name] !== 'function') missing.push(`${file} → ${name}`);
+    }
+    try {
+        await readFile(new URL(manifest.css, root));
+    } catch {
+        missing.push(`${manifest.css} is missing`);
+    }
+    if (missing.length) fail('manifest.json names files that exist and export its hooks', missing.join(', '));
+    else ok(`manifest.json names ${manifest.js} and ${manifest.css}, and its hooks are exported`);
 } catch (error) {
     fail('manifest.json is valid', error);
 }
@@ -100,7 +110,7 @@ try {
 // What people read (AGENTS.md → 8.1): the README stays short, What's new stays a short pick, and the newest
 // release's notes speak about the app, not about how it was made.
 try {
-    const { CHANGES } = await import(new URL('changelog.js', root));
+    const { CHANGES } = await import(new URL('changelog.ts', root));
     const readme = await readFile(new URL('README.md', root), 'utf8');
     const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');
     const start = changelog.indexOf('\n## ');
@@ -152,7 +162,7 @@ try {
 }
 
 try {
-    const { ICONS, FA_MAP } = await import(new URL('src/ui/icons.js', root));
+    const { ICONS, FA_MAP } = await import(new URL('src/ui/icons.ts', root));
     const bad = Object.entries(FA_MAP).filter(([, name]) => !Object.hasOwn(ICONS, name)).map(([fa, name]) => `${fa}->${name}`);
     if (bad.length) fail(`FA_MAP references missing icons: ${bad.join(', ')}`);
     else ok(`${Object.keys(ICONS).length} icons and ${Object.keys(FA_MAP).length} Font Awesome mappings are valid`);
@@ -161,8 +171,8 @@ try {
 }
 
 try {
-    const { t, setLocale, loadLocale, LANGUAGES } = await import(new URL('src/core/i18n.js', root));
-    const files = (await filesIn(['locales/'], '.js')).map(file => file.replace(/^locales\/|\.js$/g, ''));
+    const { t, setLocale, loadLocale, LANGUAGES } = await import(new URL('src/core/i18n.ts', root));
+    const files = (await filesIn(['locales/'], '.ts')).map(file => file.replace(/^locales\/|\.ts$/g, ''));
     const indexSource = await readAll(MODULES.filter(file => file.startsWith('src/')));
     const issues = [];
     const placeholders = str => [...str.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
@@ -170,7 +180,7 @@ try {
 
     // Every language file has the same keys, none empty, with the same {placeholders}.
     const dictionaries = {};
-    for (const code of LANGUAGES) dictionaries[code] = (await import(new URL(`locales/${code}.js`, root))).default;
+    for (const code of LANGUAGES) dictionaries[code] = (await import(new URL(`locales/${code}.ts`, root))).default;
     const keys = Object.keys(dictionaries[LANGUAGES[0]]);
     for (const code of LANGUAGES) {
         const dict = dictionaries[code];
@@ -262,7 +272,7 @@ try {
 
 // 3.0 copies the 2.x storage keys (stmui_*) to their new names (pt_*) once, and never overwrites a newer value.
 try {
-    const { migrateStorageKeys } = await import(new URL('src/core/settings.js', root));
+    const { migrateStorageKeys } = await import(new URL('src/core/settings.ts', root));
     const store = new Map([['stmui_mode', 'phones'], ['stmui_draft:Seraphina:chat 1', 'Hello'], ['pt_panel_w', '400'], ['stmui_panel_w', '300'], ['other', 'x']]);
     const storage = { get length() { return store.size; }, key: i => [...store.keys()][i] ?? null, getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
     migrateStorageKeys(storage);
@@ -282,7 +292,7 @@ try {
 
 // Settings saved by 2.x (no version) come up to the current version; unknown keys stay; newer ones are left alone.
 try {
-    const { migrateSettings, SETTINGS_VERSION } = await import(new URL('src/core/settings.js', root));
+    const { migrateSettings, SETTINGS_VERSION } = await import(new URL('src/core/settings.ts', root));
     const problems = [];
     const old = migrateSettings({ enabled: false, someFutureKey: 1 });
     if (old.settingsVersion !== SETTINGS_VERSION || old.enabled !== false || old.someFutureKey !== 1) problems.push(`2.x settings came out as ${JSON.stringify(old)}`);
@@ -296,7 +306,7 @@ try {
 
 // The lifecycle starts all or nothing, stops in reverse, and an error in a wrapped callback stops everything once.
 try {
-    const { startAll, stopAll, restartAll, safe, hasCrashed } = await import(new URL('src/core/lifecycle.js', root));
+    const { startAll, stopAll, restartAll, safe, hasCrashed } = await import(new URL('src/core/lifecycle.ts', root));
     const quiet = console.error;
     console.error = () => {};
     const log = [];
@@ -328,7 +338,7 @@ try {
     fail('lifecycle', error);
 }
 
-// SillyTavern's ids live in src/st/selectors.js (src/compat/ has other extensions').
+// SillyTavern's ids live in src/st/selectors.ts (src/compat/ has other extensions').
 try {
     const found = [];
     for (const file of MODULES.filter(f => f.startsWith('src/') && !/^src\/(st|compat)\//.test(f))) {
@@ -337,38 +347,58 @@ try {
             if (!/^pt[-_]/.test(m[1]) && !/^[0-9a-f]{3,8}$/i.test(m[1])) found.push(`${file}: #${m[1]}`);
         }
     }
-    if (found.length) fail("SillyTavern's ids are only in src/st/selectors.js", [...new Set(found)].slice(0, 8).join(', '));
-    else ok("SillyTavern's ids are only in src/st/selectors.js");
+    if (found.length) fail("SillyTavern's ids are only in src/st/selectors.ts", [...new Set(found)].slice(0, 8).join(', '));
+    else ok("SillyTavern's ids are only in src/st/selectors.ts");
 } catch (error) {
-    fail("SillyTavern's ids are only in src/st/selectors.js", error);
+    fail("SillyTavern's ids are only in src/st/selectors.ts", error);
 }
 
 // Older iPhones (Safari before iOS 16.4) cannot parse a regex lookbehind; one would stop the whole extension loading there.
 try {
+    // The built files too: the build cannot rewrite a lookbehind for older browsers.
     const found = [];
-    for (const file of MODULES) {
+    for (const file of [...MODULES, ...await filesIn(['dist/'], '.js')]) {
         const text = await readFile(new URL(file, root), 'utf8');
         if (/\(\?<[=!]/.test(text)) found.push(file);
     }
     if (found.length) fail('no regex lookbehind (older Safari)', found.join(', '));
-    else ok('no regex lookbehind, so older iPhones load the extension');
+    else ok('no regex lookbehind in src/ or dist/, so older iPhones load the extension');
 } catch (error) {
     fail('no regex lookbehind (older Safari)', error);
+}
+
+// dist/ is what SillyTavern loads (manifest.json): it must be exactly what the build makes from src/ today.
+{
+    const name = 'dist/ is built from the current src/ (npm run build)';
+    const run = spawnSync(process.execPath, ['build.mjs', '--verify'], { cwd: rootPath, encoding: 'utf8' });
+    const missingTools = /Cannot find (package|module) 'esbuild'/.test(run.stderr);
+    if (run.status === 0) ok(name);
+    else fail(name, missingTools ? 'the build tools are missing: run npm install in the repo root' : `${run.stderr}${run.stdout}`.trim().split('\n').slice(0, 6).join('\n      '));
+}
+
+// src/ is strict TypeScript (tsconfig.json): a type error is a bug found before anyone runs the code.
+{
+    const name = 'the type check passes (npm run typecheck)';
+    const tsc = join(rootPath, 'node_modules', 'typescript', 'bin', 'tsc');
+    const run = spawnSync(process.execPath, [tsc, '-p', '.'], { cwd: rootPath, encoding: 'utf8' });
+    const missingTools = run.status !== 0 && /Cannot find module/.test(run.stderr);
+    if (run.status === 0) ok(name);
+    else fail(name, missingTools ? 'TypeScript is missing: run npm install in the repo root' : `${run.stdout}${run.stderr}`.trim().split('\n').slice(0, 12).join('\n      '));
 }
 
 // One icon, one meaning (DESIGN.md → Icons): the Settings hub's rows never share an icon, and every icon named in the
 // code exists in the set (an unknown name draws nothing).
 try {
-    const { ICONS } = await import(new URL('src/ui/icons.js', root));
-    const hub = await readFile(new URL('src/views/settings.js', root), 'utf8');
-    const stSettings = await readFile(new URL('src/st/settings.js', root), 'utf8');
+    const { ICONS } = await import(new URL('src/ui/icons.ts', root));
+    const hub = await readFile(new URL('src/views/settings.ts', root), 'utf8');
+    const stSettings = await readFile(new URL('src/st/settings.ts', root), 'utf8');
     const own = [...hub.slice(hub.indexOf('const pocketRows'), hub.indexOf('if (!desktop)')).matchAll(/icon: '([a-z0-9-]+)'/g)].map(m => m[1]);
     const sections = [...stSettings.slice(stSettings.indexOf('SETTINGS_SECTIONS = ['), stSettings.indexOf('];', stSettings.indexOf('SETTINGS_SECTIONS = ['))).matchAll(/\{ id: '([a-z]+)', icon: '([a-z0-9-]+)'/g)]
         .filter(m => m[1] !== 'css').map(m => m[2]);
     const hubIcons = [...own, 'smile', 'puzzle', ...sections];
     const shared = hubIcons.filter((name, index) => hubIcons.indexOf(name) !== index);
     const unknown = new Set();
-    for (const file of await filesIn(['src'], '.js')) {
+    for (const file of await filesIn(['src'], '.ts')) {
         const text = await readFile(new URL(file, root), 'utf8');
         for (const m of text.matchAll(/(?:\bicon: |svgIcon\(|\bui\(|menuIcon\(|nav\.row\()'([a-z][a-z0-9-]*)'/g)) {
             if (!m[1].startsWith('fa-') && !ICONS[m[1]]) unknown.add(`${m[1]} (${file})`);
@@ -385,7 +415,7 @@ try {
 
 // A SillyTavern theme's message cards keep its own User Message and AI Message colours (GitHub issue #5).
 try {
-    const { themeFromSillyTavern } = await import(new URL('src/themes/themes.js', root));
+    const { themeFromSillyTavern } = await import(new URL('src/themes/themes.ts', root));
     const st = {
         name: 'Same tints', main_text_color: 'rgba(220, 220, 210, 1)', quote_text_color: 'rgba(165, 140, 115, 1)',
         italics_text_color: 'rgba(235, 215, 190, 1)', blur_tint_color: 'rgba(23, 23, 23, 1)', chat_tint_color: 'rgba(23, 23, 23, 1)',

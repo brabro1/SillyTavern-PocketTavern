@@ -92,7 +92,7 @@ html.pt-desktop .pt-overlay-head {
     padding-top: var(--pt-space-3);
 }
 
-/* Desktop menus are popovers anchored to their trigger (src/shell/overlay.js → placePopover): no dimmed
+/* Desktop menus are popovers anchored to their trigger (src/shell/overlay.ts → placePopover): no dimmed
    backdrop, the panel beside the button, a fade rather than a rise. */
 html.pt-desktop dialog.pt-sheet.pt-popover::backdrop {
     background: transparent;

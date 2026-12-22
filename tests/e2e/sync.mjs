@@ -295,6 +295,32 @@ for (const layout of ['phone', 'desktop']) {
                 }
             });
 
+            await step('a lorebook deleted on this device stays deleted after Sync now (it is not downloaded again)', async () => {
+                const name = 'PT_Sync_Deleted_Here_Test_Book';
+                const api = (path, body) => page.evaluate(async ([path, body]) => {
+                    const ctx = SillyTavern.getContext();
+                    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...ctx.getRequestHeaders() }, body: JSON.stringify(body) });
+                    return res.ok ? res.json().catch(() => ({})) : null;
+                }, [path, body]);
+                const exists = async () => (await api('/api/worldinfo/list', {}) ?? []).some(entry => (entry?.file_id || entry?.name) === name);
+                const syncNow = async () => {
+                    await page.locator('#pt-page button:has-text("Sync now")').click();
+                    await page.waitForTimeout(800);
+                    await waitFor(page, 'idle after Sync now', () => document.querySelector('#pt-page .pt-sync-card-title')?.textContent === 'Connected & up to date', null, 20000);
+                };
+                await api('/api/worldinfo/edit', { name, data: { entries: { '0': { uid: 0, key: ['gone'], content: 'Deleted on this device.', disable: false } } } });
+                try {
+                    await syncNow();
+                    if (![...mockGh.stats().files.keys()].length) throw new Error('nothing in the vault');
+                    await api('/api/worldinfo/delete', { name });
+                    if (await exists()) throw new Error('the test could not delete its lorebook');
+                    await syncNow();
+                    if (await exists()) throw new Error('the deleted lorebook came back after Sync now');
+                } finally {
+                    if (await exists()) await api('/api/worldinfo/delete', { name });
+                }
+            });
+
             await step('Pair another device generates PTSYNC1 code and pairs cleanly', async () => {
                 await page.locator('#pt-page button:has-text("Pair another device")').click();
                 await waitFor(page, 'pairing code shown', () =>
@@ -355,7 +381,7 @@ for (const layout of ['phone', 'desktop']) {
                 const seen = await page.evaluate(async () => {
                     const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
                     const base = new URL('.', link.href).href;
-                    const engine = await import(`${base}src/features/sync/engine.js`);
+                    const engine = (await import(`${base}testing.js`)).syncEngine;
                     const ctx = SillyTavern.getContext();
                     const count = () => Object.keys(JSON.parse(localStorage.getItem('pt_sync_queue') || '{}')).length;
                     const run = engine.syncNow({ full: true, silent: true });
@@ -374,8 +400,8 @@ for (const layout of ['phone', 'desktop']) {
                 const check = await page.evaluate(async () => {
                     const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
                     const base = link ? new URL('.', link.href).href : `${location.origin}/scripts/extensions/third-party/ST-Mobile-UI/`;
-                    const engine = await import(`${base}src/features/sync/engine.js`);
-                    const adapters = await import(`${base}src/features/sync/adapters.js`);
+                    const engine = (await import(`${base}testing.js`)).syncEngine;
+                    const adapters = (await import(`${base}testing.js`)).syncAdapters;
                     const raw = await engine.exportFullBundle();
                     const parsed = JSON.parse(raw);
                     return {
@@ -391,6 +417,35 @@ for (const layout of ['phone', 'desktop']) {
                 if (check.same !== 'remote' || check.superset !== 'local' || check.subset !== 'remote' || check.diverged !== 'diverged') {
                     throw new Error(`bad chat compare: ${JSON.stringify(check)}`);
                 }
+            });
+
+            await step('a chat SillyTavern cannot read is left alone by sync, not replaced with the vault copy', async () => {
+                const result = await page.evaluate(async () => {
+                    const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
+                    const { applyRemoteItem } = (await import(new URL('testing.js', link.href).href)).syncAdapters;
+                    const real = window.fetch;
+                    const saves = [];
+                    // SillyTavern 1.20 answers 500 for a chat with a damaged line.
+                    window.fetch = async (url, options) => {
+                        if (/\/api\/chats\/(group\/)?get$/.test(String(url))) return new Response('Internal Server Error', { status: 500 });
+                        if (/\/api\/chats\/(group\/)?save$/.test(String(url))) { saves.push(String(url)); return new Response('{"ok":true}'); }
+                        return real(url, options);
+                    };
+                    const context = SillyTavern.getContext();
+                    const chat = [{ chat_metadata: {} }, { name: 'A', mes: 'From the vault' }];
+                    const items = [{ kind: 'chat', avatar: 'PT_none.png', fileName: 'PT_none', chat }, { kind: 'gchat', id: 'PT_none', chat }];
+                    try {
+                        const kept = [];
+                        for (const item of items) kept.push((await applyRemoteItem(context, JSON.stringify(item), { allowConflictCopy: false, keepUnreadable: true })).applied);
+                        const keptSaves = saves.length;
+                        // Restoring a snapshot, which the user asks for, still puts the good copy back.
+                        const restored = (await applyRemoteItem(context, JSON.stringify(items[0]), { allowConflictCopy: false })).applied;
+                        return { kept, keptSaves, restored, saves: saves.length };
+                    } finally {
+                        window.fetch = real;
+                    }
+                });
+                if (result.kept.some(Boolean) || result.keptSaves || !result.restored || result.saves !== 1) throw new Error(JSON.stringify(result));
             });
         } else {
             // Desktop layout: set Desktop's own normal local content FIRST, then pair with Phone's PTSYNC1 code
@@ -506,7 +561,7 @@ for (const layout of ['phone', 'desktop']) {
                 const remotePush = await page.evaluate(async ({ avatar, name, fileName, chatArr, marker, encManifest }) => {
                     const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
                     const base = link ? new URL('.', link.href).href : `${location.origin}/scripts/extensions/third-party/ST-Mobile-UI/`;
-                    const cryptoMod = await import(`${base}src/features/sync/crypto.js`);
+                    const cryptoMod = (await import(`${base}testing.js`)).syncCrypto;
                     const vault = JSON.parse(localStorage.getItem('pt_sync_vault'));
                     const manifest = JSON.parse(await cryptoMod.decryptText(encManifest, vault.key));
 

@@ -1,3 +1,4 @@
-// Pocket Tavern's entry point, named in manifest.json. It only imports; the app starts in src/main.js.
-// manifest.json's hooks call functions by name from this module, so it re-exports them.
-export * from './src/main.js';
+// SillyTavern loads dist/index.js, which manifest.json names; this file only forwards to it.
+// It stays for installs updated from a version whose manifest named index.js: SillyTavern then calls the
+// update hook (onPocketTavernUpdate) through this file before the page reloads.
+export * from './dist/index.js';

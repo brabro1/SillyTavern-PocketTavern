@@ -1,4 +1,4 @@
-/* One-tap RP formatting bar floating cleanly above the message box (src/features/format-bar.js).
+/* One-tap RP formatting bar floating cleanly above the message box (src/features/format-bar.ts).
    Positioned inside #sheld above --pt-form-h so focusing the input never changes #form_sheld height. */
 
 .pt-fmt-bar {

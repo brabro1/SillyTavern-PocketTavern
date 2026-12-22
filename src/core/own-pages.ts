@@ -1,0 +1,418 @@
+// Pocket Tavern's own pages (DESIGN.md → Information architecture): Chats, Characters, AI, Lorebooks and Settings,
+// each defined once with what it reads from SillyTavern and what its buttons do.
+import { findTheme, isBuiltInTheme, themeFromSillyTavern } from '../themes/themes.ts';
+import type { Theme } from '../themes/themes.ts';
+import { t } from './i18n.ts';
+import { h } from './dom.ts';
+import { VERSION } from '../../changelog.ts';
+import { definePage, onPageChange, refreshOwnPage } from '../shell/page.ts';
+import { aiPage } from '../views/ai.ts';
+import { extensionsPage, settingsPage } from '../views/settings.ts';
+import { appearancePage, messagesPage } from '../views/appearance.ts';
+import { DEVICE_MODES, LOREBOOK_UI_MODES, pocketTavernPage, SWITCH_GROUPS } from '../views/pocket-tavern.ts';
+import { aboutPage } from '../views/about.ts';
+import { lorebooksPage } from '../views/lorebooks.ts';
+import { syncTypingIndicator } from '../views/messages.ts';
+import { draftSettingsPage } from '../views/draft-settings.ts';
+import { voiceSettingsPage } from '../views/voice-settings.ts';
+import { syncPage } from '../views/sync.ts';
+import { defineCustomizePages, lookActions } from './customize-pages.ts';
+import { LOOK_DEFAULTS, lookValue } from '../themes/customize.ts';
+import {
+    connectGitHubVault,
+    connectWebDavVault,
+    connectWithPairingCode,
+    disconnectVault,
+    exportFullBundle,
+    getPairingCode,
+    getSyncSnapshot,
+    importFullBundle,
+    onSyncStatus,
+    setSyncPref,
+    switchToLocalCopy,
+    switchToSyncedCopy,
+    syncNow,
+} from '../features/sync/engine.ts';
+import { migrateSettings } from './settings.ts';
+import { copyText } from '../features/message-menu.ts';
+import { SECTIONS as DRAFT_SECTIONS } from '../features/draft/engine.ts';
+import { builtInInstruction, draftSettings, profileNames, resetDraftSettings, saveDraftSettings, setupDraft, standaloneInstalled } from '../features/draft/draft.ts';
+import { onVoiceChatReset } from '../features/voice/voice.ts';
+import { chatsPage } from '../views/chats.ts';
+import { characterPage } from '../views/character.ts';
+import { aiStatus, aiQuickRows, aiQuickSliders, openPresetsOn } from '../st/ai.ts';
+import { filterByTag } from '../st/character-list.ts';
+import { aboutCharacter, characterTarget, pickCharacterLorebook, favoriteCharacter, openCharacterPage, editCharacter, fetchCharacterChats, isCurrentCharacter, openCharacterChatFor, openCharacterMenu, targetCharacter } from '../st/characters.ts';
+import { openDraftPreview, openDraftRefine } from '../shell/menus.ts';
+import { afterOpening, assistantEntry, chatOwner, ensurePhoneHome, isOpenChat, isPinnedChat, loadStartModules, openChatFile, openHomeChatMenu, recentChatsForHome, searchIndexForHome, syncChatsWelcome } from '../shell/chats-home.ts';
+import { pickChatLook, setAppearance, stChatStyleName } from '../themes/appearance.ts';
+import { currentTheme, importSillyTavernTheme, loadSillyTavernThemes, stThemes } from '../themes/st-themes.ts';
+import type { StTheme } from '../themes/st-themes.ts';
+import { currentShell } from '../shell/app-shell.ts';
+import { extensionDrawers, openPage, showCharacterList } from '../shell/pages.ts';
+import { scheduleHistorySync } from '../shell/history.ts';
+import { openChoiceSheet } from '../shell/choice-sheet.ts';
+import { closeSheet, MenuSheet, showSheet } from '../shell/sheet.ts';
+import { listGroup, listRow } from '../ui/list.ts';
+import { START_NEW_CHAT } from '../st/selectors.ts';
+import { ggPresent } from '../compat/guided-generations.ts';
+import { lorebookList, openLorebook, openLorebookSettings, pickActiveLorebooks } from '../st/lorebooks.ts';
+import { installApp, isStandalone, openSillyTavernSection, openSillyTavernUpdates, openWhatsNew, pickTheme, SETTINGS_SECTIONS, setSwitch, SEARCH_PAGES, settingSearchField, statusText, syncSettingsInputs, updatePocketTavern, updateStatusLine, yourThemeColors } from '../st/settings.ts';
+import { $j, ctx, isWide, lorebookUiOn, readMode, saveSettings, settings, ui, writeMode } from './state.ts';
+import { applyState } from './activation.ts';
+import { safe } from './lifecycle.ts';
+import { FA_MAP, svgIcon } from '../ui/icons.ts';
+
+const SOURCE = 'own-pages';
+
+/** A character's page opened from Chats (a quick pick, a chat's picture): Back returns to Chats. */
+export const characterFromChats: { chid: string | null } = { chid: null };
+
+/** Opens a chat's character's page, without opening the chat. */
+function showCharacterFromChats(chat: { avatar?: string }) {
+    const chid = (ctx().characters ?? []).findIndex(character => character.avatar === chat.avatar);
+    if (chid < 0) return;
+    characterFromChats.chid = String(chid);
+    openCharacterPage(chid, { from: 'chats' });
+}
+
+/** Defines every page. `useSillyTavernForNow` comes from start.js (Settings → Pocket Tavern offers it). */
+export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNow: () => void }) {
+    definePage('pt-chats', chatsPage({
+        recentChats: recentChatsForHome,
+        owner: chatOwner,
+        isOpen: isOpenChat,
+        isPinned: isPinnedChat,
+        openChat: chat => openChatFile(chat),
+        showCharacter: chat => showCharacterFromChats(chat),
+        chatMenu: (chat, button) => openHomeChatMenu(chat, button),
+        searchIndex: searchIndexForHome,
+        chooseCharacter: () => currentShell()?.onTab('rightNavHolder'),
+        showQuickPicks: () => settings.quickPicks !== false && ctx().powerUserSettings?.hotswap_enabled !== false,
+        chatsView: () => settings.chatsView || 'recent',
+        setChatsView: (mode: string) => {
+            settings.chatsView = mode;
+            saveSettings();
+        },
+        newChat: anchor => {
+            const context = ctx();
+            const open = context.getCurrentChatId?.() !== undefined;
+            const currentName = context.groupId
+                ? (context.groups?.find(g => String(g.id) === String(context.groupId))?.name ?? '')
+                : (context.name2 ?? '');
+            const assistant = assistantEntry();
+            showSheet(new MenuSheet({
+                title: t('New chat'),
+                anchor,
+                fill: body => {
+                    const rows: (HTMLButtonElement | HTMLDivElement)[] = [];
+                    if (open && currentName) {
+                        rows.push(listRow({
+                            rawTitle: t('New chat with {name}', { name: currentName }),
+                            subtitle: 'Start a fresh chat with this character',
+                            icon: 'chat-plus',
+                            onClick: () => {
+                                closeSheet(true);
+                                document.querySelector(START_NEW_CHAT)?.click();
+                            },
+                        }));
+                    }
+                    rows.push(listRow({
+                        title: 'Choose a character',
+                        subtitle: 'Pick someone from your Characters list',
+                        icon: 'users',
+                        onClick: () => {
+                            closeSheet(true);
+                            currentShell()?.onTab('rightNavHolder');
+                        },
+                    }));
+                    if (assistant) {
+                        rows.push(listRow({
+                            title: 'Ask the Assistant',
+                            subtitle: 'Quick chat without picking a character',
+                            icon: 'bot',
+                            onClick: () => {
+                                closeSheet(true);
+                                assistant.open();
+                            },
+                        }));
+                    }
+                    body.append(listGroup({ rows }));
+                },
+            }));
+        },
+        get assistant() {
+            return assistantEntry();
+        },
+        withOwner: {
+            newChat: chat => afterOpening(chat, () => document.getElementById('option_start_new_chat')?.click()),
+            allChats: chat => afterOpening(chat, () => document.getElementById('option_select_chat')?.click()),
+            character: chat => showCharacterFromChats(chat),
+        },
+    }));
+    loadStartModules();
+    definePage('pt-character', characterPage({
+        character: () => {
+            const character = targetCharacter();
+            if (!character) return null;
+            return {
+                name: character.name,
+                picture: ctx().getThumbnailUrl?.('avatar', character.avatar) ?? `/thumbnail?type=avatar&file=${encodeURIComponent(character.avatar)}`,
+                about: aboutCharacter(character),
+                favorite: character.fav === true || character.fav === 'true',
+                latest: character.chat,
+                creator: String(character.data?.creator ?? '').trim(),
+                lorebook: String(character.data?.extensions?.world ?? ''),
+                tags: (ctx().tagMap?.[character.avatar] ?? [])
+                    .map(id => ctx().tags?.find(item => item.id === id))
+                    .filter(Boolean)
+                    .map(item => ({ id: String(item.id), name: item.name })),
+            };
+        },
+        chats: () => fetchCharacterChats(targetCharacter()?.avatar ?? ''),
+        isOpen: fileId => isCurrentCharacter(characterTarget.chid) && ctx().getCurrentChatId?.() === fileId,
+        chat: fileId => openCharacterChatFor(characterTarget.chid, { fileId }),
+        newChat: () => openCharacterChatFor(characterTarget.chid, { then: () => document.getElementById('option_start_new_chat')?.click() }),
+        // SillyTavern's form is filled for this character first, then its Characters page opens straight on
+        // it (before the card-only view is checked), so the list never shows for a moment before the editor.
+        edit: () => editCharacter(characterTarget.chid, { fromPage: true, open: () => openPage('rightNavHolder') }),
+        favorite: () => favoriteCharacter(characterTarget.chid),
+        menu: anchor => openCharacterMenu(anchor),
+        openLorebook: name => openLorebook(name),
+        pickLorebook: () => pickCharacterLorebook(characterTarget.chid),
+        // Characters, showing only this tag.
+        showTag: id => {
+            openPage('rightNavHolder');
+            showCharacterList();
+            setTimeout(safe(SOURCE, () => filterByTag(id)), 300);
+        },
+    }));
+    definePage('pt-ai', aiPage({
+        openPage,
+        status: aiStatus,
+        quick: aiQuickRows,
+        sliders: aiQuickSliders,
+        chatCompletion: () => ctx().mainApi === 'openai',
+        openSamplers: () => openPresetsOn('params'),
+        openPrompts: () => openPresetsOn('prompts'),
+    }));
+    const drawerIcon = (name: string) => {
+        if (!name) return undefined;
+        const mapped = name.startsWith('fa-') ? FA_MAP[name] : name;
+        return mapped ? svgIcon(mapped, 'pt-list-row-icon') : ui(name, 'pt-list-row-icon pt-fa-icon');
+    };
+    definePage('pt-settings', settingsPage({
+        openPage,
+        openSection: section => openSillyTavernSection(section, 'pt-settings'),
+        searchField: () => settingSearchField(SEARCH_PAGES),
+        sillyTavernSections: SETTINGS_SECTIONS,
+        desktop: isWide,
+        extensionPages: extensionDrawers,
+        iconFor: drawerIcon,
+        separateExtensions: () => !!settings.extensionsTab,
+        themeName: () => { const theme = currentTheme(); return theme ? (isBuiltInTheme(theme.id) ? t(theme.name) : theme.name) : t('Your theme'); },
+        version: VERSION,
+    }));
+    definePage('pt-extensions', extensionsPage({
+        openPage,
+        extensionPages: extensionDrawers,
+        iconFor: drawerIcon,
+    }));
+    definePage('pt-lorebooks', lorebooksPage({
+        books: lorebookList,
+        pickActive: pickActiveLorebooks,
+        openSettings: openLorebookSettings,
+        create: () => document.getElementById('world_create_button')?.click(),
+        importBook: () => document.getElementById('world_import_button')?.click(),
+        openBook: openLorebook,
+    }));
+    const appearanceActions = {
+        get: (key: string) => (key in LOOK_DEFAULTS ? lookValue(settings, key) : settings[key]),
+        set: (key: string, value: unknown, origin?: Element | null) => setAppearance(key, value, origin),
+        theme: () => (findTheme(settings.theme) || String(settings.theme).startsWith('st:')) ? String(settings.theme) : 'st',
+        yourColors: yourThemeColors,
+        stThemes: () => stThemes.list ? stThemes.list.map(raw => ({ raw, theme: themeFromSillyTavern(raw) })).filter((item): item is { raw: StTheme; theme: Theme } => !!item.theme).map(item => ({ ...item, id: `st:${item.raw.name}` })) : null,
+        loadStThemes: () => loadSillyTavernThemes(),
+        pickTheme,
+        importTheme: document.getElementById('ui_preset_import_button') ? (done: () => void) => importSillyTavernTheme(done) : null,
+        chatLook: () => { const stStyle = stChatStyleName(); return { look: stStyle ? '' : (settings.chatLook || 'cards'), stStyle }; },
+        pickChatLook,
+        desktop: isWide,
+        chatWidth: () => {
+            const source = document.getElementById<HTMLInputElement>('chat_width_slider');
+            return source ? { min: Number(source.min || 25), max: Number(source.max || 100), value: Number(source.value) } : null;
+        },
+        setChatWidth: (value: number) => { const source = document.getElementById('chat_width_slider'); if (source) $j()(source).val(value).trigger('input', { forced: true }); },
+        avatarShape: () => document.getElementById<HTMLSelectElement>('avatar_style')?.value ?? '',
+        setAvatarShape: (value: string) => { const select = document.getElementById<HTMLSelectElement>('avatar_style'); if (select && select.value !== value) $j()(select).val(value).trigger('change'); },
+        openBackgrounds: () => openPage('backgrounds-button'),
+        ...lookActions,
+        messageSwitches: () => SWITCH_GROUPS.find(group => group.page === 'messages')?.switches ?? [],
+        setSwitch,
+    };
+    definePage('pt-appearance', appearancePage(appearanceActions));
+    definePage('pt-display', messagesPage(appearanceActions));
+    defineCustomizePages();
+    definePage('pt-pocket', pocketTavernPage({
+        get: key => !!settings[key],
+        set: setSwitch,
+        applies: only => only === 'phone' ? !isWide()
+            : only === 'vibrate' ? !isWide() && typeof navigator.vibrate === 'function'
+                : only === 'gg' ? ggPresent()
+                    : only === 'charPage' ? !!settings.charPage
+                        : only === 'loreUi' ? lorebookUiOn() : true,
+        mode: readMode,
+        pickMode: () => openChoiceSheet({
+            title: t('Use it on this device'),
+            options: Object.entries(DEVICE_MODES).map(([value, label]) => ({ value, label: t(label) })),
+            current: readMode(),
+            onPick: value => {
+                writeMode(value);
+                applyState();
+                updateStatusLine();
+                syncSettingsInputs();
+                refreshOwnPage();
+            },
+        }),
+        lorebookUi: () => settings.lorebookUi ?? 'both',
+        pickLorebookUi: () => openChoiceSheet({
+            title: t('Lorebook interface'),
+            options: Object.entries(LOREBOOK_UI_MODES).map(([value, label]) => ({ value, label: t(label) })),
+            current: settings.lorebookUi ?? 'both',
+            onPick: value => {
+                settings.lorebookUi = value;
+                saveSettings();
+                applyState();
+                syncSettingsInputs();
+                refreshOwnPage();
+            },
+        }),
+        status: statusText,
+        useSillyTavernForNow,
+        openDraft: () => openPage('pt-draft'),
+        openVoice: () => openPage('pt-voice'),
+        openSync: () => openPage('pt-sync'),
+        syncStatus: () => {
+            const snap = getSyncSnapshot();
+            if (!snap.connected) return '';
+            if (snap.status === 'switching') return t('Switching copy…');
+            if (snap.status === 'paused') return t('Normal local copy');
+            if (snap.status === 'syncing') return t('Syncing…');
+            if (snap.status === 'offline') return snap.pending ? t('Offline ({count})', { count: snap.pending }) : t('Offline');
+            if (snap.status === 'error') return t('Sync error');
+            if (snap.status === 'pending') return t('{count} pending', { count: snap.pending });
+            return t('Synced');
+        },
+    }));
+    definePage('pt-sync', syncPage({
+        origin: () => window.location.origin,
+        isLocalhost: () => /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname),
+        snapshot: getSyncSnapshot,
+        onStatus: onSyncStatus,
+        connectGitHub: connectGitHubVault,
+        connectWebDav: connectWebDavVault,
+        connectCode: connectWithPairingCode,
+        pairingCode: getPairingCode,
+        disconnect: disconnectVault,
+        switchToLocal: switchToLocalCopy,
+        switchToSynced: switchToSyncedCopy,
+        syncNow: () => syncNow({ full: true, silent: false }),
+        setPref: setSyncPref,
+        exportFullBundle,
+        importFullBundle,
+        copy: (text: string, label: string) => {
+            copyText(text);
+            globalThis.toastr?.success?.(t(label), t('Sync across devices'), { timeOut: 1600 });
+        },
+        notify: (kind, message) => {
+            const fn = globalThis.toastr?.[kind];
+            fn?.(message, t('Sync across devices'), { timeOut: kind === 'error' ? 4000 : 2200 });
+        },
+        exportJson: () => JSON.stringify({ pocketTavern: VERSION, settings: structuredClone(settings) }, null, 2),
+        importJson: raw => {
+            try {
+                const parsed = JSON.parse(String(raw || ''));
+                const incoming = parsed?.settings && typeof parsed.settings === 'object' ? parsed.settings : parsed;
+                if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) throw new Error('Invalid settings');
+                const merged = migrateSettings(incoming);
+                Object.assign(settings, merged);
+                saveSettings();
+                applyState();
+                syncSettingsInputs();
+                refreshOwnPage();
+                globalThis.toastr?.success?.(t('Settings imported'), t('Sync across devices'), { timeOut: 1800 });
+                return true;
+            } catch {
+                globalThis.toastr?.error?.(t('Could not read those settings. Check that the JSON is valid.'), t('Sync across devices'));
+                return false;
+            }
+        },
+        openLink: (url: string | URL | undefined) => window.open(url, '_blank', 'noopener'),
+        confirm: async text => {
+            const context = ctx();
+            const answer = await context.callGenericPopup(h('div', { raw: text }), context.POPUP_TYPE.CONFIRM);
+            return answer === context.POPUP_RESULT.AFFIRMATIVE || answer === true;
+        },
+    }));
+    setupDraft({ context: ctx, settings: () => settings, save: saveSettings, openRefine: openDraftRefine, onBusyChange: () => syncTypingIndicator(), onVoiceCancel: onVoiceChatReset });
+    definePage('pt-draft', draftSettingsPage({
+        sections: DRAFT_SECTIONS,
+        settings: draftSettings,
+        set: (key, value) => {
+            (draftSettings() as Record<string, unknown>)[key] = value;
+            saveDraftSettings();
+        },
+        pick: openChoiceSheet,
+        profiles: profileNames,
+        builtIn: builtInInstruction,
+        preview: () => openDraftPreview().catch(error => console.warn('[Pocket Tavern]', 'Draft helper: could not build the preview.', error)),
+        reset: () => {
+            resetDraftSettings();
+            refreshOwnPage();
+            globalThis.toastr?.success?.(t('Settings reset'), t('Draft helper'), { timeOut: 1500 });
+        },
+        standalone: standaloneInstalled,
+        enabled: () => !!settings.draftHelper,
+        setEnabled: on => setAppearance('draftHelper', on),
+    }));
+    definePage('pt-voice', voiceSettingsPage({
+        enabled: () => !!settings.voiceInput,
+        setEnabled: on => {
+            settings.voiceInput = on;
+            saveSettings();
+            applyState();
+            syncSettingsInputs();
+        },
+        get: () => settings.voice || {},
+        set: (key, value) => {
+            settings.voice = { ...(settings.voice || {}), [key]: value };
+            saveSettings();
+            if (key === 'engine' || key === 'language') onVoiceChatReset();
+        },
+        setMany: patch => {
+            settings.voice = { ...(settings.voice || {}), ...patch };
+            saveSettings();
+        },
+        reset: () => {
+            settings.voice = {};
+            saveSettings();
+            globalThis.toastr?.success?.(t('Settings reset'), t('Voice input'), { timeOut: 1500 });
+        },
+        pick: openChoiceSheet,
+        refresh: refreshOwnPage,
+    }));
+    definePage('pt-about', aboutPage({
+        version: VERSION,
+        openWhatsNew: () => openWhatsNew(),
+        updatePocketTavern: row => updatePocketTavern(row as HTMLButtonElement),
+        openSillyTavernUpdates: () => openSillyTavernUpdates(),
+        installApp: () => isStandalone() ? null : () => installApp(),
+        openLink: url => window.open(url, '_blank', 'noopener'),
+    }));
+    onPageChange(() => {
+        currentShell()?.update();
+        scheduleHistorySync();
+        syncChatsWelcome();
+        ensurePhoneHome();
+    });
+}

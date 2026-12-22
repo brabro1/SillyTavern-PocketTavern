@@ -26,16 +26,16 @@ async function buildGallery(page, { theme, rtl }) {
     await page.evaluate(async ({ theme, rtl }) => {
         document.querySelector('.pt-test-gallery')?.remove();
         document.getElementById('pt-test-gallery-theme')?.remove();
-        let base = null;
+        // dist/testing.js sits next to the dist/index.js SillyTavern loaded, and shares its modules.
+        let testing = null;
         for (const script of document.querySelectorAll('script[src*="/third-party/"][src$="/index.js"]')) {
-            const url = new URL('src/ui/button.js', script.src).href;
-            if ((await fetch(url, { method: 'HEAD' })).ok) { base = new URL('./', script.src).href; break; }
+            const url = new URL('testing.js', script.src).href;
+            if ((await fetch(url, { method: 'HEAD' })).ok) { testing = await import(url); break; }
         }
-        if (!base) throw new Error("Pocket Tavern's folder was not found");
-        const load = path => import(new URL(path, base).href);
-        const [{ h }, { button, iconButton, setBusy }, { listRow, listGroup }, { formField, textField, searchBox, setFieldError }, { numberRow }, { toggle }, { segments }, { tag }, { statusBanner, notice, emptyState }, { avatar }, { fold }, { themeCss, findTheme }] = await Promise.all([
-            'src/core/dom.js', 'src/ui/button.js', 'src/ui/list.js', 'src/ui/field.js', 'src/ui/number.js', 'src/ui/toggle.js', 'src/ui/segments.js', 'src/ui/tag.js', 'src/ui/feedback.js', 'src/ui/avatar.js', 'src/ui/fold.js', 'src/themes/themes.js',
-        ].map(load));
+        if (!testing) throw new Error("Pocket Tavern's dist/testing.js was not found");
+        const [{ h }, { button, iconButton, setBusy }, { listRow, listGroup }, { formField, textField, searchBox, setFieldError }, { numberRow }, { toggle }, { segments }, { tag }, { statusBanner, notice, emptyState }, { avatar }, { fold }, { themeCss, findTheme }] = [
+            testing.dom, testing.button, testing.list, testing.field, testing.number, testing.toggle, testing.segments, testing.tag, testing.feedback, testing.avatar, testing.fold, testing.themes,
+        ];
 
         document.head.append(h('style', { id: 'pt-test-gallery-theme' }, [themeCss(findTheme(theme), '.pt-test-gallery')]));
         const section = (title, ...children) => h('section', { class: 'pt-test-section', style: 'display: grid; gap: 12px; margin-bottom: 24px;' }, [
@@ -270,6 +270,30 @@ for (const layout of ['phone', 'desktop']) {
             await screenshot(page, `${layout}-light`, width);
             await buildGallery(page, { theme: 'pocket', rtl: true });
             await screenshot(page, `${layout}-rtl`, width);
+        });
+
+        await step("a sheet titled with someone's name shows the name as written, even when it matches a translated label", async () => {
+            const shown = await page.evaluate(async () => {
+                let testing = null;
+                for (const script of document.querySelectorAll('script[src*="/third-party/"][src$="/index.js"]')) {
+                    const url = new URL('testing.js', script.src).href;
+                    if ((await fetch(url, { method: 'HEAD' })).ok) { testing = await import(url); break; }
+                }
+                const { i18n, overlay } = testing;
+                const was = i18n.currentLang();
+                // A made-up language where "Settings" has a translation; a character could be called "Settings".
+                i18n.addDictionary('qq', { Settings: 'QQ-Settings' });
+                i18n.setLocale('qq');
+                try {
+                    const head = overlay.overlayHead({ rawTitle: 'Settings', rawSubtitle: 'Settings {name}', onClose() {} });
+                    const label = overlay.overlayHead({ title: 'Settings', onClose() {} });
+                    return { title: head.title.textContent, subtitle: head.subtitle.textContent, label: label.title.textContent };
+                } finally {
+                    i18n.setLocale(was);
+                }
+            });
+            if (shown.title !== 'Settings' || shown.subtitle !== 'Settings {name}') throw new Error(`a name was translated: ${JSON.stringify(shown)}`);
+            if (shown.label !== 'QQ-Settings') throw new Error(`labels stopped being translated: ${JSON.stringify(shown)}`);
         });
 
         await step('no errors from Pocket Tavern', async () => {

@@ -1,6 +1,6 @@
 # Pocket Tavern: Agent Guide
 
-**Pocket Tavern** (`SillyTavern-PocketTavern`) is a SillyTavern extension that turns SillyTavern into one calm, fast app on phones and computers. It is plain ES modules and CSS with no build step. This file is the single source of truth for how anyone, human or AI agent, works on this repo.
+**Pocket Tavern** (`SillyTavern-PocketTavern`) is a SillyTavern extension that turns SillyTavern into one calm, fast app on phones and computers. It is strict TypeScript and CSS, bundled by esbuild into `dist/`, the JavaScript and CSS SillyTavern loads. This file is the single source of truth for how anyone, human or AI agent, works on this repo.
 
 Read in this order:
 1. **This file**: how we work, what must never break.
@@ -18,10 +18,14 @@ Pocket Tavern 3.0.0 shipped on 2026-11-27: the 2.x app was carved into the struc
 ## 2. Repo map and ownership
 
 ```
-index.js              entry named in manifest.json; only imports src/main.js
-style.css             entry named in manifest.json; only @imports styles/
+manifest.json         names dist/index.js and dist/style.css
+dist/                 the build: what SillyTavern loads. Committed, never edited by hand
+build.mjs             builds src/ and styles/ into dist/ (npm run build, npm run watch)
+tsconfig.json         the type check: strict, erasable syntax only (npm run typecheck)
+index.js              forwards to dist/index.js, for installs whose manifest named index.js
 src/
-  main.js             boot: settings, decide if active, mount, register teardown
+  main.ts             boot: settings, decide if active, mount, register teardown
+  testing.ts          a second build entry for the browser tests only
   core/               SillyTavern bridge (getContext, events), settings + migrations,
                       lifecycle (mount, teardown, safe(), crash fallback),
                       h() safe DOM builder, i18n, state, activation, start-up
@@ -31,19 +35,20 @@ src/
                       switch, segmented, banner, toast, icons
   views/              chats, chat, message box, messages, characters, character,
                       ai, lorebooks, settings, search
-  st/                 selectors.js (every SillyTavern selector), hooks that mark,
+  st/                 selectors.ts (every SillyTavern selector), hooks that mark,
                       hide and restyle SillyTavern's own screens, popup watch
-  compat/             one file per other extension (guided-generations.js, …)
+  compat/             one file per other extension (guided-generations.ts, …)
   features/           translate, drafts, context ring, server watch, pictures
   themes/             themes and SillyTavern theme conversion
 locales/              one file per language, loaded only when that language is on
+types/                types for SillyTavern (only what Pocket Tavern uses) and the DOM helpers
 styles/               tokens.css, base.css, components/, shell/, views/, st/, compat/
-                      (style.css imports them in an order that matters)
+                      (styles/index.css imports them in an order that matters)
 tests/                check.mjs, e2e/ (one file per view), ios, compat, perf,
                       capture (audit + README screenshots), brand
 docs/                 guide.md (users), development.md (developers), brand/, screenshots/
 termux/setup.sh       one-tap Android start, update and stop shortcuts
-changelog.js          in-app What's new (latest releases only)
+changelog.ts          in-app What's new (latest releases only)
 CHANGELOG.md          full release history
 ```
 
@@ -51,9 +56,9 @@ CHANGELOG.md          full release history
 |---|---|---|
 | **Design/UX** | `DESIGN.md` | Decides patterns, layouts and words. Writes the rule in `DESIGN.md` *before* a new pattern is built |
 | **UI & Styles** | `src/ui/`, `src/views/`, `src/shell/`, `styles/` (except `st/`, `compat/`) | Builds components and Pocket Tavern's own views to `DESIGN.md` |
-| **Core/ST integration** | `src/main.js`, `src/core/`, `src/st/`, `src/compat/`, `src/features/`, `src/themes/`, `styles/st/`, `styles/compat/` | Talks to SillyTavern, keeps data safe, mount and teardown, other extensions |
+| **Core/ST integration** | `build.mjs`, `tsconfig.json`, `types/`, `package.json`, `dist/`, `src/main.ts`, `src/core/`, `src/st/`, `src/compat/`, `src/features/`, `src/themes/`, `styles/st/`, `styles/compat/` | Talks to SillyTavern, keeps data safe, mount and teardown, other extensions |
 | **QA & verification** | `tests/` | Writes and runs tests, takes and inspects screenshots, files findings with a way to reproduce. Never fixes product code in the same change |
-| **Docs & localization** | `README.md`, `docs/`, `locales/`, `CHANGELOG.md`, `changelog.js`, `CONTRIBUTING.md`, `.github/` | User guide, developer guide, release notes, all six translations |
+| **Docs & localization** | `README.md`, `docs/`, `locales/`, `CHANGELOG.md`, `changelog.ts`, `CONTRIBUTING.md`, `.github/` | User guide, developer guide, release notes, all six translations |
 
 One agent can hold several roles. The roles exist so parallel work does not collide:
 - **One writer per file at a time.** Claim files in your task card. If you need a change in a file someone else owns, hand it to that role (or ask the owner of the task) instead of editing it.
@@ -85,8 +90,8 @@ Checks:    which tests and screenshots prove it
 ## 4. Rules that never bend
 
 1. **User data is sacred.** Characters, chats, lorebooks, presets, personas and settings are changed only through SillyTavern's own controls or functions (`getContext()`, its exported functions, its own buttons). Pocket Tavern never writes SillyTavern files itself, never re-implements saving, and never deletes anything without the user choosing to, through SillyTavern's own delete path.
-   - **One documented exception:** renaming a character whose chat is not open (`src/st/character-actions.js`). SillyTavern's `renameCharacter` always selects the character afterwards, which opens its chat, so Pocket Tavern makes the same calls in the same order: SillyTavern's rename endpoint, its tag, lorebook, Author's Note and group helpers, `CHARACTER_RENAMED`, and, only when the user says yes, its past-chat rename through `/api/chats/get` and `/api/chats/save` with `CHARACTER_RENAMED_IN_PAST_CHAT`. When SillyTavern changes `renameCharacter` or `renamePastChats`, compare and follow.
-2. **Settings stay readable.** Pocket Tavern's settings live under `extension_settings.mobileUI`. Every change to their shape gets a migration in `src/core/settings.js`: forward-only, it never throws, and it keeps working when keys are missing or unknown.
+   - **One documented exception:** renaming a character whose chat is not open (`src/st/character-actions.ts`). SillyTavern's `renameCharacter` always selects the character afterwards, which opens its chat, so Pocket Tavern makes the same calls in the same order: SillyTavern's rename endpoint, its tag, lorebook, Author's Note and group helpers, `CHARACTER_RENAMED`, and, only when the user says yes, its past-chat rename through `/api/chats/get` and `/api/chats/save` with `CHARACTER_RENAMED_IN_PAST_CHAT`. When SillyTavern changes `renameCharacter` or `renamePastChats`, compare and follow.
+2. **Settings stay readable.** Pocket Tavern's settings live under `extension_settings.mobileUI`. Every change to their shape gets a migration in `src/core/settings.ts`: forward-only, it never throws, and it keeps working when keys are missing or unknown.
 3. **Clean on and off.** Turning Pocket Tavern off (or "Use SillyTavern for now") leaves native SillyTavern exactly as it was: no leftover nodes, classes, inline styles, observers, timers, animation frames, listeners, scroll locks or pointer capture. Every mount registers its teardown in the lifecycle registry. The e2e suite checks this.
 4. **Never move SillyTavern's nodes.** SillyTavern and other extensions find their elements by structure. You may add classes and attributes, hide, place with CSS, read, and `click()` hidden controls. To replace a screen, build Pocket Tavern's own view and hide SillyTavern's while Pocket Tavern is on (section 5).
 5. **Scoped CSS only.** Every rule sits under `html.pt-on` or a Pocket Tavern-owned `.pt-*` element. Never style bare elements globally (`body`, `button`, `input`, `a`, `::-webkit-scrollbar`).
@@ -95,7 +100,7 @@ Checks:    which tests and screenshots prove it
 8. **Z-index bands only** (`DESIGN.md`, Tokens). Never cover SillyTavern's own popups, extension settings or toasts. While one of SillyTavern's popups is open, Pocket Tavern steps aside (`html.pt-st-popup`, `DESIGN.md` → Layouts).
 9. **No globals.** State lives in modules. Nothing is added to `window`.
 10. **Fail back to SillyTavern.** A bug in Pocket Tavern must never leave someone without a working SillyTavern.
-    - Every callback Pocket Tavern hands to SillyTavern or the browser (events, observers, timers, animation frames, listeners) is wrapped in `safe()` from `src/core/lifecycle.js`. `h()` wraps its own `on…` listeners. A `safe()` callback does nothing once an error has stopped Pocket Tavern; the Back to Pocket Tavern pill, which must work then, uses `safeWhileStopped()`. Under that, a page-wide listener catches anything a wrapper misses: it reacts only to uncaught errors whose top stack frame is in Pocket Tavern's folder.
+    - Every callback Pocket Tavern hands to SillyTavern or the browser (events, observers, timers, animation frames, listeners) is wrapped in `safe()` from `src/core/lifecycle.ts`. `h()` wraps its own `on…` listeners. A `safe()` callback does nothing once an error has stopped Pocket Tavern; the Back to Pocket Tavern pill, which must work then, uses `safeWhileStopped()`. Under that, a page-wide listener catches anything a wrapper misses: it reacts only to uncaught errors whose top stack frame is in Pocket Tavern's folder.
     - The first uncaught error tears Pocket Tavern down and switches to SillyTavern for this visit, as "Use SillyTavern for now" does. It logs once with the `[Pocket Tavern]` prefix and shows one toast (`DESIGN.md` → Using native SillyTavern). Errors after that are ignored until Pocket Tavern is started again (the Back to Pocket Tavern pill or a reload).
     - **Mounting is all-or-nothing.** Parts mount in order. If one throws, the parts already mounted are torn down in reverse order and the crash fallback runs.
     - **Teardown runs in reverse order**, and each teardown is wrapped on its own, so one that throws never stops the rest.
@@ -118,6 +123,12 @@ Never copy SillyTavern's markup into a Pocket Tavern view, and never keep a seco
 
 ## 6. Engineering standards
 
+- **TypeScript:** `src/` is strict TypeScript, and `npm run check` fails on any type error.
+  - No `any`, `@ts-ignore` or `@ts-expect-error` without a `// reason:` comment on that line saying why. Prefer `unknown` and narrow it.
+  - Only syntax that erases to plain JavaScript (`erasableSyntaxOnly`): no `enum`, `namespace` or constructor parameter properties. Write a union of strings or a frozen object instead. Types never change what runs.
+  - Import types with `import type`.
+  - SillyTavern's types live in `types/`: only what Pocket Tavern uses, checked against SillyTavern's code (`types/README.md`). When SillyTavern changes a function, update its type in the same change.
+  - DOM lookups return `HTMLElement` by default (`types/dom.d.ts`); a lookup by tag name keeps its exact type, and a selector constant can carry its element type (`as Selector<HTMLTextAreaElement>`).
 - **Modules:** one job per file, named exports, aim for files under about 600 lines. No circular imports. No dead code, unused CSS, stale locale keys or debug logging.
 - **CSS:** colours, type, spacing, radii, motion and z-index come only from the `--pt-*` tokens and scales in `DESIGN.md` (`npm run check` enforces them). Use logical properties (`margin-inline-start`, `inset-inline-end`) so Arabic mirrors. `!important` is allowed only in `styles/st/` and `styles/compat/`, each one with a comment saying what it beats. Cascade layers (`@layer`) are not used: SillyTavern's unlayered CSS would beat every layer.
 - **Performance:**
@@ -134,11 +145,11 @@ Never copy SillyTavern's markup into a Pocket Tavern view, and never keep a seco
   - Text and controls meet WCAG AA in every theme.
   - Dialogs and sheets trap focus and give it back.
   - `prefers-reduced-motion` and Pocket Tavern's Reduce motion are honoured.
-- **SillyTavern's selectors live in one file.** Every id, class or attribute of SillyTavern's that Pocket Tavern looks for is a named constant or lookup in `src/st/selectors.js`, grouped by screen (chat, message box, panels, popups, …). Other files import those names and never write `'#send_textarea'` themselves. When a SillyTavern update renames something, the fix is one line. Other extensions' selectors stay in their own `src/compat/<extension>.js`. From M1, `npm run check` flags SillyTavern ids written anywhere else.
-- **Compatibility with other extensions:** each patch lives in `src/compat/<extension>.js` and `styles/compat/<extension>.css`, is keyed on that extension's own markup, and does nothing when it is absent. Check it with the real extension installed in the test instance, not a stand-in.
+- **SillyTavern's selectors live in one file.** Every id, class or attribute of SillyTavern's that Pocket Tavern looks for is a named constant or lookup in `src/st/selectors.ts`, grouped by screen (chat, message box, panels, popups, …). Other files import those names and never write `'#send_textarea'` themselves. When a SillyTavern update renames something, the fix is one line. Other extensions' selectors stay in their own `src/compat/<extension>.ts`. From M1, `npm run check` flags SillyTavern ids written anywhere else.
+- **Compatibility with other extensions:** each patch lives in `src/compat/<extension>.ts` and `styles/compat/<extension>.css`, is keyed on that extension's own markup, and does nothing when it is absent. Check it with the real extension installed in the test instance, not a stand-in.
 - **Other projects' code:** Pocket Tavern is MIT. Code may be copied only from MIT-compatible licences (MIT, BSD, ISC, Apache-2.0), with credit in the README. GPL and AGPL projects (SillyTavern itself, AstraProjecta, many extensions) are for reading and ideas only: write our own code.
 - **Words:** every visible label goes through `t()` and gets a row in every `locales/` file (`es`, `pt`, `ru`, `zh`, `ja`, `ar`). Use double quotes for English strings with apostrophes. Words follow the layout: "tap" on phones, "click" on desktop.
-- **Old Safari:** no regex lookbehind (`(?<=`, `(?<!`). It stops the whole extension loading on iPhones before iOS 16.4.
+- **Old Safari:** the build rewrites newer syntax for Safari 15 and up (`TARGET` in `build.mjs`), but it cannot rewrite a regex lookbehind (`(?<=`, `(?<!`). Never write one: it stops the whole extension loading on iPhones before iOS 16.4. `npm run check` looks in `src/` and `dist/`.
 
 ---
 
@@ -146,15 +157,16 @@ Never copy SillyTavern's markup into a Pocket Tavern view, and never keep a seco
 
 Code that has not been seen running is not done. For every change:
 
-1. `cd tests && npm run check`: offline checks (imports, theme contrast, scales, versions, locales).
-2. The e2e tests for the area you touched, against a **test** SillyTavern instance (never the owner's real data). Add `ios.mjs` in Chrome **and** `ENGINE=webkit` for anything on phones, fixed layers or the keyboard. Add `compat.mjs` for compatibility work and `perf.mjs` for typing, scrolling, streaming or opening screens. Add a test step for every fix and feature. It sets up its own data and restores settings in a `finally`.
-3. Screenshots into `tests/results/` (gitignored), and **look at every one**:
+1. `npm run build` in the repo root, and commit `dist/` with the change. SillyTavern loads only `dist/`, and people update with git, so a change that is not built does not reach anyone. `npm run watch` rebuilds on every save while you work.
+2. `npm run check` in the repo root (or `cd tests && npm run check`): the type check and the offline checks (imports, theme contrast, scales, versions, locales, and `dist/` matching `src/`). `npm run typecheck` runs the type check alone.
+3. The e2e tests for the area you touched, against a **test** SillyTavern instance (never the owner's real data). Add `ios.mjs` in Chrome **and** `ENGINE=webkit` for anything on phones, fixed layers or the keyboard. Add `compat.mjs` for compatibility work and `perf.mjs` for typing, scrolling, streaming or opening screens. Add a test step for every fix and feature. It sets up its own data and restores settings in a `finally`.
+4. Screenshots into `tests/results/` (gitignored), and **look at every one**:
    - **Phone 390×844**, plus 360 and 412 wide for the message box, and 320 wide when tools were added.
    - **Desktop 1440×900**, plus 1024×700 with the panel and a tool panel open.
    - Light and dark themes, Arabic (RTL) when layout changed, and with Pocket Tavern turned off.
    - Look for overlap, clipping, horizontal overflow, misalignment, low contrast, and damage to native SillyTavern.
-4. Zero console errors from Pocket Tavern.
-5. Docs in the same change: `DESIGN.md` if a rule changed, `locales/` for new words, and at release time the changelogs, plus the README, guide and screenshots only where they are now wrong (section 8.1).
+5. Zero console errors from Pocket Tavern.
+6. Docs in the same change: `DESIGN.md` if a rule changed, `locales/` for new words, and at release time the changelogs, plus the README, guide and screenshots only where they are now wrong (section 8.1).
 
 Repeat fix, screenshot, inspect until clean. Delete scratch scripts before committing.
 
@@ -166,7 +178,7 @@ Repeat fix, screenshot, inspect until clean. Delete scratch scripts before commi
 - Commit as `brabro1 <155927020+brabro1@users.noreply.github.com>`. Never use anyone's real email. End with the `Co-Authored-By` line your tool asks for.
 - **Never commit** credentials, personal SillyTavern data, chats, the owner's character or lorebook names, `tests/results/`, or scratch scripts.
 - **Ask the owner before** pushing, publishing a release, or anything public. Never post on Reddit, Discord or similar: draft the text for the owner to post.
-- **A release** bumps `manifest.json` (patch for fixes, minor for features, major for 3.0), writes `CHANGELOG.md` and `changelog.js`, and updates the README, `docs/guide.md` and screenshots only where they are now wrong (all by section 8.1). It is done when CI is green. Then reply on and close the issues it fixes, and publish the GitHub release (`gh release create vX.Y.Z`).
+- **A release** bumps `manifest.json` (patch for fixes, minor for features, major for 3.0), writes `CHANGELOG.md` and `changelog.ts`, and updates the README, `docs/guide.md` and screenshots only where they are now wrong (all by section 8.1). It is done when CI is green. Then reply on and close the issues it fixes, and publish the GitHub release (`gh release create vX.Y.Z`).
 
 ### 8.1 What people read: README, changelogs, release notes, issue replies
 
@@ -213,7 +225,7 @@ Repeat fix, screenshot, inspect until clean. Delete scratch scripts before commi
 - **Each item** is `- **The thing people see.** One or two sentences on what changed for them and where it is.`, with the issue number at the end when there is one (`(#43)`). Put new things first, then changes, then fixes. Merge small fixes to one screen into one item.
 - **Old sections are history.** Leave them as they were written, except to correct something false.
 
-**changelog.js: What's new inside the app, shown once after an update.**
+**changelog.ts: What's new inside the app, shown once after an update.**
 - **Items:** 2 to 5 items per release, the most noticeable first, each under 260 characters of plain text (no markdown).
 - **Wording:** each item is one idea, in the words people see in the app, starting "On a phone, …" or "On a computer, …" when it is not both. It is a short pick from `CHANGELOG.md`, never more than it says.
 - **Keep the last six releases.** Drop older ones; `CHANGELOG.md` keeps them.
@@ -224,7 +236,7 @@ Repeat fix, screenshot, inspect until clean. Delete scratch scripts before commi
 - **Content:** thank the reporter, then say in their terms what was wrong, what changed, and which version has it. Then say how to update (**Settings → About → Update Pocket Tavern**, then reload).
 - **Wording:** no internals and nothing about how it was found or fixed. Ask them to reopen if it still happens.
 
-`npm run check` enforces the checkable parts on the newest release: the README's length, What's new's item count and length, and no process words or internals in the newest `CHANGELOG.md` section, `changelog.js` entry or the README.
+`npm run check` enforces the checkable parts on the newest release: the README's length, What's new's item count and length, and no process words or internals in the newest `CHANGELOG.md` section, `changelog.ts` entry or the README.
 
 ---
 
@@ -250,9 +262,14 @@ Each of these broke a release once, ours or another SillyTavern interface's.
 - **SillyTavern empties `#chat` when a chat loads.** Anything Pocket Tavern needs to keep through a chat switch (the loading layer, Jump to latest) lives outside `#chat`. `#chat` stays the real scroll container, so `/chat-jump`, lazy loading, editing and deleting keep working.
 - **`CHAT_CHANGED` fires during start-up and again for the same chat.** Compare the chat's id with the last one before reacting, and ignore it before `APP_READY`.
 - **After a reply ends on iOS Safari,** the message footer keeps changing size for a moment. Re-pin to the bottom over a short settle window (a few frames, ended early if the reader scrolls), and only if the reader was at the bottom when the reply ended.
+- **The build:**
+  - Every file the build makes sits straight in `dist/`: `src/core/root.ts` finds Pocket Tavern's folder as the one above the running file. Never give chunks a subfolder.
+  - SillyTavern's own modules are imported by absolute path (`/script.js`, `/scripts/…`) and stay outside the bundle (`external` in `build.mjs`). A relative path to them would be bundled or break.
+  - A browser test that needs a module the app is running imports it from `dist/testing.js`, never from `src/`: a separate copy has its own state.
+  - When two branches both changed `dist/`, do not merge the built files by hand: take either side and run `npm run build`.
 - **Test hygiene:**
   - Gate on exit codes, never through a pipe (`(node e2e/x.mjs > log) || exit 1`).
-  - `node --check` misses ESM errors; `check.mjs` imports for real.
+  - `node --check` misses ESM errors; `check.mjs` imports for real. It imports the `.ts` sources directly, so it needs Node 22.18 or newer (Node strips the types).
   - A fresh SillyTavern has one character and no chat, so tests create what they need.
   - SillyTavern saves settings about a second after a change, so wait about 2 s before closing.
   - The prompt editor needs the Chat Completion API.

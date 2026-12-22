@@ -1,4 +1,4 @@
-/* ScenePulse (src/compat/scenepulse.js): its button next to Send moves to + → Tools; its panel sits between the bars.
+/* ScenePulse (src/compat/scenepulse.ts): its button next to Send moves to + → Tools; its panel sits between the bars.
    Keyed on the extension's own markup, so without it nothing here matches (AGENTS.md → Engineering
    standards → Compatibility). !important here beats the extension's own rules, as each comment says. */
 

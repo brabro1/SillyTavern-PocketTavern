@@ -2,6 +2,9 @@
 
 Pocket Tavern supports three ways to keep your phone and computer in sync — from zero-copy live sharing to full offline two-way syncing between two separate SillyTavern installs.
 
+> [!IMPORTANT]
+> **Run the same SillyTavern version on every device you sync.** SillyTavern 1.20 saves the character filters of lorebook entries in a new format that 1.19 cannot read: a lorebook synced from 1.20 to 1.19 loses its filters there, and saving it on 1.19 can bring that loss back. Update every device before you sync (this does not apply to Option 1, where all devices use one SillyTavern).
+
 ---
 
 ## Option 1: Live Sync (Recommended — Zero Copying)
@@ -18,6 +21,8 @@ If your computer stays on while you chat, you do not need to copy files at all. 
 3. **At home (same Wi-Fi):** open `http://<your-pc-local-ip>:8000` on your phone.
 4. **Anywhere in the world (private VPN):** install free [Tailscale](https://tailscale.com) on your PC and phone, sign in to the same account, and open `http://<your-pc-tailscale-ip>:8000` from anywhere.
 5. In your phone browser, install it to your home screen (**Settings → About → Install as an app** on Android, or **Share → Add to Home Screen** on iPhone/iPad).
+
+If you run a local model on another machine, SillyTavern 1.20 blocks its address (such as `192.168.1.20`) once `listen` is on. Add it to `privateAddressWhitelist.allowedRanges` in `config.yaml` ([SillyTavern's guide](https://docs.sillytavern.app/administration/config-yaml/#private-address-whitelisting)). A model on the same computer as SillyTavern (`localhost`) is not affected.
 
 ---
 

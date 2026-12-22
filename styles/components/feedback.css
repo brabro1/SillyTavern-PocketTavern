@@ -83,7 +83,7 @@
 
 .pt-status-banner--ok .pt-status-banner-icon { color: var(--pt-ok); }
 
-/* Where banners show (src/shell/banners.js): just under the header, over the top of the chat or page,
+/* Where banners show (src/shell/banners.ts): just under the header, over the top of the chat or page,
    newest first. They float over what scrolls beneath, so they take the floating shadow. */
 .pt-banners {
     position: fixed;

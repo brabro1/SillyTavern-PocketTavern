@@ -1,4 +1,4 @@
-/* The Chats place (DESIGN.md → Key screens → Chats (home); src/views/chats.js). */
+/* The Chats place (DESIGN.md → Key screens → Chats (home); src/views/chats.ts). */
 
 /* Search everything and quick New chat (+) stay at the top while the list scrolls under them. */
 .pt-chats-search {
@@ -381,7 +381,7 @@ html.pt-glass .pt-welcome {
     box-shadow: var(--pt-highlight), var(--pt-shadow-float);
 }
 
-/* SillyTavern's logo in the theme's colours (src/ui/st-logo.js) on a soft accent tile: no outline, a little lift. */
+/* SillyTavern's logo in the theme's colours (src/ui/st-logo.ts) on a soft accent tile: no outline, a little lift. */
 .pt-welcome-logo-wrap {
     display: grid;
     place-items: center;
@@ -561,7 +561,7 @@ html.pt-on #chat.pt-chat-enter {
     }
 }
 
-/* -- Opening a chat: still placeholder messages over the message area (src/features/chat-loading.js) -- */
+/* -- Opening a chat: still placeholder messages over the message area (src/features/chat-loading.ts) -- */
 
 .pt-chat-loading {
     position: fixed;

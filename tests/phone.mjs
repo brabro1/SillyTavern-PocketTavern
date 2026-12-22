@@ -1267,7 +1267,7 @@ await step('a long lorebook shows every entry, and the Details tab keeps the tab
         }, name);
         await showTabs();
         await openLorebookPage(name);
-        // New entry is Pocket Tavern's labelled button (src/st/toolbars.js); it presses SillyTavern's hidden one.
+        // New entry is Pocket Tavern's labelled button (src/st/toolbars.ts); it presses SillyTavern's hidden one.
         await until(() => document.querySelector('.pt-tb--lorebook .pt-preset-act--primary')?.offsetParent, null, 10000);
         // SillyTavern stopped the editor at the screen's height, so entries past the third or fourth could not be reached.
         for (let i = 0; i < 12; i++) {
@@ -2384,7 +2384,7 @@ await step("with SillyTavern's blur on, the message editor and an opened loreboo
         }, book);
         await showTabs();
         await openLorebookPage(book);
-        // New entry is Pocket Tavern's labelled button (src/st/toolbars.js); it presses SillyTavern's hidden one.
+        // New entry is Pocket Tavern's labelled button (src/st/toolbars.ts); it presses SillyTavern's hidden one.
         await until(() => document.querySelector('.pt-tb--lorebook .pt-preset-act--primary')?.offsetParent, null, 10000);
         for (let i = 0; i < 12; i++) {
             await page.evaluate(() => document.querySelector('.pt-tb--lorebook .pt-preset-act--primary').click());
@@ -2453,9 +2453,16 @@ await step('message text is 15px on a phone and 16px on a computer, line height 
     if (prevTextSize !== 'normal') await setPref('pt_textsize', 'normal');
     try {
     const text = await page.evaluate(() => {
-        const p = document.querySelector('#chat .mes .mes_text');
-        const s = getComputedStyle(p);
-        return { size: s.fontSize, line: Number.parseFloat(s.lineHeight) / Number.parseFloat(s.fontSize), scale: getComputedStyle(document.documentElement).getPropertyValue('--fontScale').trim() || '1' };
+        // Your CSS on this SillyTavern (a "Larger chat text" snippet) changes the size on purpose; measure the default.
+        const userCss = document.getElementById('pt-user-css')?.sheet;
+        if (userCss) userCss.disabled = true;
+        try {
+            const p = document.querySelector('#chat .mes .mes_text');
+            const s = getComputedStyle(p);
+            return { size: s.fontSize, line: Number.parseFloat(s.lineHeight) / Number.parseFloat(s.fontSize), scale: getComputedStyle(document.documentElement).getPropertyValue('--fontScale').trim() || '1' };
+        } finally {
+            if (userCss) userCss.disabled = false;
+        }
     });
     // SillyTavern's Font scale multiplies it; the test copy leaves it at 1.
     if (text.scale === '1' && text.size !== '15px') throw new Error(`phone message text is ${text.size}`);
@@ -2502,7 +2509,16 @@ await step('message text is 15px on a phone and 16px on a computer, line height 
             if (context.characterId === undefined && !context.groupId) await context.selectCharacterById('0');
         });
         await tab.waitForFunction(() => !!document.querySelector('#chat .mes .mes_text'), null, { timeout: 15000 });
-        const size = await tab.evaluate(() => getComputedStyle(document.querySelector('#chat .mes .mes_text')).fontSize);
+        const size = await tab.evaluate(() => {
+            // As above: measure the default, without Your CSS.
+            const userCss = document.getElementById('pt-user-css')?.sheet;
+            if (userCss) userCss.disabled = true;
+            try {
+                return getComputedStyle(document.querySelector('#chat .mes .mes_text')).fontSize;
+            } finally {
+                if (userCss) userCss.disabled = false;
+            }
+        });
         if (text.scale === '1' && size !== '16px') throw new Error(`desktop message text is ${size}`);
     } finally {
         await wide.close();
@@ -2876,15 +2892,15 @@ await step('a place\'s root has no ‹ and a page in it has ‹; a place reopens
 await step("an error in Pocket Tavern switches to SillyTavern's own screens for the visit, leaves only the Back pill, says so, and the pill brings it back", async () => {
     const result = await page.evaluate(async () => {
         const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-        // Pocket Tavern's folder: the one whose index.js has a src/core/lifecycle.js next to it.
-        let lifecycle = null;
+        // Pocket Tavern's built files: the dist/index.js that has a dist/testing.js next to it.
+        let testing = null;
         for (const script of document.querySelectorAll('script[src*="/third-party/"][src$="/index.js"]')) {
-            const url = new URL('src/core/lifecycle.js', script.src).href;
-            if ((await fetch(url, { method: 'HEAD' })).ok) { lifecycle = url; break; }
+            const url = new URL('testing.js', script.src).href;
+            if ((await fetch(url, { method: 'HEAD' })).ok) { testing = url; break; }
         }
-        if (!lifecycle) return { error: 'Pocket Tavern\'s lifecycle.js was not found' };
-        // The same URL gives the same module the extension is running, so this is a real crash.
-        const { crash } = await import(lifecycle);
+        if (!testing) return { error: 'Pocket Tavern\'s dist/testing.js was not found' };
+        // testing.js shares the running app's modules, so this is a real crash.
+        const { crash } = (await import(testing)).lifecycle;
         const quiet = console.error;
         console.error = () => {};
         crash('a test', new Error('forced by phone.mjs'));
@@ -2906,6 +2922,40 @@ await step("an error in Pocket Tavern switches to SillyTavern's own screens for 
     if (!/Something went wrong in Pocket Tavern/.test(result.toast)) throw new Error(`no toast said so: "${result.toast.slice(0, 120)}"`);
     if (!result.pill) throw new Error('there is no Back to Pocket Tavern pill');
     if (!result.pillTop) throw new Error('the Back to Pocket Tavern pill was not placed');
+    await page.evaluate(() => globalThis.toastr?.clear());
+    await page.locator('#pt-back-pill').click();
+    await until(() => document.documentElement.classList.contains('pt-on') && !document.getElementById('pt-back-pill'), null, 10000);
+});
+
+// The net under safe() knows Pocket Tavern's errors by the top stack frame being in its folder. The code runs
+// from the built files in dist/, so an error thrown there must still count as Pocket Tavern's.
+await step("an uncaught error thrown from Pocket Tavern's built files is recognised and switches to SillyTavern's own screens", async () => {
+    const errorsBefore = extensionErrors.length;
+    const result = await page.evaluate(async () => {
+        const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+        let testing = null;
+        for (const script of document.querySelectorAll('script[src*="/third-party/"][src$="/index.js"]')) {
+            const url = new URL('testing.js', script.src).href;
+            if ((await fetch(url, { method: 'HEAD' })).ok) { testing = url; break; }
+        }
+        if (!testing) return { error: 'Pocket Tavern\'s dist/testing.js was not found' };
+        const { list, root } = await import(testing);
+        // The folder that holds manifest.json, not one above it: that would count other extensions' errors too.
+        const folder = root.EXTENSION_ROOT.href;
+        if (folder !== new URL('../', testing).href || !(await fetch(new URL('manifest.json', folder), { method: 'HEAD' })).ok) return { error: `Pocket Tavern's folder is worked out as ${folder}` };
+        const quiet = console.error;
+        console.error = () => {};
+        // Called by the browser with no arguments, listGroup throws inside dist/, with no test code on the stack.
+        setTimeout(list.listGroup, 0);
+        await wait(800);
+        console.error = quiet;
+        return { classes: document.documentElement.className, pill: !!document.getElementById('pt-back-pill') };
+    });
+    // The error was made on purpose; it is not one of the errors the last step looks for.
+    extensionErrors.splice(errorsBefore);
+    if (result.error) throw new Error(result.error);
+    if (/(^|\s)pt-on\b/.test(result.classes)) throw new Error('Pocket Tavern kept running after an uncaught error of its own');
+    if (!result.pill) throw new Error('there is no Back to Pocket Tavern pill');
     await page.evaluate(() => globalThis.toastr?.clear());
     await page.locator('#pt-back-pill').click();
     await until(() => document.documentElement.classList.contains('pt-on') && !document.getElementById('pt-back-pill'), null, 10000);

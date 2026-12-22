@@ -1,0 +1,280 @@
+// Back (DESIGN.md → Layouts → Back): Android's back gesture, the browser's Back and Escape close whatever is on top
+// (the picture viewer, SillyTavern's popups, Guided Generations' popups, the message editor, search in the chat,
+// a lorebook entry, a sheet, a settings section, a page) instead of leaving SillyTavern. One history entry per
+// open layer, reconciled after every change, so layers SillyTavern opens or closes by itself stay in step.
+import { CHARACTER_LIBRARY_OVERLAY } from '../compat/character-library.ts';
+import { closeGuidedPopup, guidedPopups, isGuidedPopup, openGuidedPopups } from '../compat/guided-generations.ts';
+import { chatFinderOpen, closeChatFinder } from '../features/chat-finder.ts';
+import { closeViewer, viewerOpen } from '../features/picture-viewer.ts';
+import { closeFullscreenEditor, fullscreenEditorOpen } from '../features/fullscreen-editor.ts';
+import { leavePromptEditor, promptEditorOpen, promptFull, setPromptFull } from '../st/ai.ts';
+import { closeLoreEntry, openLoreEntry } from '../st/lorebooks.ts';
+import { SUB_PAGES } from '../views/settings.ts';
+import { closePageSection, pageSectionOpen } from '../st/settings.ts';
+import { CHARACTER_POPUP, CHARACTER_POPUP_CLOSE, CHAT, CHAT_HISTORY_POPUP, CHAT_HISTORY_CLOSE, MESSAGE_EDITOR, PROMPT_MANAGER_POPUP } from '../st/selectors.ts';
+import { closeSheet, currentSheet } from './sheet.ts';
+import { safe } from '../core/lifecycle.ts';
+
+import type { AppDeps } from '../core/deps.ts';
+const SOURCE = 'history';
+
+const LOG = '[Pocket Tavern]';
+/** Given by setup when Pocket Tavern starts; nothing here runs before that. */
+let deps: Pick<AppDeps, '$j' | 'active' | 'backFromPage' | 'characterCardShown' | 'currentPageId' | 'isFocusMode' | 'placeOf' | 'settings'> & {
+    exitFocusMode: () => void;
+} = null!;
+
+export function setupHistory(supplied: typeof deps) {
+    deps = supplied;
+}
+
+
+/**
+ * Android's back gesture should close whatever is on top (a sheet, a popup, a
+ * page) instead of leaving SillyTavern. We keep one history entry per open
+ * layer and reconcile after every change, so pages that SillyTavern opens or
+ * closes on its own stay in step too.
+ */
+const nav = { depth: 0, suppress: 0, timer: 0, guard: 0, observer: null as MutationObserver | null };
+
+/**
+ * Older SillyTavern overlays that are plain <div>s rather than <dialog>s.
+ * The prompt editor comes first: it sits on top of the Presets page.
+ */
+/** An overlay Back closes: how to find it, how to close it (a function, or the selector of its close button), and how to tell it is open when being on screen is not enough. */
+type Overlay = { selector: string; close: string | (() => unknown); open?: () => boolean };
+
+export const OVERLAYS: Overlay[] = [
+    // Back leaves full screen first, then the editor (asking if there are unsaved changes).
+    { selector: PROMPT_MANAGER_POPUP, close: () => (promptFull() ? setPromptFull(false) : leavePromptEditor()), open: () => promptEditorOpen() },
+    { selector: CHAT_HISTORY_POPUP, close: CHAT_HISTORY_CLOSE },
+    { selector: CHARACTER_POPUP, close: CHARACTER_POPUP_CLOSE },
+    // Character Library (another extension) in its Embedded Panel mode: a page of its own (issue #1).
+    CHARACTER_LIBRARY_OVERLAY,
+];
+
+export function isShown(element: Element | null) {
+    if (!element || !element.isConnected || (element as HTMLElement).hidden) return false;
+    const inline = (element as HTMLElement).style.display;
+    if (inline === 'none') return false;
+    if (inline === 'block' || inline === 'flex' || inline === 'grid') return true;
+    return getComputedStyle(element).display !== 'none';
+}
+
+// -- the message editor: SillyTavern edits a message in place; on a phone that edit gets its own full page
+
+/** SillyTavern edits a message in place; on a phone that edit gets its own full page. */
+function editingTextarea() {
+    return document.querySelector(`${CHAT} ${MESSAGE_EDITOR}`);
+}
+
+export function editorOpen() {
+    return deps.active() && deps.settings().chatStyle && !!editingTextarea();
+}
+
+function saveEditor() {
+    editingTextarea()?.closest('.mes')?.querySelector('.mes_edit_done')?.click();
+}
+
+export function syncEditorState() {
+    const on = deps.active() && editorOpen();
+    document.documentElement.classList.toggle('pt-editing', on);
+    // The message being edited is marked, so the full-page editor's size (styles/shell/app-shell.css →
+    // --pt-bottom) is set on it alone and not on every message of the chat.
+    const host = on ? editingTextarea()?.closest('.mes') : null;
+    for (const marked of document.querySelectorAll('[data-pt-editing]')) if (marked !== host) marked.removeAttribute('data-pt-editing');
+    if (host && !host.hasAttribute('data-pt-editing')) host.setAttribute('data-pt-editing', '');
+    if (on) {
+        const box = editingTextarea();
+        // SillyTavern sizes the box to its text; the page gives it the whole height instead.
+        box!.style.removeProperty('height');
+    }
+    scheduleHistorySync();
+}
+
+export function openOverlays() {
+    return OVERLAYS.filter(overlay => (overlay.open ? overlay.open() : isShown(document.querySelector(overlay.selector))));
+}
+
+function pageDepth(id: string | null): number {
+    if (!id || id === 'pt-chats') return 0;
+    if (SUB_PAGES[id]) return pageDepth(SUB_PAGES[id]) + 1;
+    if (id === 'rightNavHolder' && deps.characterCardShown?.()) return 2;
+    const place = deps.placeOf?.(id);
+    if (place && place !== id) return 2;
+    return 1;
+}
+
+function openLayerCount() {
+    let count = pageDepth(deps.currentPageId());
+    count += openOverlays().length;
+    count += openGuidedPopups().length;
+    count += document.querySelectorAll('dialog.popup[open]').length;
+    if (currentSheet()) count += 1;
+    if (viewerOpen()) count += 1;
+    if (fullscreenEditorOpen()) count += 1;
+    if (editorOpen()) count += 1;
+    if (chatFinderOpen()) count += 1;
+    if (openLoreEntry()) count += 1;
+    if (pageSectionOpen()) count += 1;
+    if (deps.isFocusMode?.()) count += 1;
+    return count;
+}
+
+export function watchOverlays(on: boolean) {
+    nav.observer?.disconnect();
+    nav.observer = null;
+    if (!on) return;
+    // Guided Generations adds its popups to <body> and shows or hides them with their style (src/compat/guided-generations.ts).
+    const watchGuidedPopup = (popup: Node) => nav.observer!.observe(popup, { attributes: true, attributeFilter: ['style'] });
+    nav.observer = new MutationObserver(safe(SOURCE, records => {
+        let relevant = false;
+        for (const record of records) {
+            if (record.type === 'attributes') {
+                relevant = true;
+                continue;
+            }
+            for (const node of (record.addedNodes ?? []) as NodeListOf<Element>) {
+                if (node.nodeType !== 1) continue;
+                if (isGuidedPopup(node)) {
+                    watchGuidedPopup(node);
+                    relevant = true;
+                } else if (node.tagName === 'DIALOG' || OVERLAYS.some(overlay => node.matches(overlay.selector))) {
+                    if (node.tagName !== 'DIALOG') nav.observer!.observe(node, { attributes: true, attributeFilter: ['style', 'class'] });
+                    relevant = true;
+                }
+            }
+            if (!relevant) {
+                for (const node of (record.removedNodes ?? []) as NodeListOf<Element>) {
+                    if (node.nodeType === 1 && (node.tagName === 'DIALOG' || isGuidedPopup(node) || OVERLAYS.some(overlay => node.matches(overlay.selector)))) {
+                        relevant = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (relevant) scheduleHistorySync();
+    }));
+    for (const overlay of OVERLAYS) {
+        const element = document.querySelector(overlay.selector);
+        if (element) nav.observer!.observe(element, { attributes: true, attributeFilter: ['style', 'class'] });
+    }
+    nav.observer!.observe(document.body, { childList: true });
+    guidedPopups().forEach(watchGuidedPopup);
+}
+
+export function scheduleHistorySync(delay = 220) {
+    window.clearTimeout(nav.timer);
+    nav.timer = window.setTimeout(safe(SOURCE, syncHistory), delay);
+}
+
+function syncHistory() {
+    nav.timer = 0;
+    if (!deps.active() || !deps.settings().backGesture) return;
+    if (nav.suppress) {
+        scheduleHistorySync();
+        return;
+    }
+    const want = openLayerCount();
+    try {
+        if (want > nav.depth) {
+            while (nav.depth < want) {
+                nav.depth += 1;
+                history.pushState({ pt: nav.depth }, '');
+            }
+        } else if (want < nav.depth) {
+            const steps = nav.depth - want;
+            nav.depth = want;
+            nav.suppress += 1;
+            history.go(-steps);
+            // If no popstate arrives, do not leave the guard armed for a real back press.
+            window.clearTimeout(nav.guard);
+            nav.guard = window.setTimeout(safe(SOURCE, () => { nav.suppress = 0; }), 800);
+        }
+    } catch (error) {
+        console.debug(LOG, 'History sync skipped', error);
+    }
+}
+
+function closeTopLayer() {
+    // SillyTavern's modal popups sit above every Pocket Tavern layer (DESIGN.md → Z-index bands).
+    const popups = document.querySelectorAll<HTMLDialogElement>('dialog.popup[open]');
+    if (popups.length) {
+        const top = popups[popups.length - 1];
+        const ev = new Event('cancel', { cancelable: true });
+        if (top.dispatchEvent(ev) && top.open) top.close();
+        return true;
+    }
+    const guidedPopup = openGuidedPopups().pop();
+    if (guidedPopup) {
+        closeGuidedPopup(guidedPopup);
+        return true;
+    }
+    if (fullscreenEditorOpen()) {
+        closeFullscreenEditor();
+        return true;
+    }
+    if (viewerOpen()) {
+        closeViewer();
+        return true;
+    }
+    if (currentSheet()) {
+        closeSheet();
+        return true;
+    }
+    if (editorOpen()) {
+        // Back keeps your changes, like a notes app. Cancel is still a tap away.
+        saveEditor();
+        return true;
+    }
+    if (chatFinderOpen()) {
+        closeChatFinder();
+        return true;
+    }
+    if (openLoreEntry()) {
+        closeLoreEntry();
+        return true;
+    }
+    const overlays = openOverlays();
+    if (overlays.length) {
+        const { close } = overlays[0];
+        if (typeof close === 'function') close();
+        else deps.$j()(close).trigger('click');
+        return true;
+    }
+    if (closePageSection()) return true;
+    if (deps.currentPageId()) {
+        deps.backFromPage();
+        return true;
+    }
+    if (deps.isFocusMode?.()) {
+        deps.exitFocusMode?.();
+        return true;
+    }
+    return false;
+}
+
+export function onPopState(event: PopStateEvent) {
+    if (nav.suppress > 0) {
+        nav.suppress -= 1;
+        return;
+    }
+    if (!deps.active() || !deps.settings().backGesture) return;
+    if (nav.depth > 0) {
+        nav.depth -= 1;
+        closeTopLayer();
+        scheduleHistorySync(400);
+    } else if (event.state?.pt) {
+        // A leftover entry from before a reload: nothing is open, so keep going back.
+        history.back();
+    }
+}
+
+export function resetHistoryTracking() {
+    window.clearTimeout(nav.timer);
+    window.clearTimeout(nav.guard);
+    nav.timer = 0;
+    nav.guard = 0;
+    nav.depth = 0;
+    nav.suppress = 0;
+}

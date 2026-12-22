@@ -151,7 +151,7 @@ for (const layout of ['phone', 'desktop']) {
         await step('Export and import: a theme comes back as a new one, user names stay text', async () => {
             const result = await page.evaluate(async id => {
                 const script = [...document.querySelectorAll('script[src*="/third-party/"][src$="/index.js"]')].find(item => /PocketTavern/i.test(item.src)) ?? document.querySelector('script[src*="/third-party/"][src$="/index.js"]');
-                const { exportTheme, parseImport } = await import(new URL('src/themes/customize.js', script.src).href);
+                const { exportTheme, parseImport } = (await import(new URL('testing.js', script.src).href)).customize;
                 const theme = SillyTavern.getContext().extensionSettings.mobileUI.customThemes.find(item => item.id === id);
                 const text = exportTheme({ ...theme, name: '<img src=x onerror=alert(1)>' });
                 const back = parseImport(text);
@@ -179,7 +179,8 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, 'typed CSS applied', () => document.getElementById('pt-user-css')?.textContent.includes('.pt-test-rule'));
             await page.locator('#pt-appbar .pt-ab-back').click();
             await onPage(page, 'pt-css');
-            await page.evaluate(() => document.querySelector('#pt-page .pt-snippet-row .pt-toggle')?.click());
+            // The snippet just added, by its name: snippets already saved on this SillyTavern come first.
+            await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-snippet-row')].find(row => row.textContent.includes('Names in the accent colour'))?.querySelector('.pt-toggle')?.click());
             await waitFor(page, 'switched off', () => !document.getElementById('pt-user-css')?.textContent.includes('.name_text'));
             await page.screenshot({ path: `${OUT}/${layout}-css.png` });
         });

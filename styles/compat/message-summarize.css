@@ -1,4 +1,4 @@
-/* Message Summarize (qvink; src/compat/message-summarize.js): the summary under each message, its editor, a
+/* Message Summarize (qvink; src/compat/message-summarize.ts): the summary under each message, its editor, a
    message dimmed when it left the context, and its progress bar.
    Keyed on the extension's own markup, so without it nothing here matches (AGENTS.md → Engineering
    standards → Compatibility). */

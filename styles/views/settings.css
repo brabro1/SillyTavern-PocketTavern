@@ -1,4 +1,4 @@
-/* Settings → Appearance, Pocket Tavern and About (DESIGN.md → Settings inventory; src/views/appearance.js,
+/* Settings → Appearance, Pocket Tavern and About (DESIGN.md → Settings inventory; src/views/appearance.ts,
    pocket-tavern.js, about.js). The filter field and the theme cards are theirs. */
 
 /* A setting chosen with a segmented control: its name, the control, one line about the choice. */
@@ -8,7 +8,7 @@
 }
 
 /* Long choices ("Extra large", and longer words in other languages) wrap to two lines instead of being cut,
-   between words or at a soft hyphen (src/ui/segments.js), and only mid-word when a word cannot fit at all
+   between words or at a soft hyphen (src/ui/segments.ts), and only mid-word when a word cannot fit at all
    ("anywhere" broke "SillyTavern's" into "SillyTave / rn's"). */
 .pt-choice-setting .pt-segment {
     padding: var(--pt-space-1) var(--pt-space-2);

@@ -1,4 +1,4 @@
-/* Input History (src/compat/input-history.js): its arrows and history button at the end of the message box.
+/* Input History (src/compat/input-history.ts): its arrows and history button at the end of the message box.
    Keyed on the extension's own markup, so without it nothing here matches (AGENTS.md → Engineering
    standards → Compatibility). !important here beats the extension's own rules, as each comment says. */
 

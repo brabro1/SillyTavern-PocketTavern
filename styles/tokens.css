@@ -1,6 +1,6 @@
 /* Pocket Tavern's design tokens (DESIGN.md → Tokens): the only place raw colours, sizes, durations
    and layers are written. With "Your theme" the colours come from SillyTavern's own; a Pocket Tavern
-   theme sets them in src/themes/themes.js. */
+   theme sets them in src/themes/themes.ts. */
 
 :root {
     --pt-text-primary: var(--SmartThemeBodyColor, #eceef2);

@@ -1,0 +1,18 @@
+{
+    "name": "pocket-tavern",
+    "private": true,
+    "type": "module",
+    "description": "Builds Pocket Tavern. Not needed to use the extension: the built files in dist/ are committed.",
+    "scripts": {
+        "build": "node build.mjs",
+        "watch": "node build.mjs --watch",
+        "typecheck": "tsc -p .",
+        "check": "node tests/check.mjs"
+    },
+    "devDependencies": {
+        "@types/jquery": "3.5.33",
+        "@types/toastr": "2.1.43",
+        "esbuild": "0.28.2",
+        "typescript": "7.1.2"
+    }
+}

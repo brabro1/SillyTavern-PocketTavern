@@ -324,6 +324,37 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, 'the list', () => !document.getElementById('pt-page') && document.documentElement.dataset.ptPage === 'rightNavHolder');
         });
 
+        await step('picking a new still picture for a character, with Sharp pictures on, keeps Pocket Tavern running', async () => {
+            await page.evaluate(tapCharacter, 'Seraphina');
+            await waitFor(page, 'the page', () => document.getElementById('pt-page')?.dataset.page === 'pt-character');
+            await page.locator('#pt-page .pt-character-actions .pt-button', { hasText: 'Edit' }).click();
+            await waitFor(page, 'their card', () => document.getElementById('character_name_pole')?.value === 'Seraphina' && document.documentElement.classList.contains('pt-card-peek'));
+            const result = await page.evaluate(async () => {
+                const settings = SillyTavern.getContext().extensionSettings.mobileUI;
+                const was = settings.sharpPictures;
+                settings.sharpPictures = true;
+                try {
+                    const testing = await import('/scripts/extensions/third-party/SillyTavern-PocketTavern/dist/testing.js');
+                    const canvas = document.createElement('canvas');
+                    canvas.width = canvas.height = 8;
+                    const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
+                    const file = new File([blob], 'still.png', { type: 'image/png' });
+                    // SillyTavern's own picker input is not touched: a stand-in with its id and the picked file.
+                    await testing.pictures.onAvatarPicked({ target: { id: 'add_avatar_button', files: [file] } });
+                    // Pocket Tavern refreshes that character's pictures about a second later.
+                    await new Promise(done => setTimeout(done, 1800));
+                    return { on: document.documentElement.classList.contains('pt-on') };
+                } finally {
+                    settings.sharpPictures = was;
+                }
+            });
+            if (!result.on) throw new Error('Pocket Tavern stopped after a picture was picked');
+            await page.locator('#pt-appbar .pt-ab-back').click();
+            await waitFor(page, "back on Seraphina's page", () => document.getElementById('pt-page')?.dataset.page === 'pt-character' && !document.documentElement.classList.contains('pt-card-peek'));
+            await page.locator('#pt-appbar .pt-ab-back').click();
+            await waitFor(page, 'the list', () => !document.getElementById('pt-page') && document.documentElement.dataset.ptPage === 'rightNavHolder');
+        });
+
         await step(phone ? '‹ on the page goes back to the list' : 'Escape on the page goes back to the list', async () => {
             await page.evaluate(tapCharacter, 'Seraphina');
             await waitFor(page, 'the page again', () => document.getElementById('pt-page')?.dataset.page === 'pt-character');
@@ -427,12 +458,25 @@ for (const layout of ['phone', 'desktop']) {
             for (const want of ['Rename', 'Convert to Persona', 'Import Tags']) if (!rows.includes(want)) throw new Error(`More actions lacks ${want}: ${rows}`);
             if (rows.some(row => /Overrides|Gallery/.test(row))) throw new Error(`More actions offers a chat's item on a previewed card: ${rows}`);
             const renamed = `Seraphina PT ${layout}`;
+            // The character SillyTavern opens at start-up must follow the new file name, as with SillyTavern's own rename.
+            const activeBefore = await page.evaluate(async () => {
+                const st = await import('/script.js');
+                const was = st.active_character;
+                st.setActiveCharacter(SillyTavern.getContext().characters.find(character => character.name === 'Seraphina').avatar);
+                return was;
+            });
             try {
                 await rename(renamed);
                 if (await chatNow() !== start) throw new Error('Rename opened a chat');
                 const names = await page.evaluate(() => SillyTavern.getContext().characters.map(character => character.name));
                 if (!names.includes(renamed) || names.includes('Seraphina')) throw new Error(`rename did not happen: ${names}`);
+                const active = await page.evaluate(async name => {
+                    const st = await import('/script.js');
+                    return { active: st.active_character, avatar: SillyTavern.getContext().characters.find(character => character.name === name)?.avatar };
+                }, renamed);
+                if (active.active !== active.avatar) throw new Error(`the start-up character kept the old file name: ${JSON.stringify(active)}`);
             } finally {
+                await page.evaluate(async was => (await import('/script.js')).setActiveCharacter(was || null), activeBefore).catch(() => {});
                 if (await page.evaluate(() => SillyTavern.getContext().characters.some(character => character.name !== 'Seraphina' && character.name.startsWith('Seraphina PT')))) {
                     await page.keyboard.press('Escape');
                     await more();

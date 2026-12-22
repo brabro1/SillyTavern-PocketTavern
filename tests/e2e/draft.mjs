@@ -148,17 +148,14 @@ for (const layout of ['phone', 'desktop']) {
         await step('Draft helper 2.0: prompt hygiene (strip prefill, merge user turn), Clean mode & Smart auto-fallback work', async () => {
             // Test engine hygiene + output cleaner directly via dynamic import against the real extension module.
             const engineCheck = await page.evaluate(async () => {
-                const link = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].find(el => {
-                    try { return [...(el.sheet?.cssRules ?? [])].some(r => /styles\/tokens\.css/.test(r.href || r.cssText || '')); } catch { return false; }
-                });
+                const link = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].find(el => /PocketTavern|Mobile-UI/.test(el.href));
                 const candidates = [
-                    link ? new URL('./src/features/draft/engine.js', link.href).href : null,
-                    '/scripts/extensions/third-party/SillyTavern-PocketTavern/src/features/draft/engine.js',
-                    '/scripts/extensions/third-party/ST-Mobile-UI/src/features/draft/engine.js',
+                    link ? new URL('./testing.js', link.href).href : null,
+                    '/scripts/extensions/third-party/SillyTavern-PocketTavern/dist/testing.js',
                 ].filter(Boolean);
                 let mod = null;
                 for (const url of candidates) {
-                    try { mod = { ...(await import(url)), ...(await import(url.replace(/engine\.js$/, 'chat-prompt.js'))) }; break; } catch { /* try next folder name */ }
+                    try { const testing = await import(url); mod = { ...testing.draftEngine, ...testing.draftChatPrompt }; break; } catch { /* try next folder name */ }
                 }
                 if (!mod) throw new Error(`could not import draft engine from ${candidates.join(', ')}`);
                 const c = SillyTavern.getContext();
@@ -231,7 +228,7 @@ for (const layout of ['phone', 'desktop']) {
         await step('big presets (trackers, HUDs, reasoning sheets after the chat): their rules after the chat are left out and their panels cleaned off the draft', async () => {
             const result = await page.evaluate(async () => {
                 const base = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].map(el => el.href).find(href => /PocketTavern|Mobile-UI/.test(href));
-                const mod = { ...(await import(new URL('./src/features/draft/engine.js', base).href)), ...(await import(new URL('./src/features/draft/chat-prompt.js', base).href)) };
+                const mod = { ...((await import(new URL('./testing.js', base).href)).draftEngine), ...((await import(new URL('./testing.js', base).href)).draftChatPrompt) };
                 const s = { ...mod.DEFAULTS };
                 const r = { mode: 'user', who: 'Wren', user: 'Wren', char: 'Kestrel', other: 'Kestrel', cast: ['Kestrel'] };
                 const cases = [
@@ -306,7 +303,7 @@ for (const layout of ['phone', 'desktop']) {
         await step('a macro-built preset (Sola-style) keeps its prose, voice and jailbreak; its presentation, trackers, review sheet, word count and "only the user writes {{user}}" rules go', async () => {
             const result = await page.evaluate(async () => {
                 const base = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].map(el => el.href).find(href => /PocketTavern|Mobile-UI/.test(href));
-                const mod = await import(new URL('./src/features/draft/preset-filter.js', base).href);
+                const mod = (await import(new URL('./testing.js', base).href)).draftPresetFilter;
                 const prompt = [
                     '<sola>\n## mind\nI am the storyteller.\n</sola>',
                     '<user_persona>\nWren never lets anyone see her cry.\n</user_persona>',
@@ -332,8 +329,8 @@ for (const layout of ['phone', 'desktop']) {
         await step('every setting reaches the note: Clean mode never mentions a preset, Compact keeps the voice and "do not repeat", your own instruction gets {{voice}} and the markers, and the built-in one uses macros', async () => {
             const result = await page.evaluate(async () => {
                 const base = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].map(el => el.href).find(href => /PocketTavern|Mobile-UI/.test(href));
-                const engine = await import(new URL('./src/features/draft/engine.js', base).href);
-                const draft = await import(new URL('./src/features/draft/draft.js', base).href);
+                const engine = (await import(new URL('./testing.js', base).href)).draftEngine;
+                const draft = (await import(new URL('./testing.js', base).href)).draft;
                 const s = { ...engine.DEFAULTS, subjectByChat: {} };
                 const clean = engine.buildCleanPrompt('enhance', 'i wave', s, { subject: 'user' });
                 const compact = engine.buildNote('enhance', 'i wave', { ...s, instructionStyle: 'compact' }, { subject: 'user' });
@@ -355,8 +352,8 @@ for (const layout of ['phone', 'desktop']) {
         await step('Enhance keeps your text as the core and Write writes its own from your idea; an empty box never turns Enhance into Write; Length is said as paragraphs and words, and a far too long reply is cut back', async () => {
             const result = await page.evaluate(async () => {
                 const base = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].map(el => el.href).find(href => /PocketTavern|Mobile-UI/.test(href));
-                const engine = await import(new URL('./src/features/draft/engine.js', base).href);
-                const draft = await import(new URL('./src/features/draft/draft.js', base).href);
+                const engine = (await import(new URL('./testing.js', base).href)).draftEngine;
+                const draft = (await import(new URL('./testing.js', base).href)).draft;
                 const s = { ...engine.DEFAULTS, subjectByChat: {} };
                 const enhance = engine.buildNote('enhance', 'i wave and say hi', s, { subject: 'user' });
                 const write = engine.buildNote('write', 'i wave and say hi', s, { subject: 'user' });
@@ -385,8 +382,8 @@ for (const layout of ['phone', 'desktop']) {
         await step('"Writing as" in a group reaches every member and the narrator with Remember off; Undo stays with its chat', async () => {
             const result = await page.evaluate(async () => {
                 const base = [...document.querySelectorAll('link[rel="stylesheet"][href*="/extensions/third-party/"]')].map(el => el.href).find(href => /PocketTavern|Mobile-UI/.test(href));
-                const engine = await import(new URL('./src/features/draft/engine.js', base).href);
-                const draft = await import(new URL('./src/features/draft/draft.js', base).href);
+                const engine = (await import(new URL('./testing.js', base).href)).draftEngine;
+                const draft = (await import(new URL('./testing.js', base).href)).draft;
                 const c = SillyTavern.getContext();
                 const group = c.groups.find(g => g.members.filter(a => c.characters.some(ch => ch.avatar === a)).length >= 2);
                 if (!group) return { skipped: true };

@@ -21,7 +21,7 @@ This is the design and UX specification for Pocket Tavern 3.0, on **Phone** and 
 - Neon or coloured gradients, glows, glowing borders. (A neutral dark scrim under text on photos is allowed.)
 - `backdrop-filter` anywhere. It lags phone GPUs and breaks fixed layers (`AGENTS.md`, Known traps).
 - Cards inside cards.
-- Emoji as UI icons. Use the monochrome icon set in `src/ui/icons.js`.
+- Emoji as UI icons. Use the monochrome icon set in `src/ui/icons.ts`.
 - The words "Close" or "Done" as the control that dismisses something (use ✕).
 - −/+ steppers on continuous values (temperature, token counts), unless the person turns them on (Settings → Pocket Tavern → "− and + beside sliders"); then they are one pill: [− | value | +].
 - "More" catch-all menus, a sheet opened from another sheet, and two routes to the same screen.
@@ -172,7 +172,7 @@ Each one fills every colour role above, is flat (no gradients, no glows), and pa
 
 ### Icons
 
-One monochrome, stroke-based set (`src/ui/icons.js`), drawn in `currentColor`. 20px in rows, buttons and toolbars, 24px in the tab bar and rail. Directional icons (back, chevrons) mirror in RTL. Font Awesome icons from SillyTavern or extensions are mapped to the set where a match exists.
+One monochrome, stroke-based set (`src/ui/icons.ts`), drawn in `currentColor`. 20px in rows, buttons and toolbars, 24px in the tab bar and rail. Directional icons (back, chevrons) mirror in RTL. Font Awesome icons from SillyTavern or extensions are mapped to the set where a match exists.
 
 **One icon, one meaning** (the owner, 2026-12-15). Two different places, settings or features never share an icon, so a row can be found by its icon alone. Two exceptions keep the set learnable: the same action keeps its one icon everywhere (Delete, Copy, Duplicate, New, Import, Export, Rename, Close, Search), and a button that opens a place shows that place's icon (Show chats → Chats, Choose a character → Characters). `npm run check` lists icons used by more than one Settings row.
 
@@ -331,18 +331,18 @@ Pocket Tavern's look is four pages, each with one job, so nothing is set in two 
 - **Automatic** (default) uses the size rule above, and re-checks when the window changes size or turns.
 - **Phone** always uses the phone layout, at any size.
 - **Desktop** uses the desktop layout whenever the window is at least 768px wide (for example an iPad held upright). Below that it falls back to Phone, because the chat column needs its 480px.
-- Only one module (`src/shell/layout.js`) decides the layout and sets `pt-phone` or `pt-desktop`. Nothing else reads the window size to choose a layout.
+- Only one module (`src/shell/layout.ts`) decides the layout and sets `pt-phone` or `pt-desktop`. Nothing else reads the window size to choose a layout.
 
 **Both:**
 - **Focus:** every interactive element shows a 2px `--pt-accent` outline at 2px offset on `:focus-visible`. `outline: none` without a replacement is a bug.
 - **Text scaling:** layouts survive browser zoom up to 200% and Extra large text. No fixed heights on text containers.
 - **Reduced motion:** section 2, Motion.
-- **SillyTavern's popups** (`dialog.popup[open]`, `#shadow_popup` and the other popup ids listed in `src/st/selectors.js`): while one is open, `html.pt-st-popup` is on.
+- **SillyTavern's popups** (`dialog.popup[open]`, `#shadow_popup` and the other popup ids listed in `src/st/selectors.ts`): while one is open, `html.pt-st-popup` is on.
   - Pocket Tavern's own layers are `inert` (no taps, no focus).
   - Pocket Tavern's back gesture, `Esc` handling and keyboard offsets step aside.
   - The popup stays above everything (section 2, Z-index).
   - One observer, at most one check per frame, watches for popups opening and closing, and it is disconnected on teardown.
-- **The keyboard comes up only when you tap a field** (phone). Nothing Pocket Tavern does by itself focuses a field: a Draft helper result, Keep and Regenerate leave the keyboard down unless the message box already had it. SillyTavern's own focusing is held back too: the message box right after a chat opens, an edit box right after a tap elsewhere, and the search field of Chat files (`src/shell/focus-guard.js`). A field that opens because you asked to type in it (Rename, a new name) still takes the focus.
+- **The keyboard comes up only when you tap a field** (phone). Nothing Pocket Tavern does by itself focuses a field: a Draft helper result, Keep and Regenerate leave the keyboard down unless the message box already had it. SillyTavern's own focusing is held back too: the message box right after a chat opens, an edit box right after a tap elsewhere, and the search field of Chat files (`src/shell/focus-guard.ts`). A field that opens because you asked to type in it (Rename, a new name) still takes the focus.
 - **The keyboard is up** only while a text field (a text input, a text area, or editable text that is not disabled or read-only) has focus **and** the visible height is at least **120px** shorter than the full height. On iPhone and iPad, "visible" means the visual viewport against the window. On Android, it means the window against its largest height at this width. The check reruns on focus changes and on viewport resize and scroll, at most once per frame. The tab bar hiding and `pt-ios-kb` both use this one rule.
 
 **iPhone and iPad (Safari/WebKit):**
@@ -399,7 +399,7 @@ Shared behaviour is in `styles/base.css`: `.pt-focus` (the focus ring), `.pt-pre
 ### Headers and closing
 - **Place root:** title (`title`) at the start, up to two icon actions at the end.
 - **Pushed page:** ‹ at the start, title (`headline`, one line, ellipsis), up to two icon actions at the end.
-- **Sheets, dialogs and full-screen editors:** title (+ an optional subtitle, two lines at most) at the start, **✕ at the end**: a 44px icon button labelled "Close" for screen readers. Built by `src/shell/overlay.js` (`overlayHead`). If the thing needs saving, a primary **Save** pill sits just before ✕.
+- **Sheets, dialogs and full-screen editors:** title (+ an optional subtitle, two lines at most) at the start, **✕ at the end**: a 44px icon button labelled "Close" for screen readers. Built by `src/shell/overlay.ts` (`overlayHead`). If the thing needs saving, a primary **Save** pill sits just before ✕.
 - **Forms that apply as you go have no Save.** Forms that don't: on a phone the Save pill is full width at the bottom of the sheet. On desktop the dialog footer ends with a quiet Cancel and then Save.
 - Closing anything with unsaved input asks first ("Discard changes?").
 
@@ -489,7 +489,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **Titles** look like the title role but are not `h1`–`h3` elements (`AGENTS.md` → Known traps).
 
 ### Labelled toolbar
-- A row of SillyTavern's unlabelled icon buttons becomes one row: the one or two most used actions as labelled pill buttons (the main one in the accent), then a round 44px ⋯ that opens a menu naming every other action with an icon and, where the name alone is unclear, a one-line note (`src/st/toolbars.js`).
+- A row of SillyTavern's unlabelled icon buttons becomes one row: the one or two most used actions as labelled pill buttons (the main one in the accent), then a round 44px ⋯ that opens a menu naming every other action with an icon and, where the name alone is unclear, a one-line note (`src/st/toolbars.ts`).
 - Used for the Connection Profile row (Save, New; ⋯ Details, Edit, Load again, Delete profile), Formatting's Context, Instruct, System prompt and Reasoning templates (Save, Save as; ⋯ Rename, Import, Export template, Restore default, then Delete template), Quick Reply's set editor (its set picker across the width, then New set; ⋯ Rename, Duplicate, Import and Export set, then Delete set) and a lorebook's page (New entry; ⋯ Open all entries, Close all entries, Fill empty titles, Save this order, Reload entries, then Rename, Duplicate and Export lorebook, then Delete lorebook). The Presets card follows the same rule.
 - SillyTavern's buttons stay in place, hidden; each pill and menu row `click()`s one of them. Turning Pocket Tavern off removes the row and shows SillyTavern's buttons again.
 - A SillyTavern `<select>` used as a menu of actions (the character editor's More...) is a labelled **More actions** button with the same kind of menu; SillyTavern's own words name its rows.
@@ -502,7 +502,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - Each item runs SillyTavern's own control for that action (the control stays in place, hidden).
 
 ### Feedback
-- **Banner:** just under the header, floating over the top of the chat or page (desktop: over the chat column), on `--pt-surface-elevated` with the floating shadow: a 20px status-coloured icon, one sentence, and one quiet action. Newest on top; all of them live in one place (`src/shell/banners.js`). Used for problems that block work: server not answering, not connected (in a chat, after SillyTavern has had 2.5 s to connect by itself; **Fix** opens AI), translation unavailable; also a whole-chat translation's progress, with **Stop**. It disappears by itself when the problem is gone ("Back online" shows for a moment). It can only be dismissed if it does not block anything.
+- **Banner:** just under the header, floating over the top of the chat or page (desktop: over the chat column), on `--pt-surface-elevated` with the floating shadow: a 20px status-coloured icon, one sentence, and one quiet action. Newest on top; all of them live in one place (`src/shell/banners.ts`). Used for problems that block work: server not answering, not connected (in a chat, after SillyTavern has had 2.5 s to connect by itself; **Fix** opens AI), translation unavailable; also a whole-chat translation's progress, with **Stop**. It disappears by itself when the problem is gone ("Back online" shows for a moment). It can only be dismissed if it does not block anything.
 - **Toast** (SillyTavern's toasts, restyled):
   - Answers something the user just did, or reports an event they must know (the reply failed).
   - A calm card on `--pt-surface-elevated`: hairline, `--pt-radius`, `--pt-shadow-float`, a 20px status icon, the title in primary and the message in secondary text, and a 2px progress line. No coloured fill.
@@ -551,6 +551,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - The header changes at once.
   - If the messages take longer than 300ms to arrive, still placeholder messages cover the message area until they do, then fade out (`--pt-dur-fast`). There is no shimmer.
   - The placeholder layer sits outside `#chat` (`AGENTS.md` → Known traps).
+  - An empty chat (nothing in it yet, or every message deleted) never shows them.
   - Only the latest switch counts: opening another chat first cancels the earlier one's layer.
   - The chat opens at the latest message.
 - **Messages:**
@@ -638,7 +639,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - **Details** (creator's note and tags)
   - SillyTavern's Advanced definitions (personality, scenario, examples, prompt overrides) stay in its own popup, opened by the labelled **Advanced** button: showing them as a tab would mean moving SillyTavern's nodes (AGENTS.md → Rules, 4).
 - **Saving:** changes save as you type, through SillyTavern.
-- **Editing without opening the chat:** SillyTavern's form is filled for that character, and saves go to it. ★, Duplicate, Delete and the character's lorebook act on that character directly, through SillyTavern's own functions (its favourite toggle, `duplicateCharacter`, `deleteCharacter` after a question, `writeExtensionField`), so its chat stays shut. Everything else works on that character too, and its chat never opens (`src/st/character-actions.js`): linked personas and pictures from the web as Pocket Tavern sheets that write SillyTavern's own settings for that character; and in **More actions**, Rename (SillyTavern's rename endpoint, then the places that keep the old file name: tags, the character's extra lorebooks and Author's Note, group members, `CHARACTER_RENAMED`, and on request the name in past chats), Convert to persona, Link to World Info, Import card lore, Link to source, Replace / Update, Import tags and Welcome page assistant, each through the SillyTavern function or endpoint its own handler uses, given this character. Unsaved edits on the card are saved to it first. What belongs to a chat, not the character (Chat lore, the chat's settings overrides) and extensions' own items (the Gallery) are left out while the card is shown without its chat. Never point SillyTavern's current character at another character without opening its chat, or the open chat saves into the wrong folder.
+- **Editing without opening the chat:** SillyTavern's form is filled for that character, and saves go to it. ★, Duplicate, Delete and the character's lorebook act on that character directly, through SillyTavern's own functions (its favourite toggle, `duplicateCharacter`, `deleteCharacter` after a question, `writeExtensionField`), so its chat stays shut. Everything else works on that character too, and its chat never opens (`src/st/character-actions.ts`): linked personas and pictures from the web as Pocket Tavern sheets that write SillyTavern's own settings for that character; and in **More actions**, Rename (SillyTavern's rename endpoint, then the places that keep the old file name: tags, the character's extra lorebooks and Author's Note, group members, `CHARACTER_RENAMED`, and on request the name in past chats), Convert to persona, Link to World Info, Import card lore, Link to source, Replace / Update, Import tags and Welcome page assistant, each through the SillyTavern function or endpoint its own handler uses, given this character. Unsaved edits on the card are saved to it first. What belongs to a chat, not the character (Chat lore, the chat's settings overrides) and extensions' own items (the Gallery) are left out while the card is shown without its chat. Never point SillyTavern's current character at another character without opening its chat, or the open chat saves into the wrong folder.
 
 ### Lorebooks
 - **Top:** **Global lorebooks**, a picker row showing how many are on ("3 of 17"); it opens the lorebook multi-picker. With the Easy lorebook picker switch off, it opens SillyTavern's own list instead. Then **Activation settings** (SillyTavern's scan depth, budget and the rest, as a page), **New lorebook** and **Import** (SillyTavern's own buttons).
@@ -678,7 +679,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **Edit:** the picture and name, then its tools as labelled buttons (Rename, Sync name, Lore, Picture, Duplicate, Delete in red), then SillyTavern's own fields, and **Global Settings** styled with a quiet section heading and right-aligned toggle rows matching Settings.
 
 ### Using native SillyTavern
-"Use SillyTavern for now" (Settings → Pocket Tavern) switches to native SillyTavern for this visit. A single 44px **Back to Pocket Tavern** pill sits at the end side, just above SillyTavern's message box (never over Send), under SillyTavern's popups and toasts. It is the only thing Pocket Tavern leaves on SillyTavern's interface (`src/shell/native.js`).
+"Use SillyTavern for now" (Settings → Pocket Tavern) switches to native SillyTavern for this visit. A single 44px **Back to Pocket Tavern** pill sits at the end side, just above SillyTavern's message box (never over Send), under SillyTavern's popups and toasts. It is the only thing Pocket Tavern leaves on SillyTavern's interface (`src/shell/native.ts`).
 
 **If Pocket Tavern breaks,** it does the same thing by itself (`AGENTS.md` → Rules, 10). It removes everything it added, SillyTavern's own interface shows, and one toast says: "Something went wrong in Pocket Tavern, so SillyTavern's own screens are showing. Your chats are safe." The Back to Pocket Tavern pill is there to try again. Reloading the page also starts Pocket Tavern again.
 

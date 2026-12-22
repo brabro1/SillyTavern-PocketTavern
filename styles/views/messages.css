@@ -1,4 +1,4 @@
-/* Messages in the chat (DESIGN.md → Key screens → The chat → Messages; src/views/messages.js): versions,
+/* Messages in the chat (DESIGN.md → Key screens → The chat → Messages; src/views/messages.ts): versions,
    thinking, long messages that fold, dragging the last reply sideways, and Jump to latest. The messages are
    SillyTavern's own (#chat .mes); the card layout itself is in styles/st/chat-look.css. */
 

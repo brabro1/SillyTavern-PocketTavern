@@ -19,7 +19,7 @@ html.pt-ios {
 
 /* --pt-bottom and --pt-page-h follow Safari's keyboard too: styles/shell/app-shell.css.
    --pt-ios-top and --pt-ios-h are set only on the elements that follow the keyboard, by script
-   (src/core/activation.js → IOS_KEYBOARD_ELEMENTS), and do not inherit, so a change restyles those alone. */
+   (src/core/activation.ts → IOS_KEYBOARD_ELEMENTS), and do not inherit, so a change restyles those alone. */
 @property --pt-ios-top {
     syntax: '*';
     inherits: false;

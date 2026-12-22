@@ -1,5 +1,5 @@
 /* SillyTavern's Characters screens while Pocket Tavern is on (DESIGN.md → Cards → Character card, Key screens →
-   Character page and editor; src/st/characters.js): the list as picture cards with labelled tools
+   Character page and editor; src/st/characters.ts): the list as picture cards with labelled tools
    strip, and the character editor's card with its tabs. Moved whole from styles/legacy.css (M3); the rules
    that use !important beat SillyTavern's own list and form styles. */
 
@@ -697,7 +697,7 @@ html.pt-charpage .pt-ctool-add {
 }
 
 /* SillyTavern's filter buttons and its favourites row are Pocket Tavern's Filter sheet and Favorites row now
-   (src/st/character-list.js). The buttons stay in the page, hidden, and are clicked from the sheet; a folder's
+   (src/st/character-list.ts). The buttons stay in the page, hidden, and are clicked from the sheet; a folder's
    breadcrumb (.rm_tag_bogus_drilldown) still shows. The !important beats SillyTavern's flex. */
 html.pt-charpage #rm_characters_block .rm_tag_filter,
 html.pt-charpage #right-nav-panel #CharListButtonAndHotSwaps {
@@ -863,7 +863,7 @@ html.pt-charpage .pt-quick-tag-dot {
     border: 1px solid var(--pt-border);
 }
 
-/* The top of the list (src/st/character-list.js): Favorites as picks, then "All characters" with the count.
+/* The top of the list (src/st/character-list.ts): Favorites as picks, then "All characters" with the count.
    It spans every column of the grid. */
 html.pt-charpage #rm_print_characters_block > .pt-char-top {
     grid-column: 1 / -1;
@@ -1291,7 +1291,7 @@ html.pt-on #right-nav-panel #rm_button_characters {
     display: none !important;
 }
 
-/* The Filter sheet (src/st/character-list.js): a tag's own colour as a dot, a one-line hint, and an active
+/* The Filter sheet (src/st/character-list.ts): a tag's own colour as a dot, a one-line hint, and an active
    filter's value in the accent. */
 .pt-filter-hint {
     margin: 0 var(--pt-space-1) var(--pt-space-3);
@@ -1409,7 +1409,7 @@ html.pt-touch .rm_tag_filter .tag.actionable .tag_name {
     width: auto;
 }
 
-/* SillyTavern's More... picker gives way to More actions (src/st/characters.js → openMoreSheet), a button like
+/* SillyTavern's More... picker gives way to More actions (src/st/characters.ts → openMoreSheet), a button like
    the card's others whose sheet names each action. !important beats SillyTavern's `.text_pole` display. */
 html.pt-charpage #char-management-dropdown {
     display: none !important;

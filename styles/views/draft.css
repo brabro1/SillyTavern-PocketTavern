@@ -1,5 +1,5 @@
-/* The Draft helper (DESIGN.md → The chat → Message box → Draft helper; src/views/draft-bar.js,
-   src/views/draft-settings.js): the result bar above the message box, Refine and the note preview. */
+/* The Draft helper (DESIGN.md → The chat → Message box → Draft helper; src/views/draft-bar.ts,
+   src/views/draft-settings.ts): the result bar above the message box, Refine and the note preview. */
 
 /* The result bar: one row of 44px pills that scrolls sideways when narrow, right above the message box. */
 html.pt-on .pt-draft-bar {

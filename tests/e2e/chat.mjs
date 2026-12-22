@@ -249,6 +249,27 @@ for (const layout of ['phone', 'desktop']) {
             await page.waitForFunction(() => !document.querySelector('.pt-chat-loading'), null, { timeout: 2000 });
         });
 
+        await step('deleting every message leaves an empty chat, without loading placeholders over it', async () => {
+            await page.evaluate(async () => {
+                const context = SillyTavern.getContext();
+                window.__ptMessages = structuredClone(context.chat);
+                while (context.chat.length) await context.deleteLastMessage();
+            });
+            try {
+                await page.waitForTimeout(900);
+                const left = await page.evaluate(() => ({ messages: document.querySelectorAll('#chat .mes').length, placeholders: !!document.querySelector('.pt-chat-loading') }));
+                if (left.messages || left.placeholders) throw new Error(JSON.stringify(left));
+            } finally {
+                await page.evaluate(async () => {
+                    const context = SillyTavern.getContext();
+                    context.chat.splice(0, context.chat.length, ...window.__ptMessages);
+                    await context.saveChat();
+                    await context.reloadCurrentChat();
+                });
+                await page.waitForTimeout(500);
+            }
+        });
+
         await step('RP formatting bar appears when focusing the message box and wraps text cleanly', async () => {
             try {
                 await page.locator('#send_textarea').click();
@@ -411,7 +432,7 @@ for (const layout of ['phone', 'desktop']) {
             const ctxInfo = await page.evaluate(async () => {
                 const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
                 const base = link ? new URL('.', link.href).href : `${location.origin}/scripts/extensions/third-party/ST-Mobile-UI/`;
-                const mod = await import(`${base}src/features/context-ring.js`);
+                const mod = (await import(`${base}testing.js`)).contextRing;
                 const prev = { used: mod.meter.used, max: mod.meter.max, breakdown: mod.meter.breakdown };
                 mod.meter.used = 4600;
                 mod.meter.max = 10000;
@@ -639,6 +660,32 @@ for (const layout of ['phone', 'desktop']) {
                     await page.waitForFunction(() => !document.getElementById('curEditTextarea'), null, { timeout: 5000 }).catch(() => {});
                 }
             }
+        });
+
+        await step('the unsent message is kept even when SillyTavern reports the same chat again while you type', async () => {
+            const result = await page.evaluate(async () => {
+                const ctx = SillyTavern.getContext();
+                const settings = ctx.extensionSettings.mobileUI;
+                const was = settings.saveDrafts;
+                settings.saveDrafts = true;
+                const box = document.getElementById('send_textarea');
+                const text = `PT draft check ${Date.now()}`;
+                try {
+                    box.value = text;
+                    box.dispatchEvent(new Event('input', { bubbles: true }));
+                    // Within the 400 ms before the draft is written, SillyTavern says the same chat changed.
+                    await ctx.eventSource.emit(ctx.eventTypes.CHAT_CHANGED, ctx.getCurrentChatId());
+                    await new Promise(done => setTimeout(done, 700));
+                    const kept = Object.keys(localStorage).some(key => key.startsWith('pt_draft:') && localStorage.getItem(key) === text);
+                    return { kept };
+                } finally {
+                    box.value = '';
+                    box.dispatchEvent(new Event('input', { bubbles: true }));
+                    await new Promise(done => setTimeout(done, 500));
+                    settings.saveDrafts = was;
+                }
+            });
+            if (!result.kept) throw new Error('the draft typed just before was not saved');
         });
 
         await step('no errors from Pocket Tavern', async () => {
