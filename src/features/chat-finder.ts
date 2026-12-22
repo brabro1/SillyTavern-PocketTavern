@@ -7,6 +7,7 @@ import { unfold } from '../views/messages.ts';
 import { CHAT } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
 import { bringMessage } from './chat-scroll.ts';
+import { sceneAside } from './scene.ts';
 
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'chat finder';
@@ -131,6 +132,7 @@ function runChatSearch() {
 }
 
 export function openChatFinder() {
+    sceneAside();
     if (finder.bar) {
         finder.bar.querySelector('input')!.focus();
         return;

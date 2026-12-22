@@ -7,6 +7,7 @@ import { h } from '../core/dom.ts';
 import { PICTURE_MENU_ITEMS } from '../st/selectors.ts';
 import { t } from '../core/i18n.ts';
 import { openChatFinder } from '../features/chat-finder.ts';
+import { isScene, toggleScene } from '../features/scene.ts';
 import { cancelDraft, canUndo, cycleWritingAs, draftRunning, isDrafting, previewNote, refineChoices, refineDraft, runDraft, startDraft, stopDraft, undoDraft, writingAsName } from '../features/draft/draft.ts';
 import { openTranslateSheet } from '../features/translate.ts';
 import { isFocusMode, toggleFocusMode } from './app-shell.ts';
@@ -285,6 +286,11 @@ export function openChatMenu() {
                 closeSheet(true);
                 openPage('pt-story');
             },
+            scene: deps.settings().chatStyle ? () => {
+                closeSheet(true);
+                toggleScene();
+            } : null,
+            inScene: isScene(),
             focus: () => {
                 closeSheet(true);
                 toggleFocusMode();

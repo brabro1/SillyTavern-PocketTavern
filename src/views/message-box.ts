@@ -40,7 +40,7 @@ export const composer = {
 };
 
 /** Elements that read --pt-form-h (non-inheriting @property so typing never restyles #chat's messages). */
-const FORM_HEIGHT_TARGETS = `${CHAT}, .pt-jump, .pt-typing-pill, #pt-format-bar`;
+const FORM_HEIGHT_TARGETS = `${CHAT}, .pt-jump, .pt-typing-pill, #pt-format-bar, .pt-scene-panel`;
 
 function setFormHeightVar(height: number | null) {
     if (height === null) {

@@ -15,6 +15,7 @@ import type { Theme } from './themes.ts';
 import { applyCustomize, applyUserCss, themesOf } from './customize.ts';
 import { activeCharAccent } from '../features/char-accent.ts';
 import { syncChatCover } from '../features/chat-cover.ts';
+import { sceneChanged } from '../features/scene.ts';
 import { iconCss, iconUrl } from '../ui/icons.ts';
 import { SETTINGS_OWN_PAGES } from '../views/settings.ts';
 import { safe } from '../core/lifecycle.ts';
@@ -144,6 +145,7 @@ function watchBackground() {
             syncGlass();
             // A picture behind the chat takes the place of the Picture first cover, and gives it back.
             syncChatCover();
+            sceneChanged();
         }));
     }));
     for (const target of targets) glassWatch.observer!.observe(target, { attributes: true, attributeFilter: ['style', 'class'] });

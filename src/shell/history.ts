@@ -5,6 +5,7 @@
 import { CHARACTER_LIBRARY_OVERLAY } from '../compat/character-library.ts';
 import { closeGuidedPopup, guidedPopups, isGuidedPopup, openGuidedPopups } from '../compat/guided-generations.ts';
 import { chatFinderOpen, closeChatFinder } from '../features/chat-finder.ts';
+import { sceneAside } from '../features/scene.ts';
 import { closeViewer, viewerOpen } from '../features/picture-viewer.ts';
 import { closeFullscreenEditor, fullscreenEditorOpen } from '../features/fullscreen-editor.ts';
 import { leavePromptEditor, promptEditorOpen, promptFull, setPromptFull } from '../st/ai.ts';
@@ -79,6 +80,7 @@ function saveEditor() {
 export function syncEditorState() {
     const on = deps.active() && editorOpen();
     document.documentElement.classList.toggle('pt-editing', on);
+    if (on) sceneAside();
     // The message being edited is marked, so the full-page editor's size (styles/shell/app-shell.css →
     // --pt-bottom) is set on it alone and not on every message of the chat.
     const host = on ? editingTextarea()?.closest('.mes') : null;

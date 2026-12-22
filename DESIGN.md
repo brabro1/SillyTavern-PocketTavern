@@ -580,7 +580,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - **Focus mode on a phone** gives the chat the whole screen: the top bar and the tabs go away, and the browser's own bars too where the browser lets a page go full screen (not iPhone Safari, where only Pocket Tavern's bars go). A quiet round button in the top-end corner, the system's Back or leaving full screen ends it.
   - Tapping the avatar or name opens the character page (for a group, the group's page).
   - The header never shows connection state.
-  - ⋯ holds, in order: Search this chat, Story (its page, below), Focus mode (the whole screen for the chat on a phone, no rail or panel on desktop), Translate chat, Rename, SillyTavern's own items for this chat when they apply (Save checkpoint, Back to parent chat, Convert to group), and Chat files (SillyTavern's list of saved chats, where a chat is exported or deleted). Then, in its own group in danger red, Delete messages.
+  - ⋯ holds, in order: Search this chat, Story (its page, below), Scene view (below), Focus mode (the whole screen for the chat on a phone, no rail or panel on desktop), Translate chat, Rename, SillyTavern's own items for this chat when they apply (Save checkpoint, Back to parent chat, Convert to group), and Chat files (SillyTavern's list of saved chats, where a chat is exported or deleted). Then, in its own group in danger red, Delete messages.
 - **The model on a reply:** a quiet pill right after the character's name (`--pt-text-xs`, secondary text, on a faint fill of the text colour) names the model that wrote that version, as SillyTavern saved it (`extra.model`): only the model's own name, without the provider's path, a date stamp or a file ending (`openrouter/anthropic/claude-sonnet-4-5-20250929` → `claude-sonnet-4-5`). Its title gives the API and the full name. When the header is narrower than 300px it sits after the time on the second line, so the name is never cut for it. It replaces SillyTavern's own model icon beside the time. User messages and replies without a saved model show none. Settings → Pocket Tavern → **Model on replies** turns it off.
 - **Opening a chat:**
   - The header changes at once.
@@ -641,6 +641,16 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - Phone: full screen, with ✕, title, and Save.
   - Desktop: in place, with Cancel and Save under the text.
   - Unsaved changes ask before closing.
+
+### Scene view (the chat as a scene)
+Another way to read and play the open chat: the character on screen, and the story a few lines at a time above the message box. **Scene view** in the chat's ⋯, under Story; while it is on, that row and a button in the header say **Show as chat**. It is kept with the chat (`chatMetadata.pocket_tavern`), so a chat that is a scene opens as one.
+- **Behind:** the chat's background picture when one shows; else the character's own picture, large, out of focus and darker.
+- **The character:** with SillyTavern's emotion pictures, the one for the mood SillyTavern gave the reply (its fallback, then neutral, otherwise). With one picture only, that picture fills a phone, and stands at full height with soft sides on a computer. A new picture fades in over the old one. In a group on a computer the one who speaks is in the middle, up to two others who spoke lately stand further back in less light; a phone shows only the one who speaks.
+- **The panel** is one piece with the message box: `--pt-bg` at 93%, the radius of cards, the name in the accent, then two to five lines at the chat's own text size, font and colours. It is cut between sentences, never inside a quote; a list, code or a picture stands alone.
+- **Going on:** tap or click anywhere on the scene, Space or →; ‹ or ← goes back, into earlier messages too. A dash for each part shows how far you are (more than ten: "3 / 20"). At the end of the newest reply **Another version** takes the place of "Tap to go on". A new message starts at its first lines, and while it is written the last lines grow and say "Writing…".
+- **The header** keeps its place and buttons, on a shade of `--pt-bg` that fades into the picture. Focus mode works as in a chat.
+- **When the messages themselves are needed** (Search this chat, a saved moment, editing, Delete messages) the chat shows by itself, and the header's button goes back to the scene.
+- **Never:** a second message box, moods guessed by Pocket Tavern, or anything written to the chat. The chat stays under it, unseen, so SillyTavern and extensions go on working with it.
 
 ### Story (a chat's own page)
 Opened from the chat's ⋯. It answers what a reader asks after time away: where was I, what did I love, what else did I try. On a phone it covers the chat and ‹ goes back to it; on desktop it is in the panel beside the chat, where no rail icon is lit for it. One segmented control under the title: **Recap | Moments | Map**. It opens on the tab you left it on.

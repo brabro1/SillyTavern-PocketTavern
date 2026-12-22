@@ -211,10 +211,18 @@ async function walk(layout) {
             await page.keyboard.press('Escape');
             await wait(400);
         }
+        const scene = async name => {
+            await page.evaluate(() => [...document.querySelectorAll('.pt-ab-menu')].find(item => item.checkVisibility())?.click());
+            await wait(500);
+            await page.locator('#pt-sheet .pt-list-row', { hasText: name }).click();
+            await wait(900);
+        };
+        await step('A chat as a scene', () => scene('Scene view'));
+        await scene('Show as chat');
         await step('Story', async () => {
             await page.evaluate(() => [...document.querySelectorAll('.pt-ab-menu')].find(item => item.checkVisibility())?.click());
             await wait(500);
-            await page.locator('#pt-sheet .pt-list-row', { hasText: 'Story' }).click();
+            await page.locator('#pt-sheet .pt-list-row', { hasText: /^Story/ }).click();
         });
         for (const part of ['Moments', 'Map']) await step(`Story, ${part}`, () => page.locator('#pt-page .pt-segment', { hasText: part }).click());
     } finally {

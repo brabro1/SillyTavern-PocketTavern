@@ -8,6 +8,7 @@ import { watchChatLoading } from '../features/chat-loading.ts';
 import { cancelSwipe, foldLongMessages, markSingleVersions, onSwipeEnd, onSwipeMove, onSwipeStart, onSwipedEvent, syncDeleteMode, syncJumpButton, syncTypingIndicator, updateJump } from '../views/messages.ts';
 import { syncCharAccent } from '../features/char-accent.ts';
 import { syncChatCover } from '../features/chat-cover.ts';
+import { sceneChanged, syncScene } from '../features/scene.ts';
 import { syncFormatBar } from '../features/format-bar.ts';
 import { syncPinnedMarks } from '../features/message-pins.ts';
 import { promptEditor, syncPromptEditorSession, syncPromptNameBox, syncPresetTabs, syncTriggerChips } from '../st/ai.ts';
@@ -104,6 +105,7 @@ export function onGenerating(on: boolean, type = '') {
     extras.generatingType = on ? (type || 'normal') : '';
     updateJump();
     syncTypingIndicator();
+    sceneChanged();
     setAwake(on);
 }
 
@@ -125,6 +127,7 @@ export function syncExtras() {
     syncTypingIndicator();
     syncCharAccent();
     syncChatCover();
+    syncScene();
     foldLongMessages();
     markMissingAvatars();
     syncLoreEntries();

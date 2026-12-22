@@ -20,6 +20,7 @@ import { markMissingAvatars, onAvatarError } from '../features/missing-avatars.t
 import { updatePersonaButton } from '../views/message-box.ts';
 import { holdAtNewest, primeChatSizes } from '../features/chat-scroll.ts';
 import { loadMeterFromHistory, meter, onPromptReady, renderMeter } from '../features/context-ring.ts';
+import { sceneSwiped, syncScene } from '../features/scene.ts';
 import { closeChatFinder } from '../features/chat-finder.ts';
 import { clearDraft, restoreDraft } from '../features/drafts.ts';
 import { applyPendingAnimated } from '../features/pictures.ts';
@@ -212,6 +213,7 @@ function init() {
         currentShell()?.onChatChanged();
         syncCharAccent();
         syncChatCover();
+        syncScene();
         if (document.body.dataset.generating !== 'true') onGenerating(false);
         else syncTypingIndicator();
         guardKeyboard();
@@ -299,6 +301,7 @@ function init() {
     for (const name of ['CHARACTER_MESSAGE_RENDERED', 'USER_MESSAGE_RENDERED']) {
         if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, id => queueAutoTranslate(id)));
     }
+    if (event_types.MESSAGE_SWIPED) eventSource?.on?.(event_types.MESSAGE_SWIPED, safe(SOURCE, sceneSwiped));
     for (const name of ['MESSAGE_EDITED', 'MESSAGE_SWIPED']) {
         if (event_types[name]) {
             eventSource?.on?.(event_types[name], safe(SOURCE, id => {

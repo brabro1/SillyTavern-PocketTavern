@@ -1,0 +1,338 @@
+/* Scene view (DESIGN.md → Scene view; src/features/scene.ts): the stage behind the chat, the panel with a few lines,
+   and what steps back while they show. */
+
+/* -- The chat, unseen but there: SillyTavern and extensions go on working with it. -- */
+
+html.pt-scene #chat {
+    visibility: hidden;
+}
+
+/* SillyTavern's own character picture and its visual novel layer: the stage shows them. */
+html.pt-scene :is(#expression-wrapper, #visual-novel-wrapper) {
+    visibility: hidden;
+}
+
+/* A tap beside the panel lands on the stage, which goes on. */
+html.pt-scene #sheld {
+    pointer-events: none;
+}
+
+html.pt-on.pt-scene :is(.pt-jump, .pt-typing-pill, #pt-chat-cover, #pt-bg-dim) {
+    display: none;
+}
+
+/* -- The stage --------------------------------------------------------------- */
+
+.pt-scene-stage {
+    position: fixed;
+    top: 0;
+    right: var(--pt-right, 0px);
+    bottom: 0;
+    left: var(--pt-left, 0px);
+    z-index: 1;
+    overflow: hidden;
+    background: var(--pt-bg);
+}
+
+html.pt-phone.pt-page-open .pt-scene-stage,
+html.pt-panel-full .pt-scene-stage {
+    display: none;
+}
+
+.pt-scene-back {
+    position: absolute;
+    inset: 0;
+    background-position: 50% 30%;
+    background-size: cover;
+}
+
+/* The character's own picture as the place they are in: out of focus and darker, so they stand out from it. */
+.pt-scene-back--soft {
+    inset: -40px;
+    filter: blur(28px) brightness(0.55);
+}
+
+.pt-scene-person {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    height: clamp(72%, 184vw, 82%);
+    transform: translateX(-50%);
+}
+
+.pt-scene-person img {
+    display: block;
+    width: auto;
+    max-width: none;
+    height: 100%;
+}
+
+.pt-scene-person--out {
+    opacity: 0;
+    transition: opacity var(--pt-dur-slow) var(--pt-ease);
+}
+
+/* With one picture only, it is the scene: it fills a phone, and stands at full height on a computer. */
+html.pt-phone .pt-scene-person--portrait {
+    inset: 0;
+    height: auto;
+    transform: none;
+}
+
+html.pt-phone .pt-scene-person--portrait img {
+    width: 100%;
+    object-fit: cover;
+    object-position: 50% 20%;
+}
+
+html.pt-desktop .pt-scene-person {
+    height: 94%;
+}
+
+html.pt-desktop .pt-scene-person--portrait {
+    height: 100%;
+}
+
+html.pt-desktop .pt-scene-person--portrait img {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+}
+
+/* The others in a group: further back, and in less light than who is speaking. */
+html.pt-desktop .pt-scene-person:is(.pt-scene-person--left, .pt-scene-person--right) {
+    height: 74%;
+    filter: brightness(0.5);
+}
+
+html.pt-desktop .pt-scene-person--portrait:is(.pt-scene-person--left, .pt-scene-person--right) img {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent), linear-gradient(to bottom, transparent, #000 24%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent), linear-gradient(to bottom, transparent, #000 24%);
+    mask-composite: intersect;
+}
+
+.pt-scene-person--left {
+    left: 20%;
+}
+
+.pt-scene-person--right {
+    left: 80%;
+}
+
+.pt-scene-person--lead {
+    z-index: 1;
+}
+
+/* -- The panel: the words and the message box are one piece ------------------ */
+
+.pt-scene-panel {
+    position: absolute;
+    right: calc(var(--pt-space-2) + var(--pt-safe-right));
+    bottom: var(--pt-space-2);
+    left: calc(var(--pt-space-2) + var(--pt-safe-left));
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-2);
+    padding: var(--pt-space-4) var(--pt-space-4) calc(var(--pt-form-h, 84px) - var(--pt-space-2));
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: color-mix(in srgb, var(--pt-bg) 93%, transparent);
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.pt-rtl .pt-scene-panel {
+    direction: rtl;
+}
+
+html.pt-rtl .pt-scene-foot :is(.pt-icon-button-icon, .pt-scene-on:last-child > .pt-scene-on-icon) {
+    transform: scaleX(-1);
+}
+
+html.pt-on.pt-chat.pt-scene:not(.pt-docked) #form_sheld {
+    padding: 0 var(--pt-space-4) var(--pt-space-4);
+}
+
+html.pt-scene #form_sheld::before {
+    content: none;
+}
+
+/* The formatting buttons sit between the words and the message box. */
+html.pt-fmt-open:not(.pt-docked) .pt-scene-panel {
+    padding-bottom: calc(var(--pt-form-h, 84px) + 36px);
+}
+
+html.pt-scene:not(.pt-docked) .pt-fmt-bar {
+    inset-inline: calc(var(--pt-space-4) + var(--pt-safe-left)) calc(var(--pt-space-4) + var(--pt-safe-right));
+}
+
+html.pt-docked .pt-scene-panel {
+    bottom: calc(var(--pt-form-h, 84px) + var(--pt-space-2));
+    padding-bottom: var(--pt-space-2);
+}
+
+html.pt-docked.pt-fmt-open .pt-scene-panel {
+    bottom: calc(var(--pt-form-h, 84px) + 56px);
+}
+
+.pt-scene-name {
+    overflow: hidden;
+    color: var(--pt-accent);
+    font-size: var(--pt-text-body);
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-scene-name--you {
+    color: var(--pt-text-secondary);
+}
+
+/* Room for four lines, so most of the story reads without the panel moving. */
+.pt-scene-text {
+    min-height: 6.4em;
+    max-height: 38vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-family: var(--mainFontFamily);
+    font-size: calc(var(--pt-text-chat) * var(--fontScale, 1) * var(--pt-text-scale, 1));
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+/* A phone held sideways: the words take the room they need, no more. */
+@media (max-height: 520px) {
+    .pt-scene-text {
+        min-height: 0;
+        max-height: 26vh;
+    }
+}
+
+html.pt-keyboard .pt-scene-text {
+    min-height: 0;
+    max-height: 22vh;
+}
+
+.pt-scene-text > :first-child {
+    margin-top: 0;
+}
+
+.pt-scene-text > :last-child {
+    margin-bottom: 0;
+}
+
+.pt-scene-text p {
+    margin: 0 0 0.6em;
+}
+
+.pt-scene-text q {
+    color: var(--SmartThemeQuoteColor);
+}
+
+/* The quote marks are in the text, as in SillyTavern's messages. */
+.pt-scene-text q::before,
+.pt-scene-text q::after {
+    content: '';
+}
+
+.pt-scene-text :is(em, i) {
+    color: var(--SmartThemeEmColor);
+}
+
+.pt-scene-text :is(img, video) {
+    max-width: 100%;
+    max-height: 30vh;
+    border-radius: var(--pt-radius-sm);
+}
+
+.pt-scene-text pre {
+    overflow-x: auto;
+}
+
+.pt-scene-foot {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    min-height: 44px;
+    margin-inline: calc(-1 * var(--pt-space-3)) calc(-1 * var(--pt-space-2));
+}
+
+.pt-scene-foot > .pt-icon-button[hidden] {
+    display: none;
+}
+
+.pt-scene-dashes {
+    display: flex;
+    flex: 1 1 auto;
+    gap: var(--pt-space-1);
+    min-width: 0;
+}
+
+.pt-scene-foot > .pt-icon-button[hidden] + .pt-scene-dashes {
+    padding-inline-start: var(--pt-space-3);
+}
+
+.pt-scene-dash {
+    flex: 0 1 18px;
+    height: 3px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--pt-text-primary) 22%, transparent);
+}
+
+.pt-scene-dash--on {
+    background: var(--pt-accent);
+}
+
+.pt-scene-count {
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.pt-scene-on {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--pt-space-1);
+    min-height: 44px;
+    margin: 0;
+    padding: 0 var(--pt-space-2);
+    border: 0;
+    border-radius: var(--pt-radius-sm);
+    background: transparent;
+    color: var(--pt-text-secondary);
+    font-family: inherit;
+    font-size: var(--pt-text-sm);
+    cursor: pointer;
+}
+
+.pt-scene-on[hidden] {
+    display: none;
+}
+
+.pt-scene-on-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.pt-scene-on--writing .pt-scene-on-icon {
+    display: none;
+}
+
+html.pt-motion-full .pt-scene-on--writing > span {
+    animation: pt-pulse 1.6s ease-in-out infinite;
+}
+
+/* -- The header has no colour of its own over the scene, only a shade its title reads on. -- */
+
+html.pt-phone.pt-scene:not(.pt-page-open) .pt-appbar,
+html.pt-desktop.pt-shell.pt-scene .pt-appbar:not(.pt-ab-page, .pt-ab-chats-panel) .pt-ab-main,
+html.pt-desktop.pt-shell.pt-scene .pt-appbar.pt-ab-chats-panel .pt-ab-main,
+html.pt-desktop.pt-shell.pt-scene .pt-ab-desk-chat {
+    border-color: transparent;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--pt-bg) 88%, transparent), color-mix(in srgb, var(--pt-bg) 55%, transparent) 60%, transparent) no-repeat;
+    box-shadow: none;
+}

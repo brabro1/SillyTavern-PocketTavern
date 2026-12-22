@@ -314,7 +314,7 @@ for (const layout of ['phone', 'desktop']) {
                 await page.locator('#pt-sheet .pt-menu-row', { hasText: 'Save moment' }).click();
                 await page.waitForFunction(() => !!document.querySelector('#chat .mes.last_mes.pt-mes-pinned'), null, { timeout: 5000 });
                 await page.locator('#pt-appbar .pt-ab-menu').click();
-                await page.locator('#pt-sheet .pt-list-row', { hasText: 'Story' }).click();
+                await page.locator('#pt-sheet .pt-list-row', { hasText: /^Story/ }).click();
                 await page.waitForFunction(() => document.documentElement.dataset.ptPage === 'pt-story', null, { timeout: 5000 });
                 await page.locator('#pt-page .pt-segment', { hasText: 'Moments' }).click();
                 await page.locator('#pt-page .pt-list-row .pt-icon-button').first().click();

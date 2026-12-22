@@ -90,7 +90,7 @@ for (const layout of ['phone', 'desktop']) {
 
         await step('the chat\'s ⋯ opens Story on Recap, with nothing written yet and the chat in numbers', async () => {
             await page.evaluate(() => [...document.querySelectorAll('.pt-ab-menu')].find(el => el.checkVisibility()).click());
-            await page.locator('#pt-sheet .pt-list-row', { hasText: 'Story' }).click();
+            await page.locator('#pt-sheet .pt-list-row', { hasText: /^Story/ }).click();
             await waitFor(page, 'Story', () => document.documentElement.dataset.ptPage === 'pt-story' && !!document.querySelector('#pt-page .pt-button--primary'));
             const rows = await text(page, '.pt-list-row-title');
             if (!rows.includes('Words') || !rows.includes('Written by you')) throw new Error(rows.join());
@@ -141,7 +141,7 @@ for (const layout of ['phone', 'desktop']) {
                 return !!mes && mes.top > 0 && mes.bottom < innerHeight;
             }, null, 15000);
             if (phone !== await page.evaluate(() => !document.documentElement.dataset.ptPage)) throw new Error('the page should make way on a phone and stay on desktop');
-            if (phone) await page.evaluate(() => document.querySelector('#pt-appbar .pt-ab-menu').click()).then(() => page.locator('#pt-sheet .pt-list-row', { hasText: 'Story' }).click());
+            if (phone) await page.evaluate(() => document.querySelector('#pt-appbar .pt-ab-menu').click()).then(() => page.locator('#pt-sheet .pt-list-row', { hasText: /^Story/ }).click());
             await waitFor(page, 'back on Moments', () => document.querySelector('#pt-page .pt-segment[aria-checked="true"]')?.textContent === 'Moments');
             await page.locator('#pt-page .pt-list-row .pt-icon-button').click();
             await waitFor(page, 'the empty tab', () => !!document.querySelector('#pt-page .pt-empty') || /No moments yet/.test(document.getElementById('pt-page').textContent));
@@ -172,7 +172,7 @@ for (const layout of ['phone', 'desktop']) {
             await page.waitForTimeout(800);
             if (!await page.evaluate(() => document.documentElement.dataset.ptPage === 'pt-story')) {
                 await page.evaluate(() => [...document.querySelectorAll('.pt-ab-menu')].find(el => el.checkVisibility()).click());
-                await page.locator('#pt-sheet .pt-list-row', { hasText: 'Story' }).click();
+                await page.locator('#pt-sheet .pt-list-row', { hasText: /^Story/ }).click();
             }
             await press(page, 'New path from here');
             await page.waitForFunction(from => SillyTavern.getContext().chatMetadata.main_chat === from && SillyTavern.getContext().getCurrentChatId() !== from, `${made.name} - Branch #2`, { timeout: 10000 });

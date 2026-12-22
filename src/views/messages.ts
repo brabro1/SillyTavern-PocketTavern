@@ -20,6 +20,8 @@ let deps: Pick<AppDeps, 'buzz' | 'context' | 'generating' | 'motion'> & {
     enabled: () => { chat: boolean; fold: boolean; jump: boolean; drag: boolean; dayDividers: boolean; compactTimestamps: boolean; modelNames: boolean };
     generatingType: () => string;
     heightsChanged: () => void;
+    /** Messages are being picked to delete: they have to be seen. */
+    picking: () => void;
 } = null!;
 
 export function setupMessages(supplied: typeof deps) {
@@ -581,6 +583,7 @@ function refreshDeleteMode() {
     const bar = document.querySelector(DELETE_MES_BAR);
     const on = !!deps?.enabled()?.chat && !!bar && bar.style.display !== 'none' && getComputedStyle(bar).display !== 'none';
     document.documentElement.classList.toggle('pt-del-mode', on);
+    if (on) deps.picking();
     if (!on) {
         delMode.countEl?.remove();
         delMode.countEl = null;

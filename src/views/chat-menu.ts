@@ -6,15 +6,19 @@ import { listGroup, listRow } from '../ui/list.ts';
  * @param actions supplied by the shell; a missing action leaves its row out
  * @param actions.search Search in this chat
  * @param actions.story open the Story page
+ * @param actions.scene show the chat as a scene, or as a chat again
  *        SillyTavern's own items for this chat that it shows right now (checkpoint, branch, group)
  * @param actions.chatFiles every saved chat with this character: export, rename or delete
  * @param actions.deleteMessages pick messages to delete (SillyTavern's own mode)
  */
-export function chatMenu(actions: { search: () => void; story: () => void; focus?: (() => void) | null; focused?: boolean; translate: (() => void) | null; rename: () => void; chatItems: { label: string; subtitle?: string; icon: string; run: () => void; }[]; chatFiles: () => void; deleteMessages: (() => void) | null; }): HTMLElement[] {
+export function chatMenu(actions: { search: () => void; story: () => void; scene: (() => void) | null; inScene: boolean; focus?: (() => void) | null; focused?: boolean; translate: (() => void) | null; rename: () => void; chatItems: { label: string; subtitle?: string; icon: string; run: () => void; }[]; chatFiles: () => void; deleteMessages: (() => void) | null; }): HTMLElement[] {
     const groups = [
         listGroup({ rows: [
             listRow({ title: 'Search this chat', icon: 'search', end: 'none', onClick: actions.search }),
             listRow({ title: 'Story', subtitle: 'Recap, saved moments and every path you tried', icon: 'book-open', end: 'none', onClick: actions.story }),
+            ...(actions.scene ? [actions.inScene
+                ? listRow({ title: 'Show as chat', icon: 'message-text', end: 'none', onClick: actions.scene })
+                : listRow({ title: 'Scene view', subtitle: 'The story a few lines at a time, with the character on screen', icon: 'clapperboard', end: 'none', onClick: actions.scene })] : []),
             ...(actions.focus ? [listRow({ title: actions.focused ? 'Exit focus mode' : 'Focus mode', icon: actions.focused ? 'minimize' : 'maximize', end: 'none', onClick: actions.focus })] : []),
             ...(actions.translate ? [listRow({ title: 'Translate chat', icon: 'languages', end: 'none', onClick: actions.translate })] : []),
             listRow({ title: 'Rename', icon: 'pencil', end: 'none', onClick: actions.rename }),

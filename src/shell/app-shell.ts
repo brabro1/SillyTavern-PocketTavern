@@ -11,6 +11,7 @@ import { activeTabs, backFromPage, characterCardShown, closeDrawers, closePages,
 import { enter, glide, glides, stopMoves } from '../shell/moves.ts';
 import type { Move } from '../shell/moves.ts';
 import { closeSheet, currentSheet } from '../shell/sheet.ts';
+import { isScene, sceneKnown, toggleScene } from '../features/scene.ts';
 import { attachRailTabDrag, attachSidebarHeaderDrag, closeFloatingWindow, floatingTabIds, focusFloatingWindow, isFloatingWindowOpen, openFloatingWindow, syncFloatingWindowHeaders, teardownFloatingWindows, wasRecentWindowDrag } from '../shell/windows.ts';
 import { leavePromptEditor, promptEditorMode, promptEditorOpen, promptFull, setPromptFull, syncPresetTabs } from '../st/ai.ts';
 import { checkCardPeek, characterTarget, editCharacter, openCharacterPage, syncCharacterPage } from '../st/characters.ts';
@@ -130,6 +131,8 @@ class Shell {
     declare deskChat: HTMLElement;
     declare deskMenu: HTMLElement;
     declare deskFocus: HTMLElement;
+    declare deskScene: HTMLElement;
+    declare sceneBtn: HTMLElement;
     declare deskWho: HTMLElement;
     declare deskTitle: HTMLElement;
     declare deskAvatar: HTMLElement;
@@ -284,6 +287,10 @@ class Shell {
                 toggleFocusMode();
             },
         }, [deps.ui('maximize')]);
+        // Between a scene and a chat, for a chat that is one (DESIGN.md → Scene view).
+        const sceneButton = () => h('button', { type: 'button', class: 'pt-ab-btn pt-ab-scene', hidden: true, onclick: toggleScene });
+        this.sceneBtn = sceneButton();
+        this.deskScene = sceneButton();
         // The chat's ⋯ menu: everything about the open chat (DESIGN.md → The chat).
         this.menu = h('button', {
             type: 'button',
@@ -317,7 +324,7 @@ class Shell {
         // - deskChat keeps the open chat's own header visible over the chat while another panel is open.
         this.panelSlotTitle = h('span', { class: 'pt-ab-panel-title', text: 'Chats' });
         this.panelSlot = h('div', { class: 'pt-ab-panel-slot' }, [this.panelSlotTitle, this.panelPopout]);
-        this.mainSlot = h('div', { class: 'pt-ab-main' }, [this.back, this.home, this.who, this.search, this.popoutBtn, this.focusBtn, this.menu]);
+        this.mainSlot = h('div', { class: 'pt-ab-main' }, [this.back, this.home, this.who, this.search, this.popoutBtn, this.sceneBtn, this.focusBtn, this.menu]);
         attachSidebarHeaderDrag(this.panelSlot, () => (currentPageId() === 'pt-chats' ? 'pt-chats' : null));
         attachSidebarHeaderDrag(this.mainSlot, () => {
             const id = currentPageId();
@@ -358,7 +365,7 @@ class Shell {
             hidden: true,
             onclick: () => deps.openChatMenu(),
         }, [deps.ui('ellipsis')]);
-        this.deskChat = h('div', { class: 'pt-ab-desk-chat', hidden: true }, [this.deskHome, this.deskWho, this.deskFocus, this.deskMenu]);
+        this.deskChat = h('div', { class: 'pt-ab-desk-chat', hidden: true }, [this.deskHome, this.deskWho, this.deskScene, this.deskFocus, this.deskMenu]);
         this.appbar = h('header', { id: 'pt-appbar', class: 'pt-appbar', 'data-pt': '1' }, [this.panelSlot, this.mainSlot, this.deskChat]);
 
         // Phone floating exit pill while Focus mode hides the top bar.
@@ -625,6 +632,20 @@ class Shell {
             btn.setAttribute('aria-label', label);
             btn.setAttribute('aria-pressed', String(on));
             btn.title = label;
+        }
+    }
+
+    /** The header's button for the other way to see this chat; only the header that belongs to the chat shows it. */
+    syncSceneControls() {
+        const on = isScene();
+        const label = t(on ? 'Show as chat' : 'Scene view');
+        const offered = this.inChat && sceneKnown();
+        for (const [button, here] of [[this.sceneBtn, !this.focusBtn.hidden], [this.deskScene, !this.deskChat.hidden]] as const) {
+            button.hidden = !offered || !here;
+            if (button.getAttribute('aria-label') === label) continue;
+            button.replaceChildren(deps.ui(on ? 'message-text' : 'clapperboard'));
+            button.setAttribute('aria-label', label);
+            button.title = label;
         }
     }
 
@@ -1182,6 +1203,7 @@ class Shell {
             this.inChat = !hideDesk;
             if (!this.inChat && isFocusMode()) root.classList.remove('pt-focus-mode');
             this.syncFocusControls();
+            this.syncSceneControls();
             this.syncTuck();
             return;
         }
@@ -1209,6 +1231,7 @@ class Shell {
             this.inChat = false;
             if (isFocusMode()) root.classList.remove('pt-focus-mode');
             this.syncFocusControls();
+            this.syncSceneControls();
             this.syncTuck();
             return;
         }
@@ -1232,6 +1255,7 @@ class Shell {
         this.inChat = chat.hasChat;
         if (!chat.hasChat && isFocusMode()) root.classList.remove('pt-focus-mode');
         this.syncFocusControls();
+        this.syncSceneControls();
         this.syncTuck();
     }
 }

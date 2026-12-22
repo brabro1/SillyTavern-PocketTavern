@@ -5,6 +5,7 @@ import { safe } from '../core/lifecycle.ts';
 import { CHAT } from '../st/selectors.ts';
 import { unfold } from '../views/messages.ts';
 import { bringMessage } from './chat-scroll.ts';
+import { sceneAside } from './scene.ts';
 
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'message-pins';
@@ -154,6 +155,7 @@ export async function jumpToMessage(mesId: number) {
         globalThis.toastr?.info(t('That message is no longer in this chat.'));
         return;
     }
+    sceneAside();
     const chatId = deps.context().getCurrentChatId();
     const mes = await bringMessage(mesId, () => deps.active() && deps.context().getCurrentChatId() === chatId);
     if (!mes) return;

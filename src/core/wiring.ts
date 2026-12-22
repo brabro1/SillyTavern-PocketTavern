@@ -37,6 +37,7 @@ import { refreshStory } from './own-pages.ts';
 import { setupStory } from '../features/story.ts';
 import { setupAsk } from '../features/ask.ts';
 import { setupChatStore } from '../features/chat-store.ts';
+import { sceneAside, setupScene } from '../features/scene.ts';
 import { setupCreate } from '../features/create.ts';
 import { openCreate, setupCreatePage } from '../shell/create-page.ts';
 import { setupMessagePins } from '../features/message-pins.ts';
@@ -166,6 +167,14 @@ export function setupFeatures() {
     setupMessagePins({ active: () => active, settings: () => settings, saveSettings, context: ctx, motionAllowed });
     setupChatStore({ context: ctx });
     setupAsk({ context: ctx, isConnected });
+    setupScene({
+        active: () => active && settings.chatStyle,
+        context: ctx,
+        isWide,
+        motionAllowed,
+        writing: () => extras.generating && !isDrafting() && !['quiet', 'impersonate'].includes(extras.generatingType),
+        onChange: () => currentShell()?.syncSceneControls(),
+    });
     setupStory({ context: ctx, onChange: refreshStory });
     setupCreate({ context: ctx });
     setupCreatePage({ context: ctx, normalizeText });
@@ -307,6 +316,7 @@ export function setupMessageView() {
         motion: motionAllowed,
         buzz,
         heightsChanged: () => primeChatSizes(),
+        picking: sceneAside,
     });
 }
 

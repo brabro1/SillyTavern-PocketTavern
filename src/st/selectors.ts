@@ -35,6 +35,15 @@ export const CHARACTER_POPUP_CLOSE = '#character_cross';
 
 /** The chat's scroll container; SillyTavern empties it when a chat loads. */
 export const CHAT = '#chat';
+/** A message of the story: not one of SillyTavern's own notes. */
+export const STORY_MESSAGE = '.mes[mesid]:not([is_system="true"])';
+/** The last reply's next version; past the last one SillyTavern writes a new one. */
+export const VERSION_NEXT = '#chat > .last_mes .swipe_right';
+/** SillyTavern's background pictures, the chat's own first. */
+export const CHAT_BACKGROUNDS = ['#bg_custom', '#bg1'];
+/** What its Expressions extension draws (one character, or a group), and the pictures there: they carry the mood. */
+export const EXPRESSION_LAYERS = '#expression-wrapper, #visual-novel-wrapper';
+export const EXPRESSION_PICTURES = '.expression-holder img[data-expression]';
 /** The last message's Create branch button. */
 export const LAST_MESSAGE_BRANCH = '#chat > .last_mes .mes_create_branch';
 /** The text box SillyTavern puts in a message while you edit it. */
