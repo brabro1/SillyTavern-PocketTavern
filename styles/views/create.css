@@ -41,6 +41,10 @@
     font-weight: 600;
 }
 
+.pt-create .pt-fold-head {
+    padding-inline: 0;
+}
+
 .pt-create .pt-fold-body {
     display: flex;
     flex-direction: column;
@@ -105,6 +109,112 @@
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* -- The steps of a new one: the idea, the plan, the thing itself -- */
+
+.pt-create-top[hidden] {
+    display: none;
+}
+
+.pt-create-steps {
+    display: flex;
+    gap: var(--pt-space-2);
+}
+
+.pt-create-goto {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: var(--pt-space-2);
+    min-width: 0;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid var(--pt-border);
+    background: none;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+}
+
+.pt-create-goto:disabled {
+    cursor: default;
+    font-weight: 400;
+}
+
+.pt-create-goto[aria-current="step"] {
+    border-bottom-color: var(--pt-accent);
+    color: var(--pt-text-primary);
+}
+
+.pt-create-goto-number {
+    color: var(--pt-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.pt-create-goto[aria-current="step"] > .pt-create-goto-number {
+    color: var(--pt-accent);
+}
+
+.pt-create-goto-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-create-lead {
+    margin: 0;
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-md);
+    line-height: 1.5;
+}
+
+/* The plan reads like a page of notes; each line is typed in where it stands. */
+.pt-create-plan {
+    display: flex;
+    flex-direction: column;
+}
+
+.pt-create-plan-row {
+    display: flex;
+    flex-direction: column;
+    padding: var(--pt-space-2) 0;
+    border-bottom: 1px solid var(--pt-border);
+}
+
+.pt-create-plan-label {
+    color: var(--pt-accent);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+}
+
+.pt-create-plan-text.pt-text-field {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--pt-space-2) 0;
+    border-color: transparent;
+    border-radius: 0;
+    background: none;
+    line-height: 1.5;
+    resize: none;
+}
+
+.pt-create-plan-top {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+}
+
+.pt-create-plan-top > .pt-text-field {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
 }
 
 /* -- The thing itself: its picture beside its name -- */
@@ -380,4 +490,6 @@
 
 .pt-create-bar > .pt-button {
     flex: 1 1 0;
+    min-width: 0;
+    padding-inline: var(--pt-space-2);
 }

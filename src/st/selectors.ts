@@ -16,6 +16,8 @@ export const POPUP_LEGACY_IDS = ['shadow_popup', 'shadow_select_chat_popup'];
 export const TOASTS = '#toast-container';
 /** SillyTavern's top bar drawer holder (extensions append their own drawers here, often after start-up). */
 export const TOP_SETTINGS_HOLDER = '#top-settings-holder';
+/** The chat with its message box. */
+export const CHAT_SHELL = '#sheld';
 /** The top bar's drawers themselves (extensions add their own). */
 export const TOP_DRAWERS = '#top-settings-holder > .drawer';
 /** Every top-bar drawer's content (each is a page while open). */

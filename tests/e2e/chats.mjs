@@ -408,6 +408,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                 if (!beside.home || beside.home[0] <= beside.rail[1] + 300 || beside.home[1] !== beside.width || beside.bar?.[1] !== beside.home[0]) throw new Error(`${id} is not beside Chats: ${JSON.stringify(beside)}`);
                 await page.locator(`.pt-tab[data-tab="${closer}"]`).click();
                 await waitFor(page, `${id} closed`, () => !document.documentElement.dataset.ptPage);
+                // Chats takes the room back in one slide.
+                await page.waitForTimeout(400);
                 const alone = await look();
                 if (alone.home?.[0] !== alone.rail[1] || alone.bar) throw new Error(`Chats is not alone again: ${JSON.stringify(alone)}`);
             }
@@ -430,16 +432,24 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             const closed = await page.evaluate(async () => {
                 document.querySelector('.pt-tab[data-tab="rightNavHolder"]').click();
                 await new Promise(done => requestAnimationFrame(() => done()));
-                return { page: document.documentElement.dataset.ptPage ?? '', moves: document.querySelector('#pt-home > .pt-page-body').getAnimations().some(move => move.id === 'pt-move'), left: document.getElementById('pt-home').offsetLeft, rail: document.getElementById('pt-tabbar').offsetWidth };
+const home = document.getElementById('pt-home');
+                const moves = home.getAnimations().some(move => move.id === 'pt-move');
+                // Its right edge, where search and the times are, never moves.
+                const right = [];
+                for (let i = 0; i < 20; i++) {
+                    right.push(Math.round(home.querySelector('.pt-search-box').getBoundingClientRect().right));
+                    await new Promise(done => requestAnimationFrame(() => done()));
+                }
+                return { page: document.documentElement.dataset.ptPage ?? '', moves, right: [...new Set(right)], left: home.offsetLeft, rail: document.getElementById('pt-tabbar').offsetWidth };
             });
-            if (closed.page || !closed.moves || closed.left !== closed.rail) throw new Error(`the panel's room was not given back at once: ${JSON.stringify(closed)}`);
+            if (closed.page || !closed.moves || closed.right.length !== 1 || closed.left !== closed.rail) throw new Error(`the panel's room was not given back smoothly: ${JSON.stringify(closed)}`);
             // The tab you are on is the filled one.
             await page.waitForTimeout(400);
             const filled = await page.evaluate(() => [...document.querySelectorAll('.pt-tab')].filter(tab => Number(getComputedStyle(tab.querySelector('.pt-svg-filled') ?? tab.querySelector('.pt-svg')).opacity) === 1).map(tab => tab.dataset.tab));
             if (filled.join() !== 'chat') throw new Error(`filled tabs: ${filled.join(', ')}`);
         });
 
-        if (!phone) await step('scrolled, the arrow of Most chatted passes under the search field', async () => {
+        if (!phone) await step('scrolled, the arrow of Most chatted and the large card pass under the search field', async () => {
             const over = await page.evaluate(() => {
                 const list = document.querySelector('#pt-home .pt-quick-picks');
                 const arrow = list.parentElement.querySelector('.pt-scroll-arrow--end');
@@ -456,6 +466,27 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                 return result;
             });
             if (!over.met || over.over) throw new Error(JSON.stringify(over));
+            // The large card of Picture first: its words stay in its own layer, and the field is above it.
+            const card = await page.evaluate(() => {
+                const search = document.querySelector('#pt-home .pt-chats-search');
+                const body = document.querySelector('#pt-home > .pt-page-body');
+                const probe = document.createElement('button');
+                probe.className = 'pt-hero-card';
+                probe.innerHTML = '<span class="pt-hero-card-text"><span class="pt-hero-card-name">PT</span></span>';
+                body.querySelector('.pt-quick-picks').closest('section, .pt-picks').before(probe);
+                const box = search.getBoundingClientRect();
+                const label = probe.querySelector('.pt-hero-card-text');
+                const at = label.getBoundingClientRect();
+                body.scrollTop += at.top + at.height / 2 - (box.top + box.height / 2);
+                const name = label.getBoundingClientRect();
+                const y = box.top + box.height / 2;
+                const hit = document.elementFromPoint(box.left + box.width / 2, y);
+                const result = { name: [name.top, name.bottom, y], met: name.top < y && name.bottom > y, over: probe.contains(hit) };
+                probe.remove();
+                body.scrollTop = 0;
+                return result;
+            });
+            if (!card.met || card.over) throw new Error(`large card: ${JSON.stringify(card)}`);
         });
 
         if (!phone) {

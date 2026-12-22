@@ -2,8 +2,9 @@
 // it over, trying it out and drawing a picture. One thing at a time, stopped when you say so.
 import { t } from '../core/i18n.ts';
 import { ask, readyToAsk, stopAsking } from './ask.ts';
-import { addVersion, isLive, partsOf, written } from './create.ts';
-import { asksHead, checkPrompt, forAi, fromAi, ideasPrompt, partPrompt, picturePrompt, SYSTEM, tryPrompt, wordsFor } from './create-prompts.ts';
+import { addEntry, addVersion, isLive, keepMaking, PLAN, partsOf, written } from './create.ts';
+import { entriesOf } from './create-save.ts';
+import { asksHead, bookPrompt, CHANGES, checkPrompt, forAi, fromAi, ideasPrompt, partPrompt, picturePrompt, planPrompt, SYSTEM, tryPrompt, wordsFor } from './create-prompts.ts';
 import type { Kind, Making, Part } from './create.ts';
 import type { AppDeps } from '../core/deps.ts';
 
@@ -14,7 +15,7 @@ export function setupCreateAi(supplied: typeof deps) {
     deps = supplied;
 }
 
-export type Doing = 'write' | 'ideas' | 'check' | 'try' | 'picture';
+export type Doing = 'plan' | 'write' | 'ideas' | 'check' | 'try' | 'picture';
 /** What is being asked right now, and for which one. */
 export const createRun = { item: null as Making | null, doing: null as Doing | null, part: null as Part | null, at: 0, of: 0 };
 let stopped = false;
@@ -76,7 +77,9 @@ async function roomFor(item: Making, part: Part, change: string, piece: string) 
     if (!change) return Math.max(400, wordsFor(item, part) * 4 + 150);
     const text = piece || item.texts[part] || '';
     const tokens = await deps.context().getTokenCountAsync(text).catch(() => text.length / 2);
-    return Math.max(400, Math.ceil(tokens * 1.8) + 200);
+    // Held against the standard, a line can become a page.
+    const full = !piece && change.includes(CHANGES['All a good one has']) ? wordsFor(item, part) * 4 : 0;
+    return Math.max(400, Math.ceil(tokens * 1.8) + 200 + full);
 }
 
 /** Writes one part, or changes the one there is, or only the `piece` of it at these places. Returns whether it did. */
@@ -146,6 +149,54 @@ export const emptyParts = (kind: Kind, item: Making) => partsOf(kind, item).filt
 /** The parts "Improve it" rewrites: those with text that were not taken out. Notes, tags and other openings only when asked. */
 export const partsToImprove = (kind: Kind, item: Making) => partsOf(kind, item).filter(part => item.texts[part]?.trim() && !item.skip.includes(part));
 
+/** Makes the plan of a new one: what its parts are written from. With `change`, changes the one there is. Returns whether there is one. */
+export async function makePlan(kind: Kind, item: Making, change = '') {
+    let made = false;
+    await run(item, 'plan', async () => {
+        const known = kind === 'lore' && item.book ? await entriesOf(item.book) : [];
+        const prompt = kind === 'lore' ? bookPrompt(item, item.count, known.slice(0, 40).map(entry => `- ${entry.name}: ${entry.text.slice(0, 160)}`), change) : planPrompt(kind, item, change);
+        const answer = await ask({ systemPrompt: SYSTEM, prompt, tokens: kind === 'lore' ? 200 + item.count * 90 : 1000 });
+        if (answer === null || stopped || !isLive(kind, item)) return;
+        made = kind === 'lore' ? readBook(item, bare(answer), !known.length) : readPlan(kind, item, bare(answer));
+        if (!made) throw new Error('The plan could not be read.');
+        keepMaking();
+    });
+    return made;
+}
+
+/** Reads "word: text" lines; a line without its word goes on the one before. */
+function readPlan(kind: Exclude<Kind, 'lore'>, item: Making, answer: string) {
+    const found: Record<string, string> = {};
+    let last = '';
+    for (const line of answer.split('\n')) {
+        const match = /^[\s\-*•#\d.)]*([a-z]+)[*_]*\s*[:：]\s*[*_]*(.*)$/i.exec(line);
+        const word = match?.[1].toLowerCase() ?? '';
+        if (match && (word === 'name' || word === 'title' || (PLAN[kind] as string[]).includes(word))) {
+            last = word;
+            found[word] = match[2].trim();
+        } else if (last && line.trim()) found[last] = `${found[last]} ${line.trim()}`.trim();
+    }
+    const fields = PLAN[kind].filter(field => found[field]);
+    if (fields.length < 3) return false;
+    if (found.name) item.name = found.name.replace(/^["“]|["”.]$/g, '');
+    if (found.title && kind === 'persona') item.title = found.title.replace(/^["“]|["”.]$/g, '');
+    item.plan = Object.fromEntries(fields.map(field => [field, written(kind, item, fromAi(found[field]))]));
+    return true;
+}
+
+/** Reads "name | what it is | words" lines as the entries of a new lorebook. The first of a new one is its overview. */
+function readBook(item: Making, answer: string, overview: boolean) {
+    const lines = answer.split('\n').map(line => line.replace(/^[\s\-*•]*(?:\d+[.)]\s*)?\|?/, '').split('|').map(piece => piece.replace(/\*\*/g, '').trim()))
+        .filter(line => line.length >= 2 && line[0] && line[1] && !/^-+$/.test(line[0]) && !/^name$/i.test(line[0]));
+    if (!lines.length) return false;
+    const called = /^\W*lorebook\W*[:：]\W*(.+?)[\s"”*.]*$/im.exec(answer)?.[1];
+    if (called) item.newBook = called;
+    // New ones in place of the old, which the page may still go back to.
+    Object.assign(item, { entries: {}, texts: {}, versions: {}, open: null });
+    lines.slice(0, 20).forEach(([name, about, words], i) => addEntry(item, { name, about: fromAi(about), keys: splitWords(words || name).slice(0, 8), always: overview && i === 0 }));
+    return true;
+}
+
 /** Three ideas for the one being made. */
 export async function getIdeas(kind: Kind, item: Making): Promise<string[]> {
     let ideas: string[] = [];
@@ -171,7 +222,7 @@ export async function checkOver(kind: Kind, item: Making): Promise<Finding[] | n
         found = answer.split('\n').map(line => line.replace(/^[\s\-*•\d.)|]+/, '').split('|').map(piece => piece.trim()))
             .filter(line => line.length >= 3)
             .map(([part, wrong, change]) => ({ part: part.toLowerCase().replace(/[^a-z\d-]/g, '') as Part, wrong: plain(wrong, item), change }))
-            .filter(line => parts.includes(line.part) && line.wrong && line.change).slice(0, 5);
+            .filter(line => parts.includes(line.part) && line.wrong && line.change).slice(0, 6);
         if (!found.length && !/nothing|fine|good/i.test(answer)) {
             found = null;
             throw new Error('The answer could not be read.');

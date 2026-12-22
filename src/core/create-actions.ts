@@ -1,9 +1,9 @@
 // What Create's page can do (src/views/create.ts), from the parts that do it: src/features/create*.ts, its sheets, and the pages
 // that open once something is saved.
-import { stopCreate, checkOver, createRun, emptyParts, getIdeas, partsToDraft, partsToImprove, tryOut, watchCreate, writeParts, writePiece } from '../features/create-ai.ts';
+import { stopCreate, checkOver, createRun, emptyParts, getIdeas, makePlan, partsToDraft, partsToImprove, tryOut, watchCreate, writeParts, writePiece } from '../features/create-ai.ts';
 import { CHANGES } from '../features/create-prompts.ts';
 import { entriesOf, save, tokensOf } from '../features/create-save.ts';
-import { addOpening, changes, comparedWith, FEELS, forget, keepMaking, making, nextLike, openCharacter, partChanged, partsOf, putBack, removeOpening, showVersion, shown, startOver, typed, unsaved, written } from '../features/create.ts';
+import { addEntry, addOpening, changes, comparedWith, FEELS, forget, isBook, keepMaking, making, nextLike, openCharacter, partChanged, partsOf, PLAN, putBack, removeEntry, removeOpening, showVersion, shown, startOver, typed, unsaved, written } from '../features/create.ts';
 import { wordDiff } from '../features/word-diff.ts';
 import { lorebookNames } from '../shell/chats-home.ts';
 import { openCreate, pickBook, pickLike, pickWho, pictureMenu, toImprove } from '../shell/create-page.ts';
@@ -47,10 +47,11 @@ async function have(kind: Kind, book = ''): Promise<Have[]> {
 async function saveAndShow(kind: Kind, item: Making, asNew: boolean) {
     try {
         const isNew = !item.of;
+        const whole = isBook(kind, item);
         const made = await save(kind, item, asNew);
         // SillyTavern has said why it was not made; what was written is still here.
         if (!made) return;
-        if (isNew && kind === 'lore') {
+        if (isNew && kind === 'lore' && !whole) {
             nextLike(item, made);
             showKind('lore');
             redrawCreate();
@@ -104,6 +105,11 @@ export function createActions(): CreateActions {
         changes,
         addOpening,
         removeOpening,
+        isBook,
+        addEntry: item => addEntry(item),
+        removeEntry,
+        plan: PLAN,
+        makePlan,
         putBack,
         shown,
         written,

@@ -8,6 +8,7 @@ import { avatar } from '../ui/avatar.ts';
 import { button, iconButton, setBusy } from '../ui/button.ts';
 import { notice } from '../ui/feedback.ts';
 import { formField, textField } from '../ui/field.ts';
+import { fold } from '../ui/fold.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { segments } from '../ui/segments.ts';
@@ -33,7 +34,12 @@ export type PartsActions = {
     changes: (kind: Kind, item: Making) => string[];
     addOpening: (item: Making) => Part;
     removeOpening: (item: Making, part: Part) => void;
+    /** Whether it is a whole new lorebook, not one entry. */
+    isBook: (kind: Kind, item: Making) => boolean;
+    addEntry: (item: Making) => Part;
+    removeEntry: (item: Making, part: Part) => void;
     putBack: (item: Making) => void;
+    startOver: (kind: Kind, keepIdea?: boolean) => void;
     /** A text as people read it, and back. */
     shown: (kind: Kind, item: Making, text: string) => string;
     written: (kind: Kind, item: Making, text: string) => string;
@@ -74,16 +80,19 @@ const HINTS: Record<string, string> = {
     lore: 'The facts, as someone writing the story should know them',
 };
 const SAVE_LABELS: Record<Kind, string> = { character: 'Create character', persona: 'Save persona', lore: 'Save entry' };
-const DOING: Record<Doing, string> = { write: 'Writing…', ideas: 'Thinking of ideas…', check: 'Reading it through…', try: 'They are answering…', picture: 'Drawing…' };
+const DOING: Record<Doing, string> = { plan: 'Making a plan…', write: 'Writing…', ideas: 'Thinking of ideas…', check: 'Reading it through…', try: 'They are answering…', picture: 'Drawing…' };
 const TOOLS = ['Shorter', 'Longer', 'Livelier'];
-const GOALS = ['Livelier', 'Clearer', 'More detail', 'Shorter', 'Fewer clichés', 'Fix mistakes'];
+const GOALS = ['All a good one has', 'Livelier', 'Clearer', 'More detail', 'Shorter', 'Fewer clichés', 'Fix mistakes'];
 
 const isOpening = (part: Part) => part.startsWith('opening-');
+const isEntry = (part: Part) => part.startsWith('entry-');
 export const partTitle = (part: Part) => TITLES[part] ?? 'Another opening';
 
 export const section = (title: string, ...inside: (Node | null)[]) => h('section', { class: 'pt-list-section' }, [h('div', { class: 'pt-list-header', text: title }), ...inside]);
 export const chips = (...inside: (Node | null)[]) => h('div', { class: 'pt-create-chips' }, inside);
 export const bar = (...inside: HTMLElement[]) => h('div', { class: 'pt-create-bar' }, inside);
+/** The foot while the AI works: what it does, and the way to end it. */
+export const waitBar = (label: string, stop: () => void) => bar(h('p', { class: 'pt-create-state', role: 'status', text: label }), button({ label: 'Stop', icon: 'stop', onClick: stop }));
 
 /** A line whose words are added or sent with Enter or its button. */
 export function addField(placeholder: string, onAdd: (value: string) => void, { icon = 'plus', label = 'Add', disabled = false } = {}) {
@@ -105,12 +114,18 @@ const findings = new WeakMap<Making, Finding[]>();
 const talks = new WeakMap<Making, Said[]>();
 /** The part whose changes show in place of its text. */
 const comparing = new WeakMap<Making, Part>();
+/** The ones being tried out: the line to say something shows. */
+const trying = new WeakSet<Making>();
 
 export function partsView(kind: Kind, item: Making, actions: PartsActions, redraw: () => void): { nodes: Node[]; update: (part: Part | null) => void } {
     const running = () => actions.run.item === item;
     const writing = (part: Part) => running() && actions.run.doing === 'write' && actions.run.part === part;
     /** Something else is being asked: nothing new can be. */
     const busy = () => actions.run.doing !== null;
+
+    const whole = actions.isBook(kind, item);
+    /** A part as people read it; an entry goes by its own name. */
+    const called = (part: Part) => (isEntry(part) ? item.entries[part]?.name.trim() || t('Untitled') : t(partTitle(part)));
 
     /* -- The pieces, each in a box of its own -- */
     type Slot = { box: HTMLElement; fill: () => (Node | null)[] };
@@ -138,6 +153,16 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
         const fields: Node[] = [];
         if (item.of) {
             fields.push(h('div', { class: 'pt-create-title', role: 'heading', 'aria-level': '2', dir: 'auto', raw: item.name || t('Untitled') }));
+        } else if (whole && item.book) {
+            fields.push(h('div', { class: 'pt-create-title', role: 'heading', 'aria-level': '2', dir: 'auto', raw: item.book }));
+        } else if (whole) {
+            const name = textField({ value: item.newBook, placeholder: 'Name of the new lorebook', onInput: value => {
+                item.newBook = value;
+                actions.keep();
+            } });
+            name.setAttribute('aria-label', t('Name of the new lorebook'));
+            name.classList.add('pt-create-name');
+            fields.push(name);
         } else {
             const name = textField({ value: item.name, placeholder: 'Name', onInput: value => {
                 item.name = value;
@@ -168,6 +193,7 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
     });
 
     /* -- What should be better, for one you have -- */
+    let onlySome = false;
     const goals = slot('goals', () => {
         if (!item.of) return [];
         const flip = (list: string[], one: string) => (list.includes(one) ? list.filter(other => other !== one) : [...list, one]);
@@ -186,7 +212,7 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
         return [section('What should be better?',
             chips(...GOALS.map(goal => tag({ label: goal, selected: item.goals.includes(goal), onClick: () => set({ goals: flip(item.goals, goal) }) }))),
             own),
-        have.length > 1 ? section('In these parts', chips(
+        have.length > 1 ? someParts(chips(
             ...have.filter(part => !isOpening(part)).map(part => tag({ label: partTitle(part), selected: !item.skip.includes(part), onClick: () => set({ skip: flip(item.skip, part) as Part[] }) })),
             openings.length ? tag({ label: 'Other openings', selected: openings.some(part => !item.skip.includes(part)), onClick: () => {
                 const off = openings.some(part => !item.skip.includes(part));
@@ -195,11 +221,17 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
         // The button at the foot improves it until there is something to save.
         actions.changes(kind, item).length ? button({ label: 'Improve it again', icon: 'sprout', disabled: busy(), onClick: improve }) : null];
     });
+    /** Which parts, for those who want to say; the fold stays as it was while its choices draw it again. */
+    function someParts(choices: HTMLElement) {
+        const node = fold({ label: 'Only some parts', content: [choices], open: onlySome });
+        node.querySelector('.pt-fold-head')!.addEventListener('click', () => { onlySome = !onlySome; });
+        return node;
+    }
     function improve() {
         const parts = actions.toImprove(kind, item);
         if (!parts.length) return void globalThis.toastr?.warning(t('Pick a part that has text first.'));
         const asked = [...item.goals.map(goal => actions.changeWords[goal]), item.better.trim()].filter(Boolean);
-        actions.write(kind, item, parts, asked.join(' ') || `${actions.changeWords.Livelier} ${actions.changeWords['Fewer clichés']}`);
+        actions.write(kind, item, parts, asked.join(' ') || actions.changeWords[GOALS[0]]);
     }
 
     /* -- The parts -- */
@@ -229,7 +261,7 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
 
     const partRow = (part: Part, isOpen: boolean) => {
         const now = state(part);
-        const row = listRow({ title: partTitle(part), icon: now.icon, end: 'none', onClick: event => toggle(part, event.currentTarget) });
+        const row = listRow({ rawTitle: called(part), icon: now.icon, end: 'none', onClick: event => toggle(part, event.currentTarget) });
         row.classList.add('pt-create-step', `pt-create-step--${now.cls}`);
         row.setAttribute('aria-expanded', String(isOpen));
         const brief = actions.shown(kind, item, (item.texts[part] ?? '').slice(0, 400)).replace(/<START>/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
@@ -247,7 +279,7 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
         /** The words selected in the text, as it shows. */
         let chosen: { from: number; to: number } | null = null;
 
-        const area = textField({ value: actions.shown(kind, item, text), placeholder: HINTS[isOpening(part) ? 'opening' : part], multiline: true, onInput: value => {
+        const area = textField({ value: actions.shown(kind, item, text), placeholder: HINTS[isOpening(part) ? 'opening' : isEntry(part) ? 'lore' : part], multiline: true, onInput: value => {
             const had = !!item.texts[part]?.trim();
             const hadVersions = item.versions[part]?.list.length;
             actions.typed(item, part, actions.written(kind, item, value));
@@ -260,7 +292,7 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
         } });
         area.classList.add('pt-create-text');
         area.disabled = busyHere;
-        area.setAttribute('aria-label', t(partTitle(part)));
+        area.setAttribute('aria-label', called(part));
 
         const line = h('div', { class: 'pt-create-versions' });
         const drawLine = () => {
@@ -324,6 +356,7 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
         const compared = compare ? h('div', { class: 'pt-create-diff', dir: 'auto' }, pieces.map(piece => (piece.kind === 'same' ? h('span', { raw: piece.text }) : h(piece.kind === 'out' ? 'del' : 'ins', { raw: piece.text })))) : null;
         if (!compare) fillTools();
         return [h('div', { class: 'pt-create-part' }, [
+            isEntry(part) ? entryHead(part) : null,
             compared ?? area,
             text.trim() || versions ? line : null,
             compare ? null : tools,
@@ -331,10 +364,28 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
                 actions.removeOpening(item, part);
                 redraw();
             } }) : null,
+            isEntry(part) && !busyHere ? section('Comes up when someone says', ...keyChips(item.entries[part]!.keys, keys => {
+                item.entries[part]!.keys = keys;
+                actions.keep();
+                redrawPart(part);
+            }), button({ label: 'Remove this entry', kind: 'quiet', icon: 'trash', onClick: () => {
+                actions.removeEntry(item, part);
+                redraw();
+            } })) : null,
         ])];
     };
+    const entryHead = (part: Part) => {
+        const name = textField({ value: item.entries[part]!.name, placeholder: 'Name', onInput: value => {
+            item.entries[part]!.name = value;
+            actions.keep();
+            const title = slots.get(part)?.box.querySelector('.pt-list-row-title');
+            if (title) title.textContent = called(part);
+        } });
+        name.setAttribute('aria-label', t('Name'));
+        return name;
+    };
 
-    const single = kind !== 'character';
+    const single = kind !== 'character' && !whole;
     const drawPart = (part: Part) => {
         const one = slots.get(part);
         if (one) draw(one);
@@ -359,17 +410,20 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
     const after = slot('after', () => {
         const empty = actions.empty(kind, item);
         const some = actions.parts(kind, item).length > empty.length;
-        return [kind === 'character' ? chips(
-            tag({ label: 'Another opening', onClick: () => {
-                actions.addOpening(item);
+        return [!single ? chips(
+            tag({ label: whole ? 'Another entry' : 'Another opening', onClick: () => {
+                if (whole) item.open = actions.addEntry(item);
+                else actions.addOpening(item);
+                actions.keep();
                 redraw();
             } }),
             some && empty.length ? tag({ label: 'Fill in the rest', onClick: () => { if (!busy()) actions.write(kind, item, actions.empty(kind, item)); } }) : null,
         ) : null];
     });
 
-    const lore = slot('lore', () => (kind === 'lore' ? loreChoices(item, actions, () => {
+    const lore = slot('lore', () => (kind === 'lore' ? loreChoices(item, whole, actions, () => {
         draw(lore);
+        if (whole) draw(head);
         draw(foot);
     }) : []));
 
@@ -389,29 +443,45 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
         };
         const them = kind === 'persona' ? t('Somebody you meet') : item.name.trim() || t('The character');
         const you = kind === 'persona' ? item.name.trim() || t('You') : t('You');
+        const row = (title: string, subtitle: string, icon: string, onClick: () => void) => listRow({ title, subtitle, icon, end: 'none', onClick });
+        const open = trying.has(item);
+        const talk = row('Try them out', 'Say something and see how they answer. Nothing is kept.', 'chat', () => {
+            if (open) trying.delete(item);
+            else trying.add(item);
+            draw(last);
+            if (!open) last.box.querySelector<HTMLElement>('.pt-create-change input')?.focus();
+        });
+        talk.setAttribute('aria-expanded', String(open));
+        talk.append(svgIcon('chevron-down', 'pt-create-chevron'));
         return [
-            section('Check it over',
-                marked?.length ? h('div', { class: 'pt-list-group' }, marked.map(one => h('div', { class: 'pt-list-row pt-list-row--none pt-create-finding' }, [
-                    h('span', { class: 'pt-list-row-text' }, [h('span', { class: 'pt-list-row-title', text: partTitle(one.part) }), h('span', { class: 'pt-list-row-subtitle', dir: 'auto', raw: one.wrong })]),
-                    button({ label: 'Fix it', disabled: busy(), onClick: () => {
-                        findings.set(item, marked.filter(other => other !== one));
-                        item.open = one.part;
-                        actions.keep();
-                        actions.write(kind, item, [one.part], `${one.change} (${one.wrong})`);
-                    } }),
-                ]))) : marked && !busy() ? notice({ status: 'ok', text: 'Nothing left to fix.' }) : h('p', { class: 'pt-create-about', text: 'An editor’s eye: what contradicts itself, what speaks for you, what says nothing.' }),
-                h('div', {}, [button({ label: marked ? 'Check again' : 'Check it over', icon: 'eye', disabled: busy(), onClick: async () => {
-                    const found = await actions.check(kind, item);
-                    if (found) findings.set(item, found);
-                    draw(last);
-                } })])),
-            section('Try them out',
-                said.length ? h('div', { class: 'pt-create-talk' }, said.map(line => h('div', { class: `pt-create-said${line.you ? ' pt-create-said--you' : ''}` }, [h('span', { class: 'pt-create-by', dir: 'auto', raw: line.you ? you : them }), h('p', { dir: 'auto', raw: line.text })]))) : h('p', { class: 'pt-create-about', text: 'Say something and see how they answer. It is not a chat, and nothing is kept.' }),
+            section('Before you save',
+                h('div', { class: 'pt-list-group pt-list-group--icon' }, [
+                    row(marked ? 'Check again' : 'Check it over', 'Finds what is missing or does not fit', 'eye', async () => {
+                        if (busy()) return;
+                        const found = await actions.check(kind, item);
+                        if (found) findings.set(item, found);
+                        draw(last);
+                    }),
+                    ...(marked ?? []).map(one => h('div', { class: 'pt-list-row pt-list-row--none pt-create-finding' }, [
+                        h('span', { class: 'pt-list-row-text' }, [h('span', { class: 'pt-list-row-title', text: partTitle(one.part) }), h('span', { class: 'pt-list-row-subtitle', dir: 'auto', raw: one.wrong })]),
+                        button({ label: 'Fix it', disabled: busy(), onClick: () => {
+                            findings.set(item, marked!.filter(other => other !== one));
+                            item.open = one.part;
+                            actions.keep();
+                            actions.write(kind, item, [one.part], `${one.change} (${one.wrong})`);
+                        } }),
+                    ])),
+                    talk,
+                ]),
+                marked && !marked.length && !busy() ? notice({ status: 'ok', text: 'Nothing left to fix.' }) : null),
+            open ? h('div', { class: 'pt-create-tools' }, [
+                said.length ? h('div', { class: 'pt-create-talk' }, said.map(line => h('div', { class: `pt-create-said${line.you ? ' pt-create-said--you' : ''}` }, [h('span', { class: 'pt-create-by', dir: 'auto', raw: line.you ? you : them }), h('p', { dir: 'auto', raw: line.text })]))) : null,
                 addField('Say something to them', text => void reply(text), { icon: 'send', label: 'Send', disabled: busy() }),
                 said.length && !busy() ? chips(tag({ label: 'Clear', onClick: () => {
                     talks.delete(item);
                     draw(last);
-                } })) : null),
+                } })) : null,
+            ]) : null,
         ];
     });
 
@@ -424,9 +494,9 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
                 findings.delete(item);
                 redraw();
             } }) : null
-            : button({ label: 'Back to your idea', kind: 'quiet', icon: 'bulb', onClick: () => {
-                item.started = false;
-                actions.keep();
+            : button({ label: 'Start over', kind: 'quiet', icon: 'undo', onClick: async () => {
+                if (!await actions.confirm(t('Drop what is written and go back to your idea?'))) return;
+                actions.startOver(kind, true);
                 redraw();
             } })];
     });
@@ -434,12 +504,12 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
     const foot: Slot = { box: bar(), fill: () => {
         if (running() && actions.run.doing) {
             const { doing, part, at, of } = actions.run;
-            const label = doing === 'write' && part && of > 1 ? t('{part}, {at} of {of}', { part: t(partTitle(part)), at, of }) : t(DOING[doing]);
+            const label = doing === 'write' && part && of > 1 ? t('{part}, {at} of {of}', { part: called(part), at, of }) : t(DOING[doing]);
             return [h('p', { class: 'pt-create-state', role: 'status', raw: label }), button({ label: 'Stop', icon: 'stop', onClick: actions.stop })];
         }
         const keep = (asNew: boolean) => async (event: MouseEvent) => {
             // What it cannot be made without: a name, words that bring it up, somewhere to go.
-            const missing = !item.of && !item.name.trim() ? 'Give it a name first.' : kind === 'lore' && !item.of && !item.keys.length ? 'Add a word that brings it up.' : kind === 'lore' && !item.book && !item.newBook.trim() ? 'Give the new lorebook a name.' : '';
+            const missing = whole ? !actions.parts(kind, item).some(part => item.texts[part]?.trim()) ? 'Write an entry first.' : !item.book && !item.newBook.trim() ? 'Give the new lorebook a name.' : '' : !item.of && !item.name.trim() ? 'Give it a name first.' : kind === 'lore' && !item.of && !item.keys.length ? 'Add a word that brings it up.' : kind === 'lore' && !item.book && !item.newBook.trim() ? 'Give the new lorebook a name.' : '';
             if (missing) return void globalThis.toastr?.warning(t(missing));
             const pressed = event.currentTarget as HTMLButtonElement;
             setBusy(pressed, true);
@@ -449,7 +519,7 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
                 setBusy(pressed, false);
             }
         };
-        if (!item.of) return [button({ label: SAVE_LABELS[kind], kind: 'primary', disabled: busy(), onClick: keep(false) })];
+        if (!item.of) return [button({ label: whole ? 'Save lorebook' : SAVE_LABELS[kind], kind: 'primary', disabled: busy(), onClick: keep(false) })];
         if (!actions.changes(kind, item).length) return [button({ label: 'Improve it', kind: 'primary', icon: 'sprout', disabled: busy(), onClick: improve })];
         return [kind === 'lore' ? null : button({ label: 'Save as a new one', disabled: busy(), onClick: keep(true) }), button({ label: 'Save changes', kind: 'primary', disabled: busy(), onClick: keep(false) })];
     } };
@@ -472,25 +542,28 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
     };
 }
 
-/** An entry's own choices: what brings it up, and for a new one who it is for and where it goes. */
-function loreChoices(item: Making, actions: PartsActions, draw: () => void): Node[] {
+/** The words that bring an entry up, and a line to add more. */
+function keyChips(keys: string[], set: (keys: string[]) => void) {
+    const add = addField('Add a word', value => {
+        set([...keys, ...value.split(/[,，、]/).map(word => word.trim()).filter(word => word && !keys.includes(word))]);
+        document.querySelector<HTMLElement>('.pt-create-add input')?.focus();
+    });
+    add.classList.add('pt-create-add');
+    return [keys.length ? chips(...keys.map(key => tag({ rawLabel: key, onRemove: () => set(keys.filter(other => other !== key)) }))) : null, add];
+}
+
+/** An entry's own choices: what brings it up, and for a new one or a whole lorebook who it is for and where it goes. */
+function loreChoices(item: Making, whole: boolean, actions: PartsActions, draw: () => void): Node[] {
     const set = (change: Partial<Making>) => {
         Object.assign(item, change);
         actions.keep();
         draw();
     };
-    const add = addField('Add a word', value => {
-        const more = value.split(/[,，、]/).map(word => word.trim()).filter(word => word && !item.keys.includes(word));
-        set({ keys: [...item.keys, ...more] });
-        document.querySelector('.pt-create-add input')?.focus();
-    });
-    add.classList.add('pt-create-add');
-    const keys = section('Comes up when someone says',
-        item.keys.length ? chips(...item.keys.map(key => tag({ rawLabel: key, onRemove: () => set({ keys: item.keys.filter(other => other !== key) }) }))) : null, add);
-    if (item.of) return [keys];
+    const keys = whole ? [] : [section('Comes up when someone says', ...keyChips(item.keys, words => set({ keys: words })))];
+    if (item.of) return keys;
     const names = actions.whoNames(item.who);
     return [
-        keys,
+        ...keys,
         section('Who can use it',
             segments({
                 label: 'Who can use it',
@@ -500,7 +573,7 @@ function loreChoices(item: Making, actions: PartsActions, draw: () => void): Nod
             }),
             item.scope !== 'all' ? listGroup({ rows: [listRow({ title: item.scope === 'only' ? 'Only for' : 'Never for', icon: 'users', end: 'picker', value: names.length ? names.join(', ') : t('Choose characters'), onClick: () => actions.pickWho(item, draw) })] }) : null),
         listGroup({ rows: [listRow({ title: 'Lorebook', icon: 'book', end: 'picker', value: item.book || t('New lorebook'), onClick: () => actions.pickBook(item, draw) })] }),
-        ...(item.book ? [] : [formField({ label: 'Name of the new lorebook', control: textField({ value: item.newBook, onInput: value => {
+        ...(item.book || whole ? [] : [formField({ label: 'Name of the new lorebook', control: textField({ value: item.newBook, onInput: value => {
             item.newBook = value;
             actions.keep();
         } }) })]),

@@ -10,7 +10,17 @@ export type Kind = 'character' | 'persona' | 'lore';
 export type Length = 'short' | 'medium' | 'detailed';
 export type Scope = 'all' | 'only' | 'not';
 /** Another opening has a number of its own; every other part is there once. */
-export type Part = 'who' | 'personality' | 'scenario' | 'talk' | 'first' | `opening-${number}` | 'note' | 'tags' | 'persona' | 'lore';
+export type Part = 'who' | 'personality' | 'scenario' | 'talk' | 'first' | `opening-${number}` | 'note' | 'tags' | 'persona' | 'lore' | `entry-${number}`;
+
+/** What the plan of a character or a persona says, by the question it answers. */
+export type PlanField = 'concept' | 'looks' | 'past' | 'wants' | 'fears' | 'hides' | 'clash' | 'voice' | 'tie' | 'start' | 'good' | 'bad' | 'noticed';
+/** The plan's questions, in the order they are asked. */
+export const PLAN: Record<Exclude<Kind, 'lore'>, PlanField[]> = {
+    character: ['concept', 'looks', 'past', 'wants', 'fears', 'hides', 'clash', 'voice', 'tie', 'start'],
+    persona: ['concept', 'looks', 'past', 'good', 'bad', 'wants', 'noticed'],
+};
+/** One entry of a new lorebook: what it is about comes from the plan; `always` is the one every message has. */
+export type Planned = { name: string; about: string; keys: string[]; always: boolean };
 
 /** What of one you already have can be put back: how it was when it was opened here. */
 export type Original = { title: string; texts: Partial<Record<Part, string>>; openings: Part[]; keys: string[] };
@@ -36,8 +46,14 @@ export type Making = {
     /** What should be better, for one you have. */
     goals: string[];
     better: string;
-    /** Past the idea: its parts show. */
-    started: boolean;
+    /** Where it is: the idea, the plan made from it, or the thing itself. One you have is always the last. */
+    step: 'idea' | 'plan' | 'card';
+    plan: Partial<Record<PlanField, string>>;
+    /** Written under short headings, or as running text. */
+    form: 'sections' | 'prose';
+    /** How many entries a new lorebook gets; 1 is a single entry, which has no plan. */
+    count: number;
+    entries: Partial<Record<Part, Planned>>;
     open: Part | null;
     name: string;
     /** A persona's title. */
@@ -66,10 +82,12 @@ const EXTRAS: Part[] = ['note', 'tags'];
 /** Versions kept for each part, and things people have that are kept half-improved. */
 const VERSIONS = 10;
 const KEPT = 12;
+/** Entries a new lorebook gets unless another number is chosen. */
+const BOOK = 6;
 
 const fresh = (): Making => ({
     of: '', idea: '', feel: [], length: 'medium', fit: true, tie: '', told: '', tense: '', language: '', mind: '', like: '', skip: [...EXTRAS], goals: [], better: '',
-    started: false, open: null, name: '', title: '', texts: {}, versions: {}, openings: [], keys: [], book: '', newBook: '', scope: 'all', who: [], picture: '', original: null, used: 0,
+    step: 'idea', plan: {}, form: 'sections', count: 1, entries: {}, open: null, name: '', title: '', texts: {}, versions: {}, openings: [], keys: [], book: '', newBook: '', scope: 'all', who: [], picture: '', original: null, used: 0,
 });
 
 /** Every one that is not saved yet: a new one under its kind, one you have under its kind and what it is. */
@@ -85,7 +103,7 @@ export function setupCreate(supplied: typeof deps) {
     try {
         const kept = JSON.parse(localStorage.getItem(STORE) ?? '{}') as Record<string, Partial<Making>>;
         const pictures = JSON.parse(localStorage.getItem(PICTURES) ?? '{}') as Record<string, string>;
-        makings = Object.fromEntries(Object.entries(kept).map(([key, item]) => [key, { ...fresh(), ...item, picture: pictures[key] ?? '' }]));
+        makings = Object.fromEntries(Object.entries(kept).map(([key, item]) => [key, { ...fresh(), ...(item.of ? { step: 'card' as const } : {}), ...item, picture: pictures[key] ?? '' }]));
     } catch {
         // Nothing kept, or it cannot be read: start empty.
         makings = {};
@@ -93,7 +111,7 @@ export function setupCreate(supplied: typeof deps) {
 }
 
 /** The new one of this kind. */
-export const making = (kind: Kind): Making => (makings[kind] ??= fresh());
+export const making = (kind: Kind): Making => (makings[kind] ??= { ...fresh(), ...(kind === 'lore' ? { count: BOOK } : {}) });
 
 /** The ones people have with changes that are not saved, last worked on first. */
 export const unsaved = (kind: Kind) => Object.entries(makings)
@@ -134,16 +152,16 @@ function keepPictures() {
 
 /** Clears a new one: all of it, or only what came after the idea. */
 export function startOver(kind: Kind, keepIdea = false) {
-    const { idea, feel, length, fit, tie, told, tense, language, mind, like, skip, book } = making(kind);
-    makings[kind] = { ...fresh(), ...(keepIdea ? { idea, feel, length, fit, tie, told, tense, language, mind, like, skip, book } : {}) };
+    const { idea, feel, length, fit, tie, told, tense, language, mind, like, skip, book, form, count } = making(kind);
+    makings[kind] = { ...fresh(), ...(kind === 'lore' ? { count: BOOK } : {}), ...(keepIdea ? { idea, feel, length, fit, tie, told, tense, language, mind, like, skip, book, form, count } : {}) };
     keepMaking();
     keepPictures();
 }
 
 /** After an entry is saved: the next one, with the same lorebook, feel and who it is for. */
 export function nextLike(item: Making, book: string) {
-    const { feel, length, fit, told, tense, language, mind, like, scope, who } = item;
-    makings.lore = { ...fresh(), feel, length, fit, told, tense, language, mind, like, scope, who, book };
+    const { feel, length, fit, told, tense, language, mind, like, scope, who, form } = item;
+    makings.lore = { ...fresh(), feel, length, fit, told, tense, language, mind, like, scope, who, form, book };
     keepMaking();
 }
 
@@ -162,10 +180,10 @@ export function improve(kind: Kind, found: { of: string; book?: string; name: st
     const key = keyOf(kind, { of: found.of, book: found.book ?? '' });
     const had = makings[key];
     const original: Original = { title: found.title, texts: found.texts, openings: found.openings, keys: found.keys };
-    const item: Making = { ...fresh(), ...had, of: found.of, book: found.book ?? '', name: found.name, started: true, original, used: Date.now() };
+    const item: Making = { ...fresh(), ...had, of: found.of, book: found.book ?? '', name: found.name, step: 'card', original, used: Date.now() };
     const was = had?.original;
     if (!was || !isChanged(kind, had)) {
-        Object.assign(item, { title: found.title, texts: { ...found.texts }, openings: [...found.openings], keys: [...found.keys], versions: {}, open: item.open, skip: [...found.openings, ...EXTRAS] });
+        Object.assign(item, { title: found.title, texts: { ...found.texts }, openings: [...found.openings], keys: [...found.keys], versions: {}, open: item.open, skip: [...found.openings, ...EXTRAS], goals: ['All a good one has'] });
     } else {
         // Changed somewhere else since: a part nobody touched here follows it.
         for (const part of new Set([...Object.keys(found.texts), ...Object.keys(was.texts)]) as Set<Part>) {
@@ -194,8 +212,12 @@ export function putBack(item: Making) {
 
 /* -- Parts --------------------------------------------------------------------------------------------- */
 
+/** Whether it is a whole new lorebook, not one entry. */
+export const isBook = (kind: Kind, item: Making) => kind === 'lore' && !item.of && item.count > 1;
+
 /** Its parts, in the order they show. */
 export function partsOf(kind: Kind, item: Making): Part[] {
+    if (isBook(kind, item)) return Object.keys(item.entries) as Part[];
     if (kind !== 'character') return [kind];
     return ['who', 'personality', 'scenario', 'talk', 'first', ...item.openings, 'note', 'tags'];
 }
@@ -235,6 +257,23 @@ export function addOpening(item: Making): Part {
 
 export function removeOpening(item: Making, part: Part) {
     item.openings = item.openings.filter(other => other !== part);
+    delete item.texts[part];
+    delete item.versions[part];
+    if (item.open === part) item.open = null;
+    keepMaking();
+}
+
+/** One more entry in the plan of a lorebook, or one less. */
+export function addEntry(item: Making, entry: Planned = { name: '', about: '', keys: [], always: false }): Part {
+    const last = Math.max(0, ...Object.keys(item.entries).map(part => Number(part.slice(6))));
+    const part: Part = `entry-${last + 1}`;
+    item.entries[part] = entry;
+    keepMaking();
+    return part;
+}
+
+export function removeEntry(item: Making, part: Part) {
+    delete item.entries[part];
     delete item.texts[part];
     delete item.versions[part];
     if (item.open === part) item.open = null;

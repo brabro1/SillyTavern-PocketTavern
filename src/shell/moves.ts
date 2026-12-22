@@ -3,7 +3,8 @@
 //   push a page opened from this one: it comes in from the end edge
 //   back the page you came from: it comes in from the start edge
 //   glide  desktop: a panel opens or closes, and what is beside it slides over to its new place
-// Sheets, menus and popups rise from the bottom instead (styles/shell/motion.css). Only transform and opacity move.
+// Sheets, menus and popups rise from the bottom instead (styles/shell/motion.css). Only transform and opacity move,
+// but for the edge of Chats beside a panel (makeRoom).
 import type { AppDeps } from '../core/deps.ts';
 import { isRtl } from '../core/i18n.ts';
 
@@ -47,6 +48,18 @@ export function glide(element: Element | null | undefined, from: number) {
     stopMoves(element);
     if (!glides() || Math.abs(from) < 1) return;
     element.animate?.([{ transform: `translate3d(${Math.round(from)}px, 0, 0)` }, { transform: 'none' }], { duration: TIME.push, easing: deps.EASE(), id: ID });
+}
+
+/**
+ * Gives an element its new room from the left, its right edge still. The one move that changes the layout as it goes:
+ * what hangs on the right edge (search, times, ⋯) must not leave it, and only Chats, a short list, is moved this way.
+ */
+export function makeRoom(element: Element | null | undefined, from: number) {
+    if (!element) return;
+    stopMoves(element);
+    const to = element.getBoundingClientRect().left;
+    if (!glides() || Math.abs(from - to) < 1) return;
+    element.animate?.([{ left: `${from}px` }, { left: `${to}px` }], { duration: TIME.push, easing: deps.EASE(), id: ID });
 }
 
 /** Whether things slide at all: not with Animations → Light or Off, or the system's Reduce motion. */

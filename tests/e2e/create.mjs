@@ -41,23 +41,29 @@ const segment = (page, name) => page.locator('#pt-page .pt-segment', { hasText: 
 const chip = (page, name) => page.locator('#pt-page .pt-tag', { hasText: name }).click();
 const press = (page, name) => page.locator('#pt-page .pt-button', { hasText: name }).click();
 
+const PLAN = ['name: Old Marrick', '**concept:** A keeper who talks to gulls', 'looks: Sixty, salt-stained', 'past: A wreck he', 'did not see', 'wants: Company, and will not say so', 'fears: The dark lamp', 'hides: He writes letters to nobody', 'clash: Sends away those he waits for', 'voice: Short. "Mind the step."', 'tie: [USER] owes him a boat', 'start: The last ferry has gone'].join('\n');
+const BOOK = ['Lorebook: PT Saltmere', '1. **Saltmere** | A harbour town where the sea gives things back | Saltmere, the town', '2. The Returners | A guild that sells what comes ashore; they run Saltmere | Returners, guild', '| Low Bell | A bell under the water | bell, Low Bell |'].join('\n');
+
 /** What the stand-in answers, by what it is asked for. */
 function answer(body) {
+    if (body.includes('exactly these lines')) return body.includes('Plan the persona') ? 'name: PT Jules\ntitle: Retired duelist\nconcept: A duelist who quit\nlooks: Tall\nwants: Quiet' : body.includes('this change') ? PLAN.replace('talks to gulls', 'talks to nobody') : PLAN;
+    if (body.includes('exactly like this:\nname |')) return BOOK;
+    if (body.includes('[The one to write now]')) return `${body.match(/\[The one to write now\] ([^:]*):/)[1]} is written in full.`;
     if (body.includes('Give three ideas')) return '- A clockmaker who only repairs watches that stopped at the same minute.\n- A ferry pilot who refuses to land on one shore.\n- A cook who tastes lies.';
     if (body.includes('strict but fair editor')) return 'who | Says sixty here and forty elsewhere | Make the age sixty everywhere\nnonsense line';
     if (body.includes('Write what')) return 'Old Marrick: *shrugs* "Ask the gulls."';
     if (body.includes('Write that piece again')) return 'keeps bees';
     if (/with this change: [^\n]*clear/i.test(body)) return '[CHAR] is sixty, plain as day.';
     if (body.includes('with this change')) return body.includes('Shorter') || body.includes('horter') ? '[CHAR] is sixty. Short.' : '[CHAR] is sixty and tired. [[random:a,b]]';
-    if (body.includes('Write who [CHAR] is')) return '<think>hm</think>Name: Old Marrick\n\n[CHAR] is sixty and has kept the light for thirty years.';
-    if (body.includes('Write the personality')) return 'Short answers. [CHAR] puts the kettle on for [USER].';
+    if (body.includes('Write who [CHAR] is')) return '<think>hm</think>[CHAR] is sixty and has kept the light for thirty years.';
+    if (body.includes('Write how [CHAR] behaves')) return 'Short answers. [CHAR] puts the kettle on for [USER].';
     if (body.includes('Write the situation')) return 'The last ferry has gone, and [USER] knocks.';
     if (body.includes('Write example lines')) return '[USER]: Is it always this bright?\n[CHAR]: No. Mind the step.\n\n[USER]: Do you like it here?\n[CHAR]: The gulls do.';
     if (body.includes('Write the first message')) return '*The door opens.* "Wipe your boots, [USER]."';
     if (body.includes('Write another first message')) return '*Fog.* "Who is there?"';
     if (body.includes('Write a short note')) return 'A slow story by the sea.';
     if (body.includes('tags people would search')) return 'sea, mystery, slow burn';
-    if (body.includes('Write the persona')) return '**Name:** PT Jules\n**Title:** Retired duelist\n\n[USER] left the city with good stories.';
+    if (body.includes('Write the persona someone plays')) return '[USER] left the city with good stories.';
     return 'Name: PT Gull Light\nWords: lighthouse, the lamp, "gulls"\n\nIts lamp has been dark for three nights.';
 }
 
@@ -136,18 +142,34 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             if (!(await page.locator('#pt-page .pt-create-idea').inputValue()).startsWith('A clockmaker')) throw new Error('the idea was not taken');
         });
 
-        await step('Draft it writes every part in turn from the idea and the choices', async () => {
+        await step('Make a plan reads the idea and the choices; the plan can be changed by hand and by asking, and the one before comes back', async () => {
             await page.locator('#pt-page .pt-create-idea').fill('A grumpy lighthouse keeper');
-            await chip(page, 'Warm');
             await page.locator('#pt-page .pt-fold-head').click();
+            await chip(page, 'Warm');
             await chip(page, 'Rival');
             await shot('idea');
             sent.length = 0;
-            await press(page, 'Draft it');
+            await press(page, 'Make a plan');
+            await page.locator('#pt-page .pt-create-plan').waitFor();
+            if (!sent[0].includes('A grumpy lighthouse keeper') || !/warm/i.test(sent[0]) || !/rival/i.test(sent[0])) throw new Error('the idea or the choices were not sent');
+            const line = name => page.locator(`#pt-page .pt-create-plan-text[aria-label="${name}"]`);
+            if (await line('Name').inputValue() !== 'Old Marrick' || await line('What made them so').inputValue() !== 'A wreck he did not see') throw new Error('the plan was not read');
+            await shot('plan');
+            await page.locator('#pt-page .pt-create-change input').fill('no gulls');
+            await page.locator('#pt-page .pt-create-change input').press('Enter');
+            await waitFor(page, 'the changed plan', () => document.querySelector('#pt-page .pt-create-plan-text[aria-label="In a sentence"]')?.value.includes('nobody'));
+            await chip(page, 'The plan before');
+            if (!(await line('In a sentence').inputValue()).includes('gulls')) throw new Error('the plan before did not come back');
+            await line('What they fear').fill('PT deep water');
+        });
+
+        await step('Write it writes every part in turn from the plan', async () => {
+            sent.length = 0;
+            await press(page, 'Write it');
             await wrote(page, 'Old Marrick is sixty');
+            if (!sent.every(body => body.includes('PT deep water'))) throw new Error('a part did not have the plan');
             if (await page.locator('#pt-page .pt-create-name').inputValue() !== 'Old Marrick') throw new Error('the name was not filled in');
             if (sent.length !== 5) throw new Error(`${sent.length} parts were asked for`);
-            if (!sent[0].includes('A grumpy lighthouse keeper') || !/warm/i.test(sent[0]) || !/rival/i.test(sent[0])) throw new Error('the idea or the choices were not sent');
             if (!sent[1].includes('kept the light')) throw new Error('the second part did not know the first');
             await shot('parts');
         });
@@ -191,10 +213,12 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         });
 
         await step('Check it over lists what to fix and fixes it; Try them out answers', async () => {
-            await press(page, 'Check it over');
+            const row = name => page.locator('#pt-page .pt-create-last .pt-list-row', { hasText: name }).click();
+            await row('Check it over');
             await page.locator('#pt-page .pt-create-finding').waitFor();
             if (await page.locator('#pt-page .pt-create-finding').count() !== 1) throw new Error('a line that is no finding shows');
             await quiet(page);
+            await row('Try them out');
             await page.locator('#pt-page .pt-create-last .pt-create-change input').fill('Hello there');
             await page.locator('#pt-page .pt-create-last .pt-create-change input').press('Enter');
             await waitFor(page, 'the answer', () => /Ask the gulls/.test(document.querySelector('#pt-page .pt-create-talk')?.innerText ?? ''));
@@ -259,7 +283,9 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await page.waitForTimeout(400);
             await shot('improve');
             sent.length = 0;
+            await chip(page, 'All a good one has');
             await chip(page, 'Clearer');
+            await page.locator('#pt-page .pt-create-goals .pt-fold-head').click();
             for (const name of ['Personality', 'Where the story starts', 'How they talk', 'First message']) await page.locator('#pt-page .pt-create-goals .pt-tag', { hasText: name }).click();
             await press(page, 'Improve it');
             await waitFor(page, 'changed', () => !!document.querySelector('#pt-page .pt-create-step--changed') && !document.querySelector('#pt-page .pt-create-state'));
@@ -280,7 +306,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
 
         await step('Back goes to the list it was picked from; Put it back drops the changes; one with changes says so', async () => {
             await openFromCharacters();
-            await segment(page, 'One you have');
+            await page.locator('#pt-page .pt-list-row', { hasText: 'Improve one you have' }).click();
             await page.locator('#pt-page .pt-list-row', { hasText: 'PT Marrick' }).click();
             await part(page, 'Personality').click();
             await area(page).fill('Never quiet.');
@@ -329,7 +355,9 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await segment(page, 'Persona');
             const name = await page.evaluate(() => SillyTavern.getContext().characters[0].name);
             await page.locator('#pt-page .pt-list-row', { hasText: `Fit it to ${name}` }).waitFor();
-            await press(page, 'Draft it');
+            await press(page, 'Make a plan');
+            await page.locator('#pt-page .pt-create-plan').waitFor();
+            await press(page, 'Write it');
             await wrote(page, 'PT Jules left the city');
             if (!sent.at(-1).includes(name)) throw new Error('the character was not sent');
             await shot('persona');
@@ -342,7 +370,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         await step('a persona is improved in place', async () => {
             await openFromCharacters();
             await segment(page, 'Persona');
-            await segment(page, 'One you have');
+            await page.locator('#pt-page .pt-list-row', { hasText: 'Improve one you have' }).click();
             await page.locator('#pt-page .pt-list-row', { hasText: 'PT Jules' }).click();
             await wrote(page, 'PT Jules left the city');
             await area(page).fill('PT Jules came back.');
@@ -352,16 +380,17 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             if (made.length !== 1 || made[0].description !== '{{user}} came back.' || made[0].title !== 'Retired duelist') throw new Error(JSON.stringify(made));
         });
 
-        const entries = () => page.evaluate(async name => {
+        const entries = (name = book) => page.evaluate(async name => {
             const c = SillyTavern.getContext();
             const data = await (await fetch('/api/worldinfo/get', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ name }) })).json();
             return Object.values(data.entries).map(entry => ({ ...entry, first: c.characters[0].avatar.replace(/\.[^.]+$/, '') }));
-        }, book);
+        }, name);
 
         await step('an entry gets its words, a new lorebook and who it is never for; the next one keeps them', async () => {
             await openFromCharacters();
-            await segment(page, 'Lore');
-            await press(page, 'Draft it');
+            await segment(page, 'Lorebook');
+            await segment(page, 'One entry');
+            await press(page, 'Write the entry');
             await wrote(page, 'dark for three nights');
             await page.locator('#pt-page .pt-create-add input').fill('harbour');
             await page.locator('#pt-page .pt-create-add input').press('Enter');
@@ -392,7 +421,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
 
         await step('an entry is improved, and the rest of it stays', async () => {
             const [was] = await entries();
-            await segment(page, 'One you have');
+            await page.locator('#pt-page .pt-create-goto', { hasText: 'Idea' }).click();
+            await page.locator('#pt-page .pt-list-row', { hasText: 'Improve one you have' }).click();
             await page.locator('#pt-page .pt-list-row', { hasText: book }).click();
             await page.locator('#pt-page .pt-list-row', { hasText: 'PT Gull Light' }).click();
             await wrote(page, 'dark for three nights');
@@ -406,6 +436,32 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             const [now] = await entries();
             if (!now.content.includes('tired') || now.key.at(-1) !== 'beacon') throw new Error(JSON.stringify([now.content, now.key]));
             for (const key of Object.keys(was)) if (!['content', 'key'].includes(key) && JSON.stringify(was[key]) !== JSON.stringify(now[key])) throw new Error(`${key} changed`);
+        });
+
+        await step('a whole lorebook: planned as entries, changed, written in turn and saved, its overview always on', async () => {
+            await openFromCharacters();
+            await segment(page, 'Lorebook');
+            await segment(page, '6 entries');
+            await page.locator('#pt-page .pt-create-idea').fill('A town the sea gives things back to');
+            await page.locator('#pt-page .pt-fold-head').click();
+            await page.locator('#pt-page .pt-fold .pt-list-row', { hasText: 'Lorebook' }).click();
+            await page.locator('#pt-sheet .pt-menu-row', { hasText: 'New lorebook' }).first().click();
+            await page.waitForTimeout(400);
+            await press(page, 'Make a plan');
+            await page.locator('#pt-page .pt-create-plan-entry').nth(2).waitFor();
+            await shot('book-plan');
+            await page.locator('#pt-page .pt-create-plan-entry').nth(2).locator('.pt-tag', { hasText: 'Remove' }).click();
+            sent.length = 0;
+            await press(page, 'Write the entries');
+            await waitFor(page, 'the entries', () => document.querySelectorAll('#pt-page .pt-create-step--done').length === 2 && !document.querySelector('#pt-page .pt-create-state'));
+            if (sent.length !== 2 || !sent[0].includes('overview every message has') || !sent[1].includes('- Saltmere:')) throw new Error(`${sent.length} asked for`);
+            if (await page.locator('#pt-page .pt-create-name').inputValue() !== 'PT Saltmere') throw new Error('the lorebook has no name');
+            await page.locator('#pt-page .pt-create-name').fill(`${book} whole`);
+            await shot('book');
+            await press(page, 'Save lorebook');
+            await waitFor(page, 'the lorebook', () => document.documentElement.dataset.ptPage === 'WI-SP-button', null, 15000);
+            const made = await entries(`${book} whole`);
+            if (made.map(entry => `${entry.comment}/${entry.key}/${entry.constant}/${entry.content}`).join(' ') !== 'Saltmere/Saltmere,the town/true/Saltmere is written in full. The Returners/Returners,guild/false/The Returners is written in full.') throw new Error(JSON.stringify(made.map(({ comment, key, constant, content }) => [comment, key, constant, content])));
         });
 
         await step('nothing on the page is wider than it', async () => {
@@ -422,7 +478,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             localStorage.removeItem('pt-create-pictures');
             if (api) { const select = document.getElementById('main_api'); select.value = api; jQuery(select).trigger('change'); }
             const post = (url, body) => fetch(url, { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify(body) });
-            await post('/api/worldinfo/delete', { name: book });
+            for (const name of [book, `${book} whole`]) await post('/api/worldinfo/delete', { name });
             if (!before) return;
             for (const x of c.characters) if (!before.characters.includes(x.avatar)) await post('/api/characters/delete', { avatar_url: x.avatar, delete_chats: true });
             const u = c.powerUserSettings;

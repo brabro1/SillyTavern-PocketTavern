@@ -8,7 +8,7 @@ import { isShown, scheduleHistorySync } from '../shell/history.ts';
 import { IS_IOS, isTypingField, keyboardUp } from '../shell/layout.ts';
 import { closeOwnPage, currentOwnPage, homeScreenOpen, isOwnPage, pageSpec, refreshOwnPage, scrollHomeToTop, scrollOwnPageToTop } from '../shell/page.ts';
 import { activeTabs, backFromPage, characterCardShown, closeDrawers, closePages, currentPageId, drawerById, extensionDrawers, goHome, openPage, pageInfo, placeOf, showCharacterList } from '../shell/pages.ts';
-import { enter, glide, glides, stopMoves } from '../shell/moves.ts';
+import { enter, glide, glides, makeRoom, stopMoves } from '../shell/moves.ts';
 import type { Move } from '../shell/moves.ts';
 import { closeSheet, currentSheet } from '../shell/sheet.ts';
 import { isScene, sceneKnown, toggleScene } from '../features/scene.ts';
@@ -23,7 +23,7 @@ import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import { composer } from '../views/message-box.ts';
 import { atBottom } from '../views/messages.ts';
 import { filledIcon } from '../ui/icons.ts';
-import { BULK_MODE_CLASS, CHARACTER_LIST, GROUP_CHATS_BLOCK, OPEN_PAGE, PAGE_DRAWERS, SELECTED_CHAR_BUTTON, TOP_DRAWERS, TOP_SETTINGS_HOLDER } from '../st/selectors.ts';
+import { BULK_MODE_CLASS, CHARACTER_LIST, CHAT_SHELL, GROUP_CHATS_BLOCK, OPEN_PAGE, PAGE_DRAWERS, SELECTED_CHAR_BUTTON, TOP_DRAWERS, TOP_SETTINGS_HOLDER } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
 
 import type { AppDeps } from '../core/deps.ts';
@@ -1007,9 +1007,9 @@ class Shell {
     }
 
     /**
-     * Desktop: a panel that opens slides out from under the rail while the chat (or Chats) beside it slides over by
-     * as much, and closing it lets that slide back. Measured here, before the layout changes; the function it returns
-     * runs after, and says whether it moved everything.
+     * Desktop: a panel that opens slides out from under the rail while the chat beside it slides over to its new middle,
+     * or Chats gives it room from the left, its right edge still. Closing it is the way back. Measured here, before the layout
+     * changes; the function it returns runs after, and says whether it moved everything.
      */
     beforeRoomChanges(pageId: string | null): (() => boolean) | null {
         const root = document.documentElement;
@@ -1017,9 +1017,10 @@ class Shell {
         if (!deps.isWide() || opening === root.classList.contains('pt-page-open') || !glides()) return null;
         // A window beside it (the message editor) is fixed inside the chat, so the chat stays still under it.
         if (root.classList.contains('pt-editing') || root.classList.contains('pt-panel-full')) return null;
-        // Where its words start: Chats' own edge changes with its width.
-        const start = (element: Element) => element.getBoundingClientRect().left + (parseFloat(getComputedStyle(element).paddingLeft) || 0);
-        const beside = [...document.querySelectorAll('#pt-home > *, #sheld, .pt-banners')].map(element => ({ element, left: start(element) }));
+        const start = (element: Element) => element.getBoundingClientRect().left;
+        const beside = [...document.querySelectorAll(`${CHAT_SHELL}, .pt-banners`)].map(element => ({ element, left: start(element) }));
+        const home = document.getElementById('pt-home');
+        const edge = home ? start(home) : 0;
         const panel = () => [document.getElementById('pt-page') ?? document.querySelector(OPEN_PAGE), document.getElementById('pt-panel-edge')];
         return () => {
             const width = opening ? panel()[0]?.getBoundingClientRect().width ?? 0 : 0;
@@ -1027,6 +1028,7 @@ class Shell {
                 stopMoves(element);
                 glide(element, left - start(element));
             }
+            makeRoom(home, edge);
             if (!opening) return true;
             for (const element of [...panel(), ...this.appbar.children]) glide(element, -width);
             return true;

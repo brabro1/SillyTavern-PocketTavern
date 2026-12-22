@@ -167,7 +167,6 @@ html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-main {
    three in a big one. The widths below are its own (a container), so an open panel counts. */
 .pt-home {
     --pt-page-col: 1520px;
-    --pt-edge: max(var(--pt-space-6), calc((var(--pt-avail) - var(--pt-page-col)) / 2));
 
     position: fixed;
     inset: 0 var(--pt-right) 0 var(--pt-left);
@@ -179,15 +178,9 @@ html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-main {
     container: pt-home / inline-size;
 }
 
-/* While a panel opens, Chats slides over from the rail: its page reaches under the panel, so there is no gap. */
-html.pt-page-open .pt-home::before {
-    content: '';
-    position: absolute;
-    inset-block: 0;
-    left: calc(-1 * var(--pt-panel-w));
-    right: 0;
-    z-index: -1;
-    background: var(--pt-bg);
+/* From its own width, so its sides follow while a panel opens beside it. */
+.pt-home > * {
+    --pt-edge: max(var(--pt-space-6), calc((100cqi - var(--pt-page-col)) / 2));
 }
 
 .pt-home-title {
@@ -211,7 +204,7 @@ html.pt-page-open .pt-home::before {
         position: absolute;
         inset-block-start: 0;
         inset-inline-start: 0;
-        z-index: 2;
+        z-index: 4;
         height: var(--topBarBlockSize);
         pointer-events: none;
     }

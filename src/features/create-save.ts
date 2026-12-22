@@ -2,7 +2,7 @@
 // its /char-update, /persona-create, /persona-update and /persona-duplicate commands, and its lorebook save. Something people
 // already have gets only the parts that differ.
 import { CREATE_CHARACTER_BUTTON, CREATE_FIELDS, OLD_LORE_FILTER } from '../st/selectors.ts';
-import { changes, isOpening, partChanged, written } from './create.ts';
+import { changes, isBook, isOpening, partChanged, partsOf, written } from './create.ts';
 import type { Kind, Making, Original, Part } from './create.ts';
 import type { AppDeps } from '../core/deps.ts';
 
@@ -123,17 +123,23 @@ const newPersona = (item: Making) => command('persona-create', {
     ...(item.picture ? { avatar: item.picture, avatarPromptResize: 'false' } : {}),
 });
 
-/** Adds the entry to its lorebook, a new one if it was asked for. Returns the lorebook's name, or null when it was not saved. */
-async function newEntry(item: Making): Promise<string | null> {
+/** Adds the entry, or all of a new lorebook's, to its lorebook, a new one if it was asked for. Returns the lorebook's name, or null when it was not saved. */
+async function newEntries(item: Making): Promise<string | null> {
     const context = deps.context();
     const world = await import('/scripts/world-info.js');
     const book = item.book || item.newBook.trim();
     if (!item.book && !(await world.createNewWorldInfo(book))) return null;
     const data = await context.loadWorldInfo(book);
-    const entry = data && world.createWorldInfoEntry(book, data);
-    if (!data || !entry) throw new Error('The lorebook could not be opened.');
-    Object.assign(entry, { comment: item.name.trim(), key: [...item.keys], content: textOf(item, 'lore'), addMemo: true });
-    if (item.scope !== 'all' && item.who.length) {
+    if (!data) throw new Error('The lorebook could not be opened.');
+    const all = isBook('lore', item)
+        ? partsOf('lore', item).filter(part => textOf(item, part)).map(part => ({ ...item.entries[part]!, text: textOf(item, part) }))
+        : [{ name: item.name, keys: item.keys, always: false, text: textOf(item, 'lore') }];
+    for (const one of all) {
+        const entry = world.createWorldInfoEntry(book, data);
+        if (!entry) throw new Error('The entry could not be made.');
+        // The overview is in every message, before the entries that come and go.
+        Object.assign(entry, { comment: one.name.trim(), key: [...one.keys], content: one.text, addMemo: true, ...(one.always ? { constant: true, order: 10 } : {}) });
+        if (item.scope === 'all' || !item.who.length) continue;
         // SillyTavern names a character here by its file, without the ending.
         const files = item.who.map(avatar => avatar.replace(/\.[^.]+$/, ''));
         entry.characterFilter = document.querySelector(OLD_LORE_FILTER)
@@ -201,7 +207,7 @@ async function copyOf(kind: Kind, item: Making) {
 
 /** Saves it. Returns what was made or changed (an avatar file name, a lorebook's name), or null when SillyTavern did not. */
 export async function save(kind: Kind, item: Making, asNew = false): Promise<string | null> {
-    if (!item.of) return kind === 'character' ? newCharacter(item) : kind === 'persona' ? newPersona(item) : newEntry(item);
+    if (!item.of) return kind === 'character' ? newCharacter(item) : kind === 'persona' ? newPersona(item) : newEntries(item);
     if (kind === 'lore') return changeEntry(item);
     const target = asNew ? await copyOf(kind, item) : item.of;
     if (!target) return null;
@@ -210,7 +216,8 @@ export async function save(kind: Kind, item: Making, asNew = false): Promise<str
 
 /** The text a card takes in every request, as SillyTavern counts it. */
 export async function tokensOf(kind: Kind, item: Making) {
-    const parts: Part[] = kind === 'character' ? ['who', 'personality', 'scenario'] : [kind];
+    // A lorebook's entries come and go with their words; only its overview is always there.
+    const parts: Part[] = kind === 'character' ? ['who', 'personality', 'scenario'] : kind === 'persona' ? [kind] : partsOf(kind, item).filter(part => item.entries[part]?.always);
     const text = parts.map(part => textOf(item, part)).filter(Boolean).map(text => written(kind, item, text)).join('\n');
     return text ? deps.context().getTokenCountAsync(text) : 0;
 }

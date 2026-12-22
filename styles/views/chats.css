@@ -4,7 +4,8 @@
 .pt-chats-search {
     position: sticky;
     top: calc(-1 * var(--pt-space-2));
-    z-index: 1;
+    /* Over everything in the list, whatever its parts are stacked on. */
+    z-index: 3;
     display: flex;
     align-items: center;
     gap: var(--pt-space-2);
