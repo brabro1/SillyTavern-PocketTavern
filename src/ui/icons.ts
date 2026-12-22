@@ -174,6 +174,25 @@ export const ICONS: Record<string, string> = {
     'learn': '<path d="M22 10 12 5 2 10l10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5M22 10v6"/>',
 };
 
+/** Drawn over a filled shape in the colour behind the icon, so its inner lines still show. */
+const CUT = 'stroke="var(--pt-bg)"';
+const cutDot = (cx: number, cy: number, r: number) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--pt-bg)" stroke="none"/>`;
+
+/** The tabs' icons filled in, for the tab you are on (DESIGN.md → Tab bar and rail). The same shapes as above. */
+const FILLED: Record<string, string> = {
+    'chats': `<g fill="currentColor"><path d="M20 9a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2V9z"/><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z" ${CUT} stroke-width="5"/><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></g>`,
+    'users': '<g fill="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2z"/><circle cx="9" cy="7" r="4"/></g><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    'book': `<path fill="currentColor" d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/><path d="M12 7.5V21" ${CUT}/>`,
+    'sliders': '<path d="M21 4H3M21 12H3M21 20H3"/><g fill="currentColor"><circle cx="15" cy="4" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="20" r="2"/></g>',
+    'plug': '<path d="M12 22v-5M9 8V2M15 8V2"/><path fill="currentColor" d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/>',
+    'smile': `<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M8 14s1.5 2 4 2 4-2 4-2" ${CUT}/>${cutDot(9, 9, 1.4)}${cutDot(15, 9, 1.4)}`,
+    'type': '<path d="M4 7V4h16v3M9 20h6M12 4v16" stroke-width="3.2"/>',
+    'image': `<rect width="18" height="18" x="3" y="3" rx="2" fill="currentColor"/>${cutDot(9, 9, 2)}<path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21" ${CUT}/>`,
+    'puzzle': `<g fill="currentColor">${ICONS.puzzle}</g>`,
+    'settings': `<g fill="currentColor">${ICONS.settings.replace(/<circle.*$/, '')}</g>${cutDot(12, 12, 3)}`,
+    'sparkles': `<g fill="currentColor">${ICONS.sparkles}</g>`,
+};
+
 /** Font Awesome class → icon above. Anything not listed keeps its Font Awesome glyph. */
 export const FA_MAP: Record<string, string> = {
     'fa-bars': 'menu',
@@ -296,10 +315,19 @@ const svgCache = new Map();
 /** Inline SVG element for our own chrome (parsed once per icon, cloned on reuse). */
 export function svgIcon(name: string, className = '') {
     const key = ICONS[name] ? name : 'grid';
+    return drawn(key, ICONS[key], className);
+}
+
+/** A tab's icon filled in, laid over the outlined one; null for an icon that has no filled drawing. */
+export function filledIcon(name: string) {
+    return FILLED[name] ? drawn(`${name} filled`, FILLED[name], 'pt-svg-filled') : null;
+}
+
+function drawn(key: string, shapes: string, className: string) {
     let template = svgCache.get(key);
     if (!template) {
         const holder = document.createElement('span');
-        holder.innerHTML = `${SVG_OPEN}${ICONS[key]}</svg>`;
+        holder.innerHTML = `${SVG_OPEN}${shapes}</svg>`;
         template = holder.firstElementChild;
         svgCache.set(key, template);
     }

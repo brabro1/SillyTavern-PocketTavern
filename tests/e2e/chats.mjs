@@ -181,7 +181,7 @@ for (const layout of ['phone', 'desktop']) {
             const dayOrder = ['Today', 'Yesterday', 'Earlier this week', 'Older'];
             const dateHeaders = home.headers.filter(header => dayOrder.includes(header));
             const sortedDates = [...dateHeaders].sort((a, b) => dayOrder.indexOf(a) - dayOrder.indexOf(b));
-            if (home.first !== 'pt-quick-picks' || home.firstHeader !== 'Most chatted' || home.picks.length < 2 || home.size !== 56 || !home.metas.length) throw new Error(`picks: ${JSON.stringify(home)}`);
+            if (home.first !== 'pt-quick-picks' || home.firstHeader !== 'Most chatted' || home.picks.length < 2 || home.size !== (phone ? 56 : 72) || !home.metas.length) throw new Error(`picks: ${JSON.stringify(home)}`);
             if (!dateHeaders.length || dateHeaders.join('|') !== sortedDates.join('|')) throw new Error(`date headers out of order: ${JSON.stringify(dateHeaders)}`);
             if (!home.rows || home.box !== 'none' || !home.root) throw new Error(JSON.stringify(home));
             if (new Set(home.picks).size !== home.picks.length) throw new Error(`a pick shows twice: ${home.picks}`);
@@ -415,6 +415,31 @@ for (const layout of ['phone', 'desktop']) {
                 const alone = await look();
                 if (alone.home?.[0] !== alone.rail[1] || alone.bar) throw new Error(`Chats is not alone again: ${JSON.stringify(alone)}`);
             }
+        });
+
+        if (!phone) await step('Chats fills the window: one header line, chats in columns, and it makes room for a panel with no empty wait', async () => {
+            const look = () => page.evaluate(() => {
+                const at = sel => { const b = document.querySelector(`#pt-home ${sel}`).getBoundingClientRect(); return { left: b.left, right: b.right, mid: Math.round(b.top + b.height / 2) }; };
+                const rows = [...document.querySelectorAll('#pt-home .pt-chats-rows')].sort((a, b) => b.children.length - a.children.length)[0];
+                return { title: at('.pt-home-title').mid, search: at('.pt-search-box').mid, add: at('.pt-chats-new'), columns: getComputedStyle(rows).gridTemplateColumns.split(' ').length, width: innerWidth, over: document.querySelector('#pt-home > .pt-page-body').scrollWidth - document.querySelector('#pt-home > .pt-page-body').clientWidth };
+            });
+            const wide = await look();
+            if (Math.abs(wide.title - wide.search) > 2 || Math.abs(wide.title - wide.add.mid) > 2) throw new Error(`the header is not one line: ${JSON.stringify(wide)}`);
+            if (wide.columns < 2 || wide.add.right < wide.width - 120 || wide.over > 1) throw new Error(`Chats does not fill the window: ${JSON.stringify(wide)}`);
+            await page.locator('.pt-tab[data-tab="rightNavHolder"]').click();
+            await waitFor(page, 'Characters beside Chats', () => document.documentElement.dataset.ptPage === 'rightNavHolder');
+            await page.waitForTimeout(400);
+            // Closing one of SillyTavern's pages gives its room back in the same moment, and what is beside it slides.
+            const closed = await page.evaluate(async () => {
+                document.querySelector('.pt-tab[data-tab="rightNavHolder"]').click();
+                await new Promise(done => requestAnimationFrame(() => done()));
+                return { page: document.documentElement.dataset.ptPage ?? '', moves: document.querySelector('#pt-home > .pt-page-body').getAnimations().some(move => move.id === 'pt-move'), left: document.getElementById('pt-home').offsetLeft, rail: document.getElementById('pt-tabbar').offsetWidth };
+            });
+            if (closed.page || !closed.moves || closed.left !== closed.rail) throw new Error(`the panel's room was not given back at once: ${JSON.stringify(closed)}`);
+            // The tab you are on is the filled one.
+            await page.waitForTimeout(400);
+            const filled = await page.evaluate(() => [...document.querySelectorAll('.pt-tab')].filter(tab => Number(getComputedStyle(tab.querySelector('.pt-svg-filled') ?? tab.querySelector('.pt-svg')).opacity) === 1).map(tab => tab.dataset.tab));
+            if (filled.join() !== 'chat') throw new Error(`filled tabs: ${filled.join(', ')}`);
         });
 
         if (!phone) {

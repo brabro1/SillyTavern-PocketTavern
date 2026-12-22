@@ -684,6 +684,13 @@ for (const layout of ['phone', 'desktop']) {
                         return { edLeft: Math.round(ed.left), railRight: Math.round(rail.right), edRight: Math.round(ed.right), vw: window.innerWidth };
                     });
                     if (railCheck.edLeft < railCheck.railRight - 1) throw new Error(`editor covered by rail: ${JSON.stringify(railCheck)}`);
+                    // Its buttons are in place from the first frame and line up with the text above them.
+                    const buttons = await page.evaluate(() => {
+                        const box = sel => document.querySelector(`#chat .mes:has(#curEditTextarea) ${sel}`).getBoundingClientRect();
+                        const moving = [...document.querySelectorAll('#chat .mes:has(#curEditTextarea) .mes_edit_buttons, #chat .mes:has(#curEditTextarea) .mes_edit_buttons .menu_button')].filter(el => getComputedStyle(el).transitionProperty !== 'none' && parseFloat(getComputedStyle(el).transitionDuration)).length;
+                        return { moving, left: Math.round(box('.mes_edit_cancel').left - box('#curEditTextarea').left), right: Math.round(box('.mes_edit_done').right - box('#curEditTextarea').right) };
+                    });
+                    if (buttons.moving || Math.abs(buttons.left) > 2 || Math.abs(buttons.right) > 2) throw new Error(`the editor's buttons: ${JSON.stringify(buttons)}`);
 
                     await page.locator('.pt-tab[data-tab="chat"]').click();
                     await page.waitForFunction(() => document.documentElement.dataset.ptPage === 'pt-chats', null, { timeout: 5000 });

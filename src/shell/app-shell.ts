@@ -8,7 +8,7 @@ import { isShown, scheduleHistorySync } from '../shell/history.ts';
 import { IS_IOS, isTypingField, keyboardUp } from '../shell/layout.ts';
 import { closeOwnPage, currentOwnPage, homeScreenOpen, isOwnPage, pageSpec, refreshOwnPage, scrollHomeToTop, scrollOwnPageToTop } from '../shell/page.ts';
 import { activeTabs, backFromPage, characterCardShown, closeDrawers, closePages, currentPageId, drawerById, extensionDrawers, goHome, openPage, pageInfo, placeOf, showCharacterList } from '../shell/pages.ts';
-import { enter } from '../shell/moves.ts';
+import { enter, glide, glides, stopMoves } from '../shell/moves.ts';
 import type { Move } from '../shell/moves.ts';
 import { closeSheet, currentSheet } from '../shell/sheet.ts';
 import { attachRailTabDrag, attachSidebarHeaderDrag, closeFloatingWindow, floatingTabIds, focusFloatingWindow, isFloatingWindowOpen, openFloatingWindow, syncFloatingWindowHeaders, teardownFloatingWindows, wasRecentWindowDrag } from '../shell/windows.ts';
@@ -21,7 +21,8 @@ import { fillRanges } from '../st/slider-fill.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import { composer } from '../views/message-box.ts';
 import { atBottom } from '../views/messages.ts';
-import { BULK_MODE_CLASS, CHARACTER_LIST, GROUP_CHATS_BLOCK, PAGE_DRAWERS, SELECTED_CHAR_BUTTON, TOP_DRAWERS, TOP_SETTINGS_HOLDER } from '../st/selectors.ts';
+import { filledIcon } from '../ui/icons.ts';
+import { BULK_MODE_CLASS, CHARACTER_LIST, GROUP_CHATS_BLOCK, OPEN_PAGE, PAGE_DRAWERS, SELECTED_CHAR_BUTTON, TOP_DRAWERS, TOP_SETTINGS_HOLDER } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
 
 import type { AppDeps } from '../core/deps.ts';
@@ -712,7 +713,7 @@ class Shell {
                 title: tab.label,
                 onclick: () => this.onTab(tab.id),
             }, [
-                h('span', { class: 'pt-tab-icon' }, [deps.ui(tab.icon)]),
+                h('span', { class: 'pt-tab-icon' }, [deps.ui(tab.icon), filledIcon(tab.icon)]),
                 h('span', { class: 'pt-tab-label', text: tab.label }),
             ]);
             attachRailTabDrag(button, tab.id, tab.label, tab.icon);
@@ -950,13 +951,14 @@ class Shell {
         this.openActiveChatSubject();
     }
 
-    update() {
+    /** `now`: a page was closed with nothing to follow it, so there is no swap to wait for. */
+    update(now = false) {
         checkCardPeek();
         const pageId = currentPageId();
         // When SillyTavern swaps one drawer for another, none is open for a moment
         // (SillyTavern delays drawer swaps by --animation-duration = 125ms).
         // Closing Pocket Tavern's own pages updates immediately with zero lag.
-        if (!pageId && this.lastPage && !isOwnPage(this.lastPage)) {
+        if (!now && !pageId && this.lastPage && !isOwnPage(this.lastPage)) {
             window.clearTimeout(this.settleTimer);
             this.settleTimer = window.setTimeout(safe(SOURCE, () => {
                 this.lastPage = currentPageId();
@@ -971,14 +973,43 @@ class Shell {
 
     render(pageId: string | null) {
         const before = this.titleEl.textContent;
+        const room = this.beforeRoomChanges(pageId);
         this.renderContent(pageId);
         const scene = this.scene(pageId);
         const last = this.lastScene;
         this.lastScene = scene;
         if (!last || last.key === scene.key) return;
+        if (room?.()) return;
         enter(this.sceneParts(scene, last), moveBetween(last, scene));
         // The title changes with the page; it fades in its place and never slides on its own.
         if (before && before !== this.titleEl.textContent) enter([this.who], 'tab');
+    }
+
+    /**
+     * Desktop: a panel that opens slides out from under the rail while the chat (or Chats) beside it slides over by
+     * as much, and closing it lets that slide back. Measured here, before the layout changes; the function it returns
+     * runs after, and says whether it moved everything.
+     */
+    beforeRoomChanges(pageId: string | null): (() => boolean) | null {
+        const root = document.documentElement;
+        const opening = !!pageId;
+        if (!deps.isWide() || opening === root.classList.contains('pt-page-open') || !glides()) return null;
+        // A window beside it (the message editor) is fixed inside the chat, so the chat stays still under it.
+        if (root.classList.contains('pt-editing') || root.classList.contains('pt-panel-full')) return null;
+        // Where its words start: Chats' own edge changes with its width.
+        const start = (element: Element) => element.getBoundingClientRect().left + (parseFloat(getComputedStyle(element).paddingLeft) || 0);
+        const beside = [...document.querySelectorAll('#pt-home > *, #sheld, .pt-banners')].map(element => ({ element, left: start(element) }));
+        const panel = () => [document.getElementById('pt-page') ?? document.querySelector(OPEN_PAGE), document.getElementById('pt-panel-edge')];
+        return () => {
+            const width = opening ? panel()[0]?.getBoundingClientRect().width ?? 0 : 0;
+            for (const { element, left } of beside) {
+                stopMoves(element);
+                glide(element, left - start(element));
+            }
+            if (!opening) return true;
+            for (const element of [...panel(), ...this.appbar.children]) glide(element, -width);
+            return true;
+        };
     }
 
     /** Where you are: the place, how deep in it, and what is shown there. */

@@ -30,6 +30,7 @@ html.pt-chat .pt-fmt-bar[hidden],
 html.pt-page-open:not(.pt-desktop) .pt-fmt-bar,
 html.pt-desktop.pt-page-open.pt-panel-full .pt-fmt-bar,
 html.pt-del-mode .pt-fmt-bar,
+html.pt-editing .pt-fmt-bar,
 html.pt-voice-open .pt-fmt-bar,
 html.pt-draft-open .pt-fmt-bar {
     display: none;
@@ -52,10 +53,11 @@ html.pt-motion-off .pt-fmt-bar {
     justify-content: center;
     min-height: 32px;
     padding: 0 12px;
-    border: 1px solid var(--pt-border);
+    border: 1px solid var(--pt-line);
     border-radius: 999px;
-    background: var(--pt-surface);
-    box-shadow: var(--pt-shadow-float);
+    /* Solid and one step up from the chat and the box. No shadow: the row scrolls sideways, and what scrolls is
+       cut at its edges, which left a dark block behind each button. */
+    background: var(--pt-surface-elevated);
     color: var(--pt-text-secondary);
     font-family: var(--pt-font-ui);
     font-size: 14px;
@@ -88,8 +90,7 @@ html.pt-motion-off .pt-fmt-bar {
 
 @media (hover: hover) {
     .pt-fmt-btn:hover {
-        border-color: color-mix(in srgb, var(--pt-accent) 45%, var(--pt-border));
-        background: var(--pt-surface-elevated);
+        border-color: color-mix(in srgb, var(--pt-text-primary) 30%, transparent);
         color: var(--pt-text-primary);
     }
 }

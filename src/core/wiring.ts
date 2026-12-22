@@ -67,7 +67,7 @@ export function setupFeatures() {
     setupStThemes({ active: () => active, settings: () => settings, context: ctx, applyAppearance, saveSettings });
     setupAppShell({ active: () => active, settings: () => settings, context: ctx, chatsHome: () => chatsHome, EASE: () => EASE, buzz, endStartWindow, ensureHomeSoon, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncThemeNotes, ui });
     setupMoves({ active: () => active, settings: () => settings, EASE: () => EASE, motionAllowed });
-    setupPages({ settings: () => settings, isWide, lorebookUiOn, showHomeNow, refreshShell: () => currentShell()?.update() });
+    setupPages({ settings: () => settings, isWide, lorebookUiOn, showHomeNow, refreshShell: now => currentShell()?.update(now) });
     setupHistory({
         active: () => active,
         settings: () => settings,

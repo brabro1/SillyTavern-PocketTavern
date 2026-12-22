@@ -118,3 +118,39 @@ html.pt-on .pt-hero-card .pt-avatar {
     color: rgb(255 255 255 / 0.8);
     font-size: var(--pt-text-xs);
 }
+
+/* On a wide screen the card is far wider than a portrait: across all of it only a strip of the face showed. The
+   picture stands at the end there, and fades into the card where the words are. */
+@container pt-home (min-width: 860px) {
+    .pt-home .pt-hero-card {
+        height: clamp(260px, 36vh, 340px);
+        background: linear-gradient(rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.78)), var(--pt-surface-elevated);
+    }
+
+    html.pt-on .pt-home .pt-hero-card .pt-avatar {
+        inset-inline: auto 0;
+        width: 46%;
+        mask-image: linear-gradient(to right, transparent, black 55%);
+    }
+
+    html.pt-on.pt-rtl .pt-home .pt-hero-card .pt-avatar {
+        mask-image: linear-gradient(to left, transparent, black 55%);
+    }
+
+    .pt-home .pt-hero-card .pt-avatar--initial {
+        padding-block-end: 0;
+    }
+
+    .pt-home .pt-hero-card::after {
+        content: none;
+    }
+
+    .pt-home .pt-hero-card-text {
+        inset-inline: var(--pt-space-6) 50%;
+        inset-block-end: var(--pt-space-6);
+    }
+
+    .pt-home .pt-hero-card-line {
+        -webkit-line-clamp: 4;
+    }
+}

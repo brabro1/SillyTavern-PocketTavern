@@ -479,6 +479,8 @@ for (const layout of ['phone', 'desktop']) {
                         const r = document.getElementById('pt-panel-edge').getBoundingClientRect();
                         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
                     });
+                    // The panel and its edge slide in; the edge is grabbed where it comes to rest.
+                    await page.waitForTimeout(400);
                     const before = await panelBox();
                     const p1 = await edgeCenter();
                     await page.mouse.move(p1.x, p1.y);
@@ -995,12 +997,13 @@ for (const layout of ['phone', 'desktop']) {
 
                 // Close it through the extension's own close button: pt-page-open and panel edge must clear cleanly.
                 await page.locator('#pt-test-dyn-close').click();
-                await waitFor(page, 'dynamic extension drawer closes', () => !document.documentElement.classList.contains('pt-page-open'));
+                await waitFor(page, 'dynamic extension drawer closes', () => document.documentElement.dataset.ptPage !== 'pt-test-dyn-drawer');
                 const afterDyn = await page.evaluate(() => ({
                     ptPage: document.documentElement.dataset.ptPage ?? '',
                     edge: getComputedStyle(document.getElementById('pt-panel-edge')).display,
                 }));
-                if (afterDyn.ptPage || (!phone && afterDyn.edge !== 'none')) throw new Error(`after dynamic close: ${JSON.stringify(afterDyn)}`);
+                // With no chat open a phone goes straight on to Chats, its home.
+                if ((afterDyn.ptPage && !(phone && afterDyn.ptPage === 'pt-chats')) || (!phone && afterDyn.edge !== 'none')) throw new Error(`after dynamic close: ${JSON.stringify(afterDyn)}`);
 
                 // 2. Open toggle-only Character Library from Extensions/Settings: must clear pt-page-open and hide drag edge.
                 if (phone) {

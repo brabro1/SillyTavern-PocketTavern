@@ -22,7 +22,7 @@ This is the design and UX specification for Pocket Tavern 4.0, on **Phone** and 
 - `backdrop-filter` anywhere. It lags phone GPUs and breaks fixed layers (`AGENTS.md`, Known traps).
 - Cards inside cards, and a card behind a group of settings or a list of rows: they sit on the page.
 - The accent on anything that is not an action, a choice that is on, or focus (a chosen tab is neutral).
-- A page change, a menu or a popup that moves in a way of its own (Motion has the only four movements).
+- A page change, a menu or a popup that moves in a way of its own (Motion has the only five movements).
 - Emoji as UI icons. Use the monochrome icon set in `src/ui/icons.ts`.
 - The words "Close" or "Done" as the control that dismisses something (use ✕).
 - −/+ steppers on continuous values (temperature, token counts), unless the person turns them on (Settings → Pocket Tavern → "− and + beside sliders"); then they are one pill: [− | value | +].
@@ -98,7 +98,7 @@ Paragraphs in messages are 0.75em apart (Compact 0.5em). Quotes and code blocks 
 | Tool column | none | 280–360 |
 | Row height | 52 (Compact 44) | 44 |
 
-**Page edges.** `--pt-edge` is the space between a page's words and its sides, and every page uses it: Pocket Tavern's own, SillyTavern's, and the header over them, so title, fields and rows share one line. It is 16px on a phone and in the panel beside a chat. On desktop `--pt-edge` grows on what is wider than a panel, so the content is a centred column: `--pt-page-col`, 760px. That is Chats as the main screen, and a page whose edge was dragged all the way (1160px there for pictures and side-by-side pages: Characters, Backgrounds, Personas). Content starts 8px under the header on every page.
+**Page edges.** `--pt-edge` is the space between a page's words and its sides, and every page uses it: Pocket Tavern's own, SillyTavern's, and the header over them, so title, fields and rows share one line. It is 16px on a phone and in the panel beside a chat. On desktop `--pt-edge` grows on what is wider than a panel, so the content is a centred column: `--pt-page-col`. A page whose edge was dragged all the way has 760px for words and 1520px for pictures and side-by-side pages (Characters, Backgrounds, Personas); its header belongs to the window: ‹ and the title at the start, the tools at the end. Chats as the main screen fills its room, up to 1520px. Content starts 8px under the header on every page.
 
 ### Radii: the shape rule
 
@@ -145,21 +145,22 @@ Layers within a band use `calc(var(--pt-z-band) + n)` with `n < 300`. SillyTaver
 | `--pt-dur-slow` | 240ms | Going deeper (the longest allowed) |
 | `--pt-ease` | `cubic-bezier(0.2, 0, 0, 1)` | Everything, including JavaScript animations |
 
-**There are four movements, and nothing in Pocket Tavern moves in any other way.** The same step always looks the same, on every page, SillyTavern's own screens included.
+**There are five movements, and nothing in Pocket Tavern moves in any other way.** The same step always looks the same, on every page, SillyTavern's own screens included.
 
 | Movement | When | How |
 |---|---|---|
 | **Fade** | Another place, another tab or section of the same page, a banner, a menu beside its button, a new message | Opacity, 160ms |
 | **Deeper** | A page opened from this one | Comes in 32px from the end edge and fades in, 240ms |
 | **Back** | The page you came from | Comes in 32px from the start edge and fades in, 200ms |
+| **Beside** (desktop) | The panel beside the chat, or beside Chats, opens or closes | It slides out from under the rail while what is beside it slides over by the same distance, together, 240ms; closing it, what is beside it slides back at once. No empty panel waits in between |
 | **Rise** | What comes from the bottom of a phone: sheets, menus, SillyTavern's popups | Rises 48px and fades in, 200ms; sinks the same way when it closes |
 
-- Pages are moved in one place, `src/shell/moves.ts`; the rest is in `styles/shell/motion.css`. A component never brings its own keyframes for coming or going.
+- Pages are moved in one place, `src/shell/moves.ts`; the rest is in `styles/shell/motion.css`. A component never brings its own keyframes for coming or going. SillyTavern's buttons animate every change (`transition: all`), so where Pocket Tavern lays them out anew (the message editor) that is switched off: they are in place from the first frame.
 - Only `transform` and `opacity` animate. What moves is already in its place: nothing waits for a movement, and cutting one short leaves everything where it belongs.
 - Pressing scales to 0.97 (a round icon to 0.95). Content does not arrive one piece at a time.
 - A jumped-to message or setting gets a still outline for a moment.
 - Looping indicators (a reply being written, Stop's ring) are the only animations longer than 240ms.
-- **Animations → Light** keeps the fades and drops the slides. **Off**, and the system's Reduce motion, stop all of it; loops, including on `::before`/`::after`, play once.
+- **Animations → Light** keeps the fades and drops the slides (Beside too). **Off**, and the system's Reduce motion, stop all of it; loops, including on `::before`/`::after`, play once.
 
 ### Themes
 
@@ -184,16 +185,17 @@ Every page reads as Pocket Tavern and follows the theme and the settings: Pocket
 - every colour comes from the theme's roles, so another theme changes every page completely;
 - every word outside a message is in the interface font, every corner follows Corners, every shadow follows Depth;
 - every control is the one from section 5: one switch, one slider, one tab control, one field, one button shape;
-- every change of page uses the four movements.
+- every change of page uses the movements above;
+- nothing runs off the side of its page.
 
-`tests/e2e/unified.mjs` proves it: it puts on a theme with loud colours, a serif interface font and other corners, walks through every page on both layouts, and fails on any colour, font, corner or animation that does not follow. A new page is added to its walk.
+`tests/e2e/unified.mjs` proves it: it puts on a theme with loud colours, a serif interface font and other corners, walks through every page on both layouts, and fails on any colour, font, corner or animation that does not follow, and on anything that sticks out sideways. A new page is added to its walk.
 
 ### Styles
 
 Settings → Appearance → **Style** picks between two versions of the same app. They share every component, space, word and movement; only the pictures change.
 - **Quiet** (default): everything above.
 - **Picture first** (`html[data-pt-style="pictures"]`, `styles/views/picture-first.css`): the characters' pictures lead.
-  - **Chats**, while no chat is open, starts with the last chat as one large picture (`src/ui/hero-card.ts`): the name, the last line and **Continue**. The whole card is the button. Most chatted shows portraits instead of round pictures. Neither shows while searching.
+  - **Chats**, while no chat is open, starts with the last chat as one large picture (`src/ui/hero-card.ts`): the name, the last line and **Continue**. The whole card is the button. On the wide main screen the picture stands at the card's end and fades into it, so the whole face shows, with the words at the start. Most chatted shows portraits instead of round pictures. Neither shows while searching.
   - **Characters** has two pictures across on a phone instead of three.
   - **A character's page** starts with their picture across the top, the name on it. On a desktop page dragged to the full width it keeps to the column, with rounded corners.
   - **The chat** shows the character's picture behind the header, fading into the page (`src/features/chat-cover.ts`). It is one layer outside `#chat` that nothing can tap. It is not there in a group, or while a chat background shows.
@@ -327,7 +329,7 @@ Pocket Tavern's look is four pages, each with one job, so nothing is set in two 
 - **Rail | Panel | Chat | (Tool column).** There is no full-width top bar. The panel and the chat each have their own header.
 - The **rail** lists ten direct icons, icon over label: **Chats**, **Characters**, **Lorebooks**, **Presets**, **API**, **Personas**, **Formatting**, **Backgrounds**, **Extensions**, **Settings**. Clicking a rail icon opens it in the panel; clicking the active icon hides the panel. The **API** icon shows the amber warning dot while disconnected.
 - The **panel** is a stack (‹ in its header whenever you step into a section or item). Drag its edge to resize, until the chat keeps 420px; dragging further snaps it to the full width and hides the chat until the panel closes or is dragged back (issue #13). Double-click the edge to reset. Its width is remembered.
-- The **chat column** always shows the open chat. With none open, Chats is there: the main screen, with its own title over its centred column. Every other place opens in the panel beside it, exactly as beside a chat. Only Chats is ever the main screen.
+- The **chat column** always shows the open chat. With none open, Chats is there: the main screen, filling the room it has (Chats → Main screen). Every other place opens in the panel beside it, exactly as beside a chat. Only Chats is ever the main screen.
 - The **tool column** (Author's Note, CFG, token probabilities) docks at the end. When room runs out the panel narrows first. The chat column never drops below 480px.
 - **Overlays:** sheets opened from inside an open sidebar panel (lorebook pickers, character filters/sort, settings search/pickers, persona tools) dock cleanly **inside the sidebar column** without dimming or blocking the chat. Menus opened from the chat or composer (message ⋯, chat ⋯, `+`, context ring, persona switcher) open as popovers or dialogs over the chat.
 - **Extension menus and embedded panels (issue #45):** top-bar drawers added by other extensions (even after Pocket Tavern starts, such as Every Text Line Editor) open in the panel with their own header and ‹ Back button, resize with the panel edge, and close cleanly when dismissed by the extension's own close button. Toggle-only extension menu items without a drawer panel of their own close the Extensions list before activating the extension so no empty panel, header or drag edge is left behind. Full-workspace embedded panels such as Character Library fill the workspace right of the rail from the top edge on desktop (hiding the column headers and panel drag edge while open; the rail stays visible to switch away), and sit between the top bar (showing ‹ and the panel's name) and the tab bar on phones.
@@ -424,7 +426,7 @@ Every component exists once in `src/ui/` and `styles/components/` and is used ev
 Shared behaviour is in `styles/base.css`: `.pt-focus` (the focus ring), `.pt-press` (press scale), `.pt-sr-only`. A new class name must not be one the styles from 2.x already use (`.pt-switch`, `.pt-chip`, `.pt-banner`, `.pt-row`, `.pt-field`, `.pt-help` and others).
 
 ### Tab bar and rail
-- **Tab bar:** five equal tabs, 24px icon over a `caption` label. The active tab's icon is drawn in the accent and its label in `--pt-text-primary`; there is no pill behind it. Inactive tabs are `--pt-text-secondary`. A dot (6px, `--pt-danger`) marks AI when the connection has a problem.
+- **Tab bar:** five equal tabs, 24px icon over a `caption` label. The active tab's icon is **filled in** and drawn in the accent, its label in `--pt-text-primary`; there is no pill behind it. The filled drawing (`filledIcon` in `src/ui/icons.ts`) has the same shape as the outlined one and fades in over it. Every tab's icon needs both. Inactive tabs are `--pt-text-secondary`. A dot (6px, `--pt-danger`) marks AI when the connection has a problem.
 - **Rail:** the same five, stacked at the top. An icon and its label sit closer to each other than to the next pair, so each reads as one button. The same mark and dot; under the mouse an icon gets a neutral round fill.
 
 ### Headers and closing
@@ -563,6 +565,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **Header:** "Chats" and the Search everything field with a quick **+** **New chat** button beside it (opens a sidebar-docked sheet with New chat with the active character, Choose a character, and Ask the Assistant).
 - **Most chatted:** a clearly labelled horizontal scrolling strip of compact character cards (`56px` picture, bold name, and subtle usage caption such as "2 chats" or "12 msgs") ranked by actual usage across all chats (including pinned chats, with recency as tie-breaker), followed by SillyTavern's **Assistant** when not already ranked among active chats. Tapping a character opens their page (a group opens its latest chat; Assistant opens its chat). On desktop the row also scrolls with the mouse wheel and by dragging, and ‹ › appear at its ends while there is more to see: inside the row, over an edge where the cards fade out (56px), so an arrow never covers a card and the row never sticks out of its page.
 - **View switcher & list:** a **Recent | By character** segmented toggle sits above the list (remembered in settings). **Recent** shows **Pinned** chat rows, then **Recent** under date headers in strict chronological order (**Today**, **Yesterday**, **Earlier this week**, **Older** — never out of order). **By character** keeps **Pinned** on top and lists every character and group alphabetically A–Z with all their chats cleanly tucked inside each character's expandable card. Tapping a chat's picture opens the character's page; tapping anywhere else on it opens the chat. Back from a page opened this way returns to Chats. The card shows their latest chat as a row; when there are more, a line under it ("3 more chats") opens a dropdown with **New chat**, **All chats** and **Character**, then their other recent chats. With search text, results are grouped by kind (Places, Characters, Chats, Lorebooks, Settings).
+- **Main screen (desktop, no chat open).** It fills the window instead of keeping to a phone's column. From 860px of room: one header line with **Chats** at the start, search in the middle (560px at most) and **+** at the end; larger Most chatted pictures (72px); and the chats in two columns, three from 1280px, read across, each with its hairline above. Search results use the same columns. With less room (a panel open in a small window) it is one column with search under the title. The room counts, not the window, so it settles by itself when a panel opens.
 - **No message box** on this screen.
 - **Empty:** "No chats yet" · **Choose a character** (opens Characters).
 - **Where it lives:** Chats is the home. With no chat open (at start-up and after closing a chat) Chats is there, and there is no screen in front of or behind it: no welcome page. It never opens over an extension's own start panel such as Character Library (issue #21). On a phone, opening a chat takes the screen and ‹ returns to Chats. On desktop, Chats takes the chat's room while none is open, and every other place opens in the panel beside it (Desktop navigation); clicking that place again, or **Chats**, closes the panel, and **Chats** with nothing beside it scrolls to the top. A chat takes that room when it opens, and **Chats** then shows or hides the list in the panel beside it. SillyTavern's own start screen is hidden. At start-up SillyTavern may reopen its locked Characters panel; Pocket Tavern keeps it invisible and closes it.
@@ -593,7 +596,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - **Actions:** two quiet icon buttons, ✎ and ⋯ (which includes **Pin message** / **Unpin message** for Story Moments). On desktop with a mouse they sit at low opacity until the message is hovered or focused. On a phone, long-press opens ⋯ (when the switch is on).
   - **A message's ⋯** is grouped, every icon the same 21px line icon: the message itself (Pin message, Copy, Edit, Versions), then where the story branches (Create branch, Create checkpoint, Bookmark), then the other tools SillyTavern and extensions add (Exclude from prompts, Translate, Narrate, Generate image, Embed, Prompt), then a **Summary** group when there is one, and last, alone in danger red, **Delete message**.
   - **Live typing indicator:** while an AI character reply is generating, a quiet pill (`{name} is writing…` with three gentle dots) sits above the message box (outside `#chat`). It stays hidden during Draft helper, Impersonate, and quiet generations so the character is never shown as writing while the user is drafting.
-  - **RP formatting bar:** while the message box is focused, an optional slim row of one-tap pills (`*Italic*`, `"Quote"`, `**Bold**`, `(OOC)`) sits above the composer and wraps selections without dismissing the keyboard. It hides while the Draft helper bar is shown so bars never stack.
+  - **RP formatting bar:** while the message box is focused, an optional slim row of one-tap pills (`*Italic*`, `"Quote"`, `**Bold**`, `(OOC)`) sits above the composer and wraps selections without dismissing the keyboard. The pills are solid, one step up from the chat (`--pt-surface-elevated`) with a hairline and no shadow, since the row scrolls and would cut it off. It hides while the Draft helper bar is shown so bars never stack.
   - **Versions (swipes):** on the last reply, ‹ and › as two 32px round buttons (44px hit area) with the count between them in secondary text, at the end of the footer. One version shows only ›. On a phone, dragging the last reply sideways also changes version.
   - **Thinking** (reasoning) is a quiet box that opens with a tap. While it is still thinking, its title breathes.
   - **Long older messages** fold with "Show more". Code blocks and tables scroll sideways inside themselves.

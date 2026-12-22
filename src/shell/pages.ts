@@ -15,7 +15,7 @@ import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import type { AppDeps } from '../core/deps.ts';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'isWide' | 'lorebookUiOn' | 'settings' | 'showHomeNow'> & {
-    refreshShell: () => void;
+    refreshShell: (now?: boolean) => void;
 } = null!;
 
 export function setupPages(supplied: typeof deps) {
@@ -173,8 +173,11 @@ export function openPage(id: string | null | undefined) {
 }
 
 export function closePages() {
+    const open = currentPageId();
     closeOwnPage();
     closeDrawers();
+    // Nothing follows it: the room it took is given back in this frame.
+    if (open && !currentPageId()) deps?.refreshShell?.(true);
 }
 
 export function closeDrawers() {

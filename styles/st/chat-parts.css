@@ -49,3 +49,9 @@ html.pt-chat[data-pt-spacing="tight"]:not(.pt-editing) body:not(.bubblechat):not
 html.pt-chat[data-pt-spacing="roomy"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
     margin-block: var(--pt-space-3);
 }
+
+/* The character's expression picture can be resized only with SillyTavern's MovingUI; without it the empty box
+   still left its corner grip at the bottom of the screen. */
+html.pt-on body:not(.movingUI) #expression-holder {
+    resize: none;
+}

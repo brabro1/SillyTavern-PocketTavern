@@ -449,6 +449,21 @@ html.pt-shell.pt-keyboard.pt-tabs-tucked .pt-tabbar {
     height: 23px;
 }
 
+/* The tab you are on is filled in: its filled drawing fades in over the outlined one. */
+.pt-tab-icon {
+    position: relative;
+}
+
+.pt-tab-icon .pt-svg-filled {
+    position: absolute;
+    opacity: 0;
+    transition: opacity var(--pt-dur-fast) var(--pt-ease);
+}
+
+.pt-tab-on .pt-svg-filled {
+    opacity: 1;
+}
+
 /* Six tabs (when the Extensions button is on): slimmer on narrow phones so they never touch. */
 @media (max-width: 400px) {
     html.pt-tabs-6:not(.pt-desktop) .pt-tab-icon {

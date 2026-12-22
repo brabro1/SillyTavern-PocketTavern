@@ -411,7 +411,8 @@ for (const layout of ['phone', 'desktop']) {
                 await page.evaluate(() => { document.querySelector('.pt-tabs-btn')?.click(); });
                 await page.waitForTimeout(200);
             }
-            await page.evaluate(() => document.querySelector('.pt-tab[data-tab="rightNavHolder"]').click());
+            // On a computer the panel is still there, and its tab would close it.
+            await page.evaluate(() => { if (document.documentElement.dataset.ptPage !== 'rightNavHolder') document.querySelector('.pt-tab[data-tab="rightNavHolder"]').click(); });
             await waitFor(page, 'Characters again', () => document.documentElement.dataset.ptPage === 'rightNavHolder' && !document.getElementById('pt-page'));
             await page.waitForTimeout(500);
         });
@@ -449,7 +450,7 @@ for (const layout of ['phone', 'desktop']) {
                 if (other !== -1) await context.selectCharacterById(String(other));
             });
             await page.waitForTimeout(1500);
-            await page.evaluate(() => document.querySelector('.pt-tab[data-tab="rightNavHolder"]')?.click());
+            await page.evaluate(() => { if (document.documentElement.dataset.ptPage !== 'rightNavHolder') document.querySelector('.pt-tab[data-tab="rightNavHolder"]')?.click(); });
             await waitFor(page, 'Characters open', () => document.documentElement.dataset.ptPage === 'rightNavHolder');
             const start = await chatNow();
             await openCard('Seraphina');

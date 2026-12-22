@@ -86,6 +86,21 @@ const strangers = ({ notThemed, otherFonts }) => {
             if (!corner && !el.matches('[class*="pt-tab"], .pt-menu-row, .pt-list-row, .pt-hero-card')) out.add(`square corner on ${label(el)}`);
         }
     }
+    // Nothing runs off the side of its page, however far down it is (a setting's explanation once started in the
+    // last column and ended outside). What scrolls sideways on purpose is left out.
+    for (const page of document.querySelectorAll('#pt-page, #pt-home, #top-settings-holder .drawer-content.openDrawer, #pt-appbar, dialog[open] .pt-panel')) {
+        const box = page.getBoundingClientRect();
+        if (box.width < 100) continue;
+        for (const el of page.querySelectorAll('*')) {
+            if (!(el.matches('button, input, textarea, select, .menu_button') || [...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim()))) continue;
+            const rect = el.getBoundingClientRect();
+            if (rect.width < 8 || rect.height < 8 || (rect.left >= box.left - 1 && rect.right <= box.right + 1)) continue;
+            if (/^(OPTION|OPTGROUP|SCRIPT|STYLE)$/.test(el.tagName) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+            let cut = false;
+            for (let up = el.parentElement; up && up !== page && !cut; up = up.parentElement) cut = up.scrollWidth > up.clientWidth + 1 && getComputedStyle(up).overflowX !== 'visible' && !up.matches('.scrollableInner, .pt-page-body');
+            if (!cut) out.add(`off the side by ${Math.round(Math.max(rect.right - box.right, box.left - rect.left))}px: ${label(el)}`);
+        }
+    }
     return [...out];
 };
 

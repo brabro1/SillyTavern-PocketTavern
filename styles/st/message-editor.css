@@ -27,13 +27,30 @@ html.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) {
     background: var(--pt-bg) !important;
     box-shadow: none !important;
     content-visibility: visible;
+    /* The page is solid at once and only its content fades in, so the chat never shows through it. */
+    animation: none !important;
+}
+
+html.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) > .mes_block {
     animation: pt-fade var(--pt-dur) var(--pt-ease);
+}
+
+/* On a computer its text and buttons keep to the chat's column; only the page itself is as wide as the room. */
+html.pt-desktop.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) {
+    padding-inline: max(12px, calc((var(--pt-avail) - var(--pt-col)) / 2)) !important;
 }
 
 /* Nothing else from the chat peeks around the editor. */
 html.pt-chat.pt-editing #form_sheld,
 html.pt-chat.pt-editing .pt-jump {
     visibility: hidden;
+}
+
+/* Pinned (!important): SillyTavern's buttons animate every change (.menu_button: transition: all), so opening the
+   editor slid Cancel, Save and the tools from the message's corner to the bottom while they changed colour, and
+   the page showed twice for a moment. Here they are in place from the first frame. */
+html.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) :is(.mes_edit_buttons, .mes_edit_buttons *, .mes_block, .mes_text, .ch_name, #curEditTextarea) {
+    transition: none !important;
 }
 
 /* Themes animate the box (Moonlit Echoes: transition: all 0.8s), visibility too,
@@ -143,6 +160,8 @@ html.pt-chat.pt-editing #chat .mes:has(#curEditTextarea) .mes_edit_buttons {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 8px;
+    /* It reaches into the page's padding on both sides (styles/st/chat-look.css keeps it to 100% in a message). */
+    max-width: none;
     margin: 12px calc(-12px - var(--pt-safe-right)) 0 calc(-12px - var(--pt-safe-left));
     padding: 12px calc(12px + var(--pt-safe-right)) 12px calc(12px + var(--pt-safe-left));
     border-top: 1px solid var(--pt-divider);

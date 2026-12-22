@@ -27,6 +27,12 @@ export function scrollRow(track: HTMLElement): HTMLElement {
     };
     track.addEventListener('scroll', safe('quick picks', sync), { passive: true });
     requestAnimationFrame(safe('quick picks', sync));
+    // The room it has changes too (a panel opens beside it). Taken out of the page it gets one last call and stops.
+    const resized = new ResizeObserver(safe('quick picks', () => {
+        if (track.isConnected) sync();
+        else resized.disconnect();
+    }));
+    resized.observe(track);
     // The mouse wheel scrolls the row sideways while it can still move that way.
     track.addEventListener('wheel', safe('quick picks', event => {
         if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;

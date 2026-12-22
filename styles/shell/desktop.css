@@ -41,7 +41,7 @@ html.pt-desktop.pt-page-open.pt-panel-full {
 
 /* A grid of pictures uses more of the window than words do. */
 html.pt-desktop.pt-panel-full.pt-page-wide {
-    --pt-page-col: 1160px;
+    --pt-page-col: 1520px;
 }
 
 html.pt-desktop.pt-page-open.pt-panel-full #sheld {
@@ -147,12 +147,12 @@ html.pt-desktop .pt-ab-page.pt-ab-root .pt-ab-who {
     padding-inline-start: var(--pt-space-2);
 }
 
-/* The title stands over the page's column: its own 8px and ‹'s 10px inside its button are taken off. */
+/* Dragged to the full width, the header is the window's: ‹ and the title at its start, the tools at its end. */
 html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-page .pt-ab-main,
 html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
     flex: 1 1 auto;
     width: auto;
-    padding-inline: calc(var(--pt-edge) - var(--pt-space-2));
+    padding-inline: calc(var(--pt-space-6) - var(--pt-space-2));
     border-inline-end: 0;
 }
 
@@ -163,8 +163,10 @@ html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-main {
 
 /* -- The main screen: Chats in the chat's place while no chat is open (src/shell/page.ts → syncHomeScreen) -- */
 
-/* It has its own title, over the same centred column as its rows, so the header keeps to the panel beside it. */
+/* It has its own title and fills the room it has: one column of chats beside a panel in a small window, two or
+   three in a big one. The widths below are its own (a container), so an open panel counts. */
 .pt-home {
+    --pt-page-col: 1520px;
     --pt-edge: max(var(--pt-space-6), calc((var(--pt-avail) - var(--pt-page-col)) / 2));
 
     position: fixed;
@@ -174,6 +176,18 @@ html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-main {
     flex-direction: column;
     background: var(--pt-bg);
     color: var(--pt-text-primary);
+    container: pt-home / inline-size;
+}
+
+/* While a panel opens, Chats slides over from the rail: its page reaches under the panel, so there is no gap. */
+html.pt-page-open .pt-home::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: calc(-1 * var(--pt-panel-w));
+    right: 0;
+    z-index: -1;
+    background: var(--pt-bg);
 }
 
 .pt-home-title {
@@ -184,6 +198,95 @@ html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-main {
     font-weight: 700;
     line-height: var(--topBarBlockSize);
     letter-spacing: -0.02em;
+}
+
+.pt-home .pt-chats-mode {
+    align-self: flex-start;
+    width: min(100%, 360px);
+}
+
+@container pt-home (min-width: 860px) {
+    /* One header: the title at the start, search in the middle, New chat at the end. */
+    .pt-home-title {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        z-index: 2;
+        height: var(--topBarBlockSize);
+        pointer-events: none;
+    }
+
+    .pt-home .pt-chats-search {
+        box-sizing: border-box;
+        justify-content: center;
+        height: var(--topBarBlockSize);
+        padding-block: 0;
+    }
+
+    .pt-home .pt-chats-search > .pt-search-box {
+        flex: 0 1 min(560px, 50%);
+    }
+
+    .pt-home .pt-chats-new {
+        position: absolute;
+        inset-inline-end: var(--pt-edge);
+    }
+
+    /* With a mouse the header's field and button are 36px, so they keep clear of the window's top edge. */
+    @media (pointer: fine) {
+        .pt-home .pt-chats-search .pt-search-box-input,
+        .pt-home .pt-chats-new {
+            height: 36px;
+            min-height: 36px;
+        }
+
+        .pt-home .pt-chats-search .pt-search-box-input {
+            padding-block: 0;
+            font-size: var(--pt-text-body);
+        }
+
+        .pt-home .pt-chats-new {
+            width: 36px;
+        }
+    }
+
+    .pt-home .pt-quick-pick {
+        width: 104px;
+    }
+
+    html.pt-on .pt-home .pt-quick-pick .pt-avatar {
+        --pt-avatar-size: 72px;
+    }
+
+    .pt-home .pt-chats-rows {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: calc(var(--pt-space-8) + 2 * var(--pt-space-3));
+    }
+
+    /* What a search finds is in the same columns. */
+    .pt-home .pt-list-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: var(--pt-space-8);
+    }
+
+    /* The hairlines are between rows, so the first row of the grid has none. */
+    .pt-home .pt-chats-rows > :nth-child(2)::before,
+    .pt-home .pt-list-group > .pt-list-row:nth-child(2)::before {
+        content: none;
+    }
+}
+
+@container pt-home (min-width: 1280px) {
+    .pt-home :is(.pt-chats-rows, .pt-list-group) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pt-home .pt-chats-rows > :nth-child(3)::before,
+    .pt-home .pt-list-group > .pt-list-row:nth-child(3)::before {
+        content: none;
+    }
 }
 
 html.pt-desktop.pt-shell.pt-no-chat:not(.pt-page-open) .pt-appbar {
@@ -213,6 +316,8 @@ html.pt-desktop .pt-ab-desk-chat:not([hidden]) .pt-ab-desk-focus {
    below that the rail scrolls. */
 html.pt-desktop .pt-tabbar {
     inset: 0 auto 0 0;
+    /* Over the headers: a panel and its header slide out from under the rail. */
+    z-index: calc(var(--pt-z-bars) + 1);
     flex-direction: column;
     justify-content: flex-start;
     width: var(--pt-rail-w);
@@ -550,14 +655,6 @@ html.pt-desktop #select_chat_popup .select_chat_block_mes {
 
 html.pt-desktop #select_chat_popup .pt-bubble {
     --pt-clamp: 4;
-}
-
-/* -- The message editor fills the chat column ----------------------------- */
-
-html.pt-desktop.pt-chat.pt-editing #chat .mes[data-pt-editing] {
-    inset: var(--topBarBlockSize) auto 0 calc(var(--pt-left) + (var(--pt-avail) - var(--pt-col)) / 2);
-    width: var(--pt-col);
-    padding: 16px 16px 0;
 }
 
 /* -- Sheets and popups: dialogs in the middle ------------------------------ */
