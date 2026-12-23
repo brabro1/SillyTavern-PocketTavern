@@ -3,6 +3,7 @@
 // height is known and the chat never jumps under your finger.
 import { CHAT } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
+import { bringTauriTavernMessage } from '../compat/tauritavern.ts';
 
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'chat scroll';
@@ -123,6 +124,7 @@ export async function bringMessage(id: number, wanted: () => boolean): Promise<H
     const find = () => document.querySelector(`${CHAT} > .mes[mesid="${id}"]`);
     // You asked for another place than the newest message: a chat that has just opened stops holding on to it.
     newest.until = 0;
+    if (!find()) await bringTauriTavernMessage(id);
     for (let tries = 0; tries < 60 && !find(); tries++) {
         const more = document.getElementById('show_more_messages');
         if (!more || !wanted()) break;

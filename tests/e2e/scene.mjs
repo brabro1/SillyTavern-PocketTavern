@@ -127,6 +127,29 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             if (you.text !== 'I knock twice.' || you.people.length !== 1) throw new Error(JSON.stringify(you));
         });
 
+        await step('back also reaches messages that are not drawn yet', async () => {
+            // As in a long chat, where SillyTavern draws only the last ones at first.
+            await page.evaluate(async () => {
+                const c = SillyTavern.getContext();
+                window.__ptTruncation = c.powerUserSettings.chat_truncation;
+                c.powerUserSettings.chat_truncation = 1;
+                await c.reloadCurrentChat();
+            });
+            try {
+                await page.waitForTimeout(800);
+                const drawn = await page.evaluate(() => document.querySelectorAll('#chat > .mes').length);
+                if (drawn > 1 && !await page.evaluate(() => '__TAURITAVERN__' in window)) throw new Error(`${drawn} messages are drawn, so this shows nothing`);
+                const back = page.locator('.pt-scene-foot > .pt-icon-button');
+                for (let i = 0; i < 12 && await back.isVisible(); i++) { await back.click(); await page.waitForTimeout(250); }
+                await says(page, 'the first message', 'An old greeting.');
+                if (await back.isVisible()) throw new Error('back is offered before the first message');
+                await page.locator('.pt-scene-text').click();
+                await says(page, 'on again', 'I knock twice.');
+            } finally {
+                await page.evaluate(() => { SillyTavern.getContext().powerUserSettings.chat_truncation = window.__ptTruncation; });
+            }
+        });
+
         await step('the arrow keys and Space read on and never change the reply\'s version', async () => {
             const before = replies;
             await page.evaluate(() => document.activeElement?.blur());

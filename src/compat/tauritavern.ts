@@ -1,6 +1,10 @@
 // TauriTavern (Darkatse/TauriTavern: SillyTavern as an app for phones and computers, issue #47). It loads Pocket Tavern as
-// SillyTavern does. It updates itself, and its own settings sit behind a button at the end of SillyTavern's. Its entry
-// watcher is handled in styles/compat/tauritavern.css, and chats listed without their origin in src/features/story.ts.
+// SillyTavern does. It updates itself, and its own settings sit behind a button at the end of SillyTavern's. What it draws and
+// moves in its own way is put right in styles/compat/tauritavern.css, and chats listed without their origin in
+// src/features/story.ts.
+import { safe } from '../core/lifecycle.ts';
+import { MAIN_API } from '../st/selectors.ts';
+
 const SETTINGS_BUTTON = '#tauritavern_settings_button';
 
 /** Whether Pocket Tavern runs inside TauriTavern. */
@@ -11,3 +15,108 @@ export function tauriTavernSettings(): (() => void) | null {
     if (!inTauriTavern() || !document.querySelector(SETTINGS_BUTTON)) return null;
     return () => document.querySelector(SETTINGS_BUTTON)?.click();
 }
+
+/** The corner of the message box that opens TauriTavern's own large editor. */
+export const TAURITAVERN_EXPAND = '#send_textarea_expand';
+
+/** What TauriTavern's Android app calls when Back is pressed: true when the page did something with it, false leaves the app. */
+type BackHandler = () => boolean;
+const host = () => window as unknown as { __TAURITAVERN_HANDLE_BACK__?: BackHandler };
+let theirs: BackHandler | null = null;
+let ours: BackHandler | null = null;
+
+/**
+ * Its Android app never tells the browser that Back was pressed. It asks this one function, which knows SillyTavern's screens
+ * and closed the whole chat from any of Pocket Tavern's pages. While Pocket Tavern is on, `back` answers instead: true or
+ * false, or null to leave it to TauriTavern (a dialog of its own). Put back when Pocket Tavern is turned off.
+ */
+export function followTauriTavernBack(back: (() => boolean | null) | null) {
+    const at = host();
+    if (!back) {
+        // Someone else took it over since: theirs stays.
+        if (theirs && at.__TAURITAVERN_HANDLE_BACK__ === ours) at.__TAURITAVERN_HANDLE_BACK__ = theirs;
+        theirs = ours = null;
+        return;
+    }
+    if (ours || typeof at.__TAURITAVERN_HANDLE_BACK__ !== 'function') return;
+    const before = at.__TAURITAVERN_HANDLE_BACK__;
+    theirs = before;
+    const answer = safe('TauriTavern back', back) as () => boolean | null | undefined;
+    ours = () => answer() ?? before();
+    at.__TAURITAVERN_HANDLE_BACK__ = ours;
+}
+
+/** The status bar and the strip behind it are the app's: it paints them like the page when it is told that the page changed. */
+export async function syncTauriTavernBars() {
+    if (!inTauriTavern()) return;
+    // The holder's class makes TauriTavern look again at the buttons it draws beside the page (styles/compat/tauritavern.css).
+    document.getElementById('top-settings-holder')?.classList.toggle('pt-holder', document.documentElement.classList.contains('pt-on'));
+    try {
+        const { applyWindowBackdrop } = await import('/scripts/window-backdrop.js');
+        applyWindowBackdrop();
+    } catch { /* an older TauriTavern */ }
+}
+
+/**
+ * Its "Panel Runtime" option (off at first) takes the inside of closed pages out of the document to save memory: the themes,
+ * presets, lorebooks, backgrounds and extension settings that Pocket Tavern reads and sets from its own pages. The pages it
+ * parks, with the panel of each. It also takes away the APIs you have not picked, which the first start connects to.
+ */
+const PARKED: Record<string, string> = {
+    'panel:left-nav-panel': 'left-nav-panel',
+    'panel:WorldInfo': 'WorldInfo',
+    'panel:user-settings-block': 'user-settings-block',
+    'panel:Backgrounds': 'Backgrounds',
+    'tt:gate:rm_extensions_block:extension_containers': 'rm_extensions_block',
+};
+const API_GATE = 'tt:gate:rm_api_block:main_api:';
+const APIS = ['openai', 'textgenerationwebui', 'koboldhorde', 'kobold', 'novel'];
+interface PanelRuntime {
+    register(slot: { id: string; initialVisible?: boolean }): void;
+    setVisible(id: string, visible: boolean): void;
+    reconcile(): void;
+}
+let release: (() => void) | null = null;
+
+/** Keeps those pages in the document while Pocket Tavern is on, and hands them back to TauriTavern when it goes off. */
+export function holdTauriTavernPanels(on: boolean) {
+    if (!on) {
+        release?.();
+        release = null;
+        return;
+    }
+    const runtime = (window as unknown as { __TAURITAVERN_PANEL_RUNTIME__?: PanelRuntime }).__TAURITAVERN_PANEL_RUNTIME__;
+    if (release || typeof runtime?.setVisible !== 'function' || typeof runtime.register !== 'function') return;
+    const { register, setVisible } = runtime;
+    const held = (id: string) => Object.hasOwn(PARKED, id) || id.startsWith(API_GATE);
+    /** A page TauriTavern has not registered yet (it does so once SillyTavern has started) is an error to it. */
+    const show = (id: string, visible: boolean) => { try { setVisible(id, visible); } catch { /* not registered */ } };
+    // Its own calls go through these two while Pocket Tavern is on.
+    const ourRegister: typeof register = slot => register(held(slot.id) ? { ...slot, initialVisible: true } : slot);
+    const ourSetVisible: typeof setVisible = (id, visible) => setVisible(id, visible || held(id));
+    runtime.register = ourRegister;
+    runtime.setVisible = ourSetVisible;
+    for (const id of [...Object.keys(PARKED), ...APIS.map(api => API_GATE + api)]) show(id, true);
+    runtime.reconcile();
+    release = () => {
+        if (runtime.register === ourRegister) runtime.register = register;
+        if (runtime.setVisible === ourSetVisible) runtime.setVisible = setVisible;
+        for (const [id, panel] of Object.entries(PARKED)) show(id, !!document.getElementById(panel)?.classList.contains('openDrawer'));
+        const picked = document.querySelector<HTMLSelectElement>(MAIN_API)?.value;
+        for (const api of APIS) show(API_GATE + api, api === picked);
+        runtime.reconcile();
+    };
+}
+
+/**
+ * Its "Chat DOM Virtualization" option (off at first) keeps only the messages near the screen in the document, and has no Show
+ * more. It brings any message itself: the message, or null outside this mode.
+ */
+export async function bringTauriTavernMessage(id: number): Promise<HTMLElement | null> {
+    if (!inTauriTavern()) return null;
+    const st = await import('/script.js') as unknown as { isBoundedChatSurfaceView?: () => boolean; jumpBoundedChatSurfaceToMessage?: (id: number) => HTMLElement | null };
+    return st.isBoundedChatSurfaceView?.() ? st.jumpBoundedChatSurfaceToMessage?.(id) ?? null : null;
+}
+
+/** In that mode: only some of the chat's messages are on the page, with spacers for the rest. */
+export const chatIsWindowed = (chat: HTMLElement) => inTauriTavern() && chat.getElementsByTagName('tt-chat-spacer').length > 0;

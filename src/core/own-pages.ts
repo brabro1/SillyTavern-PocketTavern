@@ -5,7 +5,7 @@ import type { Theme } from '../themes/themes.ts';
 import { t } from './i18n.ts';
 import { h } from './dom.ts';
 import { VERSION } from '../../changelog.ts';
-import { definePage, onPageChange, refreshOwnPage } from '../shell/page.ts';
+import { definePage, homeScreenOpen, onPageChange, refreshOwnPage } from '../shell/page.ts';
 import { aiPage } from '../views/ai.ts';
 import { extensionsPage, settingsPage } from '../views/settings.ts';
 import { appearancePage, messagesPage } from '../views/appearance.ts';
@@ -102,7 +102,8 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
     definePage('pt-chats', chatsPage({
         recentChats: recentChatsForHome,
         owner: chatOwner,
-        isOpen: isOpenChat,
+        // The main screen shows while the chat you leave is still closing: nothing in it is open.
+        isOpen: chat => !homeScreenOpen() && isOpenChat(chat),
         isPinned: isPinnedChat,
         openChat: chat => openChatFile(chat),
         showCharacter: chat => showCharacterFromChats(chat),

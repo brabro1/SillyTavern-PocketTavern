@@ -15,7 +15,7 @@ import { applyAppearance, setAppearance, setupAppearance, syncThemeNotes } from 
 import { setupStThemes, stThemeColors } from '../themes/st-themes.ts';
 import { currentShell, isFocusMode, setFocusMode, setupAppShell, syncTabsButton } from '../shell/app-shell.ts';
 import { setupMoves } from '../shell/moves.ts';
-import { backFromPage, characterCardShown, closePages, currentPageId, drawerById, extensionDrawers, openPage, pageInfo, placeOf, setupPages, showCharacterList } from '../shell/pages.ts';
+import { backFromPage, characterCardShown, closePages, currentPageId, drawerById, extensionDrawers, goHome, openPage, pageInfo, placeOf, setupPages, showCharacterList } from '../shell/pages.ts';
 import { closeOwnPage, onOwnPageRefresh } from '../shell/page.ts';
 import { refreshFloatingOwnWindows, setupFloatingWindows } from '../shell/windows.ts';
 import { editorOpen, isShown, scheduleHistorySync, setupHistory, syncEditorState } from '../shell/history.ts';
@@ -91,6 +91,8 @@ export function setupFeatures() {
         characterCardShown,
         isFocusMode,
         exitFocusMode: () => setFocusMode(false),
+        chatOpen: () => ctx().getCurrentChatId?.() !== undefined,
+        goHome,
     });
     setupSheet({ isWide, scheduleHistorySync, compactBelow: COMPACT_BELOW });
     setupChoiceSheet({ settings: () => settings, context: ctx, sheet: currentSheet, buzz, closeSheet, normalizeText, openPage, showSheet, ui, loadPersonasModule, personaName, personaPicture, updatePersonaButton, MenuSheet });
@@ -314,7 +316,7 @@ export function setupAiScreenHelpers() {
         actionRow,
         isConnected,
     });
-    setupToolbars({ active: () => active, settings: () => settings, lorebookUiOn, ui, MenuSheet, showSheet, closeSheet, buzz, actionRow });
+    setupToolbars({ active: () => active, settings: () => settings, lorebookUiOn, ui, MenuSheet, showSheet, closeSheet, buzz, actionRow, describeSettings });
 }
 
 export function setupMessageView() {

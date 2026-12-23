@@ -63,7 +63,7 @@ export const PLAY_SECTIONS: { [P in PlayPart]: SettingSection<PlayOptions[P]>[] 
     ],
     next: [
         ['Ideas', [
-            { key: 'auto', type: 'bool', def: true, label: 'Think of ideas as it opens', hint: 'Off, it waits until you press Give me ideas.' },
+            { key: 'auto', type: 'bool', def: false, label: 'Think of ideas as it opens', hint: 'Off, it waits until you press Give me ideas. On, each opening is one more request to your AI.' },
             { key: 'count', type: 'number', def: 3, min: 2, max: 6, step: 1, label: 'How many', hint: 'For you, and for the story.' },
             { key: 'length', type: 'select', def: 'normal', label: 'What you say or do', options: [['short', 'One line'], ['normal', 'A few lines'], ['long', 'A whole paragraph']], hint: 'How much it writes for you.' },
             { key: 'notes', type: 'area', def: '', label: 'Always mind', placeholder: 'I like it slow. No fights.', hint: 'Goes with every idea.' },

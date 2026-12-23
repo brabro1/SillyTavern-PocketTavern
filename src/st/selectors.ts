@@ -243,6 +243,8 @@ export const CHARACTER_MORE = 'char-management-dropdown';
 
 /** Quick Reply (ships with SillyTavern): the set editor's picker and its buttons, by what they do. */
 export const QUICK_REPLY_SET = 'qr--set';
+/** Its page in Extensions, which it empties and draws again whenever the chat changes. */
+export const QUICK_REPLY_PAGE = '#qr--settings .inline-drawer-content';
 /** The prompt list's own buttons (Presets → Prompts); most have no id, so their untranslated title finds them. */
 /** The prompt manager, which SillyTavern empties and draws again whenever the prompts or their token counts change. */
 export const PROMPT_LIST = 'completion_prompt_manager';

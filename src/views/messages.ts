@@ -5,6 +5,7 @@
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
+import { chatIsWindowed } from '../compat/tauritavern.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { CHAT, DELETE_MES_BAR, MESSAGE_EDITOR } from '../st/selectors.ts';
 import { chatWhen } from '../ui/chat-row.ts';
@@ -209,18 +210,27 @@ function syncDayDividers(on: boolean, chatEl?: HTMLElement) {
     const len = nodes.length;
     const firstId = len ? nodes[0].getAttribute?.('mesid') ?? '' : '';
     const lastId = len ? nodes[len - 1].getAttribute?.('mesid') ?? '' : '';
-    const sig = `${chatId}|${len}|${firstId}|${lastId}`;
+    const windowed = chatIsWindowed(chatEl);
+    const sig = `${chatId}|${len}|${firstId}|${lastId}${windowed ? [...nodes].map(node => node.getAttribute('mesid')).join() : ''}`;
     if (sig === lastDividerSig) return;
     lastDividerSig = sig;
     const now = new Date();
     const nowYear = now.getFullYear();
     const todayStart = new Date(nowYear, now.getMonth(), now.getDate()).getTime();
+    const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
     let prevKey = '';
+    let prevIdx = -1;
     for (let i = 0; i < len; i++) {
         const mes = nodes[i];
         if (!mes.classList?.contains('mes')) continue;
         const idx = Number(mes.getAttribute('mesid'));
         const message = chat[idx];
+        // The message before it is not on the page: its day comes from the chat.
+        if (windowed && idx !== prevIdx + 1) {
+            const before = parseMessageDate(chat[idx - 1]?.send_date);
+            prevKey = before ? dayKey(before) : '';
+        }
+        prevIdx = idx;
         let date = parseMessageDate(message?.send_date);
         if (!date) {
             const tsEl = mes.querySelector('.ch_name .timestamp');
@@ -230,7 +240,7 @@ function syncDayDividers(on: boolean, chatEl?: HTMLElement) {
             if (mes.dataset.ptDay !== undefined) delete mes.dataset.ptDay;
             continue;
         }
-        const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+        const key = dayKey(date);
         if (key !== prevKey) {
             prevKey = key;
             const label = dayDividerLabel(date, nowYear, todayStart);

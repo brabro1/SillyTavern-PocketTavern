@@ -99,6 +99,8 @@ async function renameCharacter(chid: string | number) {
     // Reloads the list; SillyTavern keeps the open chat's character by its file name. Until the card shows again the
     // previewed one matches no character, which must not close it.
     deps.holdPreview(true);
+    // Read before the list reloads: TauriTavern selects the open chat's character again then, and makes it this one.
+    const opensAtStart = st.active_character === oldAvatar;
     try {
         await st.getCharacters();
     } catch (error) {
@@ -106,7 +108,7 @@ async function renameCharacter(chid: string | number) {
         throw error;
     }
     // The character SillyTavern opens at start-up follows the new file name, as its own rename does.
-    if (st.active_character === oldAvatar) {
+    if (opensAtStart) {
         st.setActiveCharacter(newAvatar);
         context.saveSettingsDebounced();
     }

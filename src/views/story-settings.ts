@@ -39,7 +39,7 @@ export function storySettingsPage(actions: { tool: (id: StoryTool) => Tool; open
         long: 'Recap, memory, right now, ideas, texts, scenes',
         icon: 'book-open',
         render: body => {
-            body.append(listGroup({ rows: TOOLS.map(({ id, title, subtitle, icon }) => listRow({
+            body.append(h('p', { class: 'pt-choice-note', text: 'None of these asks your AI by itself. It is asked when you press a button, or as often as you choose here.' }), listGroup({ rows: TOOLS.map(({ id, title, subtitle, icon }) => listRow({
                 title, subtitle, icon, end: 'picker', value: t(actions.tool(id).enabled() ? 'On' : 'Off'),
                 onClick: () => {
                     open = id;

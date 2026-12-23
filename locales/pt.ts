@@ -1093,7 +1093,6 @@ export default {
     "Second look": "Segunda leitura",
     "When something is off": "Quando algo está errado",
     "Always (better, takes twice as long)": "Sempre (melhor, leva o dobro)",
-    "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long.": "Relê cada parte e reescreve frases gastas, o que fala por você e o que falta ou sobra.",
     "Write with another API or model from the Connection Manager. Your connection is switched back afterwards.": "Escreve com outra API ou modelo do Connection Manager. Depois sua conexão é restaurada.",
     "Words and phrases to avoid": "Palavras e frases a evitar",
     "One on each line. * stands for any words. Empty uses the built-in list.": "Uma por linha. * vale por quaisquer palavras. Vazio usa a lista incluída.",
@@ -2055,7 +2054,6 @@ export default {
     "After this many messages without a new look, the AI is no longer told.": "Depois dessas mensagens sem uma nova leitura, a IA não é mais avisada.",
     "Ideas": "Ideias",
     "Think of ideas as it opens": "Pensar em ideias ao abrir",
-    "Off, it waits until you press Give me ideas.": "Desativado, espera você tocar em Me dê ideias.",
     "How many": "Quantas",
     "For you, and for the story.": "Para você e para a história.",
     "What you say or do": "O que você diz ou faz",
@@ -2229,4 +2227,7 @@ export default {
     "Help me connect": "Me ajude a conectar",
     "Search again": "Procurar de novo",
     "Connecting…": "Conectando…",
+    "Off, it waits until you press Give me ideas. On, each opening is one more request to your AI.": "Desativado, espera você tocar em Me dê ideias. Ativado, cada abertura é mais um pedido à sua IA.",
+    "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long. Each time is one more request to your AI.": "Relê cada parte e reescreve frases gastas, o que fala por você e o que falta ou sobra. Cada vez é mais um pedido à sua IA.",
+    "None of these asks your AI by itself. It is asked when you press a button, or as often as you choose here.": "Nenhuma pergunta à sua IA sozinha. Ela é consultada quando você toca em um botão ou com a frequência que escolher aqui.",
 };

@@ -55,7 +55,7 @@ export const CREATE_SECTIONS: SettingSection<CreateOptions>[] = [
     ]],
     ['How the AI writes', [
         { key: 'plan', type: 'bool', def: true, label: 'Make a plan first', hint: 'You see and change the plan before anything is written. Off writes a character or persona straight from your idea.' },
-        { key: 'second', type: 'select', def: 'needed', label: 'Second look', options: [['needed', 'When something is off'], ['always', 'Always (better, takes twice as long)'], ['never', 'Never']], hint: 'Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long.' },
+        { key: 'second', type: 'select', def: 'needed', label: 'Second look', options: [['needed', 'When something is off'], ['always', 'Always (better, takes twice as long)'], ['never', 'Never']], hint: 'Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long. Each time is one more request to your AI.' },
         { key: 'profile', type: 'profile', def: '', label: 'Connection profile', hint: 'Write with another API or model from the Connection Manager. Your connection is switched back afterwards.' },
         { key: 'avoid', type: 'area', def: '', label: 'Words and phrases to avoid', fill: 'avoid', placeholder: 'One on each line. * stands for any words. Empty uses the built-in list.', hint: 'The AI is told not to use them, and the second look takes them out.' },
     ]],

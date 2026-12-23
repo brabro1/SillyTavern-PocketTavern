@@ -1093,7 +1093,6 @@ export default {
     "Second look": "نظرة ثانية",
     "When something is off": "عندما يكون هناك خلل",
     "Always (better, takes twice as long)": "دائمًا (أفضل، ويستغرق ضعف الوقت)",
-    "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long.": "يعيد قراءة كل جزء ويعيد كتابة العبارات المستهلكة، وما قيل على لسانك، وما ينقص أو يطول كثيرًا.",
     "Write with another API or model from the Connection Manager. Your connection is switched back afterwards.": "الكتابة بواجهة أو نموذج آخر من Connection Manager. ثم يعود اتصالك كما كان.",
     "Words and phrases to avoid": "كلمات وعبارات يجب تجنبها",
     "One on each line. * stands for any words. Empty uses the built-in list.": "واحدة في كل سطر. * تعني أي كلمات. الفارغ يستخدم القائمة المدمجة.",
@@ -2055,7 +2054,6 @@ export default {
     "After this many messages without a new look, the AI is no longer told.": "بعد هذا العدد من الرسائل دون قراءة جديدة لا يُخبَر الذكاء الاصطناعي بها.",
     "Ideas": "الأفكار",
     "Think of ideas as it opens": "التفكير في أفكار عند الفتح",
-    "Off, it waits until you press Give me ideas.": "عند الإيقاف ينتظر حتى تضغط على أعطني أفكارًا.",
     "How many": "كم عددها",
     "For you, and for the story.": "لك وللقصة.",
     "What you say or do": "ما تقوله أو تفعله",
@@ -2229,4 +2227,7 @@ export default {
     "Help me connect": "ساعدني على الاتصال",
     "Search again": "ابحث مجددًا",
     "Connecting…": "جارٍ الاتصال…",
+    "Off, it waits until you press Give me ideas. On, each opening is one more request to your AI.": "عند الإيقاف ينتظر حتى تضغط «أعطني أفكارًا». عند التشغيل، كل فتح هو طلب إضافي للذكاء الاصطناعي.",
+    "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long. Each time is one more request to your AI.": "يعيد قراءة كل جزء ويعيد كتابة العبارات المستهلكة والكلام على لسانك وما ينقص أو يطول. كل مرة هي طلب إضافي للذكاء الاصطناعي.",
+    "None of these asks your AI by itself. It is asked when you press a button, or as often as you choose here.": "لا شيء منها يسأل الذكاء الاصطناعي من تلقاء نفسه. يُسأل عندما تضغط زرًا، أو بالوتيرة التي تختارها هنا.",
 };

@@ -316,7 +316,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await page.screenshot({ path: `${OUT}/${layout}-about.png` });
             const about = await page.evaluate(() => ({ version: document.querySelector('#pt-page .pt-about-version')?.textContent, titles: [...document.querySelectorAll('#pt-page .pt-list-row-title')].map(node => node.textContent) }));
             if (about.version !== `v${VERSION}`) throw new Error(JSON.stringify(about));
-            for (const title of ["What's new", 'Update Pocket Tavern', 'SillyTavern updates', 'Guide', 'GitHub', 'Report a problem']) {
+            const tauri = await page.evaluate(() => '__TAURITAVERN__' in window);
+            for (const title of ["What's new", 'Update Pocket Tavern', ...(tauri ? [] : ['SillyTavern updates']), 'Guide', 'GitHub', 'Report a problem']) {
                 if (!about.titles.includes(title)) throw new Error(`no ${title}: ${JSON.stringify(about.titles)}`);
             }
             await back(page, phone);
@@ -335,6 +336,12 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                 await page.evaluate(tapRow, 'TauriTavern');
                 if (!await page.evaluate(() => window.__ptTauri || !window.__TAURITAVERN__.standIn)) throw new Error('the row opened nothing');
             } finally {
+                // In the real app its settings open a moment later.
+                if (await page.evaluate(() => '__TAURITAVERN_HANDLE_BACK__' in window)) {
+                    await waitFor(page, 'its settings', () => !!document.querySelector('dialog[open]'));
+                    await page.keyboard.press('Escape');
+                }
+                await waitFor(page, 'its settings closed', () => !document.querySelector('dialog[open]'));
                 await page.evaluate(() => { if (window.__TAURITAVERN__?.standIn) { delete window.__TAURITAVERN__; document.getElementById('tauritavern_settings_button')?.remove(); } });
             }
         });
@@ -654,6 +661,9 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             });
             if (!opened) throw new Error('Quick Reply is not in Extensions');
             await waitFor(page, 'the set toolbar', () => !!document.querySelector('.pt-tb--quick-reply .pt-preset-act--primary')?.offsetParent);
+            // Quick Reply draws its page again when the chat changes: the row comes back with it.
+            await page.evaluate(async () => { const { eventSource, eventTypes, getCurrentChatId } = SillyTavern.getContext(); document.querySelector('.pt-tb--quick-reply').dataset.old = '1'; await eventSource.emit(eventTypes.CHAT_CHANGED, getCurrentChatId()); });
+            await waitFor(page, 'the set toolbar after a redraw', () => !!document.querySelector('.pt-tb--quick-reply:not([data-old]) .pt-preset-act--primary')?.offsetParent);
             await page.evaluate(() => document.getElementById('qr--editor')?.scrollIntoView());
             await page.waitForTimeout(300);
             await page.screenshot({ path: `${OUT}/${layout}-quick-reply.png` });

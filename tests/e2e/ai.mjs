@@ -306,6 +306,8 @@ for (const layout of ['phone', 'desktop']) {
             await page.waitForTimeout(250);
             await page.screenshot({ path: `${OUT}/${layout}-presets-textgen.png` });
 
+            // TauriTavern has no NovelAI.
+            if (!await page.evaluate(() => !!document.querySelector('#main_api option[value="novel"]'))) return;
             // Switch to NovelAI and verify Core | Order & Bias tabs.
             await page.evaluate(() => { const select = document.getElementById('main_api'); select.value = 'novel'; jQuery(select).trigger('change'); });
             await waitFor(page, 'NovelAI preset tabs', () => {
@@ -335,10 +337,10 @@ for (const layout of ['phone', 'desktop']) {
                 const created = cm.profiles.find(p => p.name === name);
                 if (!created) return { error: 'profile was not created' };
 
-                // Switch away to <None> and a different API (novel), then pick our saved profile through pickFromSelect!
+                // Switch away to <None> and a different API, then pick our saved profile through pickFromSelect!
                 sel.value = '';
                 sel.dispatchEvent(new Event('change', { bubbles: true }));
-                mainApi.value = 'novel';
+                mainApi.value = 'textgenerationwebui';
                 mainApi.dispatchEvent(new Event('change', { bubbles: true }));
                 await new Promise(r => setTimeout(r, 200));
 

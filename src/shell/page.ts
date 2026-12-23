@@ -125,9 +125,10 @@ export function syncHomeScreen(id: string | null) {
         body,
     ]);
     shieldFromDrawerAutoClose(el);
+    // Before it is drawn: what is in it asks whether this is the main screen.
+    home = { el, body };
     spec.render(body);
     document.body.append(el);
-    home = { el, body };
 }
 
 /** Draws the main screen again in place. */

@@ -25,6 +25,9 @@ const LOG = '[Pocket Tavern]';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, '$j' | 'active' | 'backFromPage' | 'characterCardShown' | 'currentPageId' | 'isFocusMode' | 'placeOf' | 'settings'> & {
     exitFocusMode: () => void;
+    /** Whether a chat is open. */
+    chatOpen: () => boolean;
+    goHome: () => void;
 } = null!;
 
 export function setupHistory(supplied: typeof deps) {
@@ -263,6 +266,22 @@ function closeTopLayer() {
         return true;
     }
     return false;
+}
+
+/**
+ * Back in TauriTavern's Android app, where no popstate comes. One step back, from a chat to Chats, and out of the app from
+ * there. Null leaves it to TauriTavern: a dialog that is not ours, or Back turned off.
+ */
+export function backInApp(): boolean | null {
+    if (!deps.active() || !deps.settings().backGesture) return null;
+    if ([...document.querySelectorAll('dialog[open]')].some(dialog => !dialog.matches('.popup, [class^="pt-"]'))) return null;
+    if (openLayerCount() > 0 && closeTopLayer()) {
+        scheduleHistorySync();
+        return true;
+    }
+    if (!deps.chatOpen() || deps.currentPageId()) return false;
+    deps.goHome();
+    return true;
 }
 
 export function onPopState(event: PopStateEvent) {

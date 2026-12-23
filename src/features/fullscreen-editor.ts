@@ -4,6 +4,7 @@
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
+import { TAURITAVERN_EXPAND } from '../compat/tauritavern.ts';
 import { EDITOR_MAXIMIZE } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
 
@@ -209,9 +210,9 @@ export function openFullscreenEditor(source: EditorSource | null, trigger: HTMLE
 /** Capture-phase handler for SillyTavern's .editor_maximize buttons. */
 export function onEditorMaximizeClick(event: MouseEvent) {
     if (!deps?.active() || !deps.settings().touchSizing) return;
-    const trigger = (event.target as Element).closest?.<HTMLElement>(EDITOR_MAXIMIZE);
+    const trigger = (event.target as Element).closest?.<HTMLElement>(`${EDITOR_MAXIMIZE}, ${TAURITAVERN_EXPAND}`);
     if (!trigger) return;
-    const broId = trigger.getAttribute('data-for');
+    const broId = trigger.matches(TAURITAVERN_EXPAND) ? 'send_textarea' : trigger.getAttribute('data-for');
     const source = broId ? document.getElementById<EditorSource>(broId) : null;
     if (!source) return;
     event.preventDefault();

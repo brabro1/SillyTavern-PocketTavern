@@ -65,7 +65,7 @@ async function toProvider(source: string) {
 /** Which of these providers this SillyTavern knows. */
 export function knowsProvider(source: string) {
     const select = document.querySelector(CHAT_SOURCE);
-    return !!select && [...select.options].some(option => option.value === source) && !!document.querySelector(keyField(source));
+    return !!select && [...select.options].some(option => option.value === source);
 }
 
 /** Connects with a key. 'refused': the service said no. 'silent': it connected, but the AI does not answer. */

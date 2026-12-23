@@ -7,6 +7,7 @@ import { currentShell } from '../shell/app-shell.ts';
 import { refreshOwnPage } from '../shell/page.ts';
 import { currentPageId, openPage } from '../shell/pages.ts';
 import { currentSheet } from '../shell/sheet.ts';
+import { syncTauriTavernBars } from '../compat/tauritavern.ts';
 import { AVATAR_STYLE, BACKGROUND_THUMB, UI_THEME_PICKER } from '../st/selectors.ts';
 import { syncSettingsInputs } from '../st/settings.ts';
 import { currentTheme, stThemes } from './st-themes.ts';
@@ -190,6 +191,7 @@ export function applyAppearance() {
     }
     applyCustomize({ active: deps.active(), settings: deps.settings(), theme });
     syncThemeColor(theme);
+    void syncTauriTavernBars();
     syncChatStyleForTheme();
     syncThemeNotes();
     watchStThemePicks();

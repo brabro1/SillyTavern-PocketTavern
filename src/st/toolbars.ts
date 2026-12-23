@@ -7,11 +7,11 @@
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
-import { CONNECTION_PROFILE_BUTTONS, CONNECTION_PROFILES, LOREBOOK_BUTTONS, PROMPT_LIST, PROMPT_LIST_BUTTONS, PROMPT_LIST_FOOTER, QUICK_REPLY_BUTTONS, QUICK_REPLY_SET, WORLD_INFO_DRAWER } from './selectors.ts';
+import { CONNECTION_PROFILE_BUTTONS, CONNECTION_PROFILES, LOREBOOK_BUTTONS, PROMPT_LIST, PROMPT_LIST_BUTTONS, PROMPT_LIST_FOOTER, QUICK_REPLY_BUTTONS, QUICK_REPLY_PAGE, QUICK_REPLY_SET, WORLD_INFO_DRAWER } from './selectors.ts';
 
 import type { AppDeps } from '../core/deps.ts';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'actionRow' | 'active' | 'buzz' | 'closeSheet' | 'lorebookUiOn' | 'settings' | 'showSheet' | 'ui'> = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'actionRow' | 'active' | 'buzz' | 'closeSheet' | 'lorebookUiOn' | 'settings' | 'showSheet' | 'ui'> & { describeSettings: (root: HTMLElement) => void } = null!;
 
 export function setupToolbars(supplied: typeof deps) {
     deps = supplied;
@@ -150,21 +150,32 @@ const TOOLBARS: Toolbar[] = [
     },
 ];
 
-/** SillyTavern draws the prompt list again on its own, which takes our row with it: it goes back before the next frame. */
-const promptWatch = { observer: null as MutationObserver | null, target: null as HTMLElement | null };
+/** What is drawn again on its own, taking our row with it: SillyTavern's prompt list and Quick Reply's page. The row goes back before the next frame. */
+const REDRAWN: { find: () => HTMLElement | null; subtree: boolean; observer: MutationObserver | null; target: HTMLElement | null }[] = [
+    { find: () => document.getElementById(PROMPT_LIST), subtree: true, observer: null, target: null },
+    { find: () => document.querySelector(QUICK_REPLY_PAGE), subtree: false, observer: null, target: null },
+];
 
-function watchPromptList() {
-    const target = document.getElementById(PROMPT_LIST);
-    if (promptWatch.target === target) return;
-    promptWatch.observer?.disconnect();
-    promptWatch.target = target;
-    promptWatch.observer = target && new MutationObserver(safe('the prompt list', syncToolbars));
-    promptWatch.observer?.observe(target!, { childList: true, subtree: true });
+function watchRedrawn() {
+    for (const watch of REDRAWN) {
+        const target = watch.find();
+        if (watch.target === target) continue;
+        watch.observer?.disconnect();
+        watch.target = target;
+        watch.observer = target && new MutationObserver(safe('a redrawn page', () => {
+            // Its switches and their notes were drawn again too.
+            if (!watch.subtree) deps.describeSettings(target);
+            syncToolbars();
+        }));
+        watch.observer?.observe(target!, { childList: true, subtree: watch.subtree });
+    }
 }
 
 export function teardownToolbars() {
-    promptWatch.observer?.disconnect();
-    promptWatch.observer = promptWatch.target = null;
+    for (const watch of REDRAWN) {
+        watch.observer?.disconnect();
+        watch.observer = watch.target = null;
+    }
     document.querySelectorAll('.pt-tb').forEach(node => node.remove());
     document.querySelectorAll('.pt-tb-managed').forEach(node => node.classList.remove('pt-tb-managed'));
 }
@@ -223,7 +234,7 @@ export function syncToolbars() {
         teardownToolbars();
         return;
     }
-    watchPromptList();
+    watchRedrawn();
     for (const spec of TOOLBARS) {
         const host = spec.host();
         const mine = document.querySelector(`.pt-tb--${spec.key}`);

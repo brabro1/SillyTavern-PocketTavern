@@ -1093,7 +1093,6 @@ export default {
     "Second look": "二次检查",
     "When something is off": "发现问题时",
     "Always (better, takes twice as long)": "始终（更好，但耗时加倍）",
-    "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long.": "重读每个部分，改写陈词滥调、替你说话的内容，以及缺失或过长之处。",
     "Write with another API or model from the Connection Manager. Your connection is switched back afterwards.": "使用 Connection Manager 中的其他 API 或模型写作。之后会切换回你的连接。",
     "Words and phrases to avoid": "要避免的词句",
     "One on each line. * stands for any words. Empty uses the built-in list.": "每行一个。* 代表任意词语。留空则使用内置列表。",
@@ -2055,7 +2054,6 @@ export default {
     "After this many messages without a new look, the AI is no longer told.": "超过这么多条消息没有重新查看，就不再告诉 AI。",
     "Ideas": "点子",
     "Think of ideas as it opens": "打开时就想点子",
-    "Off, it waits until you press Give me ideas.": "关闭后，会等你按下“给我点子”。",
     "How many": "多少个",
     "For you, and for the story.": "你的和故事的各这么多。",
     "What you say or do": "你说的或做的",
@@ -2229,4 +2227,7 @@ export default {
     "Help me connect": "帮我连接",
     "Search again": "再找一次",
     "Connecting…": "正在连接…",
+    "Off, it waits until you press Give me ideas. On, each opening is one more request to your AI.": "关闭时，等你按下“给我点子”。开启时，每次打开都会多一次 AI 请求。",
+    "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long. Each time is one more request to your AI.": "重读每个部分，改写陈词滥调、替你说的话，以及缺少或过长的内容。每次都会多一次 AI 请求。",
+    "None of these asks your AI by itself. It is asked when you press a button, or as often as you choose here.": "这些功能都不会自行请求 AI。只有在你按下按钮时，或按你在这里选择的频率才会请求。",
 };

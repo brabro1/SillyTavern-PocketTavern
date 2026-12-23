@@ -251,6 +251,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         });
 
         await step('a chat that takes a moment to load shows still placeholders outside #chat, above the message box, then fades them', async () => {
+            // TauriTavern keeps its own record of #chat and stops when a test empties it by hand.
+            if (await page.evaluate(() => '__TAURITAVERN__' in window)) return;
             await page.evaluate(() => { const chat = document.getElementById('chat'); window.__ptSaved = [...chat.children]; chat.replaceChildren(); });
             try {
                 if (await page.evaluate(() => new Promise(resolve => setTimeout(() => resolve(!!document.querySelector('.pt-chat-loading')), 120)))) throw new Error('placeholders showed before 300ms');

@@ -9,6 +9,8 @@ import { svgIcon } from '../ui/icons.ts';
 import { CHAT, CHAT_BACKGROUNDS, EXPRESSION_LAYERS, EXPRESSION_PICTURES, MESSAGE_FORM, STORY_MESSAGE, VERSION_NEXT } from '../st/selectors.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { readFromChat, saveWithChat } from './chat-store.ts';
+import { chatIsWindowed } from '../compat/tauritavern.ts';
+import { bringMessage } from './chat-scroll.ts';
 import { beatsOf } from './scene-beats.ts';
 import { sceneOffered, sceneOptions } from './story-options.ts';
 import type { AppDeps } from '../core/deps.ts';
@@ -84,6 +86,7 @@ export function syncScene() {
         aside = false;
         known = false;
         at.mes = -1;
+        lastSeen = -1;
         sprites.clear();
         switched = true;
     }
@@ -118,12 +121,12 @@ export function syncScene() {
 
 function build() {
     parts.stage?.remove();
-    parts.stage = h('div', { id: 'pt-scene', class: 'pt-scene-stage', 'aria-hidden': 'true', onclick: () => go(1) });
+    parts.stage = h('div', { id: 'pt-scene', class: 'pt-scene-stage', 'aria-hidden': 'true', onclick: () => void go(1) });
     parts.name = h('div', { class: 'pt-scene-name', dir: 'auto' });
     parts.text = h('div', { class: 'pt-scene-text', dir: 'auto', 'aria-live': 'polite' });
     parts.dashes = h('div', { class: 'pt-scene-dashes', 'aria-hidden': 'true' });
-    parts.back = iconButton({ icon: 'chevron-left', label: 'Back a few lines', onClick: event => { event.stopPropagation(); go(-1); } });
-    parts.on = h('button', { type: 'button', class: 'pt-scene-on pt-focus', onclick: event => { event.stopPropagation(); go(1); } }, [h('span', { text: deps.isWide() ? 'Click to go on' : 'Tap to go on' }), svgIcon('chevron-right', 'pt-scene-on-icon')]);
+    parts.back = iconButton({ icon: 'chevron-left', label: 'Back a few lines', onClick: event => { event.stopPropagation(); void go(-1); } });
+    parts.on = h('button', { type: 'button', class: 'pt-scene-on pt-focus', onclick: event => { event.stopPropagation(); void go(1); } }, [h('span', { text: deps.isWide() ? 'Click to go on' : 'Tap to go on' }), svgIcon('chevron-right', 'pt-scene-on-icon')]);
     parts.again = h('button', { type: 'button', class: 'pt-scene-on pt-focus', onclick: event => { event.stopPropagation(); document.querySelector(VERSION_NEXT)?.click(); } }, [h('span', { text: 'Another version' }), svgIcon('refresh', 'pt-scene-on-icon')]);
     parts.panel = h('section', {
         class: 'pt-scene-panel',
@@ -131,7 +134,7 @@ function build() {
         onclick: event => {
             // A link, a spoiler or selected words are not a tap to go on.
             if ((event.target as Element).closest('a, button, summary, input, audio, video') || getSelection()?.toString()) return;
-            go(1);
+            void go(1);
         },
     }, [parts.name, parts.text, h('div', { class: 'pt-scene-foot' }, [parts.back, parts.dashes, parts.again, parts.on])]);
     for (const part of [parts.stage, parts.panel]) shieldFromDrawerAutoClose(part);
@@ -161,7 +164,7 @@ const onKey = safe(SOURCE, (event: KeyboardEvent) => {
     const forward = getComputedStyle(parts.panel!).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     event.preventDefault();
     event.stopPropagation();
-    go(event.key === ' ' || event.key === forward ? 1 : -1);
+    void go(event.key === ' ' || event.key === forward ? 1 : -1);
 });
 
 /* -- Reading ------------------------------------------------------------------------------------------- */
@@ -174,6 +177,13 @@ function beside(mes: Element | null | undefined, step: 1 | -1): Element | null {
     return next;
 }
 const drawnMessage = (id: number) => document.querySelector(`${CHAT} > .mes[mesid="${id}"]`);
+/** The story message before or after one, by its number, whether it is drawn or not; -1 past either end. */
+function neighbour(id: number, step: 1 | -1) {
+    const { chat } = deps.context();
+    let next = id + step;
+    while (chat[next]?.is_system) next += step;
+    return chat[next] ? next : -1;
+}
 const idOf = (mes: Element) => Number(mes.getAttribute('mesid'));
 const beatsIn = (mes: Element | null | undefined) => {
     const text = mes?.querySelector('.mes_text');
@@ -202,14 +212,18 @@ export function sceneSwiped(id: unknown) {
 function refresh() {
     const end = document.querySelector(CHAT)?.lastElementChild;
     const last = end?.matches(STORY_MESSAGE) ? end : beside(end, -1);
-    const newest = last ? idOf(last) : -1;
+    let newest = last ? idOf(last) : -1;
+    // Far back in the chat, TauriTavern may have the newest one off the page: it is still the newest.
+    const page = document.querySelector<HTMLElement>(CHAT);
+    if (page && newest < lastSeen && chatIsWindowed(page) && deps.context().chat[lastSeen]) newest = lastSeen;
     // The newest message, on opening and when one arrives; a message that is gone gives its place to the newest too.
     if (newest !== lastSeen || at.mes > newest || at.mes < 0) {
         at.mes = newest;
         at.beat = 0;
     }
     lastSeen = newest;
-    at.beats = beatsIn(at.mes === newest ? last : drawnMessage(at.mes));
+    const shown = drawnMessage(at.mes);
+    if (shown) at.beats = beatsIn(shown);
     at.beat = Math.max(0, Math.min(at.beat, at.beats.length - 1));
     draw();
 }
@@ -217,16 +231,27 @@ function refresh() {
 /** The newest message the scene has seen. */
 let lastSeen = -1;
 
-/** A few lines on, or back; over the edge of a message into the next one or the one before. */
-function go(step: 1 | -1) {
+/** Counts the steps: one that waits for a message gives way to a newer one. */
+let steps = 0;
+
+/** A few lines on, or back; over the edge of a message into the next one or the one before, brought in when it is not drawn. */
+async function go(step: 1 | -1) {
+    const mine = ++steps;
+    const chat = chatId;
+    const wanted = () => mine === steps && chat === chatId && isScene();
     const beat = at.beat + step;
     if (beat >= 0 && beat < at.beats.length) at.beat = beat;
     else {
-        let mes = beside(drawnMessage(at.mes), step);
-        while (mes && !beatsIn(mes).length) mes = beside(mes, step);
-        if (!mes) return;
-        const beats = beatsIn(mes);
-        at.mes = idOf(mes);
+        let id = neighbour(at.mes, step);
+        let beats: Element[][] = [];
+        for (; id >= 0; id = neighbour(id, step)) {
+            const mes = drawnMessage(id) ?? await bringMessage(id, wanted);
+            if (!mes || !wanted()) return;
+            beats = beatsIn(mes);
+            if (beats.length) break;
+        }
+        if (id < 0) return;
+        at.mes = id;
         at.beats = beats;
         at.beat = step > 0 ? 0 : beats.length - 1;
     }
@@ -258,7 +283,7 @@ function draw() {
     const total = at.beats.length;
     if (total > MAX_DASHES) dashes.replaceChildren(h('span', { class: 'pt-scene-count', raw: `${at.beat + 1} / ${total}` }));
     else dashes.replaceChildren(...(total > 1 ? at.beats.map((_, i) => h('span', { class: `pt-scene-dash${i <= at.beat ? ' pt-scene-dash--on' : ''}` })) : []));
-    back.hidden = at.beat === 0 && !beside(drawnMessage(at.mes), -1);
+    back.hidden = at.beat === 0 && neighbour(at.mes, -1) < 0;
     // (A first message has one only when the character was given others.)
     again.hidden = !(newest && lastBeat && !deps.writing() && message && !message.is_user && (at.mes > 0 || (message.swipes?.length ?? 0) > 1));
     on.hidden = lastBeat && newest && !writing;

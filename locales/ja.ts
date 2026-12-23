@@ -1093,7 +1093,6 @@ export default {
     "Second look": "見直し",
     "When something is off": "気になる点があるとき",
     "Always (better, takes twice as long)": "いつも（より良いが、時間は2倍）",
-    "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long.": "各パートを読み直し、使い古された表現、あなたの代わりに話している箇所、足りない点や長すぎる点を書き直します。",
     "Write with another API or model from the Connection Manager. Your connection is switched back afterwards.": "Connection Managerの別のAPIやモデルで書きます。終わると元の接続に戻ります。",
     "Words and phrases to avoid": "避ける言葉と表現",
     "One on each line. * stands for any words. Empty uses the built-in list.": "1行に一つ。* は任意の言葉を表します。空欄なら内蔵リストを使います。",
@@ -2055,7 +2054,6 @@ export default {
     "After this many messages without a new look, the AI is no longer told.": "この数のメッセージの間に見直しがないと、AIには伝えなくなります。",
     "Ideas": "アイデア",
     "Think of ideas as it opens": "開いたときにアイデアを考える",
-    "Off, it waits until you press Give me ideas.": "オフのときは「アイデアを出して」を押すまで待ちます。",
     "How many": "いくつ",
     "For you, and for the story.": "あなた用と物語用それぞれ。",
     "What you say or do": "あなたの言動",
@@ -2229,4 +2227,7 @@ export default {
     "Help me connect": "接続を手伝って",
     "Search again": "もう一度探す",
     "Connecting…": "接続しています…",
+    "Off, it waits until you press Give me ideas. On, each opening is one more request to your AI.": "オフなら「アイデアをもらう」を押すまで待ちます。オンだと、開くたびに AI へのリクエストが 1 回増えます。",
+    "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long. Each time is one more request to your AI.": "各部分を読み直し、使い古された表現、あなたの代わりに話す文、不足や長すぎる所を書き直します。毎回 AI へのリクエストが 1 回増えます。",
+    "None of these asks your AI by itself. It is asked when you press a button, or as often as you choose here.": "どれも勝手に AI に問い合わせることはありません。ボタンを押したとき、またはここで選んだ頻度でだけ問い合わせます。",
 };

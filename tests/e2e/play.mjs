@@ -130,6 +130,34 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         await newChat(layout);
         await page.evaluate(async () => { (await import('/script.js')).setOnlineStatus('Connected'); });
 
+        await step('nothing asks the AI by itself, and nothing extra goes with a reply until you use it', async () => {
+            const body = await reply('I look around.');
+            is(!/Remembered from earlier|\[Right now|texted/i.test(body), 'the reply was told more than the chat');
+            await chatMenu();
+            await row(/^Story/);
+            for (const tab of ['Recap', 'Memory', 'Moments', 'Map']) {
+                await page.locator('#pt-page .pt-segment', { hasText: tab }).click();
+                await wait(150);
+            }
+            if (phone) await back();
+            await chatMenu();
+            await row(/^Right now/);
+            await closeSheet();
+            await chatMenu();
+            await row(/^Text/);
+            if (phone) await back();
+            await tools();
+            await page.locator('#pt-sheet button', { hasText: 'What happens next' }).first().click();
+            await wait(400);
+            is(await page.locator('#pt-sheet .pt-button', { hasText: 'Give me ideas' }).count() === 1, 'no button to ask for ideas');
+            await closeSheet();
+            // Longer than Pocket Tavern waits after a reply before it reads along.
+            await wait(1800);
+            is(sent.length === 1, `asked ${sent.length} times: ${sent.map(item => item.what)}`);
+            sent.length = 0;
+            await newChat(`${layout} start`);
+        });
+
         await step('Right now: one look fills the line at the top, and every reply is told', async () => {
             is(!await page.locator('#pt-now:visible').count(), 'the line is there before anything is known');
             await chatMenu();
@@ -221,7 +249,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await reply('I sit by the stove.');
             await until('nothing was read', async () => (await kept('memory'))?.items?.length === 3 && (await kept('now'))?.where);
             is(asked('look').length === 1, `${asked('look').length} requests`);
-            is(!await page.locator('.toast').count(), 'it said something');
+            is(!await page.locator('.toast').count(), `it said something: ${await page.locator('.toast').allTextContents()}`);
             slow = 2500;
             const before = asked('look').length;
             await page.evaluate(() => { const c = SillyTavern.getContext(); c.eventSource.emit(c.eventTypes.GENERATION_ENDED, c.chat.length); });
@@ -237,6 +265,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await page.evaluate(() => { const box = document.getElementById('send_textarea'); box.value = 'Well.'; box.dispatchEvent(new Event('input', { bubbles: true })); });
             await tools();
             await page.locator('#pt-sheet button', { hasText: 'What happens next' }).first().click();
+            await wait(400);
+            await press('Give me ideas');
             await until('no ideas', () => page.locator('.pt-idea:not(.pt-idea--waiting)').count());
             await wait(300);
             await shot('next');

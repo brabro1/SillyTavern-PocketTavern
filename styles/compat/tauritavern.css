@@ -8,3 +8,80 @@
 html.pt-lorecards #world_popup_entries_list > .world_entry.pt-entry-open {
     content-visibility: visible !important;
 }
+
+/* It opens and closes SillyTavern's pages by unrolling them from the top (clip-path, translate) for a quarter of a second,
+   over Pocket Tavern's own movement. !important beats its .drawer-content:is(.openDrawer, .closedDrawer). */
+html.pt-shell #top-settings-holder .drawer-content:is(.openDrawer, .closedDrawer) {
+    translate: none !important;
+    clip-path: none !important;
+}
+
+html.pt-phone.pt-shell #top-settings-holder .drawer-content:is(.openDrawer, .closedDrawer) {
+    transition: none !important;
+}
+
+/* It takes the message box away while a field in the chat has the keyboard. Pocket Tavern's message editor covers it already,
+   and the chat jumped as the box went and came back. !important beats its #chat[data-tt-text-focus]. */
+html.pt-shell #chat[data-tt-text-focus]:focus-within ~ #form_sheld {
+    display: block !important;
+}
+
+/* The corner that makes the message box large: the size of a finger, and quiet. It opens Pocket Tavern's own editor. */
+html.pt-on .tt-chat-input-expand-corner::after {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 44px;
+    height: 44px;
+    content: "";
+    transform: translate(-50%, -50%);
+}
+
+html.pt-on .tt-chat-input-expand-corner {
+    color: var(--pt-text-secondary);
+}
+
+/* On newer iPads it draws a button for each of SillyTavern's pages beside the page, which would be a second tab bar. It
+   leaves out drawers without a box of their own; what is in them is placed by Pocket Tavern. */
+html.pt-shell[data-tt-drawer-bar] #top-settings-holder > .drawer {
+    display: contents;
+}
+
+/* The switches in its own settings, drawn as Pocket Tavern's (DESIGN.md → Components → Switch). !important beats its
+   stylesheet, which it adds to the page after Pocket Tavern's. */
+html.pt-on .tt-settings-switch {
+    width: var(--pt-switch-w) !important;
+    height: var(--pt-switch-h) !important;
+}
+
+/* The size of a finger, without moving its label. */
+html.pt-on .tt-settings-switch::before {
+    position: absolute;
+    inset: calc((var(--pt-switch-h) - 44px) / 2) 0;
+    content: "";
+}
+
+html.pt-on .tt-settings-switch-track {
+    box-sizing: border-box;
+    width: var(--pt-switch-w) !important;
+    height: var(--pt-switch-h) !important;
+    border: 0 !important;
+    background: var(--pt-switch-off) !important;
+    box-shadow: inset 0 0 0 1px var(--pt-border);
+}
+
+html.pt-on .tt-settings-switch-track::after {
+    inset: calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2) auto auto calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2) !important;
+    width: var(--pt-switch-knob) !important;
+    height: var(--pt-switch-knob) !important;
+    background: var(--pt-switch-thumb) !important;
+}
+
+html.pt-on .tt-settings-switch input:checked + .tt-settings-switch-track {
+    background: var(--pt-accent) !important;
+    box-shadow: none;
+}
+
+html.pt-on .tt-settings-switch input:checked + .tt-settings-switch-track::after {
+    background: var(--pt-on-accent) !important;
+    transform: translateX(calc(var(--pt-switch-w) - var(--pt-switch-h))) !important;
+}

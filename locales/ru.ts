@@ -1093,7 +1093,6 @@ export default {
     "Second look": "Второй взгляд",
     "When something is off": "Когда что-то не так",
     "Always (better, takes twice as long)": "Всегда (лучше, но вдвое дольше)",
-    "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long.": "Перечитывает каждую часть и переписывает избитые фразы, слова за вас, а также то, чего не хватает или слишком много.",
     "Write with another API or model from the Connection Manager. Your connection is switched back afterwards.": "Писать с другим API или моделью из Connection Manager. Потом ваше подключение возвращается.",
     "Words and phrases to avoid": "Слова и фразы, которых избегать",
     "One on each line. * stands for any words. Empty uses the built-in list.": "По одной на строке. * заменяет любые слова. Пусто — встроенный список.",
@@ -2055,7 +2054,6 @@ export default {
     "After this many messages without a new look, the AI is no longer told.": "Если столько сообщений не было нового взгляда, ИИ об этом больше не сообщается.",
     "Ideas": "Идеи",
     "Think of ideas as it opens": "Придумывать идеи при открытии",
-    "Off, it waits until you press Give me ideas.": "Если выключить, ждёт нажатия «Дай идеи».",
     "How many": "Сколько",
     "For you, and for the story.": "Для вас и для истории.",
     "What you say or do": "Что вы говорите или делаете",
@@ -2229,4 +2227,7 @@ export default {
     "Help me connect": "Помогите подключиться",
     "Search again": "Искать снова",
     "Connecting…": "Подключение…",
+    "Off, it waits until you press Give me ideas. On, each opening is one more request to your AI.": "Если выключено, ждёт нажатия «Предложить идеи». Если включено, каждое открытие — ещё один запрос к ИИ.",
+    "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long. Each time is one more request to your AI.": "Перечитывает каждую часть и переписывает избитые фразы, слова за вас и то, чего не хватает или слишком много. Каждый раз — ещё один запрос к ИИ.",
+    "None of these asks your AI by itself. It is asked when you press a button, or as often as you choose here.": "Ничто здесь не обращается к ИИ само. Запрос идёт, когда вы нажимаете кнопку, или так часто, как вы выберете здесь.",
 };

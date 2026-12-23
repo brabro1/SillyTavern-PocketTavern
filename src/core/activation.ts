@@ -26,7 +26,7 @@ import { loadSillyTavernThemes } from '../themes/st-themes.ts';
 import { currentShell, syncShell } from '../shell/app-shell.ts';
 import { currentPageId, openPage } from '../shell/pages.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
-import { resetHistoryTracking, scheduleHistorySync, syncEditorState, watchOverlays } from '../shell/history.ts';
+import { backInApp, resetHistoryTracking, scheduleHistorySync, syncEditorState, watchOverlays } from '../shell/history.ts';
 import { closeSheet, currentSheet } from '../shell/sheet.ts';
 import { watchRanges } from '../st/slider-fill.ts';
 import { syncPanelEdge } from '../shell/panel-edge.ts';
@@ -57,6 +57,7 @@ import { safe } from './lifecycle.ts';
 import { CHAT, KEYBOARD_FOLLOWERS, SEND_BUTTON } from '../st/selectors.ts';
 import { h } from './dom.ts';
 import { CHARACTER_LIBRARY_PANEL, syncCharacterLibrary } from '../compat/character-library.ts';
+import { followTauriTavernBack, holdTauriTavernPanels } from '../compat/tauritavern.ts';
 import { SUMMARY_PROGRESS } from '../compat/message-summarize.ts';
 import { syncWorldInfoDrawer } from '../compat/world-info-drawer.ts';
 
@@ -417,6 +418,7 @@ export function applyState() {
     const next = shouldBeActive();
     const changed = next !== active;
     setActive(next);
+    if (active) holdTauriTavernPanels(true);
     setFeatureClasses();
     applyAppearance();
     watchRanges(active && settings.touchSizing);
@@ -446,12 +448,15 @@ export function applyState() {
     syncIosViewport();
     const backGesture = active && settings.backGesture;
     watchOverlays(backGesture);
+    followTauriTavernBack(backGesture ? backInApp : null);
     if (!backGesture) resetHistoryTracking();
     else scheduleHistorySync();
     scan();
     syncWandShortcut();
     syncExtras();
     updateStatusLine();
+    // Last: everything Pocket Tavern marked in those pages is cleaned first.
+    if (!active) holdTauriTavernPanels(false);
     if (changed) console.info(LOG, active ? 'active' : 'inactive');
 }
 
