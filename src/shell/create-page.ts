@@ -11,6 +11,7 @@ import { SUB_PAGES } from '../views/settings.ts';
 import { lorebookNames } from './chats-home.ts';
 import { openChoiceSheet } from './choice-sheet.ts';
 import { currentPageId, openPage } from './pages.ts';
+import { croppedPicture } from './crop-picture.ts';
 import { closeSheet, MenuSheet, showSheet } from './sheet.ts';
 import { canDraw, drawPicture } from '../features/create-ai.ts';
 import { findCharacter, findEntry, findPersona } from '../features/create-save.ts';
@@ -136,41 +137,13 @@ export const pickBook = safe('create', async (item: Making, done: () => void) =>
 
 /* -- Its picture -------------------------------------------------------------------------------------- */
 
-/** Pictures are kept no larger than this: SillyTavern shows them smaller, and the browser has little room to keep them. */
-const LARGEST = 1024;
-
-const readAsUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = safe('create', () => resolve(String(reader.result)));
-    reader.onerror = safe('create', () => reject(reader.error));
-    reader.readAsDataURL(blob);
-});
-
-async function smaller(url: string) {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const scale = Math.min(1, LARGEST / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = h('canvas', { width: Math.round(image.naturalWidth * scale), height: Math.round(image.naturalHeight * scale) });
-    const pen = canvas.getContext('2d')!;
-    pen.drawImage(image, 0, 0, canvas.width, canvas.height);
-    // A cut-out picture stays cut out; the rest take a tenth of the room.
-    const corner = pen.getImageData(0, 0, 1, 1).data[3];
-    return canvas.toDataURL(corner < 255 ? 'image/png' : 'image/jpeg', 0.92);
-}
-
-/** Has SillyTavern crop it, as it does for every picture, and puts it on the one being made. */
+/** Puts a picture on the one being made. */
 async function takePicture(kind: Kind, item: Making, blob: Blob) {
     const context = deps.context();
     try {
-        let url = await readAsUrl(blob);
-        if (!context.powerUserSettings.never_resize_avatars) {
-            const cropped = await context.callGenericPopup(t('Set the crop position of the avatar image'), context.POPUP_TYPE.CROP, '', { cropAspect: 2 / 3, cropImage: url });
-            // Cancelled: the picture stays as it was.
-            if (!cropped) return;
-            url = String(cropped);
-        }
-        const picture = await smaller(url);
+        const picture = await croppedPicture(context, blob);
+        // Cancelled: the picture stays as it was.
+        if (!picture) return;
         if (isLive(kind, item)) setPicture(item, picture);
     } catch (error) {
         console.warn('[Pocket Tavern]', 'Create: could not read the picture.', error);

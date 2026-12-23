@@ -13,7 +13,7 @@ const REPO = 'https://github.com/brabro1/SillyTavern-PocketTavern';
  * @param actions.installApp null once it is installed, and where it is an app already
  * @param actions.openLink opens a page in a new tab
  */
-export function aboutPage(actions: { version: string; openWhatsNew: () => void; updatePocketTavern: (row: HTMLElement) => void; sillyTavernUpdates: () => ((() => void) | null); installApp: () => ((() => void) | null); openLink: (url: string) => void; }): PageSpec {
+export function aboutPage(actions: { version: string; openFirstStart: () => void; openWhatsNew: () => void; updatePocketTavern: (row: HTMLElement) => void; sillyTavernUpdates: () => ((() => void) | null); installApp: () => ((() => void) | null); openLink: (url: string) => void; }): PageSpec {
     return {
         title: 'About',
         long: 'Version, updates and help',
@@ -33,6 +33,7 @@ export function aboutPage(actions: { version: string; openWhatsNew: () => void; 
                 install ? listRow({ title: 'Install as an app', subtitle: 'Opens full screen from your home screen.', icon: 'app-install', onClick: install }) : null,
             ].filter(Boolean) }));
             body.append(listGroup({ header: 'Help', rows: [
+                listRow({ title: 'First steps', subtitle: 'Your AI, who you are, and someone to talk to', icon: 'footsteps', onClick: () => actions.openFirstStart() }),
                 listRow({ title: 'Guide', subtitle: 'How to use Pocket Tavern', icon: 'signpost', end: 'none', onClick: () => actions.openLink(`${REPO}/blob/main/docs/guide.md`) }),
                 listRow({ title: 'GitHub', subtitle: 'Code, releases and notes', icon: 'external', end: 'none', onClick: () => actions.openLink(REPO) }),
                 listRow({ title: 'Report a problem', subtitle: 'Opens a new issue on GitHub', icon: 'flag', end: 'none', onClick: () => actions.openLink(`${REPO}/issues/new/choose`) }),

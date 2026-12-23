@@ -31,9 +31,11 @@ export type QuickRow = {
 };
 
 /** The AI page; every action is supplied by the shell. */
-export function aiPage({ openPage, status, quick, sliders = () => [], chatCompletion, openSamplers, openPrompts }: {
+export function aiPage({ openPage, help, status, quick, sliders = () => [], chatCompletion, openSamplers, openPrompts }: {
     /** Opens one of SillyTavern's pages by its drawer id. */
     openPage: (id: string) => void;
+    /** The first start: where an AI comes from, step by step. */
+    help: () => void;
     status: () => AiStatus;
     /** The rows that apply right now (connection profile, model, preset). */
     quick: () => QuickRow[];
@@ -63,7 +65,7 @@ export function aiPage({ openPage, status, quick, sliders = () => [], chatComple
             ]);
             if (!now.connected) {
                 card.append(h('p', { class: 'pt-ai-status-note', text: 'Replies need a connection. Connect uses the settings below.' }));
-                card.append(button({ label: 'Connect', kind: 'primary', icon: 'plug', onClick: now.connect ?? (() => openPage('sys-settings-button')) }));
+                card.append(button({ label: 'Connect', kind: 'primary', icon: 'plug', onClick: now.connect ?? (() => openPage('sys-settings-button')) }), button({ label: 'Help me connect', kind: 'quiet', onClick: help }));
             }
             body.append(card);
 

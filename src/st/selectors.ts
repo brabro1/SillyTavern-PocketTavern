@@ -92,6 +92,20 @@ export const STOP_BUTTON = '#mes_stop';
 /** The API picker (Connection settings); "openai" is Chat Completion. */
 export const MAIN_API = '#main_api' as Selector<HTMLSelectElement>;
 
+/** Chat Completion's provider, its key field and address field, and the buttons that connect. */
+export const CHAT_SOURCE = '#chat_completion_source' as Selector<HTMLSelectElement>;
+export const keyField = (source: string) => `#api_key_${source}` as Selector<HTMLInputElement>;
+/** "Auto-connect to Last Server". */
+export const AUTO_CONNECT = '#auto-connect-checkbox' as Selector<HTMLInputElement>;
+export const CUSTOM_ADDRESS = '#custom_api_url_text' as Selector<HTMLInputElement>;
+export const CONNECT_CHAT = '#api_button_openai';
+/** SillyTavern greys its Connect buttons out while it checks a connection. */
+export const CONNECT_BUSY = '.api_button.disabled';
+export const OPENROUTER_MODEL = '#model_openrouter_select' as Selector<HTMLSelectElement>;
+export const CUSTOM_MODEL = '#model_custom_select' as Selector<HTMLSelectElement>;
+export const HORDE_MODELS = '#horde_model' as Selector<HTMLSelectElement>;
+export const HORDE_REFRESH = '#horde_refresh';
+
 /** The Chat Completion preset picker; its chosen option names the preset a connection profile saves. */
 export const CHAT_COMPLETION_PRESET = '#settings_preset_openai' as Selector<HTMLSelectElement>;
 /** Response length (tokens) for the APIs other than Chat Completion (that one is in chatCompletionSettings). */
@@ -106,6 +120,9 @@ export const START_NEW_CHAT = '#option_start_new_chat';
 
 /** SillyTavern's New character button: it shows its empty form. */
 export const CREATE_CHARACTER_BUTTON = '#rm_button_create';
+/** Bringing a character in, from a file or a link. */
+export const IMPORT_FILE_BUTTON = '#character_import_button';
+export const IMPORT_LINK_BUTTON = '#external_import_button';
 /** That form's fields, by the name SillyTavern keeps a half-written character's text under. */
 export const CREATE_FIELDS = {
     name: '#character_name_pole',

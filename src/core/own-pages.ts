@@ -66,6 +66,7 @@ import { isFloatingWindowOpen } from '../shell/windows.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
 import { scheduleHistorySync } from '../shell/history.ts';
 import { openChoiceSheet } from '../shell/choice-sheet.ts';
+import { openFirstStart } from '../shell/first-start.ts';
 import { LAST_MESSAGE_BRANCH } from '../st/selectors.ts';
 import { ggPresent } from '../compat/guided-generations.ts';
 import { lorebookList, openLorebook, openLorebookSettings, pickActiveLorebooks } from '../st/lorebooks.ts';
@@ -202,6 +203,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         quick: aiQuickRows,
         sliders: aiQuickSliders,
         chatCompletion: () => ctx().mainApi === 'openai',
+        help: openFirstStart,
         openSamplers: () => openPresetsOn('params'),
         openPrompts: () => openPresetsOn('prompts'),
     }));
@@ -417,6 +419,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
     }));
     definePage('pt-about', aboutPage({
         version: VERSION,
+        openFirstStart,
         openWhatsNew: () => openWhatsNew(),
         updatePocketTavern: row => updatePocketTavern(row as HTMLButtonElement),
         sillyTavernUpdates: () => inTauriTavern() ? null : () => openSillyTavernUpdates(),

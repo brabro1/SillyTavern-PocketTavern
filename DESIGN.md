@@ -262,6 +262,7 @@ Phone                                  Desktop
 | Manage personas | **Settings → Personas** |
 | Switch model, preset or connection profile | **AI** |
 | Check or fix the connection | **AI** status card. Problems also show a banner in the chat and a dot on AI |
+| Set up from the beginning | **Settings → About → First steps** |
 | Regenerate, continue, impersonate, attach a file | Message box → `+` |
 | Author's Note, CFG, token probabilities, extension tools, quick reply sets | Message box → `+` (desktop: they open in the tool column) |
 | Search in this chat, translate, rename, select messages, export, delete the chat | Chat header → ⋯ (the chat's menu) |
@@ -319,7 +320,7 @@ Pocket Tavern's look is four pages, each with one job, so nothing is set in two 
   - **Voice input** (a row to its own page; DESIGN.md → The chat → Message box)
   - **Create with help** and **Story tools** (a row each to their own page). Story tools lists Story, Memory, Right now, What happens next, Texts and Scene view, each with On or Off at its end; a row opens its page: the switch, its choices, **Reset to defaults**. Each feature's own switch is among the switches here too
   - Behaviour: every switch Pocket Tavern has (except the ones about how messages look, which are on Messages), grouped under short headers (Chat tools, Characters and lorebooks, Pictures, Navigation, Notifications and device, Updates), each with one line saying what it does. **Lorebook interface** (under Characters and lorebooks: Phone and desktop, Phone only, Desktop only, Off) switches between Pocket Tavern's lorebooks interface and SillyTavern's own World Info screen (for lorebook extensions). **Extensions button** (under Navigation) gives Extensions and third-party extension menus their own button in the tab bar and rail. A switch that only applies to one layout or to an installed extension shows only there
-- **About:** the version, What's new, Update Pocket Tavern, SillyTavern updates (not inside TauriTavern, which updates itself), Install as an app (until installed; not inside TauriTavern), Guide, GitHub, Report a problem
+- **About:** the version, What's new, Update Pocket Tavern, SillyTavern updates (not inside TauriTavern, which updates itself), Install as an app (until installed; not inside TauriTavern), First steps, Guide, GitHub, Report a problem
 - **Switches are kept.** Pocket Tavern is meant to be customizable: a 2.x switch is never removed, only made clearer, grouped or given a better default. A new feature gets a switch when someone could reasonably want it off. When the remake changes how a feature works, its switch keeps meaning "this feature on or off".
 
 ### Phone navigation
@@ -684,6 +685,16 @@ Four helpers for the open chat. Each has one place, one icon, a switch and a pag
   - The story knows about the texts, and they know the story; the texts never become messages of the chat.
 - **Never:** scores, hearts or bars for feelings, pop-ups over the chat, anything written into the chat that people did not send.
 
+### First start
+Three small steps for someone new, on a screen of its own: **1 Your AI**, **2 You**, **3 Who to meet**, then **Start talking**. The steps line is Create's.
+- **It comes by itself once**, and only where SillyTavern was never set up: no AI that can answer, no saved key, no more characters than it came with, and Pocket Tavern never opened before. People who already use SillyTavern never see it. It is always in **Settings → About → First steps**, and behind **Help me connect** on the AI page while nothing is connected.
+- **Nothing is required.** ✕ closes it for good, **Later** skips the AI, and every step can be gone back to.
+- **Your AI:** three ways, each a row that says what it is: **I have a key** (paste it, the service is recognised by the key's look, and can be picked by hand), **It runs on a computer** (looks for the usual programs, or takes an address), **I don't have one yet** (what there is, what it costs, and who can read what you send, said plainly; no prices or limits in numbers, they change).
+- **"Ready" means it answered.** Some services list their models to anyone, so a key counts only after the AI gave one word back. What went wrong is said on the page, not in a toast, and says what to check.
+- It connects through SillyTavern's own connection screen, picks a free model where SillyTavern would start on a paid one, and turns on SillyTavern's **Auto-connect to Last Server**, so the AI is still there tomorrow.
+- **Who to meet** shows who is there as cards, one chosen. Make, file and link are rows under them.
+- Phone and desktop are the same column, 592px at most.
+
 ### Create (with help)
 One page for making, and for improving, a **character**, a **persona** or a **lorebook**. It is a guest of the place it was opened from: that place stays lit and ‹ goes back to it. Its icon is the sprout.
 - **Something new goes in three steps**, named in a line at the top: **1 Idea**, **2 Plan**, **3 Character** (or Persona, Lorebook). Each finished step can be pressed to go back to it; nothing is lost by going back. A single entry has no plan, and neither does anything else when **Make a plan first** is off. There is one main button at the foot, and it always says what happens next: **Make a plan**, **Write it**, **Create character**.
@@ -759,7 +770,7 @@ One page for making, and for improving, a **character**, a **persona** or a **lo
 ### AI
 - **Status card:**
   - The API and model names, and the connection state with a status-coloured dot.
-  - When something is wrong, the card says what, in one sentence, with **Connect** or **Reconnect**.
+  - When something is wrong, the card says what, in one sentence, with **Connect** or **Reconnect**, and **Help me connect** (First start) while nothing is connected.
 - **Quick rows:** Connection profile, Model, Preset (pickers), followed by **Quick samplers** (live Temperature, Response length and Context size sliders wired to SillyTavern's own controls).
 - **Rows to pages** (SillyTavern's own screens, restyled): Connection settings, **Presets & samplers**, Prompts (Chat Completion only; the Presets page on its Prompts tab) and Formatting (every API: it also holds the tokenizer and other settings Chat Completion uses), each one page. On desktop, leaving a place for another tab resets it to its hub so clicking **AI** always opens the AI hub rather than a stale sub-page.
 - **Presets (all APIs):** unified elevated preset selector card at the top across **Chat Completion**, **Text Completion**, **NovelAI**, **KoboldAI** and **Kobold Horde** (clean header with title, optional active *Linked* badge and single `⋯` options menu for Link, Import, Export, Restore and danger Delete; full-width preset picker; one balanced row of labelled **Save**, **Save as** and **Rename** pill buttons; noisy slider-tip clutter hidden), followed by a sticky segmented tab bar tailored to the active API (**Parameters | Prompts | Advanced** for Chat Completion unless Chat Completion Tabs is active; **Core | Advanced** for Text Completion, KoboldAI and Horde; **Core | Order & Bias** for NovelAI), with sliders, drawers and sampler-order lists presented as calm surface cards without moving any SillyTavern DOM nodes.

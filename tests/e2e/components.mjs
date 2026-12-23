@@ -129,6 +129,9 @@ for (const layout of ['phone', 'desktop']) {
     await page.goto(ST_URL, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.documentElement.classList.contains('pt-on'), null, { timeout: 60000 });
     await page.waitForTimeout(1500);
+    // The one-time notice on a computer would cover the gallery. It comes when SillyTavern is ready.
+    if (await page.waitForSelector('#pt-sheet[open]', { timeout: 6000 }).catch(() => null)) await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
     console.log(`${layout}:`);
 
     try {

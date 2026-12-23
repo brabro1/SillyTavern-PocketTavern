@@ -1,9 +1,11 @@
 // Hands each part of Pocket Tavern what it needs from the others (the setupX(deps) calls), once at start-up.
 import { dismissDraftBar, isDrafting } from '../features/draft/draft.ts';
 import { setupMessages } from '../views/messages.ts';
-import { leavePromptEditor, promptEditorMode, promptEditorOpen, setupAiScreens, syncPresetTabs } from '../st/ai.ts';
+import { aiQuickRows, aiStatus, leavePromptEditor, promptEditorMode, promptEditorOpen, setupAiScreens, syncPresetTabs } from '../st/ai.ts';
 import { setupToolbars, syncToolbars } from '../st/toolbars.ts';
-import { clearCharacterChatsCache, editingCharacterName, endCardPeek, setupCharacters, syncCharacterPage } from '../st/characters.ts';
+import { openCharacterChatFor, clearCharacterChatsCache, editingCharacterName, endCardPeek, setupCharacters, syncCharacterPage } from '../st/characters.ts';
+import { setupConnect } from '../st/connect.ts';
+import { firstStartDialog, setupFirstStart } from '../shell/first-start.ts';
 import { setupPersonas } from '../st/personas.ts';
 import { setupKeys } from '../shell/keys.ts';
 import { setupToolPanels } from '../shell/tool-panels.ts';
@@ -196,7 +198,7 @@ export function setupFeatures() {
     setupPictures({ active: () => active, settings: () => settings, context: ctx, isShown, shell: currentShell });
     setupTranslate({ active: () => active, settings: () => settings, context: ctx, shell: currentShell, buzz, ui, normalizeText, saveSettings, primeChatSizes, showSheet, closeSheet, MenuSheet });
     setupFocusGuard({ active: () => active, isWide });
-    setupAutoReload({ settings: () => settings, context: ctx, sheetOpen: () => !!currentSheet() || viewerOpen(), generating: () => extras.generating, editorOpen });
+    setupAutoReload({ settings: () => settings, context: ctx, sheetOpen: () => !!currentSheet() || viewerOpen() || !!firstStartDialog(), generating: () => extras.generating, editorOpen });
     setOnSettingsSaved(() => markLocalChange('settings'));
     setupSyncEngine({
         active: () => active,
@@ -221,6 +223,12 @@ export function setupFeatures() {
             syncSettingsInputs();
         },
     });
+}
+
+/** src/shell/first-start.ts and src/st/connect.ts: the first start. */
+export function setupStart() {
+    setupConnect({ context: ctx, isConnected });
+    setupFirstStart({ active: () => active, context: ctx, settings: () => settings, saveSettings, scheduleHistorySync, openCreate, ai: aiStatus, aiRows: aiQuickRows, talkTo: openCharacterChatFor });
 }
 
 /** src/st/personas.ts: the Personas page, with the switches and helpers from here. */

@@ -462,6 +462,25 @@ try {
     fail('Reading what the AI found', error);
 }
 
+// The first start: whose key was pasted, and the address of a program, from what people really paste.
+try {
+    const { cleanKey, fullAddress, ownerOf, PROVIDERS } = await import(new URL('src/features/providers.ts', root));
+    const cases = [
+        [ownerOf('sk-or-v1-0a1b'), 'openrouter'], [ownerOf(' "sk-ant-api03-x"\n'), 'claude'], [ownerOf('AIzaSyX'), 'makersuite'],
+        [ownerOf('sk-proj-abc'), 'openai'], [ownerOf(`sk-${'0f'.repeat(16)}`), 'deepseek'], [ownerOf('Bearer gsk_abc'), 'groq'],
+        [ownerOf('sk-something'), ''], [ownerOf(''), ''],
+        [cleanKey(' sk-or-\n v1-ab '), 'sk-or-v1-ab'],
+        [fullAddress('192.168.1.5:1234'), 'http://192.168.1.5:1234/v1'], [fullAddress('http://localhost:5001/'), 'http://localhost:5001/v1'],
+        [fullAddress('https://ai.example/api/v1/chat/completions'), 'https://ai.example/api/v1'], [fullAddress('http://'), ''], [fullAddress('  '), ''], [fullAddress('not an address'), ''],
+    ];
+    const problems = cases.filter(([got, want]) => got !== want).map(([got, want]) => `"${got}" should be "${want}"`);
+    if (new Set(PROVIDERS.map(item => item.id)).size !== PROVIDERS.length) problems.push('a provider is listed twice');
+    if (problems.length) fail('The first start reads keys and addresses', problems.join('; '));
+    else ok(`The first start reads keys and addresses (${cases.length} of them)`);
+} catch (error) {
+    fail('Reading keys and addresses', error);
+}
+
 // Create reads what the AI wrote again on the device: what is wrong is found, and good writing is left alone.
 try {
     const { faultsOf } = await import(new URL('src/features/create-faults.ts', root));

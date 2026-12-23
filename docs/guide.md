@@ -13,6 +13,16 @@ Pocket Tavern has **five places**. Everything you can do lives in exactly one of
 | **AI** | See if you're connected, and pick the model and preset |
 | **Settings** | Appearance, personas, SillyTavern's settings, extensions, and Pocket Tavern itself |
 
+## The first time
+
+On a SillyTavern nobody has set up yet, Pocket Tavern starts with three small steps: where your AI comes from, who you are, and who you want to meet. You can skip any of them.
+
+- **You have a key:** paste it. Pocket Tavern finds out which service it belongs to and asks the AI for one word to see that it works.
+- **The AI runs on a computer:** start KoboldCpp, LM Studio, Ollama or a similar program, load a model, and choose **Look for it**. For another computer in your network, type its address.
+- **You don't have one yet:** the page lists where to get one, what is free, and who can read what you send.
+
+You can open the steps again in **Settings → About → First steps**, or with **Help me connect** on the AI page.
+
 ---
 
 ## On a phone

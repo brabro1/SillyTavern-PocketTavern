@@ -1,0 +1,204 @@
+/* The first start (DESIGN.md → First start; src/views/first-start.ts): three small steps on a screen of their own. */
+
+dialog.pt-start {
+    position: fixed;
+    inset: var(--pt-vv-top, 0px) 0 auto 0;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: var(--pt-vv-height, 100dvh);
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--pt-bg);
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    animation: pt-fade var(--pt-dur) var(--pt-ease);
+}
+
+dialog.pt-start::backdrop {
+    background: var(--pt-bg);
+}
+
+.pt-start-panel {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+    padding: var(--pt-safe-top, 0px) var(--pt-safe-right, 0px) var(--pt-safe-bottom, 0px) var(--pt-safe-left, 0px);
+    outline: none;
+}
+
+.pt-start-head,
+.pt-start-foot,
+.pt-start-column {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 592px;
+    margin-inline: auto;
+    padding-inline: var(--pt-space-4);
+}
+
+.pt-start-head {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: var(--pt-space-4);
+    padding-block-start: var(--pt-space-4);
+}
+
+.pt-start-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-3);
+}
+
+.pt-start-brand > div {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pt-start-brand > .pt-icon-button {
+    align-self: flex-start;
+    margin-inline-end: calc(-1 * var(--pt-space-2));
+}
+
+.pt-start-logo {
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--pt-radius-sm);
+}
+
+.pt-start-title {
+    font-size: var(--pt-text-lg);
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.pt-start-question {
+    font-size: var(--pt-text-xl);
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+.pt-start-lead {
+    margin: 0;
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+    line-height: 1.5;
+}
+
+.pt-start-step {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pt-start-done {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    color: var(--pt-accent);
+}
+
+.pt-start-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.pt-start-column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-4);
+    padding-block: var(--pt-space-6);
+}
+
+.pt-start-heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-2);
+}
+
+.pt-start-column .pt-list-row-subtitle {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: none;
+}
+
+.pt-start-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pt-space-2);
+}
+
+.pt-start-key {
+    letter-spacing: 0.04em;
+}
+
+.pt-start-me {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pt-space-4);
+}
+
+.pt-start-people {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: var(--pt-space-3);
+}
+
+html.pt-on .pt-start-people .pt-pick-card {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+}
+
+html.pt-on .pt-start-people .pt-pick-card[aria-checked="true"] {
+    outline: 3px solid var(--pt-accent);
+    outline-offset: 2px;
+}
+
+.pt-start-foot {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pt-space-2);
+    padding-block: var(--pt-space-3);
+}
+
+/* A small phone, or the keyboard open: the room goes to the step itself. */
+@media (max-height: 640px) {
+    .pt-start-brand .pt-start-lead {
+        display: none;
+    }
+}
+
+/* On a computer there is room above: the steps sit in the middle, not along the edges. */
+html.pt-desktop .pt-start-panel {
+    max-width: 640px;
+    max-height: 860px;
+    margin-inline: auto;
+}
+
+@media (min-height: 900px) {
+    html.pt-desktop .pt-start-panel {
+        margin-block-start: 4vh;
+    }
+}
+
+html.pt-motion-off dialog.pt-start {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    dialog.pt-start {
+        animation: none;
+    }
+}

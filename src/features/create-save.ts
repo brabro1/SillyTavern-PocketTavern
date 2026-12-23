@@ -118,6 +118,11 @@ async function newCharacter(item: Making): Promise<string | null> {
     return made;
 }
 
+/** Your persona's name, what others know about you, and its picture ('' keeps what is there). */
+export const savePersona = (avatar: string, { name, about, picture }: { name: string; about: string; picture: string }) => command('persona-update', {
+    persona: avatar, name, description: about, ...(picture ? { avatar: picture, avatarPromptResize: 'false' } : {}),
+});
+
 const newPersona = (item: Making) => command('persona-create', {
     name: item.name.trim(), title: item.title.trim(), description: textOf(item, 'persona'), select: 'false',
     ...(item.picture ? { avatar: item.picture, avatarPromptResize: 'false' } : {}),

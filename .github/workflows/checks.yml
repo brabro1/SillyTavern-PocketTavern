@@ -148,6 +148,12 @@ jobs:
           ST_URL: http://127.0.0.1:8000
           CHROME_CHANNEL: chrome
         run: node e2e/play.mjs
+      - name: First start
+        working-directory: extension/tests
+        env:
+          ST_URL: http://127.0.0.1:8000
+          CHROME_CHANNEL: chrome
+        run: node e2e/first-start.mjs
       - name: Scene view
         working-directory: extension/tests
         env:

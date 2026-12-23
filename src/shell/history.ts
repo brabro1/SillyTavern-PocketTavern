@@ -15,6 +15,7 @@ import { CHAT_PAGES, SUB_PAGES } from '../views/settings.ts';
 import { closePageSection, pageSectionOpen } from '../st/settings.ts';
 import { CHARACTER_POPUP, CHARACTER_POPUP_CLOSE, CHAT, CHAT_HISTORY_POPUP, CHAT_HISTORY_CLOSE, MESSAGE_EDITOR, PROMPT_MANAGER_POPUP } from '../st/selectors.ts';
 import { closeSheet, currentSheet } from './sheet.ts';
+import { backFromStart, firstStartDepth } from './first-start.ts';
 import { safe } from '../core/lifecycle.ts';
 
 import type { AppDeps } from '../core/deps.ts';
@@ -116,6 +117,7 @@ function openLayerCount() {
     count += openGuidedPopups().length;
     count += document.querySelectorAll('dialog.popup[open]').length;
     if (currentSheet()) count += 1;
+    count += firstStartDepth();
     if (viewerOpen()) count += 1;
     if (fullscreenEditorOpen()) count += 1;
     if (editorOpen()) count += 1;
@@ -225,6 +227,10 @@ function closeTopLayer() {
     }
     if (currentSheet()) {
         closeSheet();
+        return true;
+    }
+    if (firstStartDepth()) {
+        backFromStart();
         return true;
     }
     if (editorOpen()) {

@@ -42,6 +42,7 @@ import { closeChatFinder } from '../features/chat-finder.ts';
 import { onVisibility, setAwake } from '../features/keep-awake.ts';
 import { scheduleServerCheck, syncServerWatch } from '../features/server-watch.ts';
 import { onDraftInput } from '../features/drafts.ts';
+import { dropFirstStart, firstStartDialog } from '../shell/first-start.ts';
 import { closeViewer, onAvatarClick } from '../features/picture-viewer.ts';
 import { closeFullscreenEditor } from '../features/fullscreen-editor.ts';
 import { onAvatarPicked, syncPictures } from '../features/pictures.ts';
@@ -426,7 +427,7 @@ export function applyState() {
         // A SillyTavern theme saved from an older version (or changed in SillyTavern since) gets its current values.
         if (changed && String(settings.theme).startsWith('st:')) loadSillyTavernThemes();
         // Kept running while on: adding and removing its page-wide variables for every sheet restyled the whole page twice.
-        if (!stopViewportFollow) stopViewportFollow = followViewport(() => currentSheet()?.dialog, COMPACT_BELOW);
+        if (!stopViewportFollow) stopViewportFollow = followViewport(() => currentSheet()?.dialog ?? firstStartDialog(), COMPACT_BELOW);
     } else {
         stopObserver();
         stopPopupWatch?.();
@@ -435,6 +436,7 @@ export function applyState() {
         chatLoading = null;
         closeSheet(true);
         closeFullscreenEditor();
+        dropFirstStart();
         stopViewportFollow?.();
         stopViewportFollow = null;
     }

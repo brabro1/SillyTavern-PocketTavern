@@ -31,10 +31,11 @@ import { guardKeyboard } from '../shell/focus-guard.ts';
 import { onComposerInput, onInputHistoryClick } from '../compat/input-history.ts';
 import { syncWandShortcut } from '../st/lorebooks.ts';
 import { buildSettings, extnav, maybeShowDesktopNotice, maybeShowWhatsNew } from '../st/settings.ts';
+import { offerFirstStart, refreshFirstStart } from '../shell/first-start.ts';
 import { active, ctx, EXTENSION_ROOT, isWide, loadSettings, LOG, setPaused, settings, shouldBeActive } from './state.ts';
 import { HOTSWAP_ENABLED } from '../st/selectors.ts';
 import { applyState, chatLoading, onGenerating, onScreenChange, onStrayScroll, scheduleIosViewport, setFeatureClasses, syncConnectionBanner, syncIosViewport } from './activation.ts';
-import { setupAiScreenHelpers, setupCharacterScreens, setupCompat, setupFeatures, setupLorebookHelpers, setupMessageView, setupPersonaScreens, setupSettingsHelpers } from './wiring.ts';
+import { setupAiScreenHelpers, setupCharacterScreens, setupCompat, setupFeatures, setupLorebookHelpers, setupMessageView, setupPersonaScreens, setupSettingsHelpers, setupStart } from './wiring.ts';
 import { refreshStory, registerOwnPages } from './own-pages.ts';
 import { safe } from './lifecycle.ts';
 
@@ -80,6 +81,7 @@ function init() {
     setupCharacterScreens();
     setupCompat();
     setupPersonaScreens();
+    setupStart();
     setupFeatures();
     setupAiScreenHelpers();
     registerOwnPages({ useSillyTavernForNow });
@@ -155,7 +157,7 @@ function init() {
         // SillyTavern puts back the last message box text on load; sort it into the right chat.
         restoreDraft();
         applyLanguage(active, ctx().getCurrentLocale?.() ?? navigator.language);
-        if (!maybeShowDesktopNotice()) maybeShowWhatsNew();
+        void offerFirstStart().then(shown => { if (!shown && !maybeShowDesktopNotice()) maybeShowWhatsNew(); });
         // SillyTavern reopens a locked panel shortly after it is ready; look again while it does.
         chatsHome.startUntil = Date.now() + 4000;
         for (const delay of [400, 1000, 2000, 3500]) setTimeout(safe(SOURCE, syncChatsHome), delay);
@@ -169,6 +171,9 @@ function init() {
     }
     for (const name of ['ONLINE_STATUS_CHANGED', 'MAIN_API_CHANGED', 'CHATCOMPLETION_SOURCE_CHANGED', 'CHATCOMPLETION_MODEL_CHANGED', 'PRESET_CHANGED', 'OAI_PRESET_CHANGED_AFTER', 'CONNECTION_PROFILE_LOADED', 'SETTINGS_UPDATED']) {
         if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, refreshAiPage));
+    }
+    for (const name of ['ONLINE_STATUS_CHANGED', 'CHATCOMPLETION_MODEL_CHANGED', 'CHARACTER_PAGE_LOADED']) {
+        if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, refreshFirstStart));
     }
     if (event_types.MAIN_API_CHANGED) {
         eventSource?.on?.(event_types.MAIN_API_CHANGED, safe(SOURCE, () => setTimeout(safe(SOURCE, syncPresetTabs), 0)));
