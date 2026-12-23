@@ -20,14 +20,20 @@ export type App = {
     language: () => string;
 };
 
-export const LOOK = `They may also ask about the app itself: SillyTavern with Pocket Tavern on it, its pages and its settings. Names and places differ from what you remember, so do not answer that from memory. First look it up: write
+const LOOK = `They may also ask about the app itself: SillyTavern with Pocket Tavern on it, its pages and its settings. Names and places differ from what you remember, so do not answer that from memory. First look it up: write
 <op type="find">two or three words, other words for it</op>
 and stop there. You get the settings and the parts of the guide that match, and then you answer. Look for the words the screen would show, in the app's language and in English.`;
-export const SET = `When they want a setting changed, propose it, one block for each:
+const SET = `When they want a setting changed, propose it, one block for each:
 <op type="set" id="ID">the new value</op>
 ID is the one in square brackets, like s3. The value is on or off, one of its choices word for word, or a number in its range. To take them to a setting or a page, or for one that only they can change:
 <op type="show" id="ID"></op>
 Propose only what was asked for, and the least that does it. When a wish can be met in several ways, propose the best one and name the others. In your words call settings by their names and say where they are, never by their IDs.`;
+
+/** What it is told about the app: how to look, how to change a setting, or that it knows nothing of it. */
+export const appTold = (knows: App | null, talk: boolean) => [
+    knows ? `${LOOK}${talk ? ' That block is the only one you may write.' : `\n\n${SET}`}\nThe app's language: ${knows.language()}.` : 'You know nothing about the settings of the app: say so if they ask.',
+    talk ? '' : 'Explain in a sentence or two first.',
+].filter(Boolean).join('\n\n');
 
 const wordsIn = (text: string) => clean(text).split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 1);
 
@@ -115,9 +121,36 @@ export function lookUp(app: App, room: number) {
         if (room > 0) lines.push(line);
         return room > 0;
     };
+    /** A setting it was not told about yet, with an ID to name it by; null when it was. */
+    const line = async (one: AppSetting) => {
+        if (told.has(one.key)) return null;
+        told.add(one.key);
+        const id = `s${ids.size + 1}`;
+        ids.set(id, one);
+        return described(id, one);
+    };
     return {
         lines,
         count: () => looked.size,
+        /** The settings of one page as they are now, from the top, for at most this many tokens; the rest of it by name only. */
+        async page(page: string, most: number) {
+            const shown: string[] = [];
+            const all = page ? (await settings()).filter(one => one.key.startsWith(`${page}|`)) : [];
+            const theirs = all.filter(one => !one.can).map(one => one.label).join('; ');
+            if (theirs) {
+                shown.push(`Only they can change these: ${theirs.length > most ? `${theirs.slice(0, most)}…` : theirs}`);
+                most -= weigh(shown[0]);
+            }
+            for (const one of all) {
+                if (!one.can) continue;
+                const text = await line(one);
+                most -= weigh(text ?? '') + 2;
+                if (most < 0) break;
+                if (text) shown.push(text);
+            }
+            for (const text of shown) room -= weigh(text) + 2;
+            return shown;
+        },
         /** Looks for each of the words given. False when all of them were looked for before. */
         async find(asked: string[]) {
             const fresh = asked.flatMap(text => text.split(/[,;\n]/)).map(text => text.trim()).filter(text => text && !looked.has(clean(text))).slice(0, 6);
@@ -126,11 +159,8 @@ export function lookUp(app: App, room: number) {
             for (const query of fresh) {
                 looked.add(clean(query));
                 for (const one of bestSettings(every, query, 7)) {
-                    if (told.has(one.key)) continue;
-                    told.add(one.key);
-                    const id = `s${ids.size + 1}`;
-                    if (!add(await described(id, one))) break;
-                    ids.set(id, one);
+                    const text = await line(one);
+                    if (text && !add(text)) break;
                 }
                 for (const piece of bestOf(pieces, query, one => [[one.text, 1.5], [one.about, 1]], 3)) {
                     if (told.has(piece.text)) continue;
@@ -138,7 +168,7 @@ export function lookUp(app: App, room: number) {
                     if (!add(`From the guide (${piece.about}): ${piece.text}`)) break;
                 }
             }
-            if (!lines.length) lines.push('Nothing in the settings or the guide matches those words.');
+            if (!lines.length) lines.push('Nothing more in the settings or the guide matches those words.');
             return true;
         },
         /** One setting as a change, or the way to it. */

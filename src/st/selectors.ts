@@ -209,6 +209,9 @@ export const PICTURE_MENU_ITEMS = '#sd_dropdown [id]';
 /** SillyTavern's floating panels (Author's Note, CFG, token probabilities, extensions' pop-outs) and their holder. */
 export const TOOL_PANEL_HOLDER = '#movingDivs';
 export const TOOL_PANELS = '#movingDivs > div';
+/** The Author's Note of the open chat, and how often it is sent. */
+export const AUTHORS_NOTE = '#extension_floating_prompt';
+export const AUTHORS_NOTE_EVERY = '#extension_floating_interval';
 /** A floating panel's own close button. */
 export const TOOL_PANEL_CLOSE = '.floating_panel_close, #logprobsViewerClose, .dragClose, [id$="Close"]';
 

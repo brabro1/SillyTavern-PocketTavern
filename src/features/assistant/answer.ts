@@ -6,8 +6,8 @@ import { clean } from '../lore/order.ts';
 import type { LoreValues } from '../lore/fields.ts';
 import type { Kind } from '../create.ts';
 
-/** `make` starts something new on the guided page, `open` goes to one they have; `set` changes a setting and `show` goes to it. */
-export type Op = 'new' | 'change' | 'delete' | 'make' | 'open' | 'set' | 'show';
+/** `make` starts something new on the guided page, `open` goes to one they have; `set` changes a setting and `show` goes to it; `note` is a chat's note. */
+export type Op = 'new' | 'change' | 'delete' | 'make' | 'open' | 'set' | 'show' | 'note';
 export type Block = {
     op: Op; id: string;
     title?: string; keys?: string[]; second?: string[]; content?: string; folder?: string;
@@ -26,7 +26,7 @@ export type Answer = {
 };
 
 /** Names other models and the extension it comes from use for the same things. */
-const OPS: Record<string, Op> = { new: 'new', create: 'new', add: 'new', create_entry: 'new', new_entry: 'new', change: 'change', edit: 'change', update: 'change', edit_entry: 'change', rename: 'change', move: 'change', delete: 'delete', remove: 'delete', delete_entry: 'delete', make: 'make', open: 'open', set: 'set', set_setting: 'set', setting: 'set', show: 'show' };
+const OPS: Record<string, Op> = { new: 'new', create: 'new', add: 'new', create_entry: 'new', new_entry: 'new', change: 'change', edit: 'change', update: 'change', edit_entry: 'change', rename: 'change', move: 'change', delete: 'delete', remove: 'delete', delete_entry: 'delete', make: 'make', open: 'open', set: 'set', set_setting: 'set', setting: 'set', show: 'show', note: 'note', authors_note: 'note' };
 const KINDS: Record<string, Kind> = { character: 'character', persona: 'persona', lorebook: 'lore', lore: 'lore', world: 'lore' };
 
 /** How changes to a lorebook are written, told to the AI. */
@@ -67,6 +67,15 @@ export const MAKE = `When they want a whole new character, persona or lorebook, 
 kind is character, persona or lorebook.`;
 export const OPEN = `When they want to change or ask about one they have, do not guess what is in it. Open it, and they go on there:
 <op type="open" kind="character"><name>Its exact name from the lists below</name></op>`;
+/** The same for what a chat uses. */
+export const OPEN_HERE = `When the character, their persona or a lorebook itself should change, do not write the text here. Open it, and they go on there:
+<op type="open" kind="character"><name>Its exact name</name></op>
+kind is character, persona or lorebook.`;
+export const NOTE = `The Author's Note is a short instruction the AI reads close to the end of the chat, so it weighs a lot. To change it:
+<op type="note">
+The whole new note
+</op>
+Keep what is in it and still holds. Write to the AI, in a few plain sentences, about what it should do rather than what it should not. An empty block clears it.`;
 export const TALK = 'Answer in words only, without blocks. Call entries by their names, never by their IDs.';
 /** SillyTavern fills in {{macros}} in what it sends, so the AI reads and writes these instead. */
 export const MARKS = '[CHAR] is the character and [USER] the person in the story. Keep both, and anything in [[double brackets]], as they are.';
@@ -142,6 +151,7 @@ function blockOf(op: Op, head: Record<string, string>, body: string): Block | nu
         if (idea) block.content = idea;
         return block.kind && (op === 'make' ? idea : title) ? block : null;
     }
+    if (op === 'note') return { ...block, content: (block.content ?? body).trim() };
     if (op === 'set' || op === 'show') {
         block.title ||= head.name;
         const value = inTag(body, 'value') ?? head.value ?? block.content ?? body.replace(/<[^>]*>/g, ' ');
@@ -187,7 +197,7 @@ export function readAnswer(answer: string): Answer {
         else if (type === 'find') out.finds.push(...[(head.words ?? body).trim()].filter(Boolean));
         else {
             // The example copied as it was told, and the same block twice, are no changes.
-            if (/^ID$/.test(head.id ?? '') || /^PART$/.test(head.part ?? '') || /<(idea|name)>\s*(The idea in two to four|Its exact name)/.test(body) || /<title>\s*Name of the entry\s*<\/title>/.test(body)) continue;
+            if (/^ID$/.test(head.id ?? '') || /^PART$/.test(head.part ?? '') || /<(idea|name)>\s*(The idea in two to four|Its exact name)/.test(body) || /<title>\s*Name of the entry\s*<\/title>/.test(body) || /^\s*The whole new note\s*$/.test(body)) continue;
             const op = OPS[type];
             const block = op ? blockOf(op, head, body) : null;
             const same = JSON.stringify(block);

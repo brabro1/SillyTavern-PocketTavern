@@ -20,6 +20,7 @@ import { closeLoreEntry, editedLorebook, openLoreEntry, syncLorebookMode, wiPage
 import { addSliderSteppers, closePageSection, describeExtensions, describeSettings, openSettingSearch, PAGE_SECTIONS, pageSections } from '../st/settings.ts';
 import { SEARCH_PAGES } from '../st/setting-items.ts';
 import { fillRanges } from '../st/slider-fill.ts';
+import { AI_PAGES } from '../views/ai.ts';
 import { CHAT_PAGES } from '../views/settings.ts';
 import { loreOptions } from '../features/lore/options.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
@@ -32,7 +33,7 @@ import { safe } from '../core/lifecycle.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'app shell';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'EASE' | 'active' | 'buzz' | 'context' | 'isConnected' | 'isWide' | 'lorebookUiOn' | 'motionAllowed' | 'settings' | 'ui' | 'chatsHome' | 'endStartWindow' | 'ensureHomeSoon' | 'openChatMenu' | 'syncThemeNotes'> = null!;
+let deps: Pick<AppDeps, 'EASE' | 'active' | 'askAboutReplies' | 'buzz' | 'context' | 'isConnected' | 'isWide' | 'lorebookUiOn' | 'motionAllowed' | 'settings' | 'ui' | 'chatsHome' | 'endStartWindow' | 'ensureHomeSoon' | 'openChatMenu' | 'syncThemeNotes'> = null!;
 
 export function setupAppShell(supplied: typeof deps) {
     deps = supplied;
@@ -152,6 +153,7 @@ class Shell {
     declare focusBtn: HTMLElement;
     declare home: HTMLElement;
     declare search: HTMLElement;
+    declare assist: HTMLElement;
     declare who: HTMLButtonElement;
     declare subEl: HTMLElement;
     declare titleEl: HTMLElement;
@@ -274,6 +276,8 @@ class Shell {
             title: t('Find a setting'),
             onclick: () => openSettingSearch(),
         }, [deps.ui('search')]);
+        // The assistant, about how the AI answers: on the AI's pages (DESIGN.md → The assistant).
+        this.assist = h('button', { type: 'button', class: 'pt-ab-btn pt-ab-assist', hidden: true, 'aria-label': t('Ask the assistant'), title: t('Ask the assistant'), onclick: () => deps.askAboutReplies()?.() }, [deps.ui('bot')]);
         // Back to the Chats home: closes the chat (SillyTavern's own Close chat). Desktop; a phone has ‹.
         this.home = h('button', {
             type: 'button',
@@ -331,7 +335,7 @@ class Shell {
         // - deskChat keeps the open chat's own header visible over the chat while another panel is open.
         this.panelSlotTitle = h('span', { class: 'pt-ab-panel-title', text: 'Chats' });
         this.panelSlot = h('div', { class: 'pt-ab-panel-slot' }, [this.panelSlotTitle, this.panelPopout]);
-        this.mainSlot = h('div', { class: 'pt-ab-main' }, [this.back, this.home, this.who, this.search, this.popoutBtn, this.sceneBtn, this.focusBtn, this.menu]);
+        this.mainSlot = h('div', { class: 'pt-ab-main' }, [this.back, this.home, this.who, this.assist, this.search, this.popoutBtn, this.sceneBtn, this.focusBtn, this.menu]);
         attachSidebarHeaderDrag(this.panelSlot, () => (currentPageId() === 'pt-chats' ? 'pt-chats' : null));
         attachSidebarHeaderDrag(this.mainSlot, () => {
             const id = currentPageId();
@@ -1211,6 +1215,7 @@ class Shell {
                 headIcon = section.icon;
             }
             this.search.hidden = !SEARCH_PAGES.includes(pageId) || !!editorMode;
+            this.assist.hidden = !!editorMode || !AI_PAGES.includes(pageId) || !deps.askAboutReplies();
             this.setSearchLabel(t('Find a setting'));
             this.popoutBtn.hidden = !wide || !!editorMode || !!openEntry;
             this.menu.hidden = true;
@@ -1262,6 +1267,7 @@ class Shell {
             this.focusBtn.hidden = true;
             this.popoutBtn.hidden = true;
             this.search.hidden = true;
+            this.assist.hidden = true;
             this.inChat = false;
             if (isFocusMode()) root.classList.remove('pt-focus-mode');
             this.syncFocusControls();
@@ -1285,6 +1291,7 @@ class Shell {
         this.focusBtn.hidden = !chat.hasChat;
         this.popoutBtn.hidden = true;
         this.search.hidden = true;
+        this.assist.hidden = true;
         this.appbar.classList.toggle('pt-ab-chat', chat.hasChat);
         this.inChat = chat.hasChat;
         if (!chat.hasChat && isFocusMode()) root.classList.remove('pt-focus-mode');

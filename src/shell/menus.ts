@@ -26,7 +26,7 @@ import { sceneOffered, storyOffered } from '../features/story-options.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'menus';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'buzz' | 'context' | 'settings' | 'ui'> = null!;
+let deps: Pick<AppDeps, 'active' | 'askAboutChat' | 'buzz' | 'context' | 'settings' | 'ui'> = null!;
 
 export function setupMenus(supplied: typeof deps) {
     deps = supplied;
@@ -156,7 +156,9 @@ function openPlusMenu(anchor: HTMLElement) {
     const attach = wandItems.find(item => item.id === PLUS_ATTACH);
     const reply = inChat ? [...fromOptions(PLUS_REPLY), ...(attach ? [wandRow(attach)] : [])] : [];
     const micHiddenInRow = inChat && deps.settings().voiceInput && window.innerWidth <= 355 && document.documentElement.classList.contains('pt-gg');
+    const ask = inChat ? deps.askAboutChat() : null;
     const tools = [
+        ...(ask ? [{ title: 'Ask the assistant', subtitle: 'Why the AI answers like this, and what would help', icon: 'bot', run: () => { closeSheet(true); requestAnimationFrame(safe(SOURCE, ask)); } }] : []),
         ...(micHiddenInRow ? [{ title: 'Voice input', subtitle: 'Speak to type with chat context', icon: 'mic', run: () => { closeSheet(true); toggleVoice(); } }] : []),
         ...(inChat ? fromOptions(PLUS_TOOLS) : []),
         ...wandItems.filter(item => item !== attach).map(wandRow),

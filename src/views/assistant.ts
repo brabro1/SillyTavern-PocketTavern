@@ -27,7 +27,7 @@ const SOURCE = 'assistant';
 export type Unfinished = { kind: Kind; name: string; isNew: boolean; picture: string; open: () => void };
 export type AssistantActions = CardActions & {
     /** What the page is about: which kind, its name, and what its talk is kept under. */
-    about: () => { kind: Topic['kind']; name: string; key: string };
+    about: () => { kind: Topic['kind']; name: string; key: string; onPage: boolean };
     ready: () => boolean;
     /** Reads it again: it may have changed on another page. */
     renew: () => void;
@@ -50,6 +50,8 @@ export type AssistantActions = CardActions & {
     /** To its first page, or null when Back goes there or it is this one. */
     home: () => (() => void) | null;
     settings: () => void;
+    /** Talks about the open chat and about how the AI answers; null where they are not to be. */
+    others: () => { chat: (() => void) | null; replies: (() => void) | null };
     /** Something new on the guided page, one they have to ask about, and the ones that are not finished. */
     makeNew: (kind: Kind) => void;
     pick: (kind: Kind) => void;
@@ -79,19 +81,37 @@ const FROM_CHAT = 'From the open chat';
 /** These need the assistant to know the app. */
 const EASIER = 'Make reading easier';
 const TOUR = 'What can I do here?';
+/** This one needs a page it was opened from. */
+const THIS_PAGE = 'Explain this page';
 const INTRO: Record<Topic['kind'], string> = {
     home: 'Ask for something new, about anything you have, or how something here works.',
+    chat: 'Say what bothers you in the replies, or ask why one came out like this. It writes nothing in the chat.',
+    replies: 'Ask what a setting does, or say what is wrong with the replies. Nothing changes until you accept it.',
     book: 'Ask for new entries, better ones, or a tidier lorebook. Nothing changes until you accept it.',
     character: 'Ask what is weak, or say what should be different. Nothing changes until you accept it.',
     persona: 'Ask what is weak, or say what should be different. Nothing changes until you accept it.',
 };
-const ASK: Record<Topic['kind'], string> = { home: 'Ask, or say what you want', book: 'Ask about this lorebook', character: 'Ask about this character', persona: 'Ask about this persona' };
+const ASK: Record<Topic['kind'], string> = { home: 'Ask, or say what you want', chat: 'Ask about this chat', replies: 'Ask about the AI', book: 'Ask about this lorebook', character: 'Ask about this character', persona: 'Ask about this persona' };
 const STARTS: Record<Topic['kind'], Starts> = {
     home: [
         ['Give me ideas', 'Give me five short ideas for characters that do not sound like the ones I have.'],
         [EASIER, 'Reading long chats is tiring for me. Look at the settings for how messages look, and propose the two or three changes that would help most.'],
         [TOUR, 'What can I do here that I may not know about? Look at the guide, tell me the five most useful things in one line each, and show me the first one.'],
         [FROM_CHAT, 'Read the story in the chat. Who or what in it is worth making into a character or a lorebook? Propose the best one.'],
+    ],
+    chat: [
+        ['It speaks for me', 'The AI writes what I say, do or feel. Find out what makes it do that here, and propose how to stop it.'],
+        ['Too long', 'The replies are too long for me. Find out why, and propose how to make them shorter.'],
+        ['It repeats itself', 'The replies use the same words, moves or endings again and again. Show me which, and propose how to break it.'],
+        ['Out of character', 'Compare the latest replies with who the character is. Where does it not fit, and what would bring them back?'],
+        ['Why that last reply?', 'Look at the last reply. What in the character, the note, the chat or the settings made it come out like this?'],
+    ],
+    replies: [
+        [THIS_PAGE, 'Explain this page to me: what the settings that matter most do, how they are set now, and which I can leave alone.'],
+        ['Does it look right?', 'Look at how the AI is set up now. Does anything look wrong or odd for roleplay? Say so if it is fine.'],
+        ['Too short', 'The replies are too short or get cut off. Find the likely cause and propose the change.'],
+        ['More surprising', 'The replies are flat and predictable. Propose the change that would make them livelier without losing sense.'],
+        ['It forgets things', 'The AI forgets what happened earlier. How much of the chat does it get now, and what would help?'],
     ],
     book: [
         ['What is missing', 'Look at the whole lorebook. What is missing that a story in it would need? Propose the three most useful new entries.'],
@@ -117,21 +137,26 @@ const EMPTY_BOOK: Starts = [
     ['Start with an overview', 'Write one entry that is always used: an overview of this world in a few sentences. Ask me first what kind of world it is, if you cannot tell.'],
     [FROM_CHAT, 'Read the story in the chat and propose entries for the places, people and things in it that will matter again.'],
 ];
-const startsFor = (kind: Topic['kind'], actions: AssistantActions) => (kind === 'book' && actions.empty() ? EMPTY_BOOK : STARTS[kind]).filter(([label]) => (label !== FROM_CHAT || actions.story()) && ((label !== EASIER && label !== TOUR) || actions.options().app));
+const startsFor = (kind: Topic['kind'], actions: AssistantActions) => (kind === 'book' && actions.empty() ? EMPTY_BOOK : STARTS[kind]).filter(([label]) => (label !== FROM_CHAT || actions.story()) && ((label !== EASIER && label !== TOUR) || actions.options().app) && (label !== THIS_PAGE || actions.about().onPage));
 
 const KINDS: [Kind, string, string][] = [['character', 'Character', 'user'], ['persona', 'Persona', 'smile'], ['lore', 'Lorebook', 'book']];
 
 /** The ways on from here that need no words: over the talk, whatever was said. */
 function ways(kind: Topic['kind'], actions: AssistantActions): Node[] {
-    if (kind === 'book') return [];
+    if (kind === 'book' || kind === 'chat' || kind === 'replies') return [];
     if (kind !== 'home') return [listGroup({ rows: [listRow({ title: 'Go through it part by part', subtitle: 'Every text with its versions, and the picture', icon: 'list', onClick: actions.byPart })] })];
     const waiting = actions.unfinished();
+    const { chat, replies } = actions.others();
     return [
         h('section', { class: 'pt-list-section' }, [
             h('div', { class: 'pt-list-header', text: 'Make something new' }),
             h('div', { class: 'pt-assist-kinds' }, KINDS.map(([one, title, icon]) => h('button', { type: 'button', class: 'pt-assist-kind pt-focus pt-press', onclick: () => actions.makeNew(one) }, [svgIcon(icon, 'pt-assist-kind-icon'), h('span', { text: title })]))),
         ]),
         listGroup({ header: 'Work on one you have', rows: KINDS.map(([one, title, icon]) => listRow({ title, icon, onClick: () => actions.pick(one) })) }),
+        ...(chat || replies ? [listGroup({ header: 'Better replies', rows: [
+            chat ? listRow({ title: 'This chat', subtitle: 'Why the AI plays it like this, and what would help', icon: 'chat', onClick: chat }) : null,
+            replies ? listRow({ title: 'How the AI answers', subtitle: 'The preset and the settings behind it', icon: 'sliders', onClick: replies }) : null,
+        ].filter(Boolean) })] : []),
         ...(waiting.length ? [listGroup({ header: 'Not finished', rows: waiting.map(one => listRow({
             rawTitle: one.name || t('Untitled'),
             subtitle: one.isNew ? KINDS.find(([other]) => other === one.kind)![1] : 'Changes not saved',
@@ -220,7 +245,7 @@ export function assistantPage(actions: AssistantActions): PageSpec {
                 if (busy) {
                     rows.push(h('div', { class: 'pt-assist-wait', role: 'status' }, [
                         h('div', { class: 'pt-text pt-text--typing', 'aria-hidden': 'true' }, [h('span'), h('span'), h('span')]),
-                        h('span', { class: 'pt-assist-note', text: reads ? (about.kind === 'home' ? t('Looking it up') : t('Reading {count} more entries', { count: reads })) : 'Writing' }),
+                        h('span', { class: 'pt-assist-note', text: reads ? (about.kind !== 'book' ? t('Looking it up') : t('Reading {count} more entries', { count: reads })) : 'Writing' }),
                     ]));
                 } else if (failed || (turns.at(-1)?.you)) {
                     rows.push(h('div', { class: 'pt-assist-mend' }, [
@@ -235,7 +260,7 @@ export function assistantPage(actions: AssistantActions): PageSpec {
             let timer = 0;
             /** Settings by the words in the field, over it: finding one takes no AI. */
             const look = () => {
-                if (about.kind !== 'home') return;
+                if (about.kind !== 'home' && about.kind !== 'replies') return;
                 clearTimeout(timer);
                 timer = window.setTimeout(safe(SOURCE, async () => {
                     const words = view.words;
@@ -278,7 +303,7 @@ export function assistantPage(actions: AssistantActions): PageSpec {
                         ? [tag({ rawLabel: t('{count} entries', { count: those.length }), onRemove: () => { view.about = []; drawBar(); } })]
                         : those.map(uid => tag({ rawLabel: nameOf(actions.entry(uid)!) || t('No name'), onRemove: () => { view.about = view.about.filter(one => one !== uid); drawBar(); } }))),
                     tag({ label: 'Only talk', selected: options.talk, onClick: flip('talk') }),
-                    ...(actions.story() ? [tag({ label: 'Read the chat', selected: options.chat, onClick: flip('chat') }), ...(about.kind === 'character' ? [] : [tag({ label: 'Read the character', selected: options.card, onClick: flip('card') })])] : []),
+                    ...(actions.story() && about.kind !== 'chat' ? [tag({ label: 'Read the chat', selected: options.chat, onClick: flip('chat') }), ...(about.kind === 'character' || about.kind === 'replies' ? [] : [tag({ label: 'Read the character', selected: options.card, onClick: flip('card') })])] : []),
                 );
                 const { busy, elsewhere } = actions.now();
                 const send = busy || elsewhere ? iconButton({ icon: 'stop', label: 'Stop', onClick: actions.stop }) : iconButton({ icon: 'send', label: 'Send', onClick: submit });

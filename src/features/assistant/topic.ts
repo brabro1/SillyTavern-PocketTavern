@@ -1,5 +1,6 @@
 // What a talk with the assistant is about, and what it proposed there (DESIGN.md → The assistant): shared by the talk itself
-// (talk.ts) and by what each topic does (entries.ts for a lorebook, cards.ts for a character or a persona, home.ts for the rest).
+// (talk.ts) and by what each topic does (entries.ts for a lorebook, cards.ts for a character or a persona, chat.ts for the open
+// chat, replies.ts for how the AI is set up, home.ts for the rest).
 import type { AppDeps } from '../../core/deps.ts';
 import type { LoreEntry } from '../lore/book.ts';
 import type { LoreValues } from '../lore/fields.ts';
@@ -8,9 +9,13 @@ import type { Answer, Block, Op } from './answer.ts';
 import type { Side } from './app.ts';
 import type { Reading } from './ask-book.ts';
 
-/** A lorebook by its name, a character or a persona by their avatar file, or `home`: anything they have or want to make. */
-export type Topic = { kind: 'home' | 'book' | 'character' | 'persona'; id: string };
+/**
+ * A lorebook by its name, a character or a persona by their avatar file, a chat by its file; `replies`: how the AI answers; or
+ * `home`: anything they have or want to make.
+ */
+export type Topic = { kind: 'home' | 'book' | 'character' | 'persona' | 'chat' | 'replies'; id: string };
 export const HOME: Topic = { kind: 'home', id: '' };
+export const REPLIES: Topic = { kind: 'replies', id: '' };
 export const keyOf = ({ kind, id }: Topic) => (id ? `${kind}:${id}` : kind);
 
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
@@ -27,13 +32,13 @@ export function setupTopics(supplied: typeof deps) {
 
 /** A proposed change. `state`: waiting, taken, refused, or taken back; `why` says why it cannot be made. */
 export type Change = {
-    op: Op; name: string; content?: string;
+    op: Exclude<Op, 'note'>; name: string; content?: string;
     state: 'open' | 'taken' | 'refused' | 'back'; why?: string;
     /** Takes much of a text away, or the whole thing: asked for by itself. */
     heavy?: boolean;
     /** An entry of a lorebook. `twin`: there is one with this name already. */
     uid?: number; title?: string; keys?: string[]; second?: string[]; folder?: string; set: Partial<LoreValues>; twin?: boolean;
-    /** A part of a character or a persona. */
+    /** A part of a character or a persona, or the note of a chat. */
     part?: string;
     /** What is made or opened, and which one. */
     kind?: Kind; target?: string;
@@ -62,7 +67,7 @@ export type Asked = {
 };
 /** What a topic does. `take` and `back` return what is said when it could not be done, or ''. */
 export type Handler = {
-    session: (asked: Asked) => Session;
+    session: (asked: Asked) => Session | Promise<Session>;
     take: (change: Change) => Promise<string>;
     back: (change: Change) => Promise<string>;
 };

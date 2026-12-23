@@ -31,3 +31,4 @@ export * as syncAdapters from './features/sync/adapters.ts';
 export * as syncCrypto from './features/sync/crypto.ts';
 export * as pictures from './features/pictures.ts';
 export * as settingMap from './core/setting-map.ts';
+export * as pages from './shell/pages.ts';

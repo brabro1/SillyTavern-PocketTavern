@@ -329,7 +329,12 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                 const members = c.characters.slice(0, 3).map(x => x.avatar);
                 const made = await (await fetch('/api/groups/create', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ name: `PT play ${tag}`, members, avatar_url: '', allow_self_responses: false, activation_strategy: 0, generation_mode: 0, disabled_members: [], fav: false, chat_id: `pt-play-${Date.now()}`, chats: [] }) })).json();
                 await c.getCharacters();
-                (await import('/scripts/group-chats.js')).openGroupById(made.id);
+                // SillyTavern refuses while the last chat is still being saved.
+                const { openGroupById } = await import('/scripts/group-chats.js');
+                for (let i = 0; i < 20 && !SillyTavern.getContext().groupId; i++) {
+                    await openGroupById(made.id);
+                    await new Promise(done => setTimeout(done, 300));
+                }
                 return c.characters.slice(0, 3).map(x => x.name);
             }, layout);
             await until('the group did not open', () => page.evaluate(() => !!SillyTavern.getContext().groupId));

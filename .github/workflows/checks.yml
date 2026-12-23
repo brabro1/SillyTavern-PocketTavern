@@ -190,6 +190,12 @@ jobs:
           ST_URL: http://127.0.0.1:8000
           CHROME_CHANNEL: chrome
         run: node e2e/assistant-app.mjs
+      - name: The assistant in a chat and on the AI's pages
+        working-directory: extension/tests
+        env:
+          ST_URL: http://127.0.0.1:8000
+          CHROME_CHANNEL: chrome
+        run: node e2e/assistant-chat.mjs
       - name: Back and the browser's history
         working-directory: extension/tests
         env:

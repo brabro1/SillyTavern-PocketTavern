@@ -85,7 +85,7 @@ export function aiPage({ openPage, help, status, quick, sliders = () => [], chat
             }
 
             const ask = assistant();
-            if (ask) body.append(listGroup({ rows: [listRow({ title: 'Assistant', subtitle: 'Makes and improves characters, personas and lorebooks with you', icon: 'bot', onClick: ask })] }));
+            if (ask) body.append(listGroup({ rows: [listRow({ title: 'Assistant', subtitle: 'Ask how things work, or say what you want', icon: 'bot', onClick: ask })] }));
             body.append(listGroup({ rows: [
                 listRow({ title: 'Connection settings', subtitle: 'API, address and keys', icon: 'plug', onClick: () => openPage('sys-settings-button') }),
                 listRow({ title: 'Presets & samplers', subtitle: 'Presets, samplers and parameters', icon: 'sliders', onClick: openSamplers }),

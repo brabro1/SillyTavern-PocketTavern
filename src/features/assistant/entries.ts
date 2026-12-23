@@ -31,6 +31,7 @@ export function changedFields(change: Change, entry: LoreEntry | null): Partial<
 function changeOf(block: Block, entries: LoreEntry[], reading: Reading, macros: string): Change | null {
     const back = (text: string | undefined) => (text === undefined ? undefined : fromAi(text, macros));
     const { op, id, set, folder } = block;
+    if (op === 'note') return null;
     const change: Change = { op, name: '', title: back(block.title), keys: block.keys?.map(key => fromAi(key, macros)), second: block.second?.map(key => fromAi(key, macros)), content: back(block.content), folder, set, state: 'open' };
     if (op === 'new') {
         if (!change.title) return null;

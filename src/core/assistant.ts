@@ -1,23 +1,25 @@
 // The assistant's page: what its buttons do, and opening it about something (DESIGN.md → The assistant).
 import { wordDiff } from '../features/word-diff.ts';
-import { plainLine } from '../features/story-text.ts';
-import { createOptions, setCreateOption } from '../features/create-options.ts';
-import { keepMaking, making, started, startOver as makeAnew, unsaved } from '../features/create.ts';
+import { createOptions, inChats, onAiPages, setCreateOption } from '../features/create-options.ts';
+import { keepMaking, making, shown, started, startOver as makeAnew, unsaved, written } from '../features/create.ts';
 import { cardOf, partNow, partShown, partWritten, readCard } from '../features/assistant/cards.ts';
-import { HOME, keyOf } from '../features/assistant/topic.ts';
+import { HOME, keyOf, REPLIES } from '../features/assistant/topic.ts';
 import { askAgain, assistantBusy, assistantDepth, assistantRun, saved, sendToAssistant, setTopic, setupAssistant, startOver, stopAssistant, takeBack, takeChange, talkOf, topicNow } from '../features/assistant/talk.ts';
 import { allEntries, entryOf, loadBook, loreWorld, openBook } from '../features/lore/book.ts';
 import { nameOf } from '../features/lore/order.ts';
 import { openCreate, openCreateSettings, openImprove, pickOne } from '../shell/create-page.ts';
+import { drawerById, cameFrom, currentPageId, pageInfo } from '../shell/pages.ts';
+import { chatNote, setChatNote } from '../st/authors-note.ts';
+import { AI_PAGES } from '../views/ai.ts';
 import { scheduleHistorySync } from '../shell/history.ts';
 import { definePage, refreshOwnPage } from '../shell/page.ts';
-import { cameFrom, currentPageId } from '../shell/pages.ts';
 import { closeSheet, MenuSheet, showSheet } from '../shell/sheet.ts';
 import { isFloatingWindowOpen, syncFloatingWindowHeaders } from '../shell/windows.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { askAbout, assistantPage, redrawAssistant } from '../views/assistant.ts';
 import { lookAt } from '../views/lorebook.ts';
 import { personaPicture } from '../views/message-box.ts';
+import { aiSetup, latestLines, openChat, openChatName } from './open-chat.ts';
 import { appSearch, appToKnow, showSetting } from './setting-map.ts';
 import { t } from './i18n.ts';
 import { safe } from './lifecycle.ts';
@@ -28,6 +30,7 @@ import type { Kind } from '../features/create.ts';
 
 const SOURCE = 'assistant';
 export const ASSISTANT = 'pt-assistant';
+export const assistantShows = () => currentPageId() === ASSISTANT || isFloatingWindowOpen(ASSISTANT);
 /** How many of the latest messages it reads when it reads the chat. */
 const MESSAGES = 30;
 
@@ -67,11 +70,34 @@ let lore: {
 
 const kindOf = (topic: Topic) => topic.kind as 'character' | 'persona';
 const topicOf = (kind: Kind, id: string): Topic => ({ kind: kind === 'lore' ? 'book' : kind, id });
-const nameOfTopic = (topic: Topic) => (topic.kind === 'home' ? '' : topic.kind === 'book' ? topic.id : cardOf(topic)?.name ?? '');
+/** Of the topics that are read before a talk about them: a chat, the replies and the first page are always there. */
+const isRead = ({ kind }: Topic) => kind === 'book' || kind === 'character' || kind === 'persona';
+function nameOfTopic(topic: Topic) {
+    if (topic.kind === 'home') return '';
+    if (topic.kind === 'book') return topic.id;
+    if (topic.kind === 'chat') return openChatName();
+    return topic.kind === 'replies' ? aiPageNow().title || t('How the AI answers') : cardOf(topic)?.name ?? '';
+}
+
+/** Which of the AI's pages it was opened from last: what it is told of it. */
+let aiPage = '';
+const aiPageNow = () => ({ id: aiPage, title: aiPage ? t(pageInfo(drawerById(aiPage)!).title) : '' });
+
+/** The talk about the chat that is open now, or null when there is none. */
+const thisChat = (): Topic | null => {
+    const id = ctx().getCurrentChatId();
+    return id ? { kind: 'chat', id } : null;
+};
+/** What the buttons for the open chat and for the AI's pages do; null where the assistant is not to be. */
+export const askAboutChat = () => {
+    const topic = inChats() ? thisChat() : null;
+    return topic && (() => void openAssistant(topic));
+};
+export const askAboutReplies = () => (onAiPages() ? () => void openAssistant(REPLIES) : null);
 
 /** Reads what it is about. False when that is gone. */
 async function load(topic: Topic) {
-    if (topic.kind === 'home') return true;
+    if (!isRead(topic)) return true;
     if (topic.kind !== 'book') return !!await readCard(topic);
     if (openBook() === topic.id) return true;
     if (!await loadBook(topic.id)) return false;
@@ -84,11 +110,12 @@ export type AssistantOpening = { uids?: number[]; words?: string; home?: boolean
 /** Opens the assistant about something people have, or its first page. `home`: Back returns to its first page. */
 export const openAssistant = safe(SOURCE, async (topic: Topic, { uids, words, home = false }: AssistantOpening = {}) => {
     // Nothing to wait for keeps the press: a page then opens in the window it was pressed in.
-    if (topic.kind !== 'home' && (topic.kind !== 'book' || openBook() !== topic.id) && !await load(topic)) return warn('It is no longer there.');
+    if (isRead(topic) && (topic.kind !== 'book' || openBook() !== topic.id) && !await load(topic)) return warn('It is no longer there.');
     setTopic(topic, home);
     askAbout(keyOf(topic), { uids, words });
     const from = currentPageId();
-    if (from === ASSISTANT || isFloatingWindowOpen(ASSISTANT)) {
+    if (topic.kind === 'replies') aiPage = AI_PAGES.includes(from ?? '') ? from! : '';
+    if (assistantShows()) {
         refreshOwnPage();
         syncFloatingWindowHeaders();
         scheduleHistorySync();
@@ -101,7 +128,12 @@ export const openAssistant = safe(SOURCE, async (topic: Topic, { uids, words, ho
 /** Whether what the page is about is there; reads it when it is not, and draws the page again. */
 function ready() {
     const topic = topicNow();
-    if (topic.kind === 'home' || (topic.kind === 'book' ? openBook() === topic.id : cardOf(topic))) return true;
+    if (topic.kind === 'chat' && topic.id !== ctx().getCurrentChatId()) {
+        // Another chat was opened beside it: that one's talk. Without one there is only the first page.
+        setTopic(thisChat() ?? HOME, !!assistantDepth());
+        return true;
+    }
+    if (!isRead(topic) || (topic.kind === 'book' ? openBook() === topic.id : cardOf(topic))) return true;
     // Another lorebook was opened beside it: it goes along.
     if (topic.kind === 'book' && openBook() && lore.showing()) {
         setTopic(topicOf('lore', openBook()));
@@ -150,7 +182,7 @@ export function defineAssistant(supplied: typeof lore) {
     lore = supplied;
     setupAssistant({
         context: ctx,
-        chat: () => (ctx().chat ?? []).filter(message => !message.is_system).slice(-MESSAGES).map(plainLine).filter(Boolean),
+        chat: () => latestLines(MESSAGES),
         card: () => {
             const context = ctx();
             const character = context.characters[Number(context.characterId)];
@@ -162,11 +194,14 @@ export function defineAssistant(supplied: typeof lore) {
             lore: (loreWorld()?.world_names ?? []).map(name => ({ id: name, name })),
         }),
         app: appToKnow,
+        chatNow: { open: openChat, setNote: setChatNote },
+        setup: aiSetup,
+        page: aiPageNow,
         onChange: redrawAssistant,
     });
     const now = () => keyOf(topicNow());
     definePage(ASSISTANT, assistantPage({
-        about: () => ({ kind: topicNow().kind, name: nameOfTopic(topicNow()), key: now() }),
+        about: () => ({ kind: topicNow().kind, name: nameOfTopic(topicNow()), key: now(), onPage: !!aiPage }),
         ready,
         renew: () => {
             const topic = topicNow();
@@ -178,9 +213,10 @@ export function defineAssistant(supplied: typeof lore) {
         turns: () => talkOf(now()),
         now: () => ({ busy: assistantRun.key === now(), elsewhere: assistantBusy(), reads: assistantRun.reads, failed: assistantRun.failed === now() }),
         entry: uid => (uid === undefined || topicNow().kind !== 'book' ? null : entryOf(uid)),
-        partNow: change => partNow(topicNow(), change),
-        shown: text => partShown(topicNow(), text),
-        written: text => partWritten(topicNow(), text),
+        partNow: change => (topicNow().kind === 'chat' ? chatNote().text : partNow(topicNow(), change)),
+        // In a group {{char}} is whoever speaks, so it stays as it is.
+        shown: text => (topicNow().kind === 'chat' ? shown('character', { name: ctx().groupId ? '' : openChatName() }, text) : partShown(topicNow(), text)),
+        written: text => (topicNow().kind === 'chat' ? written('character', { name: ctx().groupId ? '' : openChatName() }, text) : partWritten(topicNow(), text)),
         empty: () => !allEntries().length,
         story: () => !!ctx().chat?.length && !!ctx().getCurrentChatId(),
         options: createOptions,
@@ -211,6 +247,7 @@ export function defineAssistant(supplied: typeof lore) {
         }),
         home: () => (topicNow().kind === 'home' || assistantDepth() ? null : () => void openAssistant(HOME)),
         settings: () => openCreateSettings(),
+        others: () => ({ chat: inChats() && thisChat() ? () => void openAssistant(thisChat()!, { home: true }) : null, replies: onAiPages() ? () => void openAssistant(REPLIES, { home: true }) : null }),
         makeNew: openCreate,
         pick: kind => pickOne(kind, id => void openAssistant(topicOf(kind, id), { home: true })),
         unfinished,

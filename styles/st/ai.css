@@ -626,7 +626,7 @@ html.pt-touch #respective-presets-block select[data-preset-manager-for] {
 /* Clean, evenly balanced row of labelled pill actions below the preset selector. */
 .pt-preset-actions {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 8px;
     margin-top: 12px;
 }
@@ -637,7 +637,8 @@ html.pt-touch #respective-presets-block select[data-preset-manager-for] {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-width: 0;
+    /* Longer words in other languages take a second line instead of running into the next button. */
+    min-width: max-content;
     min-height: 44px;
     margin: 0;
     padding: 0 12px;

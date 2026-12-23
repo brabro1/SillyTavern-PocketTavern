@@ -35,9 +35,11 @@ export type CreateOptions = {
     check: boolean;
     tryOut: boolean;
     picture: boolean;
-    /** Where it is: with characters and personas, in lorebooks, and with the app and its settings. */
+    /** Where it is: with characters and personas, in lorebooks, in chats, on the AI's pages, and with the app and its settings. */
     people: boolean;
     books: boolean;
+    chats: boolean;
+    ai: boolean;
     app: boolean;
     /** Tokens it reads for one question in a talk, and what goes along: the open chat, its character; or only words come back. */
     reads: string;
@@ -54,7 +56,9 @@ export const CREATE_SECTIONS: SettingSection<CreateOptions>[] = [
     ['Where it is', [
         { key: 'people', type: 'bool', def: true, label: 'With characters and personas', hint: 'In their menus.' },
         { key: 'books', type: 'bool', def: true, label: 'In lorebooks', hint: 'Beside New entry, and in the menu of an entry.' },
-        { key: 'app', type: 'bool', def: true, label: 'With the app and its settings', hint: 'On its first page: how things work, and settings it changes when you accept.' },
+        { key: 'chats', type: 'bool', def: true, label: 'In chats', hint: 'In the + menu: why the AI answers like this, and what would help.' },
+        { key: 'ai', type: 'bool', def: true, label: "On the AI's pages", hint: 'The robot at the top of API, Presets and Formatting. Only together with the app and its settings.' },
+        { key: 'app', type: 'bool', def: true, label: 'With the app and its settings', hint: 'How things work, and settings it changes when you accept.' },
     ]],
     ['What it knows', [
         { key: 'profile', type: 'profile', def: '', label: 'Who is asked', hint: 'Another saved connection, while your chat keeps its own.' },
@@ -115,6 +119,8 @@ export const resetCreateOptions = () => keep({});
 export const createOffered = () => deps?.settings()?.createHelp !== false;
 export const withPeople = () => createOffered() && createOptions().people;
 export const inBooks = () => createOffered() && createOptions().books;
+export const inChats = () => createOffered() && createOptions().chats;
+export const onAiPages = () => knowsApp() && createOptions().ai;
 export const knowsApp = () => createOffered() && createOptions().app;
 
 /* -- Words to avoid ----------------------------------------------------------------------------------- */

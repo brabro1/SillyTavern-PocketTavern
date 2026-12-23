@@ -97,6 +97,7 @@ export const cardTopic = (topic: Topic): Handler => ({
             macros,
             question: () => question,
             change: block => {
+                if (block.op === 'note') return null;
                 const wanted = NAMES[block.part] ?? block.part;
                 const part = block.op === 'new' ? 'opening-new' : wanted;
                 const known = partsIn(topic, found).includes(part) || (part === 'opening-new' && topic.kind === 'character' && block.op !== 'delete');

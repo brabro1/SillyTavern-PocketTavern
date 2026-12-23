@@ -48,7 +48,7 @@ export const SWITCH_GROUPS: { title: string; page?: string; switches: Switch[] }
     { title: 'Characters and lorebooks', switches: [
         { key: 'charPage', id: 'pt_charpage', label: 'New character pages', hint: 'Big avatar, labeled tools and tabs on character cards and personas; a Filter sheet, favourites and a card menu on the list.' },
         { key: 'charPreview', id: 'pt_charpreview', label: 'Character preview', hint: 'Choosing a character shows its sheet first: Chat, New chat, Edit and its recent chats. Off opens the chat at once.', only: 'charPage' },
-        { key: 'createHelp', id: 'pt_createhelp', label: 'Assistant', hint: 'Makes and improves characters, personas and lorebooks with you, and helps with the app.' },
+        { key: 'createHelp', id: 'pt_createhelp', label: 'Assistant', hint: 'Makes and improves characters, personas and lorebooks with you, and helps with your chats and the app.' },
         { key: 'quickPicks', id: 'pt_quickpicks', label: 'Quick picks in Chats', hint: "Most chatted cards at the top of Chats. Also follows SillyTavern's Characters Hotswap setting." },
         { key: 'recentTools', id: 'pt_recenttools', label: 'Chat list helpers', hint: 'Chat history grouped by date.' },
         { key: 'lorePages', id: 'pt_lorepages', label: 'Lorebook pages', hint: "A lorebook and its entries as pages of their own. Off opens SillyTavern's editor.", only: 'loreUi' },

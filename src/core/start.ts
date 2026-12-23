@@ -1,7 +1,9 @@
 // Start-up (AGENTS.md → Rules, 10): waits for SillyTavern, loads the settings, wires every part, listens to
 // SillyTavern's events, and starts, pauses, stops and resumes Pocket Tavern for src/main.ts and src/core/lifecycle.ts.
-import { talkMoved } from '../features/assistant/talk.ts';
+import { assistantShows } from './assistant.ts';
+import { talkMoved, topicNow } from '../features/assistant/talk.ts';
 import { setLocale, applyLanguage } from './i18n.ts';
+import type { Topic } from '../features/assistant/topic.ts';
 import { IS_IOS, resolveLayout } from '../shell/layout.ts';
 import { flushBook, loreSaved } from '../features/lore/book.ts';
 import { refreshOwnPage } from '../shell/page.ts';
@@ -215,6 +217,16 @@ function init() {
     if (event_types.CHARACTER_DELETED) eventSource?.on?.(event_types.CHARACTER_DELETED, safe(SOURCE, (gone?: { character?: { avatar?: string } }) => {
         if (gone?.character?.avatar) talkMoved({ kind: 'character', id: gone.character.avatar }, '');
     }));
+    // The same for a chat; and a talk about the open chat follows to the next one.
+    const chatOf = (file: unknown): Topic => ({ kind: 'chat', id: String(file ?? '').replace(/\.jsonl$/, '') });
+    const redrawTalk = () => { if (active && topicNow().kind === 'chat' && assistantShows()) refreshOwnPage(); };
+    if (event_types.CHAT_RENAMED) eventSource?.on?.(event_types.CHAT_RENAMED, safe(SOURCE, (names?: { oldFileName?: string; newFileName?: string }) => {
+        if (!names?.oldFileName || !names.newFileName) return;
+        talkMoved(chatOf(names.oldFileName), chatOf(names.newFileName).id);
+        redrawTalk();
+    }));
+    for (const name of ['CHAT_DELETED', 'GROUP_CHAT_DELETED']) if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, (file?: string) => { if (file) talkMoved(chatOf(file), ''); }));
+    eventSource?.on?.(event_types.CHAT_CHANGED, safe(SOURCE, (id?: string) => { if (topicNow().id !== id) redrawTalk(); }));
     for (const name of ['CHAT_DELETED', 'GROUP_CHAT_DELETED', 'CHAT_RENAMED', 'CHAT_CREATED']) {
         if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, () => {
             clearCharacterChatsCache();

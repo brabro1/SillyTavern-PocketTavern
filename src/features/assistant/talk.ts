@@ -6,21 +6,26 @@ import { avoided, createOptions } from '../create-options.ts';
 import { forAi, fromAi } from '../create-prompts.ts';
 import { readAnswer } from './answer.ts';
 import { cardTopic } from './cards.ts';
+import { chatTopic } from './chat.ts';
 import { bookTopic } from './entries.ts';
 import { homeTopic } from './home.ts';
+import { repliesTopic } from './replies.ts';
 import { deps, HOME, keyOf, setupTopics } from './topic.ts';
 import type { App } from './app.ts';
+import type { ChatActions } from './chat.ts';
 import type { Has } from './home.ts';
 import type { Change, Handler, Topic, Turn } from './topic.ts';
 import type { Block } from './answer.ts';
 
-let has: () => Has = null!;
-let app: () => App | null = null!;
+let more: {
+    has: () => Has; app: () => App | null;
+    /** The open chat and its note, how the AI is set up, and which of the AI's pages it was opened from. */
+    chatNow: ChatActions; setup: () => string; page: () => { id: string; title: string };
+} = null!;
 
-export function setupAssistant(supplied: typeof deps & { has: () => Has; app: () => App | null }) {
+export function setupAssistant(supplied: typeof deps & typeof more) {
     setupTopics(supplied);
-    has = supplied.has;
-    app = supplied.app;
+    more = supplied;
 }
 
 /** What the page is about now. */
@@ -39,7 +44,13 @@ export function backToHome() {
     setTopic(HOME);
     return true;
 }
-const handlerOf = (one: Topic): Handler => (one.kind === 'book' ? bookTopic(one.id, () => talkOf(keyOf(one))) : one.kind === 'home' ? homeTopic(has, app) : cardTopic(one));
+function handlerOf(one: Topic): Handler {
+    if (one.kind === 'book') return bookTopic(one.id, () => talkOf(keyOf(one)));
+    if (one.kind === 'home') return homeTopic(more.has, more.app);
+    if (one.kind === 'chat') return chatTopic(one, more.chatNow, more.has, more.app);
+    if (one.kind === 'replies') return repliesTopic(more.app, more.setup, more.page);
+    return cardTopic(one);
+}
 
 /** What is being done now, for which talk; `reads` counts the entries it asked for. */
 export const assistantRun = { key: '', reads: 0, failed: '' };
@@ -150,10 +161,10 @@ async function answer(key: string) {
     Object.assign(assistantRun, { key, reads: 0, failed: '' });
     deps.onChange();
     try {
-        const session = handlerOf(topic).session({
+        const session = await handlerOf(topic).session({
             words: now.text, about: now.about ?? [], before: turns.slice(0, -1), said: turns.slice(0, -1).slice(-8).map(turn => ({ you: turn.you, text: said(turn) })),
             room: Math.max(1500, Math.min(Number(options.reads) || Infinity, fits - ANSWER - 500)), talk: options.talk,
-            chat: options.chat ? deps.chat() : [], card: options.card && topic.kind !== 'character' ? deps.card() : '', mind: forAi(minded()),
+            chat: options.chat ? deps.chat() : [], card: options.card && !['character', 'chat', 'replies'].includes(topic.kind) ? deps.card() : '', mind: forAi(minded()),
         });
         for (let round = 0; ; round++) {
             const { systemPrompt, prompt, reading } = session.question(round >= ROUNDS);

@@ -225,7 +225,7 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
             await page.waitForTimeout(300);
             await shot('home');
             const heads = await page.locator('#pt-page .pt-list-header').allTextContents();
-            if (heads.join('|') !== 'Make something new|Work on one you have') throw new Error(heads.join('|'));
+            if (heads.join('|') !== 'Make something new|Work on one you have|Better replies') throw new Error(heads.join('|'));
             if (await wide() > 0) throw new Error('the page is wider than its place');
         });
 

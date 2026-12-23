@@ -541,8 +541,9 @@ try {
     read('a block with nothing in it', `<op type="change" id="e1"></op>${one}`, got => got.broken === 1 && got.blocks.length === 1);
     read('reading more', '<op type="read" ids="e1, e2"/><op type="find">old fire</op>', got => got.reads.join() === 'e1,e2' && got.finds.join() === 'old fire' && !got.words);
     read('a setting', '<op type="set" id="s3"><value>Large</value></op><op type="set" id="s4">off</op><op type="show" name="Themes"></op><op type="set" id="ID">the new value</op>', got => got.blocks.map(block => `${block.op} ${block.id || block.title} ${block.content}`).join() === 'set s3 Large,set s4 off,show Themes ');
+    read('a note, bare, tagged, and to clear', '<op type="note">\nBe [CHAR].\n</op><op type="note"><content>Short.</content></op><op type="note"></op><op type="note">\nThe whole new note\n</op>', got => got.blocks.map(block => `${block.op}:${block.content}`).join('|') === 'note:Be [CHAR].|note:Short.|note:');
     if (problems.length) fail('The assistant\'s answers', new Error(problems.join('\n        ')));
-    else ok('The assistant reads answers as models write them (9 answers)');
+    else ok('The assistant reads answers as models write them (10 answers)');
 } catch (error) {
     fail('The assistant\'s answers', error);
 }

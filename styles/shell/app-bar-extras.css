@@ -1,4 +1,4 @@
-/* App bar extras: find a setting, the chat's ⋯, ‹ in a chat, home on a computer.
+/* App bar extras: find a setting, ask the assistant, the chat's ⋯, ‹ in a chat, home on a computer.
    Its place in style.css matters: the files from the 2.x stylesheet keep its order. */
 
 /* ==========================================================================
@@ -6,6 +6,7 @@
    ========================================================================== */
 
 .pt-ab-search[hidden],
+.pt-ab-assist[hidden],
 .pt-ab-menu[hidden],
 .pt-ab-focus[hidden] {
     display: none;
