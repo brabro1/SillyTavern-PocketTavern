@@ -2,6 +2,7 @@
 
 .pt-assist-top,
 .pt-assist-list,
+.pt-assist-hits,
 .pt-assist-chips,
 .pt-assist-write {
     box-sizing: border-box;
@@ -344,4 +345,24 @@
 .pt-assist-send > .pt-icon-button {
     background: var(--pt-accent);
     color: var(--pt-on-accent);
+}
+
+/* -- Settings -- */
+
+.pt-assist-where {
+    margin: 0;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    overflow-wrap: anywhere;
+}
+
+/* What matches while you type sits over the field, and never pushes it off the screen. */
+.pt-assist-hits {
+    overflow-y: auto;
+    max-height: 40vh;
+}
+
+.pt-assist-hits[hidden] {
+    display: none;
 }

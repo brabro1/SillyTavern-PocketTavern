@@ -132,7 +132,16 @@ export function cameFrom(id: string, from: string | null) {
     SUB_PAGES[id] = from ?? 'pt-chats';
 }
 
+/** A page someone was shown from elsewhere: Back returns there, once. */
+let shownFrom: { id: string; back: string } | null = null;
+export const comeBackFrom = (id: string, back: string) => {
+    shownFrom = { id, back };
+};
+/** Where Back goes from this page when it was shown from elsewhere. */
+export const backToOf = (id: string | null | undefined) => (shownFrom && shownFrom.id === id ? shownFrom.back : null);
+
 export function openPage(id: string | null | undefined) {
+    if (shownFrom?.id !== id) shownFrom = null;
     if (id !== CHARACTER_LIBRARY_BUTTON) closeCharacterLibrary();
     // Chats is the main screen already (desktop with no chat open): whatever is beside it closes.
     if (id === 'pt-chats' && homeScreenOpen()) {
@@ -201,6 +210,11 @@ export function closeDrawers() {
 /** Back from a page: from one of SillyTavern's pages to the place it belongs to (AI, Settings), else to the chat. */
 export function backFromPage() {
     const id = currentPageId();
+    const back = backToOf(id);
+    if (back) {
+        openPage(back);
+        return;
+    }
     // Pages opened from another settings page (the Draft helper from Pocket Tavern, the theme editor from Customize).
     // The assistant about one thing, opened from its first page: back to that page.
     if (id === 'pt-assistant' && backToHome()) {

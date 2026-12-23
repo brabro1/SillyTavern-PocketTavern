@@ -14,6 +14,7 @@ import { tag } from '../ui/tag.ts';
 import { cardView, changeCard, together } from './assistant-cards.ts';
 import { nameOf } from '../features/lore/order.ts';
 import type { CardActions } from './assistant-cards.ts';
+import type { AppSetting } from '../features/assistant/app.ts';
 import type { Topic, Turn } from '../features/assistant/topic.ts';
 import type { CreateOptions } from '../features/create-options.ts';
 import type { Kind } from '../features/create.ts';
@@ -43,6 +44,8 @@ export type AssistantActions = CardActions & {
     stop: () => void;
     /** What an answer had read. */
     readings: (turn: Turn) => void;
+    /** Settings that match what is typed, without the AI. */
+    findSettings: (words: string) => Promise<AppSetting[]>;
     startOver: () => void;
     /** To its first page, or null when Back goes there or it is this one. */
     home: () => (() => void) | null;
@@ -73,16 +76,21 @@ export function askAbout(key: string, { uids = [], words = '' }: { uids?: number
 
 type Starts = [string, string][];
 const FROM_CHAT = 'From the open chat';
+/** These need the assistant to know the app. */
+const EASIER = 'Make reading easier';
+const TOUR = 'What can I do here?';
 const INTRO: Record<Topic['kind'], string> = {
-    home: 'Ask for something new, or about anything you have.',
+    home: 'Ask for something new, about anything you have, or how something here works.',
     book: 'Ask for new entries, better ones, or a tidier lorebook. Nothing changes until you accept it.',
     character: 'Ask what is weak, or say what should be different. Nothing changes until you accept it.',
     persona: 'Ask what is weak, or say what should be different. Nothing changes until you accept it.',
 };
-const ASK: Record<Topic['kind'], string> = { home: 'Ask, or say what you want to make', book: 'Ask about this lorebook', character: 'Ask about this character', persona: 'Ask about this persona' };
+const ASK: Record<Topic['kind'], string> = { home: 'Ask, or say what you want', book: 'Ask about this lorebook', character: 'Ask about this character', persona: 'Ask about this persona' };
 const STARTS: Record<Topic['kind'], Starts> = {
     home: [
         ['Give me ideas', 'Give me five short ideas for characters that do not sound like the ones I have.'],
+        [EASIER, 'Reading long chats is tiring for me. Look at the settings for how messages look, and propose the two or three changes that would help most.'],
+        [TOUR, 'What can I do here that I may not know about? Look at the guide, tell me the five most useful things in one line each, and show me the first one.'],
         [FROM_CHAT, 'Read the story in the chat. Who or what in it is worth making into a character or a lorebook? Propose the best one.'],
     ],
     book: [
@@ -109,7 +117,7 @@ const EMPTY_BOOK: Starts = [
     ['Start with an overview', 'Write one entry that is always used: an overview of this world in a few sentences. Ask me first what kind of world it is, if you cannot tell.'],
     [FROM_CHAT, 'Read the story in the chat and propose entries for the places, people and things in it that will matter again.'],
 ];
-const startsFor = (kind: Topic['kind'], actions: AssistantActions) => (kind === 'book' && actions.empty() ? EMPTY_BOOK : STARTS[kind]).filter(([label]) => label !== FROM_CHAT || actions.story());
+const startsFor = (kind: Topic['kind'], actions: AssistantActions) => (kind === 'book' && actions.empty() ? EMPTY_BOOK : STARTS[kind]).filter(([label]) => (label !== FROM_CHAT || actions.story()) && ((label !== EASIER && label !== TOUR) || actions.options().app));
 
 const KINDS: [Kind, string, string][] = [['character', 'Character', 'user'], ['persona', 'Persona', 'smile'], ['lore', 'Lorebook', 'book']];
 
@@ -158,8 +166,10 @@ export function assistantPage(actions: AssistantActions): PageSpec {
             const toEnd = () => { body.scrollTop = body.scrollHeight; };
 
             const says = (words: string) => {
-                if (actions.send(words, view.about)) return true;
-                return false;
+                const sent = actions.send(words, view.about);
+                // Whatever is above the talk, what was just said and its answer are looked at.
+                if (sent) toEnd();
+                return sent;
             };
             const start = () => h('div', { class: 'pt-assist-start' }, [
                 svgIcon('bot', 'pt-assist-big'),
@@ -201,7 +211,7 @@ export function assistantPage(actions: AssistantActions): PageSpec {
                             h('p', { class: 'pt-assist-note pt-lore-warn', text: turn.cut ? 'The answer stopped too early.' : 'A part of the answer could not be read.' }),
                             last ? button({ label: turn.cut ? 'Go on' : 'Ask for it again', onClick: () => says(t(turn.cut ? 'Your answer stopped too early. Write only the changes that are still missing.' : 'Some of your changes were not written as told. Write only those again, each in its own block.')) }) : null,
                         ]) : null,
-                        h('div', { class: 'pt-assist-foot' }, [
+                        !turn.reading && !last ? null : h('div', { class: 'pt-assist-foot' }, [
                             turn.reading ? h('button', { type: 'button', class: 'pt-assist-read pt-focus', onclick: () => actions.readings(turn) }, [t('Read {count} of {all} entries', { count: turn.reading.whole.length, all: turn.reading.whole.length + turn.reading.listed.length + turn.reading.left })]) : null,
                             last ? iconButton({ icon: 'refresh', label: 'Answer again', onClick: actions.again }) : null,
                         ]),
@@ -210,7 +220,7 @@ export function assistantPage(actions: AssistantActions): PageSpec {
                 if (busy) {
                     rows.push(h('div', { class: 'pt-assist-wait', role: 'status' }, [
                         h('div', { class: 'pt-text pt-text--typing', 'aria-hidden': 'true' }, [h('span'), h('span'), h('span')]),
-                        h('span', { class: 'pt-assist-note', text: reads ? t('Reading {count} more entries', { count: reads }) : 'Writing' }),
+                        h('span', { class: 'pt-assist-note', text: reads ? (about.kind === 'home' ? t('Looking it up') : t('Reading {count} more entries', { count: reads })) : 'Writing' }),
                     ]));
                 } else if (failed || (turns.at(-1)?.you)) {
                     rows.push(h('div', { class: 'pt-assist-mend' }, [
@@ -221,12 +231,30 @@ export function assistantPage(actions: AssistantActions): PageSpec {
                 list.replaceChildren(...rows);
             };
 
-            const field = textField({ value: view.words, multiline: true, placeholder: ASK[about.kind], onInput: value => { view.words = value; } }) as HTMLTextAreaElement;
+            const hits = h('div', { class: 'pt-assist-hits', hidden: true });
+            let timer = 0;
+            /** Settings by the words in the field, over it: finding one takes no AI. */
+            const look = () => {
+                if (about.kind !== 'home') return;
+                clearTimeout(timer);
+                timer = window.setTimeout(safe(SOURCE, async () => {
+                    const words = view.words;
+                    const found = words.trim() ? await actions.findSettings(words) : [];
+                    if (words !== view.words || !hits.isConnected) return;
+                    hits.replaceChildren(...(found.length ? [listGroup({ rows: found.map(one => listRow({ rawTitle: one.label, rawSubtitle: one.path, icon: 'settings', onClick: () => {
+                        view.words = '';
+                        one.show();
+                    } })) })] : []));
+                    hits.hidden = !found.length;
+                }), 200);
+            };
+            const field = textField({ value: view.words, multiline: true, placeholder: ASK[about.kind], onInput: value => { view.words = value; look(); } }) as HTMLTextAreaElement;
             field.rows = 1;
             field.setAttribute('aria-label', t(ASK[about.kind]));
             const submit = () => {
                 if (!says(view.words)) return;
                 view.words = '';
+                look();
                 field.value = '';
                 field.style.removeProperty('height');
             };
@@ -261,17 +289,17 @@ export function assistantPage(actions: AssistantActions): PageSpec {
             const redraw = () => {
                 if (!body.isConnected) return;
                 const atEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 160;
-                const turns = list.childElementCount;
+                const waited = !!list.lastElementChild?.classList.contains('pt-assist-wait');
                 const top = body.scrollTop;
                 drawList();
                 drawBar();
                 // A new answer shows from its start: its words first, then the changes.
                 const latest = list.lastElementChild as HTMLElement | null;
-                if (atEnd && list.childElementCount !== turns && latest?.classList.contains('pt-assist-turn')) latest.scrollIntoView({ block: 'start' });
+                if (atEnd && waited && latest?.classList.contains('pt-assist-turn')) latest.scrollIntoView({ block: 'start' });
                 else if (atEnd && (actions.now().busy || latest?.classList.contains('pt-assist-mend'))) toEnd();
                 else body.scrollTop = top;
             };
-            bar.append(chips, h('div', { class: 'pt-assist-write' }, [field, act]));
+            bar.append(hits, chips, h('div', { class: 'pt-assist-write' }, [field, act]));
             body.append(h('div', { class: 'pt-assist-top' }, [
                 h('span', { class: 'pt-assist-book' }, [h('bdi', { raw: about.name })]),
                 home ? iconButton({ icon: 'home', label: 'First page', onClick: home }) : null,

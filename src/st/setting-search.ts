@@ -4,6 +4,7 @@
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
+import { button } from '../ui/button.ts';
 import { searchBox } from '../ui/field.ts';
 import { svgIcon } from '../ui/icons.ts';
 
@@ -11,21 +12,22 @@ import { svgIcon } from '../ui/icons.ts';
 const FRESH_MS = 5000;
 
 /** A setting Find a setting can show: its row on the page, its label and section, and the text it matches. */
-export type SettingItem = { row: HTMLElement; label: string; section: string; search: string; pageId?: string };
+export type SettingItem = { row: HTMLElement; control?: HTMLElement; label: string; section: string; search: string; pageId?: string; /** One of Pocket Tavern's own pages opens it itself. */ show?: () => void };
 
 /**
  * @param options.items reads the settings
  * @param options.open jumps to one
  * @param options.normalize lower case, without accents
+ * @param [options.ask] asks the assistant with the words typed, when nothing matches
  * @returns the field with its results; while there are results, its parent gets `data-pt-searching`
  *   and hides everything else in it (styles/st/settings.css)
  */
-export function settingSearch<T extends SettingItem>({ items, open, normalize }: { items: () => Promise<T[]>; open: (item: T) => void; normalize: (text: string) => string; }): HTMLElement {
+export function settingSearch<T extends SettingItem>({ items, open, normalize, ask }: { items: () => Promise<T[]>; open: (item: T) => void; normalize: (text: string) => string; ask?: (() => ((words: string) => void) | null); }): HTMLElement {
     let cache: T[] | null = null;
     let readAt = 0;
     let reading = false;
     const hits = h('div', { class: 'pt-menu-list pt-setting-search-hits', hidden: true });
-    const none = h('p', { class: 'pt-menu-foot', text: 'No setting matches that.', hidden: true });
+    const none = h('div', { class: 'pt-setting-search-none', hidden: true });
     let wrap: HTMLElement | null = null;
     const searching = (on: boolean | undefined) => wrap?.parentElement?.toggleAttribute('data-pt-searching', on);
     /** Reads the settings when the field is tapped, so they are there with the first letter. */
@@ -52,7 +54,9 @@ export function settingSearch<T extends SettingItem>({ items, open, normalize }:
         }
         read();
         if (!cache) return;
-        const found = cache.filter(item => item.row.isConnected && words.every(word => item.search.includes(word))).slice(0, 60);
+        // Those whose name has the words come first.
+        const named = (item: T) => Number(words.every(word => normalize(item.label).includes(word)));
+        const found = cache.filter(item => (item.show || item.row.isConnected) && words.every(word => item.search.includes(word))).sort((a, b) => named(b) - named(a)).slice(0, 60);
         hits.replaceChildren(...found.map(item => h('button', {
             type: 'button',
             class: 'pt-menu-row pt-focus',
@@ -66,6 +70,12 @@ export function settingSearch<T extends SettingItem>({ items, open, normalize }:
         ])));
         hits.hidden = !found.length;
         none.hidden = found.length > 0;
+        const asking = found.length ? null : ask?.();
+        none.replaceChildren(h('p', { class: 'pt-menu-foot', text: 'No setting matches that.' }), ...(asking ? [button({ label: 'Ask the assistant', icon: 'bot', onClick: () => {
+            const words = input.value.trim();
+            clear();
+            asking(words);
+        } })] : []));
         searching(true);
     };
     const field = searchBox({ placeholder: t('Search settings'), onSearch: show });

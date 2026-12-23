@@ -496,6 +496,33 @@ try {
     fail('Reading what the AI found', error);
 }
 
+// The assistant and the app: what a few words find in the settings and in the guide people read.
+try {
+    const { bestOf, guidePieces, settingsFor } = await import(new URL('src/features/assistant/app.ts', root));
+    const { choose, sameValue } = await import(new URL('src/ui/setting-read.ts', root));
+    const setting = (label, path, hint = '') => ({ label, path, hint });
+    const all = [setting('Text size', 'Settings › Messages'), setting('Texts', 'Settings › Story tools'), setting('New character pages', 'Settings › Pocket Tavern'), setting('Corners', 'Settings › Interface', 'How round buttons and text fields are.')];
+    const names = text => settingsFor(all, text).map(one => one.label).join();
+    const pieces = guidePieces(await readFile(new URL('docs/guide.md', root), 'utf8'));
+    const guide = words => bestOf(pieces, words, one => [[one.text, 1.5], [one.about, 1]], 3).map(one => one.text).join('\n');
+    const cases = {
+        'two words': names('text size') === 'Text size',
+        'a piece of a word': names('corn') === 'Corners',
+        'a sentence with its name': names('how do I make the text size bigger') === 'Text size',
+        'an idea is no search': names('a new character who sews texts on big sails') === '',
+        'the guide in pieces': pieces.length > 40 && pieces.every(one => one.text.length <= 1200),
+        'the guide on syncing': /sync/i.test(guide('sync phone computer')),
+        'the guide on going back': /Use SillyTavern for now/.test(guide('switch back SillyTavern')),
+        'a choice by its short name': choose(['Little (4,000 tokens)', 'Much'], '"little".') === 'Little (4,000 tokens)' && choose(['On', 'Off'], 'maybe') === undefined,
+        'the same value': sameValue('0.70', '0.7') && !sameValue('', '0') && sameValue('Little', 'Little (4,000 tokens)'),
+    };
+    const wrong = Object.entries(cases).filter(([, right]) => !right).map(([name]) => name);
+    if (wrong.length) fail('Finding settings and the guide', wrong.join('; '));
+    else ok(`Settings and the guide are found by a few words (${Object.keys(cases).length} cases)`);
+} catch (error) {
+    fail('Finding settings and the guide', error);
+}
+
 // The assistant: answers as models really write them, with sloppy tags, forgotten ends and copied examples.
 try {
     const { readAnswer, PROPOSE } = await import(new URL('src/features/assistant/answer.ts', root));
@@ -513,8 +540,9 @@ try {
     read('cut short', `${one}<op type="new"><title>B</title><content>Half`, got => got.cut && got.blocks.length === 1);
     read('a block with nothing in it', `<op type="change" id="e1"></op>${one}`, got => got.broken === 1 && got.blocks.length === 1);
     read('reading more', '<op type="read" ids="e1, e2"/><op type="find">old fire</op>', got => got.reads.join() === 'e1,e2' && got.finds.join() === 'old fire' && !got.words);
+    read('a setting', '<op type="set" id="s3"><value>Large</value></op><op type="set" id="s4">off</op><op type="show" name="Themes"></op><op type="set" id="ID">the new value</op>', got => got.blocks.map(block => `${block.op} ${block.id || block.title} ${block.content}`).join() === 'set s3 Large,set s4 off,show Themes ');
     if (problems.length) fail('The assistant\'s answers', new Error(problems.join('\n        ')));
-    else ok('The assistant reads answers as models write them (8 answers)');
+    else ok('The assistant reads answers as models write them (9 answers)');
 } catch (error) {
     fail('The assistant\'s answers', error);
 }

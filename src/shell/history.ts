@@ -15,6 +15,7 @@ import { assistantDepth } from '../features/assistant/talk.ts';
 import { CHAT_PAGES, SUB_PAGES } from '../views/settings.ts';
 import { closePageSection, pageSectionOpen } from '../st/settings.ts';
 import { CHARACTER_POPUP, CHARACTER_POPUP_CLOSE, CHAT, CHAT_HISTORY_POPUP, CHAT_HISTORY_CLOSE, MESSAGE_EDITOR, PROMPT_MANAGER_POPUP } from '../st/selectors.ts';
+import { backToOf } from './pages.ts';
 import { closeSheet, currentSheet } from './sheet.ts';
 import { backFromStart, firstStartDepth } from './first-start.ts';
 import { safe } from '../core/lifecycle.ts';
@@ -108,6 +109,8 @@ export function openOverlays() {
 function pageDepth(id: string | null): number {
     if (!id || id === 'pt-chats') return 0;
     if (CHAT_PAGES.includes(id)) return 1;
+    const back = backToOf(id);
+    if (back && back !== id) return pageDepth(back) + 1;
     if (SUB_PAGES[id]) return pageDepth(SUB_PAGES[id]) + 1 + (id === 'pt-assistant' ? assistantDepth() : 0);
     if (id === 'rightNavHolder' && deps.characterCardShown?.()) return 2;
     if ((id === LOREBOOK_PAGE && nativeLorebookOverPage())) return 3;

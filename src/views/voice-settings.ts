@@ -6,7 +6,7 @@ import { t } from '../core/i18n.ts';
 import { VOICE_DEFAULTS, VOICE_LANGUAGES, WHISPER_PRESETS, getVoiceApiKey, hasAudioCapture, hasBrowserSpeech, setVoiceApiKey } from '../features/voice/engine.ts';
 import { button as uiButton } from '../ui/button.ts';
 import { filterField } from '../ui/filter.ts';
-import { listGroup, listRow } from '../ui/list.ts';
+import { listGroup, listRow, offers } from '../ui/list.ts';
 import { choiceSetting } from '../ui/segments.ts';
 import type { PageSpec } from '../shell/page.ts';
 import type { VoiceConfig } from '../features/voice/engine.ts';
@@ -102,23 +102,24 @@ export function voiceSettingsPage(actions: {
             }
 
             const currentLang = VOICE_LANGUAGES.find(item => item.value === cfg.language) ?? VOICE_LANGUAGES[0];
+            const spoken = () => ({
+                title: t('Spoken language'),
+                options: VOICE_LANGUAGES.map(item => ({ value: item.value, label: item.value === 'auto' ? t('Automatic') : item.nativeName })),
+                current: cfg.language,
+                onPick: (value: string) => {
+                    actions.set('language', value);
+                    actions.refresh();
+                },
+            });
             body.append(listGroup({ header: 'Language and controls', rows: [
-                listRow({
+                offers(listRow({
                     title: 'Spoken language',
                     subtitle: 'Language to recognize when speaking.',
                     icon: 'languages',
                     end: 'picker',
                     value: currentLang.value === 'auto' ? t('Automatic') : currentLang.nativeName,
-                    onClick: () => actions.pick({
-                        title: t('Spoken language'),
-                        options: VOICE_LANGUAGES.map(item => ({ value: item.value, label: item.value === 'auto' ? t('Automatic') : item.nativeName })),
-                        current: cfg.language,
-                        onPick: value => {
-                            actions.set('language', value);
-                            actions.refresh();
-                        },
-                    }),
-                }),
+                    onClick: () => actions.pick(spoken()),
+                }), spoken),
             ] }));
 
             body.append(choiceSetting({

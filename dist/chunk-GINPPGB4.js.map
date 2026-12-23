@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": ["../src/core/root.ts"],
+  "mappings": ";wCAAA,IAAAA,EAAA,GAAAC,EAAAD,EAAA,oBAAAE,EAAA,mBAAAC,IAIO,IAAMA,EAAiB,IAAI,IAAI,MAAO,YAAY,GAAG,EAG/CD,EAAiB,mBAAmBC,EAAe,SAAS,MAAM,kCAAkC,IAAI,CAAC,GAAK,EAAE",
+  "names": ["root_exports", "__export", "EXTENSION_NAME", "EXTENSION_ROOT"]
+}

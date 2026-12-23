@@ -18,6 +18,7 @@ import { listGroup, listRow } from '../ui/list.ts';
 import { askAbout, assistantPage, redrawAssistant } from '../views/assistant.ts';
 import { lookAt } from '../views/lorebook.ts';
 import { personaPicture } from '../views/message-box.ts';
+import { appSearch, appToKnow, showSetting } from './setting-map.ts';
 import { t } from './i18n.ts';
 import { safe } from './lifecycle.ts';
 import { ctx } from './state.ts';
@@ -160,6 +161,7 @@ export function defineAssistant(supplied: typeof lore) {
             persona: Object.entries(ctx().powerUserSettings.personas).map(([id, name]) => ({ id, name })),
             lore: (loreWorld()?.world_names ?? []).map(name => ({ id: name, name })),
         }),
+        app: appToKnow,
         onChange: redrawAssistant,
     });
     const now = () => keyOf(topicNow());
@@ -194,6 +196,8 @@ export function defineAssistant(supplied: typeof lore) {
         }),
         make: change => lore.run(() => makeFrom(change)),
         open: change => void openAssistant(topicOf(change.kind!, change.target!), { home: true, words: talkOf(now()).findLast(turn => turn.you)?.text }),
+        showSetting: change => lore.run(async () => { if (!await showSetting(change.target!)) warn('It is no longer there.'); }),
+        findSettings: appSearch,
         keep: saved,
         openEntry: lore.openEntry,
         diff: wordDiff,

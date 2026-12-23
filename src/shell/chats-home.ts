@@ -23,7 +23,7 @@ import type { AppDeps } from '../core/deps.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
 const SOURCE = 'chats home';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'context' | 'isWide' | 'openAssistant' | 'settings' | 'renameCurrentChat'> = null!;
+let deps: Pick<AppDeps, 'active' | 'context' | 'isWide' | 'openAssistant' | 'ownSettingItems' | 'settings' | 'renameCurrentChat'> = null!;
 
 export function setupChatsHome(supplied: typeof deps) {
     deps = supplied;
@@ -420,7 +420,7 @@ export async function searchIndexForHome() {
         { kind: 'place', title: 'Formatting', icon: 'type', text: `Formatting ${t('Formatting')} ${t('Prompt formatting')}`, run: () => openPage('advanced-formatting-button') },
         { kind: 'place', title: 'Backgrounds', icon: 'image', text: `Backgrounds ${t('Backgrounds')} ${t('Chat backgrounds')}`, run: () => openPage('backgrounds-button') },
         { kind: 'place', title: 'Pocket Tavern', icon: 'pocket', text: 'Pocket Tavern', run: () => openPage('pt-pocket') },
-        ...(createOffered() ? [{ kind: 'place', title: 'Assistant', icon: 'bot', text: `Assistant AI help create improve new character persona lorebook ${t('Assistant')} ${t('New character')}`, run: () => void deps.openAssistant(HOME) }] : []),
+        ...(createOffered() ? [{ kind: 'place', title: 'Assistant', icon: 'bot', text: `Assistant AI help how guide settings create improve new character persona lorebook ${t('Assistant')} ${t('New character')}`, run: () => void deps.openAssistant(HOME) }] : []),
         { kind: 'place', title: 'Assistant', subtitle: 'Settings', icon: 'bot', text: `Assistant create settings length instruction words second look ${t('Assistant')} ${t('Settings')}`, run: () => openPage('pt-create-settings') },
         { kind: 'place', title: 'Story tools', icon: 'book-open', text: `Story tools Scene view recap moments map Memory Right now What happens next Texts ${t('Story tools')} ${t('Memory')} ${t('Right now')} ${t('What happens next')} ${t('Texts')} ${t('Scene view')}`, run: () => openPage('pt-story-settings') },
         { kind: 'place', title: 'Voice input', icon: 'mic', text: `Voice input Mic Dictation Speech ${t('Voice input')}`, run: () => openPage('pt-voice') },
@@ -466,7 +466,8 @@ export async function searchIndexForHome() {
         text: `${item.label} ${item.section} ${item.page}`,
         run: () => revealSetting(item.row, item.pageId, item.pageId === 'user-settings-button' ? 'pt-settings' : null),
     }));
-    return [...places, ...characters, ...groups, ...lorebooks, ...found];
+    const own = (await deps.ownSettingItems()).map(item => ({ kind: 'setting', rawTitle: item.label, subtitle: item.section, icon: 'settings', text: `${item.label} ${item.section}`, run: () => item.show?.() }));
+    return [...places, ...characters, ...groups, ...lorebooks, ...own, ...found];
 }
 
 /** The Chats page drawn again (the open chat changed, a chat was renamed, pinned or deleted). */

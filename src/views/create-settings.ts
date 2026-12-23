@@ -3,7 +3,7 @@ import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { button } from '../ui/button.ts';
 import { filterField } from '../ui/filter.ts';
-import { listGroup, listRow } from '../ui/list.ts';
+import { byHand, listGroup, listRow } from '../ui/list.ts';
 import { fieldNode, settingGroups } from '../ui/setting-fields.ts';
 import type { PageSpec } from '../shell/page.ts';
 import type { SettingActions, SettingSection } from '../ui/setting-fields.ts';
@@ -42,7 +42,7 @@ export function createSettingsPage(actions: CreateSettingsActions): PageSpec {
         render: body => {
             body.append(filterField(body));
             body.append(listGroup({ rows: [
-                listRow({ title: 'Assistant', subtitle: 'Makes and improves characters, personas and lorebooks with you.', end: 'toggle', checked: actions.enabled(), onToggle: actions.setEnabled }),
+                byHand(listRow({ title: 'Assistant', subtitle: 'Makes and improves characters, personas and lorebooks with you, and helps with the app.', end: 'toggle', checked: actions.enabled(), onToggle: actions.setEnabled })),
                 actions.enabled() ? listRow({ title: 'Open the assistant', icon: 'bot', onClick: actions.open }) : null,
             ] }));
             body.append(...settingGroups(actions.sections, actions));

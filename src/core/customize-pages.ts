@@ -414,7 +414,8 @@ export function defineCustomizePages() {
     definePage('pt-interface', interfacePage({
         get: key => (key in LOOK_DEFAULTS ? lookValue(settings, key) : settings[key]),
         set: (key, value) => setAppearance(key, value),
-        pickFont: () => openChoiceSheet({
+        pick: openChoiceSheet,
+        fonts: () => ({
             title: t('Interface font'),
             options: UI_FONTS.map(font => ({ value: font.value, label: t(font.label), note: t(font.note) })),
             current: lookValue(settings, 'uiFont') as string,

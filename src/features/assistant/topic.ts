@@ -5,6 +5,7 @@ import type { LoreEntry } from '../lore/book.ts';
 import type { LoreValues } from '../lore/fields.ts';
 import type { Kind } from '../create.ts';
 import type { Answer, Block, Op } from './answer.ts';
+import type { Side } from './app.ts';
 import type { Reading } from './ask-book.ts';
 
 /** A lorebook by its name, a character or a persona by their avatar file, or `home`: anything they have or want to make. */
@@ -36,6 +37,8 @@ export type Change = {
     part?: string;
     /** What is made or opened, and which one. */
     kind?: Kind; target?: string;
+    /** A setting: where it is, how it was and is to be, whether it is a switch, that way already, and what changed with it. */
+    where?: string; was?: string; to?: string; onOff?: boolean; same?: boolean; side?: Side[];
     /** What it takes to take it back. */
     made?: number; before?: Partial<LoreEntry>; after?: Partial<LoreEntry>;
 };
@@ -48,8 +51,8 @@ export type Session = {
     /** `last`: it has asked for more often enough and answers now. */
     question: (last: boolean) => { systemPrompt: string; prompt: string; reading?: Reading };
     /** Takes what an answer asks to read, and says how much it has asked for so far; 0 when nothing new. */
-    more?: (got: Answer, reading?: Reading) => number;
-    change: (block: Block, reading?: Reading) => Change | null;
+    more?: (got: Answer, reading?: Reading) => number | Promise<number>;
+    change: (block: Block, reading?: Reading) => Change | null | Promise<Change | null>;
 };
 export type Asked = {
     /** What was said now, the entries it is about, and what was said before. */

@@ -29,6 +29,8 @@ export type CardActions = {
     /** Starts something new with its idea, or goes to one they have. */
     make: (change: Change) => void;
     open: (change: Change) => void;
+    /** Goes to a setting, marked for a moment. */
+    showSetting: (change: Change) => void;
     /** Writes down what was refused or edited. */
     keep: () => void;
     openEntry: (uid: number) => void;
@@ -38,7 +40,7 @@ export type CardActions = {
 /** The one that is being edited, and those shown whole. */
 export const cardView = { editing: null as Change | null, open: new WeakSet<Change>() };
 
-const OPS: Record<Change['op'], [string, string]> = { new: ['New entry', 'plus'], change: ['Change', 'pencil'], delete: ['Delete', 'trash'], make: ['New', 'plus'], open: ['Open', 'arrow-right'] };
+const OPS: Record<Change['op'], [string, string]> = { new: ['New entry', 'plus'], change: ['Change', 'pencil'], delete: ['Delete', 'trash'], make: ['New', 'plus'], open: ['Open', 'arrow-right'], set: ['Setting', 'settings'], show: ['Where it is', 'settings'] };
 const KIND_NAMES: Record<Kind, [string, string]> = { character: ['New character', 'Character'], persona: ['New persona', 'Persona'], lore: ['New lorebook', 'Lorebook'] };
 
 const pieces = (list: DiffPiece[]) => list.map(piece => (piece.kind === 'same' ? h('span', { raw: piece.text }) : h(piece.kind === 'out' ? 'del' : 'ins', { raw: piece.text })));
@@ -54,6 +56,13 @@ function partChange(change: Change, actions: CardActions) {
 function whatChanges(change: Change, actions: CardActions) {
     if (change.op === 'make') return [h('p', { class: 'pt-assist-text', dir: 'auto', raw: change.content ?? '' })];
     if (change.op === 'open') return [];
+    if (change.op === 'set' || change.op === 'show') {
+        const shown = (value = '') => (change.onOff ? t(value === 'on' ? 'On' : 'Off') : value);
+        return [
+            change.where ? h('p', { class: 'pt-assist-where', dir: 'auto', raw: change.where }) : null,
+            change.to !== undefined && !change.same ? h('p', { class: 'pt-assist-field', dir: 'auto' }, [change.was ? h('del', { raw: shown(change.was) }) : null, change.was ? ' ' : null, h('ins', { raw: shown(change.to) })]) : null,
+        ];
+    }
     if (change.part) return [partChange(change, actions)];
     const now = actions.entry(change.uid);
     const was = { ...(now ?? {}), ...(change.state === 'taken' ? change.before : {}) } as LoreEntry;
@@ -113,6 +122,8 @@ function editForm(change: Change, actions: CardActions, redraw: () => void) {
 /** What stands in the way of a change, and whether that stops it. */
 function hint(change: Change, actions: CardActions): { text: string; stops: boolean; quiet?: boolean } | null {
     if (change.why) return { text: change.why, stops: true };
+    if (change.same && change.state === 'open') return { text: 'It is set this way already.', stops: true, quiet: true };
+    if (change.op === 'set' || change.op === 'show') return null;
     if (change.state !== 'open' || change.op === 'make' || change.op === 'open') return null;
     if (change.op !== 'new') {
         const entry = change.part ? null : actions.entry(change.uid);
@@ -129,7 +140,8 @@ const STATES: Partial<Record<Change['state'], string>> = { taken: 'Accepted', re
 export function changeCard(change: Change, actions: CardActions, redraw: () => void) {
     const [label, icon] = OPS[change.op];
     const { op, state } = change;
-    const goes = op === 'make' || op === 'open';
+    const goes = op === 'make' || op === 'open' || op === 'show';
+    const show = () => button({ label: 'Show it', kind: op === 'show' ? 'secondary' : 'quiet', onClick: () => actions.showSetting(change) });
     const editing = cardView.editing === change;
     const body = h('div', { class: 'pt-assist-body' }, editing ? [editForm(change, actions, redraw)] : whatChanges(change, actions));
     const uid = op === 'new' ? change.made : change.uid;
@@ -144,17 +156,18 @@ export function changeCard(change: Change, actions: CardActions, redraw: () => v
         cardView.editing = change;
         redraw();
     } });
-    const acts = editing || note?.stops ? []
+    const acts = editing || (note?.stops && !change.target) ? []
+        : op === 'show' || (op === 'set' && note?.stops) ? [show()]
         : state === 'refused' ? [button({ label: 'Decide again', kind: 'quiet', onClick: turnTo('open') })]
             : op === 'open' ? [button({ label: 'Go on there', kind: 'secondary', icon, onClick: () => actions.open(change) })]
                 : op === 'make' ? [button({ label: state === 'taken' ? 'Go on with it' : 'Start with this', kind: 'secondary', icon: 'arrow-right', onClick: () => actions.make(change) }), ...(state === 'open' ? [no(), edit()] : [])]
                     : state === 'taken' ? [
                         button({ label: 'Undo', kind: 'quiet', icon: 'undo', onClick: () => actions.back(change) }),
-                        op !== 'delete' && actions.entry(uid) ? button({ label: 'Open it', kind: 'quiet', onClick: () => actions.openEntry(uid!) }) : null,
+                        op === 'set' ? show() : op !== 'delete' && actions.entry(uid) ? button({ label: 'Open it', kind: 'quiet', onClick: () => actions.openEntry(uid!) }) : null,
                     ] : [
                         op === 'delete' ? button({ label: change.part ? 'Delete' : 'Delete entry', kind: 'danger', icon: 'trash', onClick: () => actions.take([change]) }) : button({ label: 'Accept', kind: 'secondary', icon: 'check', onClick: () => actions.take([change]) }),
                         state === 'open' ? no() : null,
-                        op === 'delete' ? null : edit(),
+                        op === 'delete' ? null : op === 'set' ? show() : edit(),
                     ];
     const kind = change.kind && KIND_NAMES[change.kind];
     const node = h('article', { class: 'pt-assist-card', 'data-state': note?.stops ? 'wrong' : goes ? 'open' : state }, [
@@ -162,7 +175,7 @@ export function changeCard(change: Change, actions: CardActions, redraw: () => v
             svgIcon(state === 'taken' && !goes ? 'check' : icon, 'pt-assist-icon'),
             // Names people gave stay as they are; Pocket Tavern's own are translated.
             h('span', { class: 'pt-assist-name' }, [op === 'make' ? t(kind![0]) : change.part && !note?.stops ? t(change.name) : h('bdi', { raw: change.name })]),
-            h('span', { class: 'pt-assist-state', text: goes ? (state === 'refused' ? STATES.refused! : op === 'open' ? kind![1] : state === 'taken' ? 'Started' : '') : STATES[state] ?? (change.part && op === 'new' ? 'New' : label) }),
+            h('span', { class: 'pt-assist-state', text: goes ? (state === 'refused' ? STATES.refused! : op === 'open' ? kind![1] : op === 'show' ? label : state === 'taken' ? 'Started' : '') : STATES[state] ?? (change.part && op === 'new' ? 'New' : label) }),
         ]),
         state === 'refused' || !body.childElementCount ? null : body,
         note ? h('p', { class: `pt-assist-note${note.quiet ? '' : ' pt-lore-warn'}`, text: note.text }) : null,
@@ -183,4 +196,4 @@ export function changeCard(change: Change, actions: CardActions, redraw: () => v
 }
 
 /** The changes that can be accepted together: not those that take much away or lead somewhere else, nor one being edited. */
-export const together = (turn: Turn) => (turn.changes ?? []).filter(change => change.state === 'open' && !change.why && !change.heavy && !change.twin && change.op !== 'make' && change.op !== 'open' && cardView.editing !== change);
+export const together = (turn: Turn) => (turn.changes ?? []).filter(change => change.state === 'open' && !change.why && !change.heavy && !change.twin && change.op !== 'make' && change.op !== 'open' && change.op !== 'show' && !change.same && cardView.editing !== change);

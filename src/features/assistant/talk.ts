@@ -9,15 +9,18 @@ import { cardTopic } from './cards.ts';
 import { bookTopic } from './entries.ts';
 import { homeTopic } from './home.ts';
 import { deps, HOME, keyOf, setupTopics } from './topic.ts';
+import type { App } from './app.ts';
 import type { Has } from './home.ts';
 import type { Change, Handler, Topic, Turn } from './topic.ts';
 import type { Block } from './answer.ts';
 
 let has: () => Has = null!;
+let app: () => App | null = null!;
 
-export function setupAssistant(supplied: typeof deps & { has: () => Has }) {
+export function setupAssistant(supplied: typeof deps & { has: () => Has; app: () => App | null }) {
     setupTopics(supplied);
     has = supplied.has;
+    app = supplied.app;
 }
 
 /** What the page is about now. */
@@ -36,7 +39,7 @@ export function backToHome() {
     setTopic(HOME);
     return true;
 }
-const handlerOf = (one: Topic): Handler => (one.kind === 'book' ? bookTopic(one.id, () => talkOf(keyOf(one))) : one.kind === 'home' ? homeTopic(has) : cardTopic(one));
+const handlerOf = (one: Topic): Handler => (one.kind === 'book' ? bookTopic(one.id, () => talkOf(keyOf(one))) : one.kind === 'home' ? homeTopic(has, app) : cardTopic(one));
 
 /** What is being done now, for which talk; `reads` counts the entries it asked for. */
 export const assistantRun = { key: '', reads: 0, failed: '' };
@@ -157,13 +160,17 @@ async function answer(key: string) {
             const reply = await ask({ systemPrompt, prompt, tokens: ANSWER, profile: options.profile });
             if (reply === null || stopped) return;
             const got = readAnswer(reply);
-            const reads = !got.blocks.length && round < ROUNDS ? session.more?.(got, reading) ?? 0 : 0;
+            const reads = !got.blocks.length && round < ROUNDS ? await session.more?.(got, reading) ?? 0 : 0;
             if (reads) {
                 assistantRun.reads = reads;
                 deps.onChange();
                 continue;
             }
-            const changes = options.talk ? [] : got.blocks.map(block => makes(block, session.macros) ?? session.change(block, reading)).filter((change): change is Change => !!change);
+            const changes: Change[] = [];
+            for (const block of options.talk ? [] : got.blocks) {
+                const change = makes(block, session.macros) ?? await session.change(block, reading);
+                if (change) changes.push(change);
+            }
             const text = fromAi(got.words, session.macros);
             if (!text && !changes.length && !got.broken && !got.cut) throw new Error('The answer came back empty.');
             keep(key, [...talkOf(key), { you: false, text, changes, reading, broken: got.broken > 0, cut: got.cut }]);

@@ -408,7 +408,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await page.locator(':is(#pt-home, #pt-page) .pt-chats-search input').fill('chat width');
             await waitFor(page, 'wait 6', () => /chat width/i.test(document.querySelector(':is(#pt-home, #pt-page) .pt-chats-results .pt-list-row-title')?.textContent ?? ''), null, 8000);
             await page.locator(':is(#pt-home, #pt-page) .pt-chats-search input').press('Enter');
-            await waitFor(page, 'wait 7', () => document.documentElement.dataset.ptPage === 'user-settings-button', null, 8000);
+            // On a computer Messages has it too, and comes first.
+            await waitFor(page, 'wait 7', want => document.documentElement.dataset.ptPage === want, phone ? 'user-settings-button' : 'pt-display', 8000);
             await page.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
             await waitFor(page, 'wait 8', () => (document.documentElement.dataset.ptPage === 'pt-chats' || (!document.documentElement.dataset.ptPage && !!document.getElementById('pt-home'))));
             await page.locator(':is(#pt-home, #pt-page) .pt-search-box-clear').click();

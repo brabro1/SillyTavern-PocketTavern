@@ -184,6 +184,12 @@ jobs:
           ST_URL: http://127.0.0.1:8000
           CHROME_CHANNEL: chrome
         run: node e2e/assistant-people.mjs
+      - name: The assistant with the app and its settings
+        working-directory: extension/tests
+        env:
+          ST_URL: http://127.0.0.1:8000
+          CHROME_CHANNEL: chrome
+        run: node e2e/assistant-app.mjs
       - name: Back and the browser's history
         working-directory: extension/tests
         env:

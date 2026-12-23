@@ -6,8 +6,8 @@ import { clean } from '../lore/order.ts';
 import type { LoreValues } from '../lore/fields.ts';
 import type { Kind } from '../create.ts';
 
-/** `make` starts something new on the guided page, `open` goes to one they have. */
-export type Op = 'new' | 'change' | 'delete' | 'make' | 'open';
+/** `make` starts something new on the guided page, `open` goes to one they have; `set` changes a setting and `show` goes to it. */
+export type Op = 'new' | 'change' | 'delete' | 'make' | 'open' | 'set' | 'show';
 export type Block = {
     op: Op; id: string;
     title?: string; keys?: string[]; second?: string[]; content?: string; folder?: string;
@@ -26,7 +26,7 @@ export type Answer = {
 };
 
 /** Names other models and the extension it comes from use for the same things. */
-const OPS: Record<string, Op> = { new: 'new', create: 'new', add: 'new', create_entry: 'new', new_entry: 'new', change: 'change', edit: 'change', update: 'change', edit_entry: 'change', rename: 'change', move: 'change', delete: 'delete', remove: 'delete', delete_entry: 'delete', make: 'make', open: 'open' };
+const OPS: Record<string, Op> = { new: 'new', create: 'new', add: 'new', create_entry: 'new', new_entry: 'new', change: 'change', edit: 'change', update: 'change', edit_entry: 'change', rename: 'change', move: 'change', delete: 'delete', remove: 'delete', delete_entry: 'delete', make: 'make', open: 'open', set: 'set', set_setting: 'set', setting: 'set', show: 'show' };
 const KINDS: Record<string, Kind> = { character: 'character', persona: 'persona', lorebook: 'lore', lore: 'lore', world: 'lore' };
 
 /** How changes to a lorebook are written, told to the AI. */
@@ -141,6 +141,12 @@ function blockOf(op: Op, head: Record<string, string>, body: string): Block | nu
         const idea = inTag(body, 'idea')?.trim();
         if (idea) block.content = idea;
         return block.kind && (op === 'make' ? idea : title) ? block : null;
+    }
+    if (op === 'set' || op === 'show') {
+        block.title ||= head.name;
+        const value = inTag(body, 'value') ?? head.value ?? block.content ?? body.replace(/<[^>]*>/g, ' ');
+        block.content = value.replace(/\s+/g, ' ').trim();
+        return (block.id || block.title) && (op === 'show' || block.content) ? block : null;
     }
     if (op === 'new') return (block.title || block.part) && block.content?.trim() ? block : null;
     if (!block.id && !block.part) return null;

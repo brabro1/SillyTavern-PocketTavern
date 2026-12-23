@@ -69,6 +69,7 @@ import { setupWorldInfoDrawer } from '../compat/world-info-drawer.ts';
 import { closeLoreEntry, editedLorebook, openLoreEntry, setupLorebookScreens, syncLorebookMode, wiPage } from '../st/lorebooks.ts';
 import { addSliderSteppers, describeExtensions, describeSettings, pageSections, setupSettingsScreens, syncSettingsInputs } from '../st/settings.ts';
 import { SEARCH_PAGES } from '../st/setting-items.ts';
+import { ownSettingItems } from './setting-map.ts';
 import { loreListChanged, openLorePage } from './lore-pages.ts';
 import { migrateSettings } from './settings.ts';
 import { safe } from './lifecycle.ts';
@@ -80,7 +81,7 @@ export function setupFeatures() {
     setupKeys({ active: () => active, isWide });
     setupToolPanels({ active: () => active, settings: () => settings });
     setupMenus({ active: () => active, settings: () => settings, context: ctx, buzz, ui });
-    setupChatsHome({ active: () => active, settings: () => settings, context: ctx, isWide, openAssistant, renameCurrentChat });
+    setupChatsHome({ active: () => active, settings: () => settings, context: ctx, isWide, openAssistant, ownSettingItems, renameCurrentChat });
     setupAppearance({ active: () => active, settings: () => settings, EASE: () => EASE, MOTION_LABELS: () => MOTION_LABELS, applyState, syncExtras, saveSettings, $j, isWide });
     setupStThemes({ active: () => active, settings: () => settings, context: ctx, applyAppearance, saveSettings });
     setupAppShell({ active: () => active, settings: () => settings, context: ctx, chatsHome: () => chatsHome, EASE: () => EASE, buzz, endStartWindow, ensureHomeSoon, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncThemeNotes, ui });

@@ -3,6 +3,21 @@ import { h } from '../core/dom.ts';
 import { svgIcon } from './icons.ts';
 import { toggle } from './toggle.ts';
 
+/** What a picker row lets people choose from, for the search of settings and the assistant. */
+export type Choices = { title: string; options: { value: string; label: string }[]; current?: string; onPick: (value: string) => void };
+const offered = new WeakMap<Element, () => Choices | Promise<Choices>>();
+/** Says what a picker row's choices are, so it can be read and set without opening its sheet. */
+export function offers<T extends Element>(row: T, choices: () => Choices | Promise<Choices>): T {
+    offered.set(row, choices);
+    return row;
+}
+export const choicesOf = (row: Element) => offered.get(row);
+/** Only people change this one: the assistant can show it, no more. */
+export function byHand<T extends HTMLElement>(row: T): T {
+    row.dataset.byHand = '';
+    return row;
+}
+
 /**
  * One row. Its end shows what it does:
  * - `nav`: a chevron; the row opens something

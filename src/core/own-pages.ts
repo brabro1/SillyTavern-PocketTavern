@@ -47,9 +47,10 @@ import { onVoiceChatReset } from '../features/voice/voice.ts';
 import { chatsPage } from '../views/chats.ts';
 import { editingRecap, storyPage } from '../views/story.ts';
 import { currentRecap, recapRun, saveRecap, stopRecap, storyMap, storyNumbers, writeRecap } from '../features/story.ts';
-import { createOffered, inBooks } from '../features/create-options.ts';
+import { createOffered, inBooks, knowsApp } from '../features/create-options.ts';
 import { HOME } from '../features/assistant/topic.ts';
 import { openAssistant } from './assistant.ts';
+import { ownSettingItems } from './setting-map.ts';
 import { storyOptions } from '../features/story-options.ts';
 import { createPage } from '../views/create.ts';
 import { openCreate, openCreateSettings } from '../shell/create-page.ts';
@@ -221,7 +222,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
     definePage('pt-settings', settingsPage({
         openPage,
         openSection: section => openSillyTavernSection(section, 'pt-settings'),
-        searchField: () => settingSearchField(SEARCH_PAGES),
+        searchField: () => settingSearchField(SEARCH_PAGES, ownSettingItems, () => (knowsApp() ? words => void openAssistant(HOME, { words }) : null)),
         sillyTavernSections: SETTINGS_SECTIONS,
         tauriTavern: tauriTavernSettings,
         desktop: isWide,
@@ -294,7 +295,8 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
             },
         }),
         lorebookUi: () => settings.lorebookUi ?? 'both',
-        pickLorebookUi: () => openChoiceSheet({
+        pick: openChoiceSheet,
+        lorebookUis: () => ({
             title: t('Lorebook interface'),
             options: Object.entries(LOREBOOK_UI_MODES).map(([value, label]) => ({ value, label: t(label) })),
             current: settings.lorebookUi ?? 'both',

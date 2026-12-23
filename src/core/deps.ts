@@ -9,6 +9,7 @@ import type { openCreate } from '../shell/create-page.ts';
 import type { openAssistant } from './assistant.ts';
 import type { closeOwnPage } from '../shell/page.ts';
 import type { editorOpen, isShown, scheduleHistorySync, syncEditorState } from '../shell/history.ts';
+import type { ownSettingItems } from './setting-map.ts';
 import type { inActiveSection, openChoiceSheet, pickFromSelect } from '../shell/choice-sheet.ts';
 import type { actionRow, faIcon, itemLabel } from '../shell/menus.ts';
 import type { currentShell, isFocusMode } from '../shell/app-shell.ts';
@@ -91,6 +92,7 @@ export interface AppDeps {
     syncEditorState: typeof syncEditorState;
     inActiveSection: typeof inActiveSection;
     openChoiceSheet: typeof openChoiceSheet;
+    ownSettingItems: typeof ownSettingItems;
     pickFromSelect: typeof pickFromSelect;
     actionRow: typeof actionRow;
     faIcon: typeof faIcon;

@@ -727,9 +727,14 @@ One helper for everything people write with the AI: characters, personas and lor
 - Only Send and Accept all wear the accent; a card's Accept is a plain button, so ten cards stay calm. Each talk stays in this browser under what it is about, follows a new name, and goes when that is deleted; **Start over** asks first.
 - **With a character or a persona** it reads every part whole. A card is one part with its whole new text, another opening, or an opening to take away. **Go through it part by part**, over the talk, opens the same one on the guided page.
 - **In a lorebook** a card is an entry: new, changed or deleted, with its keywords, folder and settings. An accepted one has **Open it**. **It says what it read:** the entries that fit go whole, the others by name, and it may ask for more; "Read 12 of 40 entries" opens which ones, and why. A change to a text it had not read cannot be accepted. A chip shows the entries it was asked about.
+- **On its first page it also knows the app** (the guide): how something works, where it is, and every setting.
+  - **It looks before it answers.** It never answers from memory about names and places: it looks up the settings and the guide (`docs/guide.md`) by words, and gets only what matches.
+  - **A setting is a card:** its name, where it is, how it is now and how it would be, with **Accept**, **No** and **Show it**. Accept presses the same control people press; **Undo** puts it back, with anything that changed along with it, unless you changed it since. **Show it** opens its page with the setting marked for a moment, and Back returns to the talk.
+  - **Some things only people change;** the assistant can only show them: everything on the API page, extensions' own settings, presets and templates, every text field, the app's language, buttons that do something (import, reset), App navigation, where Pocket Tavern runs, and the assistant's own switch. It is never told what is in a text field.
+  - **Finding a setting takes no AI:** a few words in the field of the first page list the settings that match right over it; a press opens one. Search settings and Search everything find the same ones, Pocket Tavern's own included, and Search settings offers **Ask the assistant** when nothing matches.
 - **Its settings** (Settings → Pocket Tavern → Assistant, the gear on its page, and **Change what new ones start with** on the guided page):
   - The switch, which takes it out of every menu, and **Open the assistant**.
-  - **Where it is:** With characters and personas, In lorebooks.
+  - **Where it is:** With characters and personas, In lorebooks, With the app and its settings.
   - **What it knows:** Who is asked (a connection profile), How much it reads, Always mind.
   - **New ones start with:** Length, Layout, How the story is told, Past or present, Actions and speech, Entries in a new lorebook, Write the note and the tags too, Language.
   - **How the AI writes:** Make a plan first, Second look (When something is off, Always, Never), Words and phrases to avoid.

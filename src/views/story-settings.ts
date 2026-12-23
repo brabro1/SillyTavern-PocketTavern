@@ -32,6 +32,7 @@ let open: StoryTool = 'story';
 export function showTool(id: StoryTool) {
     open = id;
 }
+export const shownTool = () => open;
 
 export function storySettingsPage(actions: { tool: (id: StoryTool) => Tool; openTool: () => void }): PageSpec {
     return {

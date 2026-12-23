@@ -2062,14 +2062,14 @@ await step('desktop layout: Chats sits in the panel beside the chat, Escape clos
         await tab.waitForFunction(() => document.activeElement?.closest?.('.pt-chat-finder'));
         await tab.keyboard.press('Escape');
         await tab.waitForFunction(() => !document.querySelector('.pt-chat-finder'), null, { timeout: 3000 });
-        // Ctrl+K, a few letters and Enter: the first result opens (here a setting on the Settings page).
+        // Ctrl+K, a few letters and Enter: the first result opens (here a setting on Messages).
         await tab.evaluate(() => document.activeElement?.blur?.());
         await tab.keyboard.press(process.platform === 'darwin' ? 'Meta+KeyK' : 'Control+KeyK');
         await tab.waitForFunction(() => document.activeElement?.closest?.('.pt-chats-search'));
         await tab.keyboard.type('chat width');
         await tab.waitForFunction(() => [...document.querySelectorAll(':is(#pt-home, #pt-page) .pt-list-header')].some(el => el.textContent === 'Settings'), null, { timeout: 5000 });
         await tab.keyboard.press('Enter');
-        await tab.waitForFunction(() => document.documentElement.dataset.ptPage === 'user-settings-button' && !document.getElementById('pt-sheet'), null, { timeout: 5000 });
+        await tab.waitForFunction(() => document.documentElement.dataset.ptPage === 'pt-display' && !document.getElementById('pt-sheet'), null, { timeout: 5000 });
         await tab.keyboard.press('Escape');
     } finally {
         await desk.close();

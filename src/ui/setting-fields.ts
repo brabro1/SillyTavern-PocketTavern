@@ -4,7 +4,7 @@ import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { button } from './button.ts';
 import { formField, textField } from './field.ts';
-import { listGroup, listRow } from './list.ts';
+import { listGroup, listRow, offers } from './list.ts';
 import { numberRow } from './number.ts';
 
 /** One setting: its kind, its value when nobody changed it, and its words. */
@@ -100,19 +100,20 @@ export function fieldNode<S>(field: SettingField<S>, value: unknown, onChange: (
             return option ? t(option[1]).replace(/\s*[(（].*$/, '') : current;
         };
         let current = value as string;
-        const row = listRow({ title: field.label, subtitle: field.hint, end: 'picker', value: label(current), onClick: async () => {
+        const choices = async () => {
             const options = field.type === 'profile'
                 ? [{ value: '', label: t('Same as the chat') }, ...(await actions.profiles?.() ?? []).map(name => ({ value: name, label: name }))]
                 : field.options!.map(([v, text]) => ({ value: v, label: t(text) }));
             if (field.type === 'profile' && current && !options.some(o => o.value === current)) options.push({ value: current, label: current });
-            actions.pick({ title: t(field.label), options, current, onPick: (picked: string) => {
+            return { title: t(field.label), options, current, onPick: (picked: string) => {
                 current = picked;
                 const shownValue = row.querySelector('.pt-list-row-value');
                 if (shownValue) shownValue.textContent = label(picked);
                 onChange(picked);
-            } });
-        } });
-        return row;
+            } };
+        };
+        const row = listRow({ title: field.label, subtitle: field.hint, end: 'picker', value: label(current), onClick: async () => actions.pick(await choices()) });
+        return offers(row, choices);
     }
     const control = textField({ value: String(value ?? ''), placeholder: field.placeholder, multiline: field.type === 'area', onChange });
     const wrap = formField({ label: field.label, control, help: field.hint });

@@ -202,26 +202,29 @@ export function revealSetting(row: Element, targetPageId: string | null = null, 
             node.closest('.inline-drawer')?.querySelector(':scope > .inline-drawer-toggle, :scope > .inline-drawer-header')?.click();
         }
     }
-    setTimeout(safe(SOURCE, () => {
-        row.scrollIntoView({ block: 'center', behavior: motionAllowed() ? 'smooth' : 'auto' });
-        row.classList.remove('pt-flash');
-        void (row as HTMLElement).offsetWidth;
-        row.classList.add('pt-flash');
-        setTimeout(safe(SOURCE, () => row.classList.remove('pt-flash')), 2000);
-    }), 260);
+    setTimeout(safe(SOURCE, () => flashRow(row)), 260);
+}
+
+/** Scrolls to a setting and marks it for a moment. */
+export function flashRow(row: Element) {
+    row.scrollIntoView({ block: 'center', behavior: motionAllowed() ? 'smooth' : 'auto' });
+    row.classList.remove('pt-flash');
+    void (row as HTMLElement).offsetWidth;
+    row.classList.add('pt-flash');
+    setTimeout(safe(SOURCE, () => row.classList.remove('pt-flash')), 2000);
 }
 
 /**
  * Search settings as a field that searches right away (DESIGN.md → Key screens → Settings), for SillyTavern's
  * User Settings: on the Settings hub, and at the top of SillyTavern's own list of sections.
  */
-export function settingSearchField(pageIds = ['user-settings-button']) {
+export function settingSearchField(pageIds = ['user-settings-button'], own?: () => Promise<SettingItem[]>, ask?: () => ((words: string) => void) | null) {
     const several = pageIds.length > 1;
     return settingSearch({
         normalize: normalizeText,
         items: async () => {
             if (pageIds.includes('user-settings-button')) setnav.sync();
-            const found: SettingItem[] = [];
+            const found: SettingItem[] = await own?.() ?? [];
             for (const pageId of pageIds) {
                 const root = document.querySelector(`#${pageId} > .drawer-content`);
                 if (!root) continue;
@@ -235,7 +238,8 @@ export function settingSearchField(pageIds = ['user-settings-button']) {
             }
             return found;
         },
-        open: item => revealSetting(item.row, item.pageId, currentPageId() === 'pt-settings' ? 'pt-settings' : null),
+        ask,
+        open: item => (item.show ? item.show() : revealSetting(item.row, item.pageId, currentPageId() === 'pt-settings' ? 'pt-settings' : null)),
     });
 }
 

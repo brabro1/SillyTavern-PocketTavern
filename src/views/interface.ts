@@ -4,8 +4,9 @@
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { filterField } from '../ui/filter.ts';
-import { listGroup, listRow } from '../ui/list.ts';
+import { listGroup, listRow, offers } from '../ui/list.ts';
 import { choiceSetting, rangeSetting } from '../ui/segments.ts';
+import type { Choices } from '../ui/list.ts';
 import type { PageSpec } from '../shell/page.ts';
 
 const LAYOUTS = [{ value: 'auto', label: 'Automatic' }, { value: 'phone', label: 'Phone' }, { value: 'desktop', label: 'Desktop' }];
@@ -57,7 +58,7 @@ const MOTION_NOTES: Record<string, string> = {
  * @param actions.set saves and applies it
  * @param actions.desktop the desktop layout is on
  */
-export function interfacePage(actions: { get: (key: string) => unknown; set: (key: string, value: unknown) => void; pickFont: () => void; setFontName: (name: string) => void; desktop: () => boolean; openSillyTavernLook: () => void; }): PageSpec {
+export function interfacePage(actions: { get: (key: string) => unknown; set: (key: string, value: unknown) => void; fonts: () => Choices; pick: (choices: Choices) => void; setFontName: (name: string) => void; desktop: () => boolean; openSillyTavernLook: () => void; }): PageSpec {
     return {
         title: 'Interface',
         long: 'Layout, shape, font and motion',
@@ -75,7 +76,7 @@ export function interfacePage(actions: { get: (key: string) => unknown; set: (ke
 
             // Letters and icons.
             const font = UI_FONTS.find(item => item.value === actions.get('uiFont')) ?? UI_FONTS[0];
-            const rows = [listRow({ title: 'Interface font', subtitle: font.note, icon: 'font', end: 'picker', value: t(font.label), onClick: actions.pickFont })];
+            const rows: HTMLElement[] = [offers(listRow({ title: 'Interface font', subtitle: font.note, icon: 'font', end: 'picker', value: t(font.label), onClick: () => actions.pick(actions.fonts()) }), actions.fonts)];
             if (font.value === 'custom') {
                 const name = h('input', { type: 'text', class: 'pt-text-field pt-font-name', placeholder: 'e.g. Atkinson Hyperlegible', 'aria-label': 'Font name', spellcheck: 'false', autocomplete: 'off' });
                 name.value = actions.get('uiFontName') as string;

@@ -3,7 +3,8 @@
 // says in one line what it does. Values are read and saved through the shell's actions.
 import { t } from '../core/i18n.ts';
 import { filterField } from '../ui/filter.ts';
-import { listGroup, listRow } from '../ui/list.ts';
+import { byHand, listGroup, listRow, offers } from '../ui/list.ts';
+import type { Choices } from '../ui/list.ts';
 import type { PageSpec } from '../shell/page.ts';
 
 /**
@@ -47,7 +48,7 @@ export const SWITCH_GROUPS: { title: string; page?: string; switches: Switch[] }
     { title: 'Characters and lorebooks', switches: [
         { key: 'charPage', id: 'pt_charpage', label: 'New character pages', hint: 'Big avatar, labeled tools and tabs on character cards and personas; a Filter sheet, favourites and a card menu on the list.' },
         { key: 'charPreview', id: 'pt_charpreview', label: 'Character preview', hint: 'Choosing a character shows its sheet first: Chat, New chat, Edit and its recent chats. Off opens the chat at once.', only: 'charPage' },
-        { key: 'createHelp', id: 'pt_createhelp', label: 'Assistant', hint: 'Makes and improves characters, personas and lorebooks with you.' },
+        { key: 'createHelp', id: 'pt_createhelp', label: 'Assistant', hint: 'Makes and improves characters, personas and lorebooks with you, and helps with the app.' },
         { key: 'quickPicks', id: 'pt_quickpicks', label: 'Quick picks in Chats', hint: "Most chatted cards at the top of Chats. Also follows SillyTavern's Characters Hotswap setting." },
         { key: 'recentTools', id: 'pt_recenttools', label: 'Chat list helpers', hint: 'Chat history grouped by date.' },
         { key: 'lorePages', id: 'pt_lorepages', label: 'Lorebook pages', hint: "A lorebook and its entries as pages of their own. Off opens SillyTavern's editor.", only: 'loreUi' },
@@ -80,6 +81,9 @@ export const SWITCH_GROUPS: { title: string; page?: string; switches: Switch[] }
         { key: 'autoReload', id: 'pt_autoreload', label: 'Reload after updates', hint: 'After Pocket Tavern updates, the page reloads by itself once nothing is in progress.' },
     ] },
 ];
+
+/** What the assistant only shows: the page it is on would go with them. */
+const BY_HAND = ['appShell', 'createHelp'];
 
 /** Every switch, in order. */
 export const SWITCHES = SWITCH_GROUPS.flatMap(group => group.switches);
@@ -115,9 +119,10 @@ export function pocketTavernPage(actions: {
     /** Opens the choices for "Use it on this device". */
     pickMode: () => void;
     /** 'both' | 'phone' | 'desktop' | 'off'. */
-    lorebookUi?: () => string;
-    /** Opens the choices for "Lorebook interface". */
-    pickLorebookUi?: () => void;
+    lorebookUi: () => string;
+    /** The choices for "Lorebook interface", and what opens them. */
+    lorebookUis: () => Choices;
+    pick: (choices: Choices) => void;
     /** One line: is Pocket Tavern on here, and with which layout. */
     status: () => string;
     useSillyTavernForNow: () => void;
@@ -165,16 +170,19 @@ export function pocketTavernPage(actions: {
                 if (group.page) continue;
                 const rows = group.switches
                     .filter(item => !item.only || actions.applies(item.only))
-                    .map(item => listRow({ title: item.label, subtitle: item.hint, end: 'toggle', checked: actions.get(item.key), onToggle: on => actions.set(item, on) }));
-                if (group.title === 'Characters and lorebooks' && actions.pickLorebookUi) {
-                    rows.unshift(listRow({
+                    .map(item => {
+                        const row = listRow({ title: item.label, subtitle: item.hint, end: 'toggle', checked: actions.get(item.key), onToggle: on => actions.set(item, on) });
+                        return BY_HAND.includes(item.key) ? byHand(row) : row;
+                    });
+                if (group.title === 'Characters and lorebooks') {
+                    rows.unshift(offers(listRow({
                         title: 'Lorebook interface',
                         subtitle: "Pocket Tavern's lorebooks page and entry cards. Off uses SillyTavern's own.",
                         icon: 'book-open',
                         end: 'picker',
-                        value: t(LOREBOOK_UI_NAMES[actions.lorebookUi?.() as string] ?? LOREBOOK_UI_NAMES.both),
-                        onClick: actions.pickLorebookUi,
-                    }));
+                        value: t(LOREBOOK_UI_NAMES[actions.lorebookUi()] ?? LOREBOOK_UI_NAMES.both),
+                        onClick: () => actions.pick(actions.lorebookUis()),
+                    }), actions.lorebookUis));
                 }
                 if (rows.length) body.append(listGroup({ header: group.title, rows }));
             }
