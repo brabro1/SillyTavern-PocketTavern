@@ -129,8 +129,9 @@ const leavePlace = async tab => {
     await tab.evaluate(() => document.querySelector('.pt-tab[data-tab="chat"]').click());
     await tab.waitForFunction(() => (document.documentElement.dataset.ptPage ?? 'pt-chats') === 'pt-chats');
 };
-/** A lorebook's page: the Lorebooks place, then the lorebook's row (SillyTavern's editor for it). */
+/** A lorebook in SillyTavern's own editor: the Lorebooks place, then the lorebook's row, with Lorebook pages off. */
 const openLorebookPage = async name => {
+    await page.evaluate(() => { SillyTavern.getContext().extensionSettings.mobileUI.lorePages = false; });
     await page.locator('.pt-tab[data-tab="pt-lorebooks"]').click();
     await until(() => document.getElementById('pt-page')?.dataset.page === 'pt-lorebooks');
     await until(want => [...document.querySelectorAll('#pt-page .pt-list-row-title')].some(node => node.textContent === want), name);
@@ -1303,6 +1304,7 @@ await step('a long lorebook shows every entry, and the Details tab keeps the tab
     } finally {
         await page.evaluate(async name => {
             const context = SillyTavern.getContext();
+            context.extensionSettings.mobileUI.lorePages = true;
             const select = document.getElementById('world_editor_select');
             select.value = '';
             jQuery(select).trigger('change');
@@ -2408,6 +2410,7 @@ await step("with SillyTavern's blur on, the message editor and an opened loreboo
             const context = SillyTavern.getContext();
             document.body.classList.toggle('no-blur', had);
             document.querySelector('#chat .mes:has(#curEditTextarea) .mes_edit_cancel')?.click();
+            context.extensionSettings.mobileUI.lorePages = true;
             const select = document.getElementById('world_editor_select');
             select.value = '';
             jQuery(select).trigger('change');

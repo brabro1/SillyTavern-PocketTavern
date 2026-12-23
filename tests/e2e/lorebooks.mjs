@@ -1,6 +1,6 @@
 // The Lorebooks place (DESIGN.md → Key screens → Lorebooks), on a phone and on desktop: the Lorebooks page
 // (Active lorebooks, Activation settings, New lorebook, Import, every lorebook as a row), a lorebook's page
-// (SillyTavern's editor for that one lorebook, its name in the header), Activation settings, Back, and
+// (with Lorebook pages off: SillyTavern's editor for that one lorebook, its name in the header; lorebook-pages.mjs has the pages), Activation settings, Back, and
 // deleting the open lorebook. It makes its own test lorebook and deletes it. Test SillyTavern only.
 //   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/lorebooks.mjs
 import { chromium, devices } from 'playwright';
@@ -50,6 +50,7 @@ for (const layout of ['phone', 'desktop']) {
         await page.goto(ST_URL, { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => document.documentElement.classList.contains('pt-on') && SillyTavern.getContext().characters.length, null, { timeout: 60000 });
         await page.waitForTimeout(5000);
+        await page.evaluate(() => { SillyTavern.getContext().extensionSettings.mobileUI.lorePages = false; });
         await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
         await page.evaluate(() => { document.querySelector('.pt-tabs-btn')?.click(); });
         await page.waitForTimeout(200);
@@ -342,6 +343,8 @@ for (const layout of ['phone', 'desktop']) {
         });
     } finally {
         await page.evaluate(async name => {
+            SillyTavern.getContext().extensionSettings.mobileUI.lorePages = true;
+            SillyTavern.getContext().saveSettingsDebounced();
             const select = document.getElementById('pt_lorebook_ui');
             if (select && select.value !== 'both') {
                 select.value = 'both';

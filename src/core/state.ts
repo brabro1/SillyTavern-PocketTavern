@@ -115,6 +115,9 @@ const DEFAULTS = Object.freeze({
     /** 'quiet' | 'cards' | 'bubbles' | 'flat' | 'editorial' */
     chatLook: 'quiet',
     loreCards: true,
+    /** A lorebook and its entries as Pocket Tavern's own pages; `lore` holds their choices (src/features/lore/options.ts). */
+    lorePages: true,
+    lore: {},
     sharpPictures: true,
     animatedPictures: true,
     recentTools: true,
@@ -157,7 +160,7 @@ export type StThemeColors = { name: string; [color: string]: unknown };
 
 type Widen<T> = T extends string ? string : T extends number ? number : T extends boolean ? boolean : T;
 /** Keys whose saved value may come from an older version in another shape: code checks them before use. */
-type Loose = 'create' | 'story' | 'scene' | 'play' | 'voice' | 'customThemes' | 'userCss' | 'recentLanguages' | 'pinnedMessages';
+type Loose = 'create' | 'story' | 'lore' | 'scene' | 'play' | 'voice' | 'customThemes' | 'userCss' | 'recentLanguages' | 'pinnedMessages';
 
 /**
  * Pocket Tavern's settings (extension_settings.mobileUI). Every default has its kind; keys from older
@@ -167,6 +170,7 @@ export type Settings = { -readonly [K in Exclude<keyof typeof DEFAULTS, Loose>]:
     voice: Record<string, unknown>;
     create: unknown;
     story: unknown;
+    lore: unknown;
     scene: unknown;
     play: unknown;
     customThemes: unknown;

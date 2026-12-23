@@ -429,6 +429,21 @@ export function handlePageOpenInWindow(nextId: string | null | undefined) {
     return navigateWindow(win, nextId!, { pushHistory: true });
 }
 
+/** Kept from the press on: a page that opens after something loaded still opens in the window it was pressed in. */
+export function pressedWindow(): (nextId: string) => boolean {
+    const win = activeClickSourceWin();
+    return nextId => !!win && navigateWindow(win, nextId);
+}
+
+/** Opens a page in the window that shows one of `from`. Going to the page it came from counts as Back. */
+export function openInWindowOf(from: string[], nextId: string) {
+    const win = [...wins.values()].find(one => from.includes(one.currentPageId));
+    if (!win) return false;
+    if (win.history.at(-1) !== nextId) return navigateWindow(win, nextId);
+    win.history.pop();
+    return navigateWindow(win, nextId, { pushHistory: false });
+}
+
 function handleWinBack(win: FloatingWin) {
     const pageId = win.currentPageId;
     // 1. Prompt editor inside floating Presets.

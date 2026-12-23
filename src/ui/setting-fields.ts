@@ -47,6 +47,8 @@ export function settingGroups<S>(sections: SettingSection<S>[], actions: Setting
     const shown: [SettingField<S>, HTMLElement][] = [];
     const syncShown = () => {
         for (const [field, node] of shown) node.hidden = !field.showIf!(actions.settings());
+        // A block whose fields are all away leaves no gap.
+        for (const block of out) if (block.matches('.pt-draft-fields')) block.hidden = ![...block.children].some(child => !(child as HTMLElement).hidden);
     };
     const desktop = document.documentElement.classList.contains('pt-desktop');
     for (const [title, fields] of sections) {

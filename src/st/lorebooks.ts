@@ -7,6 +7,7 @@
 import { t } from '../core/i18n.ts';
 import { h, mark } from '../core/dom.ts';
 import { overlayHead, wireOverlay } from '../shell/overlay.ts';
+import { bookWaiting, flushBook, refreshNativeEditor } from '../features/lore/book.ts';
 import { refreshOwnPage } from '../shell/page.ts';
 import { isFloatingWindowOpen, syncFloatingWindowHeaders } from '../shell/windows.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
@@ -21,7 +22,7 @@ const SOURCE = 'lorebooks';
  * What start-up hands over (src/core/wiring.ts) (set once by setupLorebookScreens()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, '$j' | 'active' | 'closeSheet' | 'ctx' | 'currentPageId' | 'highlight' | 'icon' | 'lorebookUiOn' | 'normalizeText' | 'openPage' | 'scheduleHistorySync' | 'settings' | 'sheet' | 'shell' | 'showSheet' | 'syncEditorState' | 'wireOnce'> = null!;
+let deps: { lorePagesOn: () => boolean; openLorePage: (name: string) => unknown; loreListChanged: () => void } & Pick<AppDeps, '$j' | 'active' | 'closeSheet' | 'ctx' | 'currentPageId' | 'highlight' | 'icon' | 'lorebookUiOn' | 'normalizeText' | 'openPage' | 'scheduleHistorySync' | 'settings' | 'sheet' | 'shell' | 'showSheet' | 'syncEditorState' | 'wireOnce'> = null!;
 
 export function setupLorebookScreens(supplied: typeof deps) {
     deps = supplied;
@@ -772,8 +773,20 @@ export function syncWandShortcut() {
 
 const wandDisplay = { saved: false, value: '' };
 
-/** A lorebook's page: SillyTavern's editor, showing that one lorebook (DESIGN.md → Lorebooks). */
+/** A lorebook's page: Pocket Tavern's own, or SillyTavern's editor when those are off (DESIGN.md → Lorebooks). */
 export function openLorebook(name: string) {
+    if (deps.lorePagesOn()) void deps.openLorePage(name);
+    else openNativeLorebook(name);
+}
+
+/** SillyTavern's editor, showing that one lorebook. */
+export function openNativeLorebook(name: string) {
+    // What was just written is saved first, so the editor never shows it as it was.
+    if (bookWaiting()) {
+        const go = safe(SOURCE, () => openNativeLorebook(name));
+        void flushBook().then(go, go);
+        return;
+    }
     const select = document.getElementById<HTMLSelectElement>('world_editor_select');
     const option = Array.from(select?.options ?? []).find(item => item.textContent.trim() === name);
     if (name && select && !option) {
@@ -787,6 +800,8 @@ export function openLorebook(name: string) {
         $j()(select).trigger('change');
     }
     wiPage.mode = 'book';
+    wiPage.native = true;
+    void refreshNativeEditor();
     openPage(LOREBOOK_PAGE);
     deps.shell()?.render(currentPageId());
     syncFloatingWindowHeaders();
@@ -795,13 +810,16 @@ export function openLorebook(name: string) {
 // -- the Lorebooks place (src/views/lorebooks.ts)
 
 /** Which part of SillyTavern's World Info page shows: one lorebook's editor, or the activation settings. */
-export const wiPage = { mode: 'book', observer: null as MutationObserver | null, timer: 0 };
+export const wiPage = { mode: 'book', native: false, observer: null as MutationObserver | null, timer: 0, swap: 0 };
 
 /** The lorebook SillyTavern's editor shows, or '' (user data). */
 export function editedLorebook() {
     const select = document.getElementById<HTMLSelectElement>('world_editor_select');
     return select && select.value !== '' ? (select.selectedOptions[0]?.textContent?.trim() ?? '') : '';
 }
+
+/** SillyTavern's editor was opened from Pocket Tavern's page of the same lorebook: Back returns there. */
+export const nativeLorebookOverPage = () => wiPage.native && wiPage.mode === 'book' && deps.lorePagesOn() && !!editedLorebook();
 
 /** Cached reference to SillyTavern's world-info module so charLore can be read synchronously. */
 let wiMod: typeof import('/scripts/world-info.js') | null = null;
@@ -876,6 +894,7 @@ export function syncLorebookMode(pageId: string | null) {
     if (!wiVisible || !deps.lorebookUiOn()) {
         if (rawOpenLoreEntry()) closeLoreEntry();
         wiPage.mode = 'book';
+        wiPage.native = false;
         delete root.dataset.ptWi;
         root.classList.remove('pt-wi-book', 'pt-entry-editing');
         return;
@@ -883,6 +902,16 @@ export function syncLorebookMode(pageId: string | null) {
     if (wiPage.mode === 'settings') {
         if (rawOpenLoreEntry()) closeLoreEntry();
         root.classList.remove('pt-entry-editing');
+    }
+    // SillyTavern or another extension opened its own editor: Pocket Tavern's page for that lorebook takes its place.
+    if (pageId === LOREBOOK_PAGE && wiPage.mode === 'book' && !wiPage.native && deps.lorePagesOn()) {
+        window.clearTimeout(wiPage.swap);
+        wiPage.swap = window.setTimeout(safe(SOURCE, () => {
+            if (currentPageId() !== LOREBOOK_PAGE || wiPage.native || wiPage.mode !== 'book') return;
+            const name = editedLorebook();
+            if (name) openLorebook(name);
+            else openPage('pt-lorebooks');
+        }), 60);
     }
     root.dataset.ptWi = wiPage.mode;
     root.classList.toggle('pt-wi-book', !!editedLorebook());
@@ -915,6 +944,7 @@ function onLorebooksChanged() {
     window.clearTimeout(wiPage.timer);
     wiPage.timer = window.setTimeout(safe(SOURCE, () => {
         if (!deps.active()) return;
+        deps.loreListChanged();
         const page = currentPageId();
         if (page === 'pt-lorebooks' || isFloatingWindowOpen('pt-lorebooks')) refreshOwnPage();
         if ((page === LOREBOOK_PAGE || isFloatingWindowOpen(LOREBOOK_PAGE)) && deps.lorebookUiOn()) {

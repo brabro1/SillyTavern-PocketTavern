@@ -9,7 +9,8 @@ import { sceneAside } from '../features/scene.ts';
 import { closeViewer, viewerOpen } from '../features/picture-viewer.ts';
 import { closeFullscreenEditor, fullscreenEditorOpen } from '../features/fullscreen-editor.ts';
 import { leavePromptEditor, promptEditorOpen, promptFull, setPromptFull } from '../st/ai.ts';
-import { closeLoreEntry, openLoreEntry } from '../st/lorebooks.ts';
+import { closeLoreEntry, nativeLorebookOverPage, openLoreEntry } from '../st/lorebooks.ts';
+import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import { createDepth } from '../views/create.ts';
 import { CHAT_PAGES, SUB_PAGES } from '../views/settings.ts';
 import { closePageSection, pageSectionOpen } from '../st/settings.ts';
@@ -109,6 +110,7 @@ function pageDepth(id: string | null): number {
     if (id === 'pt-create') return pageDepth(SUB_PAGES[id] ?? null) + 1 + createDepth();
     if (SUB_PAGES[id]) return pageDepth(SUB_PAGES[id]) + 1;
     if (id === 'rightNavHolder' && deps.characterCardShown?.()) return 2;
+    if ((id === LOREBOOK_PAGE && nativeLorebookOverPage())) return 3;
     const place = deps.placeOf?.(id);
     if (place && place !== id) return 2;
     return 1;

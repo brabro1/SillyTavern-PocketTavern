@@ -902,49 +902,31 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                     // 9. Lorebooks floating window: opening a lorebook AND editing an entry stay 100% INSIDE the floating window!
                     await dragFromTo('.pt-tab[data-tab="pt-lorebooks"]', 760, 140);
                     await page.waitForTimeout(200);
-                    const loreRow = page.locator('.pt-win[data-pt-win="pt-lorebooks"] .pt-list-row', { hasText: 'Big Test Lorebook' }).first();
+                    const loreRow = page.locator('.pt-win[data-pt-win="pt-lorebooks"] .pt-list-row', { hasText: 'Eldoria' }).first();
                     if (await loreRow.count()) {
                         await loreRow.click();
                         await page.waitForTimeout(350);
-                        const loreInWin = await page.evaluate(() => {
+                        const inWin = () => page.evaluate(() => {
                             const win = document.querySelector('.pt-win[data-pt-win="pt-lorebooks"]');
-                            const wi = document.getElementById('WorldInfo');
                             return {
                                 sidebarOpen: document.documentElement.classList.contains('pt-page-open'),
-                                winPage: win?.getAttribute('data-pt-win-page'),
-                                winTitle: win?.querySelector('.pt-win-title')?.textContent?.trim(),
-                                wiFloated: !!wi?.classList.contains('pt-win-drawer'),
+                                page: win?.getAttribute('data-pt-win-page'),
+                                title: win?.querySelector('.pt-win-title')?.textContent?.trim(),
                             };
                         });
-                        if (loreInWin.sidebarOpen || loreInWin.winPage !== 'WI-SP-button' || !loreInWin.wiFloated) {
-                            throw new Error(`Lorebook did not open inside floating window: ${JSON.stringify(loreInWin)}`);
-                        }
-                        // Open an entry inside the floating Lorebook window.
-                        await page.locator('#WorldInfo.pt-win-drawer #world_popup_entries_list .world_entry').first().click();
+                        const book = await inWin();
+                        if (book.sidebarOpen || book.page !== 'pt-lorebook' || book.title !== 'Eldoria') throw new Error(`Lorebook did not open inside floating window: ${JSON.stringify(book)}`);
+                        // Open an entry inside the floating Lorebook window: the title follows its name.
+                        await page.locator('.pt-win .pt-lore-row-main').first().click();
                         await page.waitForTimeout(350);
-                        const entryInWin = await page.evaluate(() => {
-                            const win = document.querySelector('.pt-win[data-pt-win="pt-lorebooks"]');
-                            const entry = document.querySelector('#WorldInfo.pt-win-drawer #world_popup_entries_list .world_entry.pt-entry-open');
-                            if (!win || !entry) return { found: false };
-                            const wr = win.getBoundingClientRect();
-                            const er = entry.getBoundingClientRect();
-                            return {
-                                found: true,
-                                sidebarOpen: document.documentElement.classList.contains('pt-page-open'),
-                                withinWin: er.left >= wr.left - 2 && er.right <= wr.right + 2 && er.top >= wr.top + 40 && er.bottom <= wr.bottom + 2,
-                                winTitle: win.querySelector('.pt-win-title')?.textContent?.trim(),
-                            };
-                        });
-                        if (!entryInWin.found || entryInWin.sidebarOpen || !entryInWin.withinWin) {
-                            throw new Error(`Lorebook entry editor escaped floating window: ${JSON.stringify(entryInWin)}`);
-                        }
+                        const entry = await inWin();
+                        const name = await page.locator('.pt-win .pt-lore-top input').first().inputValue();
+                        if (entry.sidebarOpen || entry.page !== 'pt-lore-entry' || (name && entry.title !== name)) throw new Error(`Lorebook entry escaped floating window: ${JSON.stringify(entry)}`);
                         await page.screenshot({ path: `${OUT}/desktop-floating-lorebook-entry.png` });
                         // Back from entry -> lorebook list -> all lorebooks.
                         await page.locator('.pt-win[data-pt-win="pt-lorebooks"] .pt-win-back').click();
                         await page.waitForTimeout(200);
-                        if (await page.locator('#world_popup_entries_list .world_entry.pt-entry-open').count() !== 0) {
-                            throw new Error('Back inside floating lorebook did not close entry editor');
-                        }
+                        if ((await inWin()).page !== 'pt-lorebook') throw new Error('Back inside the window did not return to the lorebook');
                         await page.locator('.pt-win[data-pt-win="pt-lorebooks"] .pt-win-back').click();
                         await page.waitForTimeout(200);
                         if (await page.locator('.pt-win[data-pt-win="pt-lorebooks"]').getAttribute('data-pt-win-page') !== 'pt-lorebooks') {

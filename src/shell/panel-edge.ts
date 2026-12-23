@@ -69,6 +69,16 @@ function panelWidthNow() {
     return panel ? panel.getBoundingClientRect().width : 0;
 }
 
+export const panelIsFull = () => document.documentElement.classList.contains('pt-panel-full');
+
+/** The panel over the chat's place too, or back to the width it had (a lorebook's Whole width button). */
+let before = 0;
+export function fullPanel(on: boolean) {
+    if (on) before = savedPanelWidth();
+    applyPanelWidth(on ? window.innerWidth : before);
+    storePanelWidth(on ? window.innerWidth : before);
+}
+
 let onResize: (() => void) | null = null;
 
 export function syncPanelEdge() {

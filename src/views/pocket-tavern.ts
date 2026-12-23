@@ -50,7 +50,8 @@ export const SWITCH_GROUPS: { title: string; page?: string; switches: Switch[] }
         { key: 'createHelp', id: 'pt_createhelp', label: 'Create with help', hint: 'Characters, personas and lorebooks from your idea.' },
         { key: 'quickPicks', id: 'pt_quickpicks', label: 'Quick picks in Chats', hint: "Most chatted cards at the top of Chats. Also follows SillyTavern's Characters Hotswap setting." },
         { key: 'recentTools', id: 'pt_recenttools', label: 'Chat list helpers', hint: 'Chat history grouped by date.' },
-        { key: 'loreCards', id: 'pt_lorecards', label: 'Lorebook entry cards', hint: 'Entries as cards with keyword chips; an opened entry fills the page.', only: 'loreUi' },
+        { key: 'lorePages', id: 'pt_lorepages', label: 'Lorebook pages', hint: "A lorebook and its entries as pages of their own. Off opens SillyTavern's editor.", only: 'loreUi' },
+        { key: 'loreCards', id: 'pt_lorecards', label: 'Lorebook entry cards', hint: "In SillyTavern's editor: entries as cards with keyword chips; an opened entry fills the page.", only: 'loreUi' },
         { key: 'lorebookPicker', id: 'pt_lorebook', label: 'Easy lorebook picker', hint: 'Searchable list for global, character, chat and persona lorebooks.', core: true },
         { key: 'wandShortcut', id: 'pt_wand', label: 'Lorebooks shortcut', hint: 'A Lorebooks item among the tools under +.', core: true },
     ] },
@@ -126,6 +127,7 @@ export function pocketTavernPage(actions: {
     openCreateSettings: () => void;
     /** The Story tools'. */
     openStorySettings: () => void;
+    openLoreSettings: () => void;
     /** Voice input's own settings page. */
     openVoice: () => void;
     /** Sync's own page. */
@@ -147,6 +149,7 @@ export function pocketTavernPage(actions: {
             body.append(listGroup({ rows: [
                 listRow({ title: 'Draft helper', subtitle: 'Enhance, write or continue your message', icon: 'wand', onClick: actions.openDraft }),
                 listRow({ title: 'Create with help', subtitle: 'What it starts with, how it writes, what it shows', icon: 'sprout', onClick: actions.openCreateSettings }),
+                listRow({ title: 'Lorebook pages', subtitle: 'Advanced editing, the list, new entries', icon: 'book', onClick: actions.openLoreSettings }),
                 listRow({ title: 'Story tools', subtitle: 'Recap, memory, right now, ideas, texts, scenes', icon: 'book-open', onClick: actions.openStorySettings }),
                 listRow({ title: 'Voice input', subtitle: 'Speak to type with chat context', icon: 'mic', onClick: actions.openVoice }),
                 listRow({

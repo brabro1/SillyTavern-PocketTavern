@@ -224,7 +224,7 @@ One monochrome, stroke-based set (`src/ui/icons.ts`), drawn in `currentColor`. 2
 |---|---|---|---|
 | **Chats** | Tab 1 | Rail 1 | Search everything; pinned and recent chats |
 | **Characters** | Tab 2 | Rail 2 | Character grid (or list) and groups; character page and editor |
-| **Lorebooks** | Tab 3 | Rail 3 | Global lorebooks; every lorebook and its entries; entry editor |
+| **Lorebooks** | Tab 3 | Rail 3 | Global lorebooks; every lorebook, its entries, and a page for each entry |
 | **AI** | Tab 4 | — | Phone hub: connection status, quick samplers, and links to Presets, API & Formatting |
 | **Presets** | Under AI | Rail 4 | Chat/text completion presets, samplers, and Prompt Manager |
 | **API** | Under AI | Rail 5 | API connection settings (shows the amber warning dot when disconnected) |
@@ -280,6 +280,8 @@ Phone                                  Desktop
 | Make or improve a character, a persona or a lorebook entry with the AI | **Create with help** (Characters' ＋, Personas' ⋯, Lorebooks); **Improve with help** (a character's ⋯, Personas' ⋯) |
 | Character's lorebooks | Character editor → **Lorebook** |
 | Global lorebooks, entries | **Lorebooks** |
+| Which lorebook entries a text brings in | A lorebook's ⋯ → **Try it** |
+| Every choice of an entry, a table, folders | A lorebook's ⋯ → **Advanced editing** |
 | Theme, chat look, text size, reading font, density, message box, chat width, background, Reduce motion | **Settings → Appearance** |
 | SillyTavern's own settings | **Settings → SillyTavern** → its section |
 | Extensions | **Settings → Extensions** |
@@ -322,7 +324,7 @@ Pocket Tavern's look is four pages, each with one job, so nothing is set in two 
   - Use SillyTavern for now
   - **Draft helper** (a row to its own page; DESIGN.md → The chat → Message box)
   - **Voice input** (a row to its own page; DESIGN.md → The chat → Message box)
-  - **Create with help** and **Story tools** (a row each to their own page). Story tools lists Story, Memory, Right now, What happens next, Texts and Scene view, each with On or Off at its end; a row opens its page: the switch, its choices, **Reset to defaults**. Each feature's own switch is among the switches here too
+  - **Create with help**, **Story tools** and **Lorebook pages** (a row each to their own page). Story tools lists Story, Memory, Right now, What happens next, Texts and Scene view, each with On or Off at its end; a row opens its page: the switch, its choices, **Reset to defaults**. Each feature's own switch is among the switches here too
   - Behaviour: every switch Pocket Tavern has (except the ones about how messages look, which are on Messages), grouped under short headers (Chat tools, Characters and lorebooks, Pictures, Navigation, Notifications and device, Updates), each with one line saying what it does. **Lorebook interface** (under Characters and lorebooks: Phone and desktop, Phone only, Desktop only, Off) switches between Pocket Tavern's lorebooks interface and SillyTavern's own World Info screen (for lorebook extensions). **Extensions button** (under Navigation) gives Extensions and third-party extension menus their own button in the tab bar and rail. A switch that only applies to one layout or to an installed extension shows only there
 - **About:** the version, What's new, Update Pocket Tavern, SillyTavern updates (not inside TauriTavern, which updates itself), Install as an app (until installed; not inside TauriTavern), First steps, Guide, GitHub, Report a problem
 - **Switches are kept.** Pocket Tavern is meant to be customizable: a 2.x switch is never removed, only made clearer, grouped or given a better default. A new feature gets a switch when someone could reasonably want it off. When the remake changes how a feature works, its switch keeps meaning "this feature on or off".
@@ -493,7 +495,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 - **Switch:** one size everywhere, a 44 × 26 track with a 20px knob (`--pt-switch-*`), accent when on, a light knob on a grey track when off. SillyTavern's settings checkboxes render as switches. Real checkboxes are used only in multi-select lists. Radio buttons and multi-select lists are drawn in the theme's colours, never the browser's. SillyTavern's toggle glyphs (a lorebook entry's on/off, a prompt's on/off in the prompt manager) are drawn as the same switch in a 44px hit area, never as a Font Awesome toggle. An extension's settings checkbox becomes a switch row too when its label holds just the checkbox and its words; one that shares a row with a button or a field (Summarize's Pause) stays a checkbox, in the theme's colours.
 - **Segmented control:** 2–4 options that change a view or a mode, full width on a phone. Track `--pt-surface` and `--pt-radius-sm` with 4px padding; the choice is a neutral raised segment (`--pt-surface-elevated`, white on a light theme) with `--pt-radius-xs`, never the accent.
 - **Chips** (filters, tags, quick replies, keywords): `--pt-radius-xs`, 32px tall with a 44px hit area, `small` label. Removable chips have a ✕ with its own 44px hit area.
-- **Tabs inside a screen** are the same segmented control, whoever drew them (a lorebook entry, the presets, Backgrounds, an extension). More sections than fit make the track scroll sideways; many more become rows that open pages.
+- **Tabs inside a screen** are the same segmented control, whoever drew them (a lorebook entry with Advanced editing, the presets, Backgrounds, an extension). More sections than fit make the track scroll sideways; many more become rows that open pages.
 - **Tabs are words only.** No icon beside the word and no count in it, and a row of tabs is as wide as the page's column.
 
 ### Disclosure
@@ -511,7 +513,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
   - Then the last message as clean, borderless inline prose inside the row card (no card-inside-a-card), in one quiet colour: a dozen previews in the chat's own colours and italics read as noise. `*narration*`, `"dialogue"` and `**bold**` are built from text nodes, never HTML. Two lines at most on Chats home, clamped cleanly, with `dir="auto"`.
   - Then the chat's own name as quiet metadata, when it was renamed. A character's page adds how many messages.
   - The open chat gets an accent edge and an "Open now" label.
-- **Lorebook entry card:** title, keyword chips, an on/off switch, a strategy icon. Tap opens the entry editor.
+- **Lorebook entry card** (SillyTavern's editor): title, keyword chips, an on/off switch, a strategy icon. Tap opens the entry editor.
 
 ### Overlays: which one
 
@@ -780,9 +782,26 @@ One page for making, and for improving, a **character**, a **persona** or a **lo
 
 ### Lorebooks
 - **Top:** **Global lorebooks**, a picker row showing how many are on ("3 of 17"); it opens the lorebook multi-picker. With the Easy lorebook picker switch off, it opens SillyTavern's own list instead. Then **Activation settings** (SillyTavern's scan depth, budget and the rest, as a page), **New lorebook** and **Import** (SillyTavern's own buttons).
-- **Below:** every lorebook as a row, which opens its page. Lorebooks that are active for every chat say so. More than 8 lorebooks get a filter field.
-- **A lorebook's page:** SillyTavern's editor for that one lorebook, restyled: the header shows its name; its tools as a labelled toolbar (Components → Labelled toolbar: New entry and ⋯), SillyTavern's search, and a quick filter strip of neutral chips (**All**, **Enabled**, **Constant**, **Disabled**) with live approximate token totals. The strip counts the whole lorebook, not only the page SillyTavern shows (the entries on screen as they are, the others as saved; it reads the lorebook again when entries are added, deleted or paged). A filter applies to the page shown; when its entries are all on other pages a quiet note says "These entries are on another page." Its page row is the shared one (Components → Page row). Closed entry cards show a left status indicator, on/off switch, bold title, semantic strategy pill (**Triggered**, **Constant**, **Vectorized** — tapping cycles SillyTavern's select), 2-line content preview, keyword chips, and a compact metadata strip (`↑Char · #100 · ~tok`) instead of bulky raw inputs; tapping anywhere on the card opens it. The other parts of SillyTavern's World Info screen are on the Lorebooks page instead. Deleting the lorebook returns to the Lorebooks page.
-- **An entry** opens its structured tabbed editor (full screen on a phone, the panel on desktop): navigation back to the entry list lives in the single top app bar (entry title + lorebook name subtitle, no duplicate inner back arrow), followed by a compact header (full-width title, on/off switch, strategy pill, and Move / Duplicate / Delete buttons) plus four segmented tabs (**Content**, **Triggers**, **Placement**, **Advanced**) that show only the active section's SillyTavern controls without moving any DOM nodes.
+- **Below:** every lorebook as a row, which opens its page. Its second line says who uses it: every chat, and the characters and personas it belongs to (three names, then how many more). More than 8 lorebooks get a filter field, which looks at those names too. With Advanced editing they can be put in folders, shown as groups. **New lorebook** asks for a name and opens it.
+- **A lorebook** (`pt-lorebook`) is Pocket Tavern's own page:
+  - **Top:** **New entry** (primary), ⋯. Under it search, **Select entries** and the sorting (icons), then filter chips with how many each has; a filter that would show all or none is not there. **Never used** finds entries that are on with no text, or with nothing that could bring them in.
+  - **An entry is a row** with its name (its title, else its keywords), two lines of what it says, what brings it in (pin **Always**, key and the keywords, brain **By meaning**) and its switch. Off sets the name back; it never fades the row. Never used turns that line `--pt-warn`.
+  - **Select entries** (or Ctrl/⌘ click) turns rows into ticks, with a bar at the foot: how many, **All**, **Turn on**, **Turn off**, **Move**, **Delete**, **Done**. **Change the order** (⋯) shows names with a handle to drag; the arrow keys on a handle do the same.
+  - **⋯:** Create an entry with help, Try it, Change the order, Name those without a name · Advanced editing, Lorebook pages settings · Rename, Duplicate, Export, SillyTavern's editor, then Delete in red. What is done to a whole lorebook presses SillyTavern's own buttons.
+- **An entry** (`pt-lore-entry`) is one calm page in the order people think: **Name** and **On**, **What the AI reads** (full screen, about how many tokens, Improve with help), **When it is used** (**Keywords | Always | By meaning**, one line about the choice, the keywords as chips), **Where it goes** (place, depth when it is inside the chat, order). Everything else is under **More**, a row for each part that says what was changed in it: Keyword rules, Also search in, Who and when, Chance and timing, One of a group, Chain and budget. Each opens a page (`pt-lore-part`). Then Duplicate, Move or copy, Delete.
+  - No SillyTavern abbreviations (↑Char, @D, AND ANY): every choice says what it does, in one place (`src/features/lore/fields.ts`), used by the page, the table and changing many at once.
+  - It saves by itself: typing after a pause, everything else at once. Changes are played onto a fresh copy, so what another extension saved meanwhile stays.
+- **Advanced editing** (off by default; ⋯ or Settings) shows more without changing where things are:
+  - An entry has four tabs, **Text | When | Where | Links**, with every choice open in them. **Links** lists the entries its text brings in, and those that bring it in.
+  - **List | Table**: the table has one choice per column, changed in its cell; a column's name sorts; ⋯ → Columns chooses them. The name stays first.
+  - **Folders** for entries (kept in the entry, so they go where the lorebook goes) and for lorebooks (kept in Pocket Tavern's settings).
+  - Selected entries can also be **Changed**: one choice for all of them; or put in a **Folder**. ⋯ → **Number them by this list** turns the list's order into Order.
+  - On a computer **Whole width** gives the page the chat's place too; in the list an entry then opens beside it.
+- **Try it** (`pt-lore-try`): a text, or the open chat, and which entries it brings in, each with why (the keywords, or the entry that brought it in) and what still depends on chance, a group or the chat's length; the ones not used are folded, each with why not. It follows SillyTavern's rules and never asks the AI.
+- **Settings** (Settings → Pocket Tavern → Lorebook pages): the pages themselves, Advanced editing, what a row shows and the sorting, and where new entries start.
+- **SillyTavern's editor** stays one press away (⋯) for the buttons other extensions add to it, and takes over when Lorebook pages is off. When SillyTavern or an extension opens it by itself while the pages are on, the lorebook's page shows instead. In it:
+  - **The lorebook:** SillyTavern's editor for that one lorebook, restyled: the header shows its name; its tools as a labelled toolbar (Components → Labelled toolbar: New entry and ⋯), SillyTavern's search, and a quick filter strip of neutral chips (**All**, **Enabled**, **Constant**, **Disabled**) with live approximate token totals. The strip counts the whole lorebook, not only the page SillyTavern shows (the entries on screen as they are, the others as saved; it reads the lorebook again when entries are added, deleted or paged). A filter applies to the page shown; when its entries are all on other pages a quiet note says "These entries are on another page." Its page row is the shared one (Components → Page row). Closed entry cards show a left status indicator, on/off switch, bold title, semantic strategy pill (**Triggered**, **Constant**, **Vectorized** — tapping cycles SillyTavern's select), 2-line content preview, keyword chips, and a compact metadata strip (`↑Char · #100 · ~tok`) instead of bulky raw inputs; tapping anywhere on the card opens it. The other parts of SillyTavern's World Info screen are on the Lorebooks page instead. Deleting the lorebook returns to the Lorebooks page.
+  - **An entry** opens its structured tabbed editor (full screen on a phone, the panel on desktop): navigation back to the entry list lives in the single top app bar (entry title + lorebook name subtitle, no duplicate inner back arrow), followed by a compact header (full-width title, on/off switch, strategy pill, and Move / Duplicate / Delete buttons) plus four segmented tabs (**Content**, **Triggers**, **Placement**, **Advanced**) that show only the active section's SillyTavern controls without moving any DOM nodes.
 
 ### AI
 - **Status card:**
@@ -833,7 +852,7 @@ One page for making, and for improving, a **character**, a **persona** or a **lo
 - Appearance
 - Pocket Tavern settings
 - About
-- the Lorebooks page
+- the Lorebooks page, a lorebook and its entries (SillyTavern's editor stays under ⋯)
 - pickers for long selects and lorebooks
 
 **Restyled** (SillyTavern's screens, marked and styled with tokens):
@@ -843,7 +862,7 @@ One page for making, and for improving, a **character**, a **persona** or a **lo
 - formatting
 - the character editor form
 - persona editor fields
-- lorebook editor and entries
+- its own lorebook editor and entries (from a lorebook's ⋯, or with Lorebook pages off)
 - user settings sections
 - extensions panels (Quick Reply's set editor on a phone: each quick reply is a card with ☰, its label and ⋯ on top, its message across the width and its actions in one row under it)
 - backgrounds grid
@@ -904,6 +923,7 @@ One page for making, and for improving, a **character**, a **persona** or a **lo
 | **One shape family** (4.0) | Pills beside rectangles read as two apps. Buttons, fields and tabs now share one corner that follows Corners | Replaces "actions round, containers rectangular" (#9). Icon buttons stay round |
 | **Quiet, with Picture first as a choice** (4.0, the owner) | One calm look on every page, and a second one for people who come for the pictures | A second style must be looked at too. It only changes pictures, so every component stays the same |
 | **A flat page** (4.0) | Cards behind every group made each screen look like a different panel | Depth → Deep and Edges → Lines bring weight back for whoever wants it |
+| **A lorebook and its entries as Pocket Tavern's own pages** (4.0, the owner) | SillyTavern's entry form is one wall of abbreviations; people think name, text, when, where | SillyTavern still loads and saves. Other extensions' buttons live in its editor, one press away. Everything a power user wants is behind one switch, Advanced editing |
 | **People on Cards move to Quiet once** (4.0) | Cards was the default, so it was rarely a choice, and the new look should reach everyone | Cards is one tap away in Messages, and stays if picked again |
 | **One ⋯ menu per object, shown wherever the object is** | Consistent actions without counting as extra routes | none |
 | **No `backdrop-filter`** | Phone GPUs and broken fixed layers | Over chat backgrounds, cards are tinted, not blurred |

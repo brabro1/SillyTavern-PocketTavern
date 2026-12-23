@@ -2,6 +2,7 @@
 // SillyTavern's events, and starts, pauses, stops and resumes Pocket Tavern for src/main.ts and src/core/lifecycle.ts.
 import { setLocale, applyLanguage } from './i18n.ts';
 import { IS_IOS, resolveLayout } from '../shell/layout.ts';
+import { flushBook, loreSaved } from '../features/lore/book.ts';
 import { refreshOwnPage } from '../shell/page.ts';
 import { showBackPill } from '../shell/native.ts';
 import { restartAll } from './lifecycle.ts';
@@ -148,7 +149,13 @@ function init() {
     document.addEventListener('focusin', safe(SOURCE, () => currentShell()?.checkKeyboard()));
     document.addEventListener('focusout', safe(SOURCE, () => setTimeout(safe(SOURCE, () => currentShell()?.checkKeyboard()), 50)));
 
+    // Leaving the page or the app: what is being written in a lorebook is saved first.
+    document.addEventListener('visibilitychange', safe(SOURCE, () => {
+        if (document.visibilityState === 'hidden') void flushBook();
+    }));
+
     const { eventSource, event_types } = ctx();
+    if (event_types.WORLDINFO_UPDATED) eventSource?.on?.(event_types.WORLDINFO_UPDATED, loreSaved);
     const refreshShell = () => currentShell()?.update();
     eventSource?.on?.(event_types.APP_READY, safe(SOURCE, () => {
         buildSettings();

@@ -21,6 +21,7 @@ import { addSliderSteppers, closePageSection, describeExtensions, describeSettin
 import { SEARCH_PAGES } from '../st/setting-items.ts';
 import { fillRanges } from '../st/slider-fill.ts';
 import { CHAT_PAGES } from '../views/settings.ts';
+import { loreOptions } from '../features/lore/options.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import { composer } from '../views/message-box.ts';
 import { atBottom } from '../views/messages.ts';
@@ -1122,7 +1123,7 @@ class Shell {
             || (pageId === LOREBOOK_PAGE && !loreUi)
             || (pageId === 'extensions-settings-button' && (wide || deps.settings().extensionsTab) && !extensionDrawers().length));
         this.appbar.classList.toggle('pt-ab-root', !!pageId && !card && isRoot);
-        root.classList.toggle('pt-page-wide', (pageId === 'rightNavHolder' && !card) || pageId === 'backgrounds-button' || pageId === 'persona-management-button');
+        root.classList.toggle('pt-page-wide', (pageId === 'rightNavHolder' && !card) || pageId === 'backgrounds-button' || pageId === 'persona-management-button' || (pageId === 'pt-lorebook' && loreOptions().advanced));
         for (const [id, button] of this.tabs) {
             // On desktop a chat with nothing (or its own story) beside it is no place on the rail: Chats lights up while the list shows.
             const on = id === tabId && !(wide && (!pageId || CHAT_PAGES.includes(pageId)) && this.chatHeaderInfo().hasChat);

@@ -67,11 +67,11 @@ export const openImprove = safe('create', async (kind: Kind, id: string, book = 
 type Row = { name: string; node: HTMLElement };
 
 /** Rows with a filter field over them when there are many. */
-function filtered(body: HTMLElement, rows: Row[]) {
+export function filtered(body: HTMLElement, rows: Row[], placeholder = 'Search characters') {
     if (rows.length > FILTER_FROM) {
         const names = rows.map(row => deps.normalizeText(row.name));
         body.append(searchBox({
-            placeholder: 'Search characters',
+            placeholder,
             onSearch: query => {
                 const words = deps.normalizeText(query).split(/\s+/).filter(Boolean);
                 rows.forEach((row, i) => { row.node.hidden = !words.every(word => names[i].includes(word)); });

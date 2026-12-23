@@ -7,7 +7,7 @@ import { h } from './dom.ts';
 import { VERSION } from '../../changelog.ts';
 import { definePage, homeScreenOpen, onPageChange, refreshOwnPage } from '../shell/page.ts';
 import { aiPage } from '../views/ai.ts';
-import { extensionsPage, settingsPage } from '../views/settings.ts';
+import { extensionsPage, settingsPage, SUB_PAGES } from '../views/settings.ts';
 import { appearancePage, messagesPage } from '../views/appearance.ts';
 import { DEVICE_MODES, LOREBOOK_UI_MODES, pocketTavernPage, SWITCH_GROUPS, SWITCHES } from '../views/pocket-tavern.ts';
 import { aboutPage } from '../views/about.ts';
@@ -16,6 +16,7 @@ import { syncTypingIndicator } from '../views/messages.ts';
 import { draftSettingsPage } from '../views/draft-settings.ts';
 import { voiceSettingsPage } from '../views/voice-settings.ts';
 import { syncPage } from '../views/sync.ts';
+import { allLorebooks, defineLorePages, newLorebook } from './lore-pages.ts';
 import { defineOptionPages, openToolSettings } from './option-pages.ts';
 import { drawMemoryTab, setupPlaying } from './play.ts';
 import { editingMemory } from '../views/memory.ts';
@@ -69,7 +70,7 @@ import { openChoiceSheet } from '../shell/choice-sheet.ts';
 import { openFirstStart } from '../shell/first-start.ts';
 import { LAST_MESSAGE_BRANCH } from '../st/selectors.ts';
 import { ggPresent } from '../compat/guided-generations.ts';
-import { lorebookList, openLorebook, openLorebookSettings, pickActiveLorebooks } from '../st/lorebooks.ts';
+import { openLorebook, openLorebookSettings, pickActiveLorebooks } from '../st/lorebooks.ts';
 import { installApp, isStandalone, openSillyTavernSection, openSillyTavernUpdates, openWhatsNew, pickTheme, SETTINGS_SECTIONS, setSwitch, settingSearchField, statusText, syncSettingsInputs, updatePocketTavern, updateStatusLine, yourThemeColors } from '../st/settings.ts';
 import { SEARCH_PAGES } from '../st/setting-items.ts';
 import { $j, ctx, isWide, lorebookUiOn, readMode, saveSettings, settings, ui, writeMode } from './state.ts';
@@ -233,10 +234,10 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         iconFor: drawerIcon,
     }));
     definePage('pt-lorebooks', lorebooksPage({
-        books: lorebookList,
+        books: allLorebooks,
         pickActive: pickActiveLorebooks,
         openSettings: openLorebookSettings,
-        create: () => document.getElementById('world_create_button')?.click(),
+        create: () => void newLorebook(),
         createWithHelp: () => (createOffered() ? () => openCreate('lore') : null),
         importBook: () => document.getElementById('world_import_button')?.click(),
         openBook: openLorebook,
@@ -307,6 +308,10 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         openDraft: () => openPage('pt-draft'),
         openCreateSettings: () => openCreateSettings('pt-pocket'),
         openStorySettings: () => openPage('pt-story-settings'),
+        openLoreSettings: () => {
+            SUB_PAGES['pt-lore-settings'] = 'pt-pocket';
+            openPage('pt-lore-settings');
+        },
         openVoice: () => openPage('pt-voice'),
         openSync: () => openPage('pt-sync'),
         syncStatus: () => {
@@ -392,6 +397,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         enabled: () => !!settings.draftHelper,
         setEnabled: on => setAppearance('draftHelper', on),
     }));
+    defineLorePages(() => setSwitch(SWITCHES.find(item => item.key === 'lorePages')!, !settings.lorePages));
     defineOptionPages(key => setSwitch(SWITCHES.find(item => item.key === key)!, !settings[key]));
     definePage('pt-voice', voiceSettingsPage({
         enabled: () => !!settings.voiceInput,

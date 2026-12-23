@@ -184,6 +184,17 @@ async function walk(layout) {
         await step('A character', () => page.evaluate(() => document.querySelector('#rm_print_characters_block .character_select')?.click()));
         await step('Their card', () => page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-character-actions .pt-button')].at(-1)?.click()));
         await step('Lorebooks', () => root('pt-lorebooks'));
+        const lore = options => page.evaluate(options => { SillyTavern.getContext().extensionSettings.mobileUI.lore = options; }, options);
+        await step('A lorebook', () => row('Eldoria'));
+        await step('An entry', () => page.locator('#pt-page .pt-lore-row-main').first().click());
+        await step('An entry, a part', () => page.locator('#pt-page [data-part="keys"]').click());
+        await lore({ advanced: true, view: 'table' });
+        await step('A lorebook as a table', async () => { await root('pt-lorebooks'); await row('Eldoria'); });
+        await step('An entry, Advanced editing', async () => {
+            await page.locator('#pt-page .pt-lore-cell-name').first().click();
+            await page.locator('#pt-page .pt-segment', { hasText: 'When' }).first().click();
+        });
+        await lore({});
         if (phone) {
             await step('AI', () => root('pt-ai'));
             for (const title of ['Connection settings', 'Presets & samplers', 'Prompts', 'Formatting']) await step(title, async () => { await root('pt-ai'); await row(title); });

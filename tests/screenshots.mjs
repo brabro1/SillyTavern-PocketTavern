@@ -315,10 +315,8 @@ if (want('lorebooks')) {
 if (want('lorebook-entries')) {
     await tab('pt-lorebooks');
     await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.querySelector('.pt-list-row-title')?.textContent.trim() === 'Eldoria')?.click());
-    await until(() => document.querySelectorAll('#world_popup_entries_list .world_entry').length > 0);
+    await until(() => document.querySelectorAll('#pt-page .pt-lore-row').length > 0);
     await settle(1200);
-    await page.evaluate(() => document.getElementById('world_popup_entries_list').scrollIntoView({ block: 'start' }));
-    await page.evaluate(() => document.querySelector('#WorldInfo .drawer-content, #WorldInfo')?.scrollBy?.(0, -70));
     await shot('lorebook-entries');
     await tab('chat');
 }

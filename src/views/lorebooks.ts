@@ -20,7 +20,18 @@ export type Lorebook = {
     name: string;
     /** On for every chat. */
     active: boolean;
+    /** The characters and personas it belongs to. */
+    users: string[];
+    /** Its folder, with Advanced editing. */
+    folder: string;
 };
+
+/** A lorebook, and who uses it. */
+function bookRow({ name, active, users }: Lorebook, open: (name: string) => void) {
+    const shown = users.slice(0, 3).join(', ');
+    const note = [active ? t('Active in every chat') : '', shown && (users.length > 3 ? t('{names} and {count} more', { names: shown, count: users.length - 3 }) : shown)].filter(Boolean).join(' · ');
+    return listRow({ rawTitle: name, rawSubtitle: note, icon: 'book', onClick: () => open(name) });
+}
 
 /** The Lorebooks page; every action is supplied by the shell. */
 export function lorebooksPage(actions: {
@@ -50,8 +61,9 @@ export function lorebooksPage(actions: {
             const booksWrap = h('div', { class: 'pt-lore-books-wrap' });
             const emptyMatch = h('p', { class: 'pt-filter-none', text: 'Nothing matches that.', hidden: true });
             const bookRows = books.map(book => ({
-                search: clean(book.name),
-                row: listRow({ rawTitle: book.name, subtitle: book.active ? 'Active in every chat' : undefined, icon: 'book', onClick: () => actions.openBook(book.name) }),
+                book,
+                search: clean([book.name, book.folder, ...book.users].join(' ')),
+                row: bookRow(book, actions.openBook),
             }));
             if (books.length > FILTER_FROM) {
                 body.append(h('div', { class: 'pt-filter-bar' }, [searchBox({
@@ -64,6 +76,7 @@ export function lorebooksPage(actions: {
                             item.row.hidden = !hit;
                             if (hit) shown += 1;
                         }
+                        for (const group of booksWrap.children as HTMLCollectionOf<HTMLElement>) group.hidden = ![...group.querySelectorAll<HTMLElement>('.pt-list-row')].some(one => !one.hidden);
                         booksWrap.hidden = shown === 0;
                         emptyMatch.hidden = !words.length || shown > 0;
                     },
@@ -80,7 +93,10 @@ export function lorebooksPage(actions: {
                 listRow({ title: 'Import', subtitle: 'A lorebook file (.json, .lorebook or .png)', icon: 'file-import', end: 'none', onClick: actions.importBook }),
             ] }));
             if (books.length) {
-                booksWrap.append(listGroup({ header: 'Lorebooks', rows: bookRows.map(item => item.row) }));
+                const rowsIn = (folder: string) => bookRows.filter(item => item.book.folder === folder).map(item => item.row);
+                const folders = [...new Set(books.map(book => book.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+                booksWrap.append(...folders.map(folder => listGroup({ rawHeader: folder, rows: rowsIn(folder) })));
+                if (rowsIn('').length) booksWrap.append(listGroup({ header: folders.length ? 'In no folder' : 'Lorebooks', rows: rowsIn('') }));
                 body.append(booksWrap, emptyMatch);
             } else {
                 body.append(h('p', { class: 'pt-filter-none', text: 'No lorebooks yet. New lorebook starts one.' }));

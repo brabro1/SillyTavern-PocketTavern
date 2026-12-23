@@ -43,6 +43,7 @@ import { setupChatStore } from '../features/chat-store.ts';
 import { sceneAside, setupScene } from '../features/scene.ts';
 import { setupCreateOptions } from '../features/create-options.ts';
 import { setupStoryOptions } from '../features/story-options.ts';
+import { lorePagesOn } from '../features/lore/options.ts';
 import { setupCreate } from '../features/create.ts';
 import { setupCreateAi } from '../features/create-ai.ts';
 import { setupCreatePrompts } from '../features/create-prompts.ts';
@@ -67,6 +68,7 @@ import { setupWorldInfoDrawer } from '../compat/world-info-drawer.ts';
 import { closeLoreEntry, editedLorebook, openLoreEntry, setupLorebookScreens, syncLorebookMode, wiPage } from '../st/lorebooks.ts';
 import { addSliderSteppers, describeExtensions, describeSettings, pageSections, setupSettingsScreens, syncSettingsInputs } from '../st/settings.ts';
 import { SEARCH_PAGES } from '../st/setting-items.ts';
+import { loreListChanged, openLorePage } from './lore-pages.ts';
 import { migrateSettings } from './settings.ts';
 import { safe } from './lifecycle.ts';
 import { $j, active, buzz, COMPACT_BELOW, ctx, detectPhone, EASE, EXTENSION_ROOT, highlight, icon, isWide, LOG, lorebookUiOn, MOTION_LABELS, motionAllowed, normalizeText, paused, readMode, saveSettings, setOnSettingsSaved, setPaused, settings, ui, wireOnce, writeMode } from './state.ts';
@@ -354,6 +356,9 @@ export function setupLorebookHelpers() {
         highlight,
         icon,
         lorebookUiOn,
+        lorePagesOn,
+        openLorePage,
+        loreListChanged,
         normalizeText,
         openPage,
         scheduleHistorySync,

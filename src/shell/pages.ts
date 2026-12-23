@@ -3,14 +3,14 @@
 import { CHARACTER_LIBRARY_BUTTON, closeCharacterLibrary } from '../compat/character-library.ts';
 import { characterTarget, endCardPeek, openCharacterPage } from '../st/characters.ts';
 import { closePromptEditor } from '../st/ai.ts';
-import { closeLoreEntry } from '../st/lorebooks.ts';
+import { closeLoreEntry, editedLorebook, nativeLorebookOverPage, openLorebook } from '../st/lorebooks.ts';
 import { CHARACTER_LIST, OPEN_PAGE, TOP_DRAWERS } from '../st/selectors.ts';
 import { closeOwnPage, currentOwnPage, homeScreenOpen, isOwnPage, openOwnPage } from './page.ts';
 import { focusFloatingWindow, handlePageOpenInWindow, isFloatingWindowOpen } from './windows.ts';
 import { isShown } from './history.ts';
 import { safe } from '../core/lifecycle.ts';
 import { AI_PAGES } from '../views/ai.ts';
-import { CHAT_PAGES, SETTINGS_OWN_PAGES, SETTINGS_PAGES, SUB_PAGES } from '../views/settings.ts';
+import { CHAT_PAGES, LORE_PAGES, SETTINGS_OWN_PAGES, SETTINGS_PAGES, SUB_PAGES } from '../views/settings.ts';
 import { backInCreate } from '../views/create.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import type { AppDeps } from '../core/deps.ts';
@@ -85,7 +85,7 @@ export function placeOf(pageId: string | null | undefined): string {
     if (pageId === 'pt-character') return 'rightNavHolder';
     if (pageId === 'pt-create') return placeOf(SUB_PAGES[pageId]);
     if (SETTINGS_OWN_PAGES.includes(pageId!)) return 'pt-settings';
-    if (pageId === LOREBOOK_PAGE) return 'pt-lorebooks';
+    if (pageId === LOREBOOK_PAGE || LORE_PAGES.includes(pageId!)) return 'pt-lorebooks';
     if (deps?.isWide?.()) {
         if (DESKTOP_TABS.some(tab => tab.id === pageId)) return pageId;
         if (pageId === 'extensions-settings-button') return 'pt-extensions';
@@ -199,6 +199,11 @@ export function backFromPage() {
     if (id === 'pt-create' && backInCreate()) return;
     if (SUB_PAGES[id as string]) {
         openPage(SUB_PAGES[id as string]);
+        return;
+    }
+    // SillyTavern's editor of a lorebook: back to Pocket Tavern's page of it.
+    if (id === LOREBOOK_PAGE && nativeLorebookOverPage()) {
+        openLorebook(editedLorebook());
         return;
     }
     // A character's page opened from Chats goes back to Chats; opened from a chat header goes back to the chat.

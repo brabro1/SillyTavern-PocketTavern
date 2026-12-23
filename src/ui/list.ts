@@ -19,11 +19,13 @@ import { toggle } from './toggle.ts';
  * @param [options.onClick] for `nav`, `picker` and `object` rows
  * @param [options.onMenu] for `object`: the ⋯ button
  */
-export function listRow({ title, rawTitle, subtitle, icon, start, end = 'nav', value, checked = false, onToggle, onClick, onMenu }: { title?: string; rawTitle?: string; subtitle?: string; icon?: string; start?: Node; end?: 'nav' | 'toggle' | 'picker' | 'object' | 'value' | 'none'; value?: string; checked?: boolean; onToggle?: (checked: boolean) => void; onClick?: (event: MouseEvent & { currentTarget: HTMLElement }) => void; onMenu?: (event: MouseEvent) => void; }) {
+export function listRow({ title, rawTitle, subtitle, rawSubtitle, icon, start, end = 'nav', value, checked = false, onToggle, onClick, onMenu }: { title?: string; rawTitle?: string; subtitle?: string; rawSubtitle?: string; icon?: string; start?: Node; end?: 'nav' | 'toggle' | 'picker' | 'object' | 'value' | 'none'; value?: string; checked?: boolean; onToggle?: (checked: boolean) => void; onClick?: (event: MouseEvent & { currentTarget: HTMLElement }) => void; onMenu?: (event: MouseEvent) => void; }) {
     const titleId = `pt-row-${Math.random().toString(36).slice(2, 9)}`;
     const text = h('span', { class: 'pt-list-row-text' }, [
         h('span', rawTitle !== undefined ? { class: 'pt-list-row-title', id: titleId, raw: rawTitle } : { class: 'pt-list-row-title', id: titleId, text: title }),
         subtitle ? h('span', { class: 'pt-list-row-subtitle', text: subtitle }) : null,
+        // With people's own words in it (names, keywords).
+        rawSubtitle ? h('span', { class: 'pt-list-row-subtitle', raw: rawSubtitle }) : null,
     ]);
     const lead = start ?? (icon ? svgIcon(icon, 'pt-list-row-icon') : null);
 
@@ -59,7 +61,7 @@ export function listRow({ title, rawTitle, subtitle, icon, start, end = 'nav', v
  * Rows in a rounded group, separated by hairlines that start at the text.
  * @param [options.header] a small heading above the group (translated)
  */
-export function listGroup({ header, rows }: { header?: string; rows: (Node | null | undefined | false)[]; }) {
+export function listGroup({ header, rawHeader, rows }: { header?: string; rawHeader?: string; rows: (Node | null | undefined | false)[]; }) {
     let hasIcon = false;
     let hasAvatar = false;
     for (const row of rows) {
@@ -71,6 +73,7 @@ export function listGroup({ header, rows }: { header?: string; rows: (Node | nul
     const cls = `pt-list-group${hasAvatar ? ' pt-list-group--avatar' : hasIcon ? ' pt-list-group--icon' : ''}`;
     return h('section', { class: 'pt-list-section' }, [
         header ? h('div', { class: 'pt-list-header', text: header }) : null,
+        rawHeader ? h('div', { class: 'pt-list-header', dir: 'auto', raw: rawHeader }) : null,
         h('div', { class: cls }, rows),
     ]);
 }

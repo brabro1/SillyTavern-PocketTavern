@@ -1,0 +1,600 @@
+/* A lorebook and its entries (DESIGN.md → Lorebooks; src/views/lorebook.ts, lore-entry.ts, lore-table.ts, lore-try.ts). */
+
+.pt-lore-tools,
+.pt-lore-filters,
+.pt-lore-head,
+.pt-lore-under {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+}
+
+/* The page's tools: closer to each other than its groups are. */
+.pt-lore-find {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-1);
+    margin-top: calc(-1 * var(--pt-space-2));
+}
+
+.pt-lore-tools {
+    flex-wrap: wrap;
+    margin-inline-end: calc(-1 * var(--pt-space-3));
+}
+
+.pt-lore-search > .pt-icon-button + .pt-icon-button {
+    margin-inline-start: calc(-1 * var(--pt-space-1));
+}
+
+.pt-lore-gap {
+    flex: 1 1 0;
+}
+
+.pt-lore-filters {
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--pt-edge));
+    padding-inline: var(--pt-edge);
+    scrollbar-width: none;
+}
+
+.pt-lore-filters::-webkit-scrollbar {
+    display: none;
+}
+
+.pt-lore-filters > * {
+    flex-shrink: 0;
+}
+
+.pt-lore-filters[hidden] {
+    display: none;
+}
+
+.pt-lore-search {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-1);
+    margin-inline-end: calc(-1 * var(--pt-space-3));
+}
+
+.pt-lore-search > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+html.pt-desktop .pt-lore-tools .pt-segments {
+    flex: 0 0 auto;
+}
+
+html.pt-phone .pt-lore-tools .pt-segments {
+    flex: 0 1 auto;
+    width: auto;
+}
+
+/* -- The list: rows on the page with hairlines between them, like every list. -- */
+
+.pt-lore-holder {
+    margin-top: calc(-1 * var(--pt-space-3));
+}
+
+.pt-lore-list {
+    display: flex;
+    flex-direction: column;
+    margin-inline: calc(-1 * var(--pt-space-3));
+}
+
+.pt-lore-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    padding-inline-end: var(--pt-space-3);
+    border-radius: var(--pt-radius-sm);
+}
+
+.pt-lore-row + .pt-lore-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: var(--pt-space-3);
+    height: 1px;
+    background: var(--pt-divider);
+    pointer-events: none;
+}
+
+.pt-lore-row-main {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--pt-space-3);
+    min-width: 0;
+    min-height: 56px;
+    margin: 0;
+    padding: var(--pt-space-3);
+    border: 0;
+    border-radius: var(--pt-radius-sm);
+    background: transparent;
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    text-align: start;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pt-lore-row:active,
+.pt-lore-row[data-picked],
+.pt-lore-row[data-open] {
+    background: var(--pt-surface);
+}
+
+@media (hover: hover) {
+    .pt-lore-row:hover {
+        background: var(--pt-surface);
+    }
+}
+
+.pt-lore-row-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--pt-space-1);
+    min-width: 0;
+}
+
+.pt-lore-row-name {
+    overflow: hidden;
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-body);
+    font-weight: 600;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-lore-row-says {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.pt-lore-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 var(--pt-space-1);
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-xs);
+    line-height: 1.4;
+}
+
+.pt-lore-meta-icon {
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+}
+
+.pt-lore-meta-words,
+.pt-lore-meta-more {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-lore-meta-more {
+    max-width: 100%;
+}
+
+/* The words end before the icon's room, so the two stay on one line. */
+.pt-lore-meta-words {
+    max-width: calc(100% - 24px);
+    margin-inline-end: var(--pt-space-2);
+}
+
+.pt-lore-warn {
+    color: var(--pt-warn);
+}
+
+/* Off: still readable, clearly set back. */
+.pt-lore-row[data-off] .pt-lore-row-name,
+.pt-lore-table [data-off] .pt-lore-cell-name {
+    color: var(--pt-text-secondary);
+    font-weight: 500;
+}
+
+/* -- Folders -- */
+
+.pt-lore-folder {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    min-height: 44px;
+    margin: var(--pt-space-3) 0 0;
+    padding: 0 var(--pt-space-3);
+    border: 0;
+    border-radius: var(--pt-radius-sm);
+    background: transparent;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+}
+
+.pt-lore-folder-icon,
+.pt-lore-folder-arrow {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+}
+
+.pt-lore-folder-arrow {
+    margin-inline-start: auto;
+    transition: transform var(--pt-dur) var(--pt-ease);
+}
+
+.pt-lore-folder[aria-expanded="false"] .pt-lore-folder-arrow {
+    transform: rotate(-90deg);
+}
+
+.pt-lore-folder-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-lore-folder-count {
+    font-weight: 500;
+}
+
+/* -- Selecting -- */
+
+.pt-lore-check {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--pt-radius-full);
+    box-shadow: inset 0 0 0 1.5px var(--pt-text-secondary);
+}
+
+.pt-lore-check-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--pt-on-accent);
+    opacity: 0;
+}
+
+[data-picked] .pt-lore-check,
+[aria-checked="true"] > .pt-lore-check {
+    background: var(--pt-accent);
+    box-shadow: none;
+}
+
+[data-picked] .pt-lore-check-icon,
+[aria-checked="true"] > .pt-lore-check .pt-lore-check-icon {
+    opacity: 1;
+}
+
+.pt-lore-bar {
+    position: sticky;
+    bottom: calc(-1 * (var(--pt-space-6) + var(--pt-safe-bottom)));
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pt-space-1);
+    margin-top: auto;
+    margin-inline: calc(-1 * var(--pt-edge));
+    margin-bottom: calc(-1 * (var(--pt-space-6) + var(--pt-safe-bottom)));
+    padding: var(--pt-space-2) var(--pt-edge) calc(var(--pt-space-2) + var(--pt-safe-bottom));
+    background: var(--pt-bg);
+    box-shadow: 0 -1px 0 var(--pt-divider);
+}
+
+.pt-lore-bar[hidden] {
+    display: none;
+}
+
+.pt-lore-bar-count {
+    flex: 1 1 auto;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+}
+
+/* What can be done with them: a row of its own under the count, each with its name under its icon. */
+.pt-lore-bar-acts {
+    display: flex;
+    flex: 1 0 100%;
+    order: 1;
+    justify-content: space-between;
+}
+
+.pt-lore-bar-acts > .pt-button {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--pt-space-1);
+    min-width: 0;
+    min-height: 52px;
+    padding: var(--pt-space-1);
+    font-size: var(--pt-text-xs);
+    font-weight: 500;
+}
+
+/* -- Change the order -- */
+
+.pt-lore-ordering > .pt-lore-row {
+    min-height: 48px;
+    padding-inline: var(--pt-space-3) 0;
+}
+
+.pt-lore-ordering .pt-lore-row-name {
+    flex: 1 1 auto;
+    font-weight: 500;
+}
+
+.pt-lore-grip {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pt-radius-sm);
+    background: transparent;
+    color: var(--pt-text-secondary);
+    cursor: grab;
+    touch-action: none;
+}
+
+.pt-lore-row[data-drag] {
+    z-index: 1;
+    background: var(--pt-surface-elevated);
+    cursor: grabbing;
+}
+
+/* -- An entry -- */
+
+.pt-lore-top,
+.pt-lore-tab {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-6);
+}
+
+.pt-lore-top {
+    gap: var(--pt-space-2);
+}
+
+.pt-lore-head {
+    justify-content: space-between;
+    min-height: 44px;
+    margin-block: calc(-1 * var(--pt-space-2));
+}
+
+.pt-lore-head > .pt-icon-button {
+    margin-inline-end: calc(-1 * var(--pt-space-3));
+}
+
+.pt-lore-under {
+    justify-content: space-between;
+    min-height: 44px;
+}
+
+.pt-lore-under > .pt-button {
+    margin-inline-end: calc(-1 * var(--pt-space-3));
+    padding-inline: var(--pt-space-3);
+}
+
+.pt-lore-size {
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+}
+
+.pt-lore-text {
+    min-height: 136px;
+    line-height: 1.5;
+}
+
+.pt-lore-text--tall {
+    min-height: min(320px, 40vh);
+}
+
+.pt-lore-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--pt-space-2);
+}
+
+/* Its words start where the text above them does. */
+.pt-lore-chips > .pt-button:first-child {
+    margin-inline-start: calc(-1 * var(--pt-space-4));
+}
+
+.pt-lore-chips[hidden] {
+    display: none;
+}
+
+.pt-lore-danger .pt-list-row-title,
+.pt-lore-danger .pt-list-row-icon {
+    color: var(--pt-danger);
+}
+
+/* -- Beside each other, on a wide screen -- */
+
+.pt-lore-split {
+    display: grid;
+    grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr);
+    align-items: start;
+    gap: var(--pt-space-8);
+}
+
+.pt-lore-beside {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-6);
+    overflow-y: auto;
+    max-height: calc(var(--pt-page-h) - var(--pt-space-6));
+    padding: 0 var(--pt-space-4) var(--pt-space-6);
+    border-inline-start: 1px solid var(--pt-divider);
+}
+
+.pt-lore-beside > * {
+    flex-shrink: 0;
+}
+
+/* -- The table -- */
+
+.pt-lore-table-box {
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--pt-edge));
+    padding-inline: var(--pt-edge);
+}
+
+.pt-lore-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+}
+
+.pt-lore-table th,
+.pt-lore-table td {
+    padding: 0 var(--pt-space-1);
+    border: 0;
+    border-bottom: 1px solid var(--pt-divider);
+    background: transparent;
+    font-weight: 500;
+    text-align: start;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.pt-lore-table thead th {
+    color: var(--pt-text-secondary);
+    font-weight: 600;
+}
+
+/* The names of the columns stand over the words in them. */
+.pt-lore-table thead .pt-lore-th-name {
+    padding-inline-start: var(--pt-space-3);
+}
+
+.pt-lore-table .pt-toggle {
+    vertical-align: middle;
+}
+
+.pt-lore-table [data-picked] {
+    background: var(--pt-surface);
+}
+
+.pt-lore-table thead .pt-lore-th-name,
+.pt-lore-sort {
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+}
+
+.pt-lore-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pt-space-1);
+    min-height: 44px;
+    margin: 0;
+    padding: 0 var(--pt-space-2);
+    border: 0;
+    border-radius: var(--pt-radius-xs);
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.pt-lore-sort-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.pt-lore-cell {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 var(--pt-space-2);
+    border: 0;
+    border-radius: var(--pt-radius-xs);
+    background: transparent;
+    color: var(--pt-text-primary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+input.pt-lore-cell {
+    cursor: text;
+}
+
+[data-kind="number"] > .pt-lore-cell {
+    width: 64px;
+}
+
+[data-kind="text"] > .pt-lore-cell {
+    width: 120px;
+}
+
+.pt-lore-cell-name {
+    overflow: hidden;
+    width: 200px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+
+html.pt-phone .pt-lore-cell-name {
+    width: 144px;
+}
+
+.pt-lore-cell:focus {
+    background: var(--pt-field);
+}
+
+@media (hover: hover) {
+    .pt-lore-cell:hover {
+        background: var(--pt-surface-elevated);
+    }
+}
+
+.pt-lore-tick {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pt-radius-full);
+    background: transparent;
+    cursor: pointer;
+}
+
+/* English names in a right-to-left page start where the page does. */
+[dir="rtl"] .pt-lore-row-main :is(.pt-lore-row-name, .pt-lore-row-says) {
+    text-align: right;
+}
+
+/* Long words in some languages: the wide choice takes room from the short ones. */
+[data-page^="pt-lore"] .pt-segment {
+    flex-basis: auto;
+}

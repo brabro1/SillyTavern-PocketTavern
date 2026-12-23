@@ -281,7 +281,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                 if (await world() !== 'Eldoria' || await value() !== 'Eldoria') throw new Error(`it has ${await world()} / ${await value()}`);
                 await menu();
                 await choose('Open the lorebook');
-                await waitFor(page, 'the lorebook', () => document.documentElement.dataset.ptPage === 'WI-SP-button');
+                await waitFor(page, 'the lorebook', () => document.documentElement.dataset.ptPage === 'pt-lorebook');
                 await page.waitForTimeout(400);
                 await page.evaluate(() => [...document.querySelectorAll('.pt-ab-back')].find(el => el.checkVisibility()).click());
                 await waitFor(page, 'Lorebooks', () => document.documentElement.dataset.ptPage === 'pt-lorebooks');

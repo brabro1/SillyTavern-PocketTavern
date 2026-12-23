@@ -434,7 +434,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await page.locator('#pt-page .pt-create-add input').press('Enter');
             await shot('entry');
             await press(page, 'Save changes');
-            await waitFor(page, 'the lorebook', () => document.documentElement.dataset.ptPage === 'WI-SP-button', null, 15000);
+            await waitFor(page, 'the lorebook', () => document.documentElement.dataset.ptPage === 'pt-lorebook', null, 15000);
             const [now] = await entries();
             if (!now.content.includes('tired') || now.key.at(-1) !== 'beacon') throw new Error(JSON.stringify([now.content, now.key]));
             for (const key of Object.keys(was)) if (!['content', 'key'].includes(key) && JSON.stringify(was[key]) !== JSON.stringify(now[key])) throw new Error(`${key} changed`);
@@ -461,7 +461,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await page.locator('#pt-page .pt-create-name').fill(`${book} whole`);
             await shot('book');
             await press(page, 'Save lorebook');
-            await waitFor(page, 'the lorebook', () => document.documentElement.dataset.ptPage === 'WI-SP-button', null, 15000);
+            await waitFor(page, 'the lorebook', () => document.documentElement.dataset.ptPage === 'pt-lorebook', null, 15000);
             const made = await entries(`${book} whole`);
             if (made.map(entry => `${entry.comment}/${entry.key}/${entry.constant}/${entry.content}`).join(' ') !== 'Saltmere/Saltmere,the town/true/Saltmere is written in full. The Returners/Returners,guild/false/The Returners is written in full.') throw new Error(JSON.stringify(made.map(({ comment, key, constant, content }) => [comment, key, constant, content])));
         });

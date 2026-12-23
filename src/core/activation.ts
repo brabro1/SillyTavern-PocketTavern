@@ -49,6 +49,7 @@ import { closeViewer, onAvatarClick } from '../features/picture-viewer.ts';
 import { closeFullscreenEditor } from '../features/fullscreen-editor.ts';
 import { onAvatarPicked, syncPictures } from '../features/pictures.ts';
 import { stopTranslation } from '../features/translate.ts';
+import { refreshNativeEditor } from '../features/lore/book.ts';
 import { startSyncEngine, teardownSyncEngine } from '../features/sync/engine.ts';
 import { onFocusGuardFocus, onFocusGuardPointer } from '../shell/focus-guard.ts';
 import { clearBanners, hideBanner, showBanner } from '../shell/banners.ts';
@@ -149,6 +150,8 @@ export function syncExtras() {
     if (!active || !settings.touchSizing) removeSettingDescriptions();
     if (!active) {
         teardownCustomizePages();
+        // What is being written in a lorebook is saved, and SillyTavern's own editor shows it.
+        void refreshNativeEditor();
         closeChatFinder();
         cancelPress();
         cancelSwipe();
