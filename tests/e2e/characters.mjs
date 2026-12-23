@@ -240,7 +240,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             };
             const choose = async name => {
                 await page.locator('#pt-sheet .pt-list-row').filter({ has: page.locator('.pt-list-row-title', { hasText: new RegExp(`^${name}$`) }) }).click();
-                await page.waitForTimeout(900);
+                await page.waitForTimeout(500);
             };
             const was = await world();
             try {
@@ -271,6 +271,26 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                 await page.evaluate(() => [...document.querySelectorAll('#rm_print_characters_block .character_select')].find(card => card.querySelector('.ch_name')?.textContent.trim() === 'Seraphina')?.click());
                 await waitFor(page, 'their page', () => document.documentElement.dataset.ptPage === 'pt-character');
             }
+        });
+
+        await step('★ on their page changes at once, without asking the server for every character again', async () => {
+            const fav = () => page.evaluate(() => String(SillyTavern.getContext().characters.find(character => character.name === 'Seraphina')?.fav) === 'true');
+            const star = () => page.evaluate(() => document.querySelector('#pt-page .pt-character-title .pt-icon-button[aria-pressed]')?.getAttribute('aria-pressed') === 'true');
+            const press = () => page.locator('#pt-page .pt-character-title .pt-icon-button[aria-pressed]').click();
+            let everyone = 0;
+            const count = request => { if (request.url().endsWith('/api/characters/all')) everyone++; };
+            page.on('request', count);
+            const was = await fav();
+            try {
+                for (const now of [!was, was]) {
+                    await press();
+                    await waitFor(page, `★ ${now}`, want => (document.querySelector('#pt-page .pt-character-title .pt-icon-button[aria-pressed]')?.getAttribute('aria-pressed') === 'true') === want, now);
+                    if (await fav() !== now || await star() !== now) throw new Error(`the character has ${await fav()}, the page ${await star()}, wanted ${now}`);
+                }
+            } finally {
+                page.off('request', count);
+            }
+            if (everyone) throw new Error(`asked for every character ${everyone} times`);
         });
 
         await step('a long description shows three lines, and More shows all of it with its line breaks', async () => {
@@ -682,6 +702,52 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             const go = await page.evaluate(() => [...document.querySelectorAll('#pt_card_go .pt-card-go-btn')].filter(button => button.getBoundingClientRect().height > 0).map(button => button.textContent.trim()));
             if (go.join('|') !== 'Chat|New chat|Recent chats') throw new Error(`card buttons with a group chat open: ${JSON.stringify(go)}`);
             if (String(await page.evaluate(() => SillyTavern.getContext().groupId)) !== String(group)) throw new Error('Edit left the group chat');
+        });
+
+        await step("a lorebook list opened from SillyTavern's own popup is on top and works: pick, ✕, Escape and Back", async () => {
+            const world = () => page.evaluate(() => SillyTavern.getContext().characters.find(character => character.name === 'Seraphina')?.data?.extensions?.world || '');
+            const was = await world();
+            const list = async () => {
+                await page.locator('dialog.popup[open] .pt-picker-single .pt-single').first().click();
+                await waitFor(page, 'the list', () => document.getElementById('pt-sheet')?.open);
+                await page.waitForTimeout(350);
+            };
+            const gone = label => waitFor(page, `${label} closes the list only`, () => !document.getElementById('pt-sheet') && !!document.querySelector('dialog.popup[open]'));
+            try {
+                await page.evaluate(async () => {
+                    const c = SillyTavern.getContext();
+                    await c.selectCharacterById(c.characters.findIndex(character => character.name === 'Seraphina'));
+                });
+                await page.waitForTimeout(1500);
+                await page.evaluate(() => document.getElementById('world_button').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })));
+                await waitFor(page, "SillyTavern's popup", () => !!document.querySelector('dialog.popup[open] .pt-picker-single'));
+                await page.waitForTimeout(400);
+                await list();
+                await page.screenshot({ path: `${OUT}/${layout}-popup-list.png` });
+                await page.locator('#pt-sheet .pt-overlay-close, #pt-sheet .pt-close').first().click();
+                await gone('✕');
+                await list();
+                await page.keyboard.press('Escape');
+                await gone('Escape');
+                if (phone) {
+                    await list();
+                    await page.goBack().catch(() => {});
+                    await gone('Back');
+                }
+                await list();
+                await page.locator('#pt-sheet').getByText('Eldoria', { exact: true }).click();
+                await waitFor(page, 'the lorebook is picked', () => document.querySelector('dialog.popup[open] .pt-picker-single .pt-single-label')?.textContent === 'Eldoria');
+            } finally {
+                await page.evaluate(async name => {
+                    document.querySelector('#pt-sheet .pt-overlay-close')?.click();
+                    document.querySelector('dialog.popup[open] .popup-button-ok')?.click();
+                    await new Promise(resolve => setTimeout(resolve, 800));
+                    const c = SillyTavern.getContext();
+                    await c.writeExtensionField(c.characters.findIndex(character => character.name === 'Seraphina'), 'world', name);
+                    document.getElementById('option_close_chat')?.click();
+                }, was);
+                await page.waitForTimeout(1200);
+            }
         });
 
         await step('no errors from Pocket Tavern', async () => {

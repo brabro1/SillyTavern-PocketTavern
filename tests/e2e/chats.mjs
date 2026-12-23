@@ -2,14 +2,15 @@
 // pinned and recent chats grouped by character, a row's ⋯, Search everything, opening a chat and coming
 // back, desktop's panel, welcome and home button, and start-up. Test SillyTavern only; the two chats it
 // makes for this are deleted afterwards.
-//   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/chats.mjs
-import { chromium, devices } from 'playwright';
+//   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/chats.mjs   (LAYOUT=phone or desktop runs one; ENGINE=webkit runs in Safari's engine)
+import { chromium, devices, webkit } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
 const ST_URL = process.env.ST_URL || 'http://127.0.0.1:8000';
 const OUT = 'results/chats';
 mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
+const safari = process.env.ENGINE === 'webkit';
+const browser = await (safari ? webkit.launch() : chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined }));
 let failed = 0;
 
 async function step(name, fn) {
@@ -118,7 +119,7 @@ const made = await makeChats();
 for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'desktop'])) {
     const phone = layout === 'phone';
     const context = await browser.newContext(phone
-        ? { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }
+        ? { ...devices[safari ? 'iPhone 14' : 'Pixel 7'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }
         : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     // Every frame of the first seconds: is SillyTavern's Characters panel visible?
     await context.addInitScript(() => {
@@ -143,6 +144,57 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         await waitFor(page, 'wait 1', () => document.documentElement.classList.contains('pt-on') && SillyTavern.getContext().characters.length, null, 60000);
         await page.waitForTimeout(5000);
         await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
+
+        await step('the first seconds: Chats shows while SillyTavern still starts, a chat tapped then opens when it is ready, and off leaves nothing behind', async () => {
+            // TauriTavern reads the characters and takes its splash screen away before any extension runs.
+            if (await page.evaluate(() => '__TAURITAVERN__' in window)) return;
+            const early = await context.newPage();
+            let recent = 0;
+            early.on('request', request => { if (request.url().endsWith('/api/chats/recent')) recent++; });
+            // SillyTavern is kept waiting for its characters, and nothing this page changes is saved.
+            await early.route('**/api/characters/all', async route => {
+                await new Promise(resolve => setTimeout(resolve, 2500));
+                await route.continue().catch(() => {});
+            });
+            await early.route('**/api/settings/save', route => route.fulfill({ json: { result: 'ok' } }));
+            const isEarly = () => document.documentElement.classList.contains('pt-early') && document.querySelectorAll('.pt-chat-row-main').length > 0;
+            const seen = () => early.evaluate(() => {
+                const splash = document.querySelector('#loader');
+                return {
+                    line: document.querySelectorAll('.pt-early-line').length,
+                    marks: document.querySelectorAll('.pt-early, .pt-early-splash, .pt-early-wanted').length,
+                    splash: splash ? getComputedStyle(splash).opacity : '',
+                };
+            });
+            try {
+                await early.goto(ST_URL, { waitUntil: 'domcontentloaded' });
+                await waitFor(early, 'Chats while starting', isEarly, null, 60000);
+                await early.screenshot({ path: `${OUT}/${layout}-starting.png` });
+                const start = await seen();
+                if (start.line !== 1 || start.splash !== '0') throw new Error(`starting: ${JSON.stringify(start)}`);
+                const asked = await early.evaluate(() => {
+                    const row = document.querySelector('.pt-chat-row-main');
+                    const box = row.getBoundingClientRect();
+                    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+                });
+                await (phone ? early.touchscreen.tap(asked.x, asked.y) : early.mouse.click(asked.x, asked.y));
+                await waitFor(early, 'the tapped chat is marked', () => !!document.querySelector('.pt-early-wanted'));
+                await waitFor(early, 'the tapped chat opened', () => SillyTavern.getContext().getCurrentChatId?.() !== undefined, null, 30000);
+                const ready = await seen();
+                if (ready.line || ready.marks) throw new Error(`left behind: ${JSON.stringify(ready)}`);
+                if (recent > 3) throw new Error(`asked for the recent chats ${recent} times`);
+
+                await early.goto('about:blank');
+                await early.goto(ST_URL, { waitUntil: 'domcontentloaded' });
+                await waitFor(early, 'Chats while starting again', isEarly, null, 60000);
+                await early.evaluate(() => document.getElementById('pt_enabled').click());
+                await waitFor(early, "SillyTavern's splash screen is back", () => getComputedStyle(document.querySelector('#loader')).opacity === '1');
+                const off = await seen();
+                if (off.line || off.marks) throw new Error(`off while starting: ${JSON.stringify(off)}`);
+            } finally {
+                await early.close();
+            }
+        });
 
         await step("start-up with no chat open: Chats itself, filling the window, and SillyTavern's Characters panel never flashes (issue #21)", async () => {
             const start = await page.evaluate(() => ({
@@ -319,6 +371,9 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
 
         await step("a row's ⋯ offers New chat, All chats, Pin, Rename and Delete, and does not open the chat", async () => {
             const menuOf = async row => {
+                // Rows get their real height as they come on screen, and Safari moves the ones after them then.
+                await row.locator('.pt-rc-more').evaluate(button => button.scrollIntoView({ block: 'center' }));
+                await page.waitForTimeout(200);
                 await row.locator('.pt-rc-more').click();
                 await waitFor(page, 'wait 2', () => !!document.querySelector('#pt-sheet .pt-list-row'));
                 const items = await page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(el => el.textContent));

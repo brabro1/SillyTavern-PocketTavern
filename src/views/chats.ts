@@ -2,6 +2,7 @@
 // pinned chats and recent chats under date headers. With search text, results are grouped by kind: Places, Characters,
 // Chats, Lorebooks, Settings. On a phone it is the place's own screen; on desktop it fills the panel
 // beside the chat. Every action comes from the shell, which runs SillyTavern's own functions.
+import { safe } from '../core/lifecycle.ts';
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { avatar } from '../ui/avatar.ts';
@@ -120,6 +121,19 @@ export function chatsPage(actions: {
             });
             body.append(h('div', { class: 'pt-chats-search' }, [search]), results);
 
+            /** What there is to find is gathered when the search field is tapped, so it is there with the first letter. */
+            const loadIndex = () => {
+                if (index || indexLoading) return;
+                indexLoading = true;
+                actions.searchIndex().then(items => {
+                    index = items;
+                    cachedIndex = items;
+                    cachedIndexAt = Date.now();
+                    if (results.isConnected && query) draw();
+                });
+            };
+            input.addEventListener('focus', safe('chats search', loadIndex));
+
             /** A chat in the dropdown under its character: the character is named above it, so it says which chat it is. */
             const otherRow = (chat: RecentChat) => chatRow({
                 who: chatTitle(chat.file_name).text,
@@ -163,21 +177,24 @@ export function chatsPage(actions: {
                 const key = ownerKey(latest);
                 const card = h('div', { class: 'pt-chat-group-card' }, [row(latest)]);
                 const action = (icon: string, label: string, run: (chat: RecentChat) => void) => h('button', { type: 'button', class: 'pt-chat-group-action pt-focus pt-press', onclick: () => run(latest) }, [svgIcon(icon), h('span', { text: label })]);
-                const panel = h('div', { class: 'pt-chat-group-panel' }, [
-                    h('div', { class: 'pt-chat-group-actions' }, [
+                const panel = h('div', { class: 'pt-chat-group-panel' });
+                /** Its rows are made when it first opens: most stay closed. */
+                const fill = () => {
+                    if (panel.firstChild) return;
+                    panel.append(h('div', { class: 'pt-chat-group-actions' }, [
                         action('plus', 'New chat', actions.withOwner.newChat),
                         action('history', 'All chats', actions.withOwner.allChats),
                         actions.withOwner.character && !latest.group ? action('user', 'Character', actions.withOwner.character) : null,
-                    ]),
-                    ...chats.slice(1).map(otherRow),
-                ]);
+                    ]), ...chats.slice(1).map(otherRow));
+                };
                 const name = actions.owner(latest).name;
                 const toggle = h('button', { type: 'button', class: 'pt-chat-group-toggle pt-focus' }, [
                     h('span', { class: 'pt-chat-group-count', raw: chats.length === 2 ? t('1 more chat') : t('{count} more chats', { count: chats.length - 1 }) }),
                     svgIcon('chevron-down', 'pt-chat-group-chevron'),
                 ]);
                 toggle.setAttribute('aria-label', `${toggle.textContent} · ${name}`);
-                const setOpen = (open: boolean | undefined) => {
+                const setOpen = (open: boolean) => {
+                    if (open) fill();
                     card.classList.toggle('pt-chat-group-card--open', open);
                     toggle.setAttribute('aria-expanded', String(open));
                     if (open) openGroups.add(key);
@@ -389,15 +406,7 @@ export function chatsPage(actions: {
                     const haystack = normalize(text);
                     return words.every(word => haystack.includes(word));
                 };
-                if (!index && !indexLoading) {
-                    indexLoading = true;
-                    actions.searchIndex().then(items => {
-                        index = items;
-                        cachedIndex = items;
-                        cachedIndexAt = Date.now();
-                        if (results.isConnected && query) draw();
-                    });
-                }
+                if (!index) loadIndex();
                 const found: Record<string, SearchItem[]> = { place: [], character: [], lorebook: [], setting: [] };
                 for (const item of index ?? []) {
                     if (found[item.kind].length < LIMITS[item.kind] && hit(item.text)) found[item.kind].push(item);
@@ -423,7 +432,7 @@ export function chatsPage(actions: {
 
             const listSig = (list: RecentChat[] | null) => {
                 if (!Array.isArray(list)) return 'null';
-                return `${viewMode()}|${showAll ? 1 : 0}|${list.length}|${list.map(c => `${c.group ?? c.avatar ?? ''}:${c.file_name}:${c.last_mes ?? ''}:${c.chat_items ?? ''}:${actions.isOpen(c) ? 1 : 0}:${actions.isPinned(c) ? 1 : 0}:${String(c.mes ?? '').slice(0, 40)}`).join('\u0001')}`;
+                return `${viewMode()}|${showAll ? 1 : 0}|${list.length}|${list.map(c => `${c.group ?? c.avatar ?? ''}:${c.file_name}:${c.last_mes ?? ''}:${c.chat_items ?? ''}:${actions.isOpen(c) ? 1 : 0}:${actions.isPinned(c) ? 1 : 0}:${actions.owner(c).name}:${String(c.mes ?? '').slice(0, 40)}`).join('\u0001')}`;
             };
             const draw = () => {
                 if (!query) drawnSig = listSig(chats);

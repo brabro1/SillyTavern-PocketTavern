@@ -1,0 +1,65 @@
+/* While SillyTavern starts (src/shell/early.ts, DESIGN.md → Starting): its splash screen stays open but see-through,
+   so Chats is on screen already, with a line at the top. */
+
+html.pt-early #preloader {
+    display: none;
+}
+
+html.pt-on .pt-early-splash,
+html.pt-on .pt-early-splash::backdrop {
+    background: none !important; /* beats .transparent_dialogue_popup and themes that colour every popup */
+    backdrop-filter: none !important; /* beats .popup::backdrop */
+}
+
+html.pt-on .pt-early-splash {
+    box-shadow: none;
+    touch-action: none;
+}
+
+html.pt-on .pt-early-splash #loader {
+    opacity: 0 !important; /* beats #loader's own fade, set on the element */
+}
+
+/* SillyTavern waits for this fade before it says it is ready. */
+html.pt-on #loader #load-spinner {
+    transition: none;
+}
+
+.pt-early-line {
+    position: fixed;
+    top: calc(var(--topBarBlockSize) - 2px);
+    inset-inline: 0;
+    z-index: var(--pt-z-bars);
+    height: 2px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.pt-early-line::after {
+    display: block;
+    width: 40%;
+    height: 100%;
+    border-radius: 1px;
+    background: var(--pt-accent);
+    content: '';
+    animation: pt-early 1.2s ease-in-out infinite;
+}
+
+/* Whether an AI is connected is not known yet. */
+html.pt-early .pt-tab-alert .pt-tab-icon::after {
+    content: none;
+}
+
+/* The chat or tab you tapped, until SillyTavern can open it. */
+.pt-early-wanted {
+    animation: pt-early-wanted 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes pt-early {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
+}
+
+@keyframes pt-early-wanted {
+    to { opacity: 0.55; }
+}

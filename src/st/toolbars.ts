@@ -4,9 +4,11 @@
 // SillyTavern's own hidden button; nothing of SillyTavern's is moved. SillyTavern's buttons are hidden by CSS
 // keyed on `.pt-tb-managed` (styles/st/ai.css, styles/st/lorebooks.css, styles/st/formatting.css), so turning off
 // removes our row and shows them again.
-import { h } from '../core/dom.ts';
+import { h, mark } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
+import { currentPageId } from '../shell/pages.ts';
+import { isFloatingWindowOpen } from '../shell/windows.ts';
 import { CONNECTION_PROFILE_BUTTONS, CONNECTION_PROFILES, LOREBOOK_BUTTONS, PROMPT_LIST, PROMPT_LIST_BUTTONS, PROMPT_LIST_FOOTER, QUICK_REPLY_BUTTONS, QUICK_REPLY_PAGE, QUICK_REPLY_SET, WORLD_INFO_DRAWER } from './selectors.ts';
 
 import type { AppDeps } from '../core/deps.ts';
@@ -151,9 +153,9 @@ const TOOLBARS: Toolbar[] = [
 ];
 
 /** What is drawn again on its own, taking our row with it: SillyTavern's prompt list and Quick Reply's page. The row goes back before the next frame. */
-const REDRAWN: { find: () => HTMLElement | null; subtree: boolean; observer: MutationObserver | null; target: HTMLElement | null }[] = [
-    { find: () => document.getElementById(PROMPT_LIST), subtree: true, observer: null, target: null },
-    { find: () => document.querySelector(QUICK_REPLY_PAGE), subtree: false, observer: null, target: null },
+const REDRAWN: { page: string; find: () => HTMLElement | null; subtree: boolean; observer: MutationObserver | null; target: HTMLElement | null; timer: number }[] = [
+    { page: 'ai-config-button', find: () => document.getElementById(PROMPT_LIST), subtree: true, observer: null, target: null, timer: 0 },
+    { page: 'extensions-settings-button', find: () => document.querySelector(QUICK_REPLY_PAGE), subtree: false, observer: null, target: null, timer: 0 },
 ];
 
 function watchRedrawn() {
@@ -162,10 +164,17 @@ function watchRedrawn() {
         if (watch.target === target) continue;
         watch.observer?.disconnect();
         watch.target = target;
-        watch.observer = target && new MutationObserver(safe('a redrawn page', () => {
+        const again = safe('a redrawn page', () => {
+            if (!deps.active() || !target) return;
             // Its switches and their notes were drawn again too.
             if (!watch.subtree) deps.describeSettings(target);
             syncToolbars();
+        });
+        watch.observer = target && new MutationObserver(safe('a redrawn page', () => {
+            window.clearTimeout(watch.timer);
+            if (currentPageId() === watch.page || isFloatingWindowOpen(watch.page)) again();
+            // Out of sight they are drawn many times for one chat: once at the end is enough.
+            else watch.timer = window.setTimeout(again, 300);
         }));
         watch.observer?.observe(target!, { childList: true, subtree: watch.subtree });
     }
@@ -173,6 +182,7 @@ function watchRedrawn() {
 
 export function teardownToolbars() {
     for (const watch of REDRAWN) {
+        window.clearTimeout(watch.timer);
         watch.observer?.disconnect();
         watch.observer = watch.target = null;
     }
@@ -225,7 +235,7 @@ function build(spec: Toolbar, host: Element) {
         },
     }, [deps.ui('ellipsis')]);
     host.after(h('div', { class: `pt-preset-actions pt-tb pt-tb--${spec.key}` }, [...spec.pills.map(pill), more].filter(Boolean)));
-    for (const node of spec.marks()) node?.classList.add('pt-tb-managed');
+    for (const node of spec.marks()) mark(node, 'pt-tb-managed');
 }
 
 /** Builds each toolbar whose SillyTavern row exists; cheap when they are already there. */

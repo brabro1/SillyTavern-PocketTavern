@@ -2230,4 +2230,7 @@ export default {
     "Off, it waits until you press Give me ideas. On, each opening is one more request to your AI.": "عند الإيقاف ينتظر حتى تضغط «أعطني أفكارًا». عند التشغيل، كل فتح هو طلب إضافي للذكاء الاصطناعي.",
     "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long. Each time is one more request to your AI.": "يعيد قراءة كل جزء ويعيد كتابة العبارات المستهلكة والكلام على لسانك وما ينقص أو يطول. كل مرة هي طلب إضافي للذكاء الاصطناعي.",
     "None of these asks your AI by itself. It is asked when you press a button, or as often as you choose here.": "لا شيء منها يسأل الذكاء الاصطناعي من تلقاء نفسه. يُسأل عندما تضغط زرًا، أو بالوتيرة التي تختارها هنا.",
+    "SillyTavern is starting": "يجري تشغيل SillyTavern",
+    '{from}–{to} of {total}': '{from}–{to} من {total}',
+    'Characters on one page': 'الشخصيات في الصفحة الواحدة',
 };

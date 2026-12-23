@@ -15,6 +15,7 @@ import * as esbuild from 'esbuild';
 import { readdir, readFile, rm, mkdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeOutSelectors } from './build-css.mjs';
 
 const ROOT = fileURLToPath(new URL('./', import.meta.url));
 const OUT = join(ROOT, 'dist');
@@ -56,12 +57,21 @@ const jsOptions = {
     banner: { js: `// ${BANNER}` },
 };
 
+/** Selectors written the way browsers match them fastest (build-css.mjs). */
+const fastSelectors = {
+    name: 'fast-selectors',
+    setup(build) {
+        build.onLoad({ filter: /\.css$/ }, async ({ path }) => ({ contents: writeOutSelectors(await readFile(path, 'utf8')), loader: 'css' }));
+    },
+};
+
 const cssOptions = {
     ...shared,
     // Spaces and comments only: values stay exactly as written (0.84, not .84), because themes, extensions and
     // tests read Pocket Tavern's custom properties back. Shortening them saved 0.3%.
     minify: false,
     minifyWhitespace: true,
+    plugins: [fastSelectors],
     entryPoints: { style: 'styles/index.css' },
     outdir: 'dist',
     entryNames: '[name]',
@@ -127,7 +137,7 @@ if (verify) {
     });
     const contexts = await Promise.all([
         esbuild.context({ ...jsOptions, plugins: [report('js')] }),
-        esbuild.context({ ...cssOptions, plugins: [report('css')] }),
+        esbuild.context({ ...cssOptions, plugins: [fastSelectors, report('css')] }),
     ]);
     await Promise.all(contexts.map(context => context.watch()));
     console.log('Watching src/, styles/, locales/ and changelog.ts. Ctrl+C stops.');

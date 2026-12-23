@@ -21,6 +21,7 @@ Pocket Tavern 3.0.0 shipped on 2026-11-27: the 2.x app was carved into the struc
 manifest.json         names dist/index.js and dist/style.css
 dist/                 the build: what SillyTavern loads. Committed, never edited by hand
 build.mjs             builds src/ and styles/ into dist/ (npm run build, npm run watch)
+build-css.mjs         writes `:is(a, b)` selectors out one by one, which browsers match much faster
 tsconfig.json         the type check: strict, erasable syntax only (npm run typecheck)
 index.js              forwards to dist/index.js, for installs whose manifest named index.js
 src/
@@ -138,6 +139,12 @@ Never copy SillyTavern's markup into a Pocket Tavern view, and never keep a seco
   - While a reply streams, work stays O(1): never run `querySelectorAll` per streamed token.
   - Auto-scroll only when the user is already at the bottom.
   - Load heavy or rare things (locales, translation, the picture viewer) when first needed.
+  - Pocket Tavern loads first (`loading_order` in `manifest.json`) and shows Chats while SillyTavern still starts (`src/shell/early.ts`). Nothing that runs then may need characters, chats or another extension to be there yet.
+  - Work that can take longer than a frame runs in turns, or starts when it becomes likely (Search everything reads the settings when its field is tapped, not on the first letter).
+  - Never ask the server for every character (`getCharacters`) after changing one: `getOneCharacter`.
+  - Pages nobody is looking at wait: bring them up to date when they open, or once the changes have settled.
+  - Change a class on SillyTavern's elements only when it really changes: `mark()` / `unmark()` from `src/core/dom.ts`, or `classList.toggle(name, on)`. On an element that holds a lot, use an attribute (`data-pt-…`) instead (section 9).
+  - Never ask the browser for a size, a position or a computed style in the middle of changing the page. Read everything first and write after (a loop that reads a computed style and then marks each row froze Extensions for 0.6 s on a phone), let a `ResizeObserver` or a passive `scroll` listener hand you the number, or keep what you already know.
   - Measure "performance" changes with `perf.mjs` before keeping them.
 - **Accessibility:**
   - Touch targets are 44×44px or more.
@@ -254,6 +261,8 @@ Each of these broke a release once, ours or another SillyTavern interface's.
 - **Other extensions:** stand-ins are not enough. Moonlit Echoes' mask hid the editor's buttons and its `!important` variables shrank the top bar. Popups are not always `<dialog>` (Guided Generations uses `.gg-popup`). Buttons added next to Send squeeze it, so measure the tool row at 320, 360 and 412 wide with the extensions on. Install the common extensions and look before writing a general rule for "anything an extension adds".
 - **Older SillyTavern rules break newer SillyTavern.** When something is cut off, walk up from the element printing each parent's height, max-height and overflow. Pages made from SillyTavern's `.drawer-content` must undo its `min-width: 450px` and its max-height cap.
 - **Popups are pinned to all four edges:** use `height: fit-content` with `inset: 0; margin: auto`, never `height: auto`.
+- **Every class change on SillyTavern's elements is expensive.** SillyTavern's `keyboard.js` watches the whole page for class changes and new elements, and looks through **everything inside** each one, about 25 times. It does so for `classList.add` of a class that is already there too. Marking the Extensions page again on every change made it look through 58,000 elements during one start. Attributes are not watched.
+- **A rule that ends in `:is(a, b)` is tried on every element**, because the browser cannot file it under a name. The build writes such lists out (`build-css.mjs`), but not `:is()` in the middle of a selector, and not lists after `:not()` or `:has()`: end selectors in one plain id, class or attribute.
 - **Relative colours:** `rgb(from X r g b)` keeps X's alpha. Write `/ 1` for a solid colour, and read the computed `backgroundColor`, not the token text.
 - **SillyTavern copies every `:hover` rule** into a `:focus-visible` twin (its `dynamic-styles.js`). Never put `:hover` inside `:not()`: the twin then matches while the element is hovered. Write the quiet state plainly and the hovered state with `:is(:hover, :focus-within)`.
 - **Custom properties that change while you use the app never live on `<html>` or `<body>`.** They inherit, so each change restyles every element on the page (the tab bar tucking away cost 7 ms per toggle with a long chat, 30 ms or more on a phone). Register them with `@property { inherits: false }` and set them on the elements that use them (`--pt-bottom`, `--pt-page-h`, the iPhone keyboard's `--pt-ios-top` / `--pt-ios-h`). A selector in such a list ends in an id, a class or an attribute, never a bare tag (`#movingDivs > div` made every change re-check every `div`). Avoid `:has()` on big containers too (`#top-settings-holder:has(…)` re-ran on every change inside the pages). Measure a class toggle with a forced `offsetHeight` before and after.

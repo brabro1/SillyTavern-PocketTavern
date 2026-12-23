@@ -2230,4 +2230,7 @@ export default {
     "Off, it waits until you press Give me ideas. On, each opening is one more request to your AI.": "Desactivado, espera a que pulses Dame ideas. Activado, cada vez que se abre es una petición más a tu IA.",
     "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long. Each time is one more request to your AI.": "Relee cada parte y reescribe frases gastadas, lo que habla por ti y lo que falta o sobra. Cada vez es una petición más a tu IA.",
     "None of these asks your AI by itself. It is asked when you press a button, or as often as you choose here.": "Ninguna le pregunta a tu IA por su cuenta. Se le pregunta cuando pulsas un botón o con la frecuencia que elijas aquí.",
+    "SillyTavern is starting": "SillyTavern se está iniciando",
+    '{from}–{to} of {total}': '{from}–{to} de {total}',
+    'Characters on one page': 'Personajes por página',
 };

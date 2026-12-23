@@ -26,8 +26,8 @@ export function scrollRow(track: HTMLElement): HTMLElement {
         wrap.classList.toggle('pt-scroll-row--end', at < max - 4);
     };
     track.addEventListener('scroll', safe('quick picks', sync), { passive: true });
-    requestAnimationFrame(safe('quick picks', sync));
-    // The room it has changes too (a panel opens beside it). Taken out of the page it gets one last call and stops.
+    // Measured when the browser has just laid the row out, so nothing is worked out twice: once when it appears, and
+    // when the room it has changes (a panel opens beside it). Taken out of the page it gets one last call and stops.
     const resized = new ResizeObserver(safe('quick picks', () => {
         if (track.isConnected) sync();
         else resized.disconnect();

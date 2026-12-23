@@ -2230,4 +2230,7 @@ export default {
     "Off, it waits until you press Give me ideas. On, each opening is one more request to your AI.": "Если выключено, ждёт нажатия «Предложить идеи». Если включено, каждое открытие — ещё один запрос к ИИ.",
     "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long. Each time is one more request to your AI.": "Перечитывает каждую часть и переписывает избитые фразы, слова за вас и то, чего не хватает или слишком много. Каждый раз — ещё один запрос к ИИ.",
     "None of these asks your AI by itself. It is asked when you press a button, or as often as you choose here.": "Ничто здесь не обращается к ИИ само. Запрос идёт, когда вы нажимаете кнопку, или так часто, как вы выберете здесь.",
+    "SillyTavern is starting": "SillyTavern запускается",
+    '{from}–{to} of {total}': '{from}–{to} из {total}',
+    'Characters on one page': 'Персонажей на странице',
 };

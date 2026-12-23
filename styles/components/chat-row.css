@@ -222,7 +222,7 @@ html.pt-rtl .pt-bubble {
 }
 
 /* Room for ⋯ at the end of the title line. */
-.pt-chat-row:has(> .pt-rc-more) .pt-rc-line {
+.pt-chat-row--menu .pt-rc-line {
     padding-inline-end: var(--pt-space-8);
 }
 

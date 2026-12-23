@@ -211,7 +211,8 @@ export function openFullscreenEditor(source: EditorSource | null, trigger: HTMLE
 export function onEditorMaximizeClick(event: MouseEvent) {
     if (!deps?.active() || !deps.settings().touchSizing) return;
     const trigger = (event.target as Element).closest?.<HTMLElement>(`${EDITOR_MAXIMIZE}, ${TAURITAVERN_EXPAND}`);
-    if (!trigger) return;
+    // Inside one of SillyTavern's popups ours would open behind it; SillyTavern's own opens on top.
+    if (!trigger || trigger.closest('dialog')) return;
     const broId = trigger.matches(TAURITAVERN_EXPAND) ? 'send_textarea' : trigger.getAttribute('data-for');
     const source = broId ? document.getElementById<EditorSource>(broId) : null;
     if (!source) return;

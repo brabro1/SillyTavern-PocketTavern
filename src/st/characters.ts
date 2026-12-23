@@ -458,12 +458,27 @@ export function pickCharacterLorebook(chid: string | number | null) {
     pickPeekedLorebook(chid);
 }
 
-/** ★ for any character, without opening its chat: SillyTavern's own favourite toggle, then its list again. */
+/**
+ * ★ for any character, without opening its chat: SillyTavern's own favourite toggle, then this one character again.
+ * (getCharacters would ask the server for every character there is.)
+ */
 export async function favoriteCharacter(chid: string | number | null) {
-    const { CharacterContextMenu } = await import('/scripts/BulkEditOverlay.js');
-    await CharacterContextMenu.favorite(Number(chid));
-    await ctx().getCharacters();
-    if (currentPageId() === 'pt-character') refreshOwnPage();
+    const avatar = ctx().characters?.[chid as number]?.avatar;
+    if (!avatar) return;
+    const [{ CharacterContextMenu }, st] = await Promise.all([import('/scripts/BulkEditOverlay.js'), import('/script.js')]);
+    try {
+        await CharacterContextMenu.favorite(Number(chid));
+    } catch (error) {
+        // Saved, but SillyTavern then marks the character's row in its list, which has none for one on another page of it.
+        console.debug('[Pocket Tavern]', error);
+    }
+    if (typeof st.getOneCharacter === 'function' && typeof st.printCharactersDebounced === 'function') {
+        await st.getOneCharacter(avatar);
+        // Its editor holds the old ★ and would save it back.
+        if (!ctx().groupId && String(ctx().characterId) === String(chid)) st.select_selected_character(Number(chid), { switchMenu: false });
+        st.printCharactersDebounced();
+    } else await ctx().getCharacters();
+    if (currentPageId() === 'pt-character' || isFloatingWindowOpen('pt-character')) refreshOwnPage();
 }
 
 /** The character's lorebook, picked from every lorebook and saved on the character (SillyTavern's writeExtensionField). */
@@ -480,10 +495,12 @@ async function pickPeekedLorebook(chid: string | number | null) {
     const current = character.data?.extensions?.world ?? '';
     const choose = async (name: unknown) => {
         closeSheet(true);
-        await context.writeExtensionField(Number(chid), 'world', name);
+        const saved = context.writeExtensionField(Number(chid), 'world', name);
+        // The character has it at once; the page does not wait for the server.
+        if (currentPageId() === 'pt-character' || isFloatingWindowOpen('pt-character')) refreshOwnPage();
+        await saved;
         document.getElementById('world_button')?.classList.toggle('world_set', !!name);
         globalThis.toastr?.success(name ? t('{name} now uses this lorebook.', { name: character.name }) : t('{name} has no lorebook now.', { name: character.name }), '', { timeOut: 2500 });
-        if (currentPageId() === 'pt-character' || isFloatingWindowOpen('pt-character')) refreshOwnPage();
     };
     showSheet(new deps.MenuSheet({
         title: t('Lorebook'),
@@ -985,7 +1002,7 @@ function restoreCharToolbar() {
     document.getElementById('pt_char_toolbar')?.remove();
 }
 
-/** Sort and view: Grid or List (SillyTavern's own toggle), then every sort order SillyTavern offers. */
+/** Sort and view: Grid or List (SillyTavern's own toggle), every sort order SillyTavern offers, and the page size. */
 function openSortSheet() {
     const select = document.getElementById<HTMLSelectElement>('character_sort_order');
     if (!select) return;
@@ -1016,6 +1033,11 @@ function openSortSheet() {
             ] }));
             // SillyTavern's own option names (already in the person's language).
             body.append(listGroup({ header: 'Sort by', rows: options.map(option => choice(option.textContent.trim(), 'sort', option.value === select.value, () => pickFromSelect(select, option.value), true)) }));
+            // How many characters one page of the list holds: SillyTavern's own choice, from beside its page arrows.
+            const size = document.querySelector<HTMLSelectElement>('#rm_print_characters_pagination select');
+            if (size) {
+                body.append(listGroup({ header: 'Characters on one page', rows: [...size.options].map(option => choice(option.value, 'users', option.value === size.value, () => pickFromSelect(size, option.value), true)) }));
+            }
         },
     }));
 }
@@ -1083,11 +1105,15 @@ function updateCharPaging() {
         const item = box?.querySelector(selector);
         return !!item && !item.classList.contains('disabled');
     };
-    const numbers = (box?.querySelector('.paginationjs-nav')?.textContent ?? '').match(/\d+/g)?.map(Number) ?? [];
+    const numbers = (box?.querySelector('.paginationjs > .paginationjs-nav')?.textContent ?? '').match(/\d+/g)?.map(Number) ?? [];
     const many = (box?.querySelectorAll('li.paginationjs-page').length as number) > 1
         || can('.paginationjs-prev') || can('.paginationjs-next')
         || (numbers.length >= 3 && numbers[1] < numbers[2]);
     holder.classList.toggle('pt-one-page', !many);
+    // "1-50 .. 161" said in words (the styles show this in its place).
+    const nav = box?.querySelector('.paginationjs > .paginationjs-nav');
+    const label = numbers.length >= 3 ? t('{from}–{to} of {total}', { from: numbers[0], to: numbers[1], total: numbers[2] }) : '';
+    if (nav && nav.dataset.ptRange !== label) nav.dataset.ptRange = label;
 }
 
 function setCardTab(key: string, scroll = true) {

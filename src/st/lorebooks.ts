@@ -5,7 +5,7 @@
 // Moved here from the 2.x app (M5); every callback it hands out goes through safe()
 // (src/core/lifecycle.ts).
 import { t } from '../core/i18n.ts';
-import { h } from '../core/dom.ts';
+import { h, mark } from '../core/dom.ts';
 import { overlayHead, wireOverlay } from '../shell/overlay.ts';
 import { refreshOwnPage } from '../shell/page.ts';
 import { isFloatingWindowOpen, syncFloatingWindowHeaders } from '../shell/windows.ts';
@@ -150,7 +150,7 @@ class Picker {
         this.root = h('div', { class: `pt-picker ${this.multi ? 'pt-picker-multi' : 'pt-picker-single'}`, 'data-pt': '1' });
         const anchor = select.nextElementSibling?.classList.contains('select2') ? select.nextElementSibling : select;
         anchor.after(this.root);
-        select.classList.add('pt-native-hidden');
+        mark(select, 'pt-native-hidden');
         $j()(select).on('change.pt', safe(SOURCE, this.onChange));
         this.optionObserver = new MutationObserver(safe(SOURCE, () => this.render()));
         this.optionObserver!.observe(select, { childList: true, subtree: true, characterData: true });

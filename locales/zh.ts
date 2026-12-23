@@ -2230,4 +2230,7 @@ export default {
     "Off, it waits until you press Give me ideas. On, each opening is one more request to your AI.": "关闭时，等你按下“给我点子”。开启时，每次打开都会多一次 AI 请求。",
     "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long. Each time is one more request to your AI.": "重读每个部分，改写陈词滥调、替你说的话，以及缺少或过长的内容。每次都会多一次 AI 请求。",
     "None of these asks your AI by itself. It is asked when you press a button, or as often as you choose here.": "这些功能都不会自行请求 AI。只有在你按下按钮时，或按你在这里选择的频率才会请求。",
+    "SillyTavern is starting": "SillyTavern 正在启动",
+    '{from}–{to} of {total}': '{from}–{to}，共 {total}',
+    'Characters on one page': '每页角色数',
 };

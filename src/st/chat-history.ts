@@ -1,7 +1,7 @@
 // SillyTavern's Chat history (the list of a character's chats) as Pocket Tavern's chat rows (src/ui/chat-row.ts),
 // grouped under date headers, each with a ⋯ menu that presses SillyTavern's own buttons for that chat (Settings →
 // Pocket Tavern → Chat list helpers). SillyTavern's rows stay in place, restyled.
-import { h } from '../core/dom.ts';
+import { h, mark } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { chatTitle, chatTitleNode, messageCount, previewBubble, rowMenuButton } from '../ui/chat-row.ts';
 import { listGroup, listRow } from '../ui/list.ts';
@@ -60,7 +60,7 @@ function undecorateRows(root: ParentNode = document) {
  */
 function decorateHistoryRow(block: HTMLElement) {
     if (block.querySelector(':scope > .pt-rc-body')) return;
-    block.classList.add('pt-rc');
+    mark(block, 'pt-rc');
     const fileName = block.getAttribute('file_name') ?? '';
     const head = h('div', { class: 'pt-rc-line' }, [chatTitleNode('b', 'pt-rc-title', fileName)]);
     if (block.hasAttribute('highlight')) head.append(h('span', { class: 'pt-rc-now', text: 'Open now' }));

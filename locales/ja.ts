@@ -2230,4 +2230,7 @@ export default {
     "Off, it waits until you press Give me ideas. On, each opening is one more request to your AI.": "オフなら「アイデアをもらう」を押すまで待ちます。オンだと、開くたびに AI へのリクエストが 1 回増えます。",
     "Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long. Each time is one more request to your AI.": "各部分を読み直し、使い古された表現、あなたの代わりに話す文、不足や長すぎる所を書き直します。毎回 AI へのリクエストが 1 回増えます。",
     "None of these asks your AI by itself. It is asked when you press a button, or as often as you choose here.": "どれも勝手に AI に問い合わせることはありません。ボタンを押したとき、またはここで選んだ頻度でだけ問い合わせます。",
+    "SillyTavern is starting": "SillyTavern を起動しています",
+    '{from}–{to} of {total}': '{from}–{to} / {total}',
+    'Characters on one page': '1ページのキャラクター数',
 };

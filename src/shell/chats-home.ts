@@ -13,7 +13,8 @@ import { isShown } from './history.ts';
 import { syncCharAccent } from '../features/char-accent.ts';
 import { syncChatCover } from '../features/chat-cover.ts';
 import { openLorebook } from '../st/lorebooks.ts';
-import { revealSetting, SEARCH_PAGES, settingItems } from '../st/settings.ts';
+import { SEARCH_PAGES, settingItemsInTurns } from '../st/setting-items.ts';
+import { revealSetting } from '../st/settings.ts';
 import { safe } from '../core/lifecycle.ts';
 
 import { createOffered } from '../features/create-options.ts';
@@ -36,13 +37,14 @@ export async function lorebookNames() {
     }
 }
 
-export function allSettingItems() {
+/** Every setting of every page. */
+async function allSettingItems() {
     const items = [];
     for (const pageId of SEARCH_PAGES) {
         const root = document.querySelector(`#${pageId} > .drawer-content`);
         if (!root) continue;
         const page = t(pageInfo(drawerById(pageId)!).title);
-        for (const item of settingItems(root)) items.push({ ...item, pageId, page });
+        for (const item of await settingItemsInTurns(root)) items.push({ ...item, pageId, page });
     }
     return items;
 }
@@ -118,8 +120,14 @@ export const chatsHome = {
     timer: 0,
     pinned: null as RecentChat[] | null,
     recent: [] as RecentChat[],
-    recentLoaded: false,
-    recentLoading: false,
+    /** Everything the server answered, also chats whose character is not loaded yet. */
+    all: null as RecentChat[] | null,
+    /** When it was asked for, and which pins it was asked with. */
+    allAt: 0,
+    allPins: '',
+    /** The last time a chat changed (markChatsChanged). */
+    changedAt: 0,
+    request: null as Promise<void> | null,
     homeTimer: 0,
     leaving: false,
     leaveTimer: 0,
@@ -182,46 +190,122 @@ async function loadPinnedChats() {
     return chatsHome.pinned;
 }
 
-const sameChat = (a: RecentChat, b: RecentChat) => a.file_name === b.file_name && ((a.group && String(a.group) === String(b.group)) || (!a.group && a.avatar === b.avatar));
+const chatKey = (chat: RecentChat) => `${ownerKey(chat)}\n${chat.file_name}`;
+
+/** What every row of the list asks, read from SillyTavern once per draw: a long list would ask it thousands of times. */
+let drawing: { characters: Map<string, string>; groups: Map<string, string>; pins: Set<string>; openOwner: string; openFile: string | undefined } | null = null;
+
+function rowFacts() {
+    if (drawing) return drawing;
+    const context = deps.context();
+    const open = context.characters?.[context.characterId as number]?.avatar;
+    drawing = {
+        characters: new Map((context.characters ?? []).map(character => [character.avatar, character.name])),
+        groups: new Map((context.groups ?? []).map(group => [String(group.id), group.name])),
+        pins: new Set((chatsHome.pinned ?? []).map(chatKey)),
+        openOwner: context.groupId ? `g:${context.groupId}` : `c:${open}`,
+        openFile: context.getCurrentChatId?.(),
+    };
+    // Only for the list being drawn right now.
+    queueMicrotask(() => {
+        drawing = null;
+    });
+    return drawing;
+}
 
 export function isPinnedChat(chat: RecentChat) {
-    return (chatsHome.pinned ?? []).some(pin => sameChat(pin, chat));
+    return rowFacts().pins.has(chatKey(chat));
+}
+
+/** The server reads every chat file to answer, so its answer is kept this long while no chat changes here. */
+const FRESH = 15000;
+/** SillyTavern saves a chat a moment after it changed: an answer from right after may still be the old one. */
+const SAVING = 3000;
+
+/** A chat was written to, made, renamed or deleted: the next Chats asks the server again. */
+export function markChatsChanged() {
+    chatsHome.changedAt = Date.now();
+}
+
+const isFresh = (pins: string) => !!chatsHome.all && Date.now() - chatsHome.allAt < FRESH && chatsHome.allAt - chatsHome.changedAt > SAVING && chatsHome.allPins === pins;
+
+async function askForChats(pinned: RecentChat[], pins: string) {
+    const at = Date.now();
+    const response = await fetch('/api/chats/recent', {
+        method: 'POST',
+        headers: deps.context().getRequestHeaders?.() ?? { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ max: 200, pinned }),
+        cache: 'no-cache',
+    });
+    if (!response.ok) return;
+    const list = await response.json();
+    chatsHome.all = Array.isArray(list) ? list : [];
+    chatsHome.allAt = at;
+    chatsHome.allPins = pins;
 }
 
 /** Recent chats, pinned first (SillyTavern's own endpoint, as its start screen asks for them). */
 export async function recentChatsForHome() {
-    chatsHome.recentLoading = true;
     const pinned = await loadPinnedChats();
-    try {
-        const response = await fetch('/api/chats/recent', {
-            method: 'POST',
-            headers: deps.context().getRequestHeaders?.() ?? { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ max: 200, pinned }),
-            cache: 'no-cache',
+    const pins = JSON.stringify(pinned);
+    if (!isFresh(pins)) {
+        // Drawn several times in a row (at start, when a chat closes), it is still one question.
+        chatsHome.request ??= askForChats(pinned, pins).catch(() => {}).finally(() => {
+            chatsHome.request = null;
         });
-        const list = response.ok ? await response.json() : [];
-        const context = deps.context();
-        const hasOwners = (context.characters?.length ?? 0) > 0 || (context.groups?.length ?? 0) > 0;
-        // Like the start screen: only chats whose character or group still exists.
-        const filtered = (Array.isArray(list) ? list : []).filter(chat => (chat.group
-            ? context.groups?.some(group => String(group.id) === String(chat.group))
-            : context.characters?.some(character => character.avatar === chat.avatar)));
-        chatsHome.recent = filtered;
-        // If characters have not finished loading yet on startup, keep recentLoaded false so we retry once they arrive.
-        chatsHome.recentLoaded = response.ok && (hasOwners || !Array.isArray(list) || list.length === 0);
-        return filtered;
+        await chatsHome.request;
+    }
+    const { characters, groups } = rowFacts();
+    // Like the start screen: only chats whose character or group still exists. While SillyTavern still starts
+    // it has not read them yet, and every chat shows.
+    const ready = characters.size + groups.size > 0;
+    chatsHome.recent = (chatsHome.all ?? []).filter(chat => !ready || (chat.group ? groups.has(String(chat.group)) : characters.has(chat.avatar!)));
+    if (ready) rememberNames(chatsHome.recent);
+    return chatsHome.recent;
+}
+
+const NAMES_KEY = 'pt_chat_names';
+let names: Record<string, string> | null = null;
+const ownerKey = (chat: RecentChat) => (chat.group ? `g:${chat.group}` : `c:${chat.avatar}`);
+
+/** Names a chat's file does not tell (a group, a renamed character), for Chats while SillyTavern still starts. */
+function rememberNames(chats: RecentChat[]) {
+    const { characters, groups } = rowFacts();
+    const found: Record<string, string> = {};
+    for (const chat of chats) {
+        const key = ownerKey(chat);
+        if (key in found) continue;
+        const name = chat.group ? groups.get(String(chat.group)) : characters.get(chat.avatar!);
+        if (name && name !== fileOwner(chat)) found[key] = name;
+    }
+    if (JSON.stringify(found) === JSON.stringify(rememberedNames())) return;
+    names = found;
+    try {
+        localStorage.setItem(NAMES_KEY, JSON.stringify(found));
     } catch {
-        return [];
-    } finally {
-        chatsHome.recentLoading = false;
+        // Full or blocked storage: the file's name shows for the first moment instead.
     }
 }
 
+function rememberedNames() {
+    if (names) return names;
+    try {
+        const saved: unknown = JSON.parse(localStorage.getItem(NAMES_KEY) ?? '{}');
+        names = saved && typeof saved === 'object' ? saved as Record<string, string> : {};
+    } catch {
+        names = {};
+    }
+    return names;
+}
+
+/** The character's name as its file has it. */
+const fileOwner = (chat: RecentChat) => String(chat.avatar ?? '').replace(/\.png$/i, '');
+
 export function chatOwner(chat: RecentChat) {
-    const context = deps.context();
-    if (chat.group) return { name: context.groups?.find(group => String(group.id) === String(chat.group))?.name ?? t('Group chat') };
-    const character = context.characters?.find(item => item.avatar === chat.avatar);
-    return { name: character?.name ?? '', picture: chat.avatar ? `/thumbnail?type=avatar&file=${encodeURIComponent(chat.avatar)}` : undefined };
+    const { characters, groups } = rowFacts();
+    const remembered = () => rememberedNames()[ownerKey(chat)];
+    if (chat.group) return { name: groups.get(String(chat.group)) ?? remembered() ?? t('Group chat') };
+    return { name: characters.get(chat.avatar!) ?? remembered() ?? fileOwner(chat), picture: chat.avatar ? `/thumbnail?type=avatar&file=${encodeURIComponent(chat.avatar)}` : undefined };
 }
 
 function chatFileId(chat: RecentChat) {
@@ -229,10 +313,8 @@ function chatFileId(chat: RecentChat) {
 }
 
 export function isOpenChat(chat: RecentChat) {
-    const context = deps.context();
-    if (context.getCurrentChatId?.() !== chatFileId(chat)) return false;
-    if (chat.group) return String(context.groupId) === String(chat.group);
-    return context.characters?.[context.characterId as number]?.avatar === chat.avatar;
+    const { openOwner, openFile } = rowFacts();
+    return openFile === chatFileId(chat) && openOwner === ownerKey(chat);
 }
 
 /**
@@ -375,7 +457,7 @@ export async function searchIndexForHome() {
         run: () => makingWay(() => openGroup(group.id)),
     }));
     const lorebooks = (await lorebookNames()).map((name: string) => ({ kind: 'lorebook', rawTitle: name, icon: 'book', text: name, run: () => openLorebook(name) }));
-    const found = allSettingItems().map(item => ({
+    const found = (await allSettingItems()).map(item => ({
         kind: 'setting',
         rawTitle: item.label,
         subtitle: [item.page, item.section].filter(Boolean).join(' › '),

@@ -831,7 +831,7 @@ html.pt-extnav #rm_extensions_block .pt-ext-row > .inline-drawer-header > .pt-ex
     padding-inline-end: 0;
 }
 
-html.pt-extnav #rm_extensions_block :is(#extensions_settings, #extensions_settings2).pt-ext-list {
+html.pt-extnav #rm_extensions_block :is(#extensions_settings, #extensions_settings2)[data-pt-ext] {
     display: flex;
     flex-direction: column;
     margin: 16px -12px 0;
@@ -842,7 +842,7 @@ html.pt-extnav #rm_extensions_block :is(#extensions_settings, #extensions_settin
 }
 
 /* Third-party extensions often wrap their .inline-drawer in a styled container; strip wrapper boxes in the list view so every extension joins the uniform list. */
-html.pt-extnav #rm_extensions_block[data-pt-view='home'] :is(#extensions_settings, #extensions_settings2) > :has(.pt-ext-row) {
+html.pt-extnav #rm_extensions_block[data-pt-view='home'] :is(#extensions_settings, #extensions_settings2) > [data-pt-ext] {
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;

@@ -46,3 +46,16 @@ export function h(tag: string, attrs: Attrs = {}, children: Child[] = []): HTMLE
     }
     return el;
 }
+
+/**
+ * Adds a class that is often there already. SillyTavern looks through everything inside an element again each time
+ * its class is written, also when nothing changes (its keyboard.js), so a mark is written only when it is missing.
+ */
+export function mark(element: Element | null | undefined, ...names: string[]) {
+    for (const name of names) element?.classList.toggle(name, true);
+}
+
+/** Takes such a mark off, writing only when it is there. */
+export function unmark(element: Element | null | undefined, ...names: string[]) {
+    for (const name of names) element?.classList.toggle(name, false);
+}

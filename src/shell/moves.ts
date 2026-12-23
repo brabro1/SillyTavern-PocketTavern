@@ -24,6 +24,15 @@ const TIME = { tab: 160, push: 240, back: 200 };
 /** Marks these animations, so a new move ends the one before it. */
 const ID = 'pt-move';
 
+/** The move each element is in. (Asking the element for its animations makes the browser style the page first.) */
+const moving = new WeakMap<Element, Animation>();
+
+function run(element: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
+    const move = element.animate?.(frames, options);
+    if (move) moving.set(element, move);
+    return move;
+}
+
 /**
  * Moves elements in. They are already in their place: nothing waits for the animation, and an animation that
  * is cut short leaves everything where it belongs.
@@ -36,7 +45,7 @@ export function enter(targets: Iterable<Element | null | undefined>, move: Move)
     for (const element of targets) {
         if (!element) continue;
         stopMoves(element);
-        element.animate?.(
+        run(element,
             slide ? [{ opacity: 0, transform: `translate3d(${from}px, 0, 0)` }, { opacity: 1, transform: 'none' }] : [{ opacity: 0 }, { opacity: 1 }],
             { duration: slide ? TIME[move] : TIME.tab, easing: deps.EASE(), id: ID },
         );
@@ -48,7 +57,7 @@ export function glide(element: Element | null | undefined, from: number) {
     if (!element) return;
     stopMoves(element);
     if (!glides() || Math.abs(from) < 1) return;
-    element.animate?.([{ transform: `translate3d(${Math.round(from)}px, 0, 0)` }, { transform: 'none' }], { duration: TIME.push, easing: deps.EASE(), id: ID });
+    run(element, [{ transform: `translate3d(${Math.round(from)}px, 0, 0)` }, { transform: 'none' }], { duration: TIME.push, easing: deps.EASE(), id: ID });
 }
 
 /** Where an element's box starts and how wide it is. */
@@ -77,7 +86,7 @@ export function changeRoom(element: Element | null | undefined, from: Room) {
         return;
     }
     if (!glides()) return;
-    element.animate?.(
+    run(element,
         [{ '--pt-room-left': `${left}px`, '--pt-room-width': `${width}px` }, { '--pt-room-left': '0px', '--pt-room-width': '0px' }],
         { duration: TIME.push, easing: deps.EASE(), id: ID },
     );
@@ -101,7 +110,7 @@ export function leave(panel: HTMLElement, drawer: HTMLElement | null, after: () 
     drawer?.setAttribute('data-pt-leaving', '');
     const width = Math.round(panel.getBoundingClientRect().width);
     for (const element of [panel, drawer]) {
-        const move = element?.animate([{ transform: 'none' }, { transform: `translate3d(${-width}px, 0, 0)` }], { duration: TIME.push, easing: deps.EASE(), id: ID, fill: 'forwards' });
+        const move = element && run(element, [{ transform: 'none' }, { transform: `translate3d(${-width}px, 0, 0)` }], { duration: TIME.push, easing: deps.EASE(), id: ID, fill: 'forwards' });
         if (move && element === panel) move.onfinish = move.oncancel = safe('moves', () => {
             if (leaving === mine) endLeaving();
         });
@@ -127,5 +136,6 @@ export function glides() {
 
 /** Ends a move that is still running, so the element can be measured where it belongs. */
 export function stopMoves(element: Element) {
-    for (const running of element.getAnimations?.() ?? []) if (running.id === ID) running.cancel();
+    moving.get(element)?.cancel();
+    moving.delete(element);
 }

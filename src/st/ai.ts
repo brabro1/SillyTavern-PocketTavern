@@ -4,7 +4,7 @@
 // SillyTavern's nodes are marked, restyled (styles/st/ai.css) and pressed, never moved.
 // Moved here from the 2.x app (M4); every callback it hands out goes through safe()
 // (src/core/lifecycle.ts).
-import { h } from '../core/dom.ts';
+import { h, mark } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { refreshOwnPage } from '../shell/page.ts';
 import { chatCompletionTab, chatCompletionTabsShown } from '../compat/chat-completion-tabs.ts';
@@ -225,7 +225,7 @@ export function syncPromptNameBox() {
             deps.shell()?.update();
         }));
         input.after(box);
-        input.classList.add('pt-native-hidden');
+        mark(input, 'pt-native-hidden');
     }
     if (document.activeElement !== box && box.value !== input.value) box.value = input.value;
     box.disabled = input.disabled;
@@ -270,7 +270,7 @@ function markPresetGroup(node: HTMLElement, group: string) {
 
 function markPresetHost(node: HTMLElement) {
     if (!node || node.classList.contains('pt-ptab-host')) return;
-    node.classList.add('pt-ptab-host');
+    mark(node, 'pt-ptab-host');
     presetTabs.marked.push(node);
 }
 
@@ -296,7 +296,7 @@ function syncPresetToolbars() {
         const pickerRow = block.querySelector('.flex-container.flexNoGap');
         const select = pickerRow?.querySelector('select[data-preset-manager-for]');
         if (!header || !pickerRow || !select) continue;
-        block.classList.add('pt-preset-managed');
+        mark(block, 'pt-preset-managed');
         if (block.querySelector('.pt-preset-actions')) continue;
 
         const saveBtn = block.querySelector('#update_oai_preset, [data-preset-manager-update]');
@@ -425,7 +425,7 @@ function markOpenAiTabs(scope: HTMLElement): false | string[][] {
     if (!manager || !scope.contains(manager)) return false;
     if (openaiRanges) markPresetGroup(openaiRanges, 'params');
     const promptBlock = manager.closest('.range-block') ?? manager;
-    promptBlock.classList.add('pt-ptab-prompts');
+    mark(promptBlock, 'pt-ptab-prompts');
     markPresetGroup(promptBlock, 'prompts');
     // Walk up from the prompt manager block to #openai_settings, marking siblings as Advanced.
     for (let node: HTMLElement | null = promptBlock; node && node !== scope; node = node.parentElement) {
@@ -582,7 +582,7 @@ export function syncTriggerChips() {
             syncTriggerChips();
         }));
         select.after(chips);
-        select.classList.add('pt-native-hidden');
+        mark(select, 'pt-native-hidden');
     }
     const none = !Array.from(select.options).some(option => option.selected);
     chips.replaceChildren(...Array.from(select.options).map(option => h('button', {

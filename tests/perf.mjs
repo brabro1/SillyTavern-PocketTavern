@@ -4,6 +4,7 @@
 // Nothing is saved: the long chat it builds lives only in the page.
 //   ST_URL=http://127.0.0.1:8000 CHROME_CHANNEL=chrome node perf.mjs
 // CPU_SLOWDOWN (default 4) slows the CPU down like a mid-range phone.
+// ONLY="scroll,type" runs just the scenarios with those words in their name (runs with different ones can go side by side).
 import { chromium, devices } from 'playwright';
 
 const ST_URL = process.env.ST_URL ?? 'http://127.0.0.1:8000';
@@ -16,6 +17,8 @@ const page = await context.newPage();
 // The long test chat lives only in this page: every chat save is answered here and never reaches the server.
 // (Replacing SillyTavern's saveChat was not enough: extensions such as Message Summarize save it their own way.)
 await page.route(/\/api\/chats\/(group\/)?save/, route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
+// Turning Pocket Tavern off and on is not saved either, so a run that is stopped halfway leaves nothing switched off.
+await page.route(/\/api\/settings\/save/, route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"result":"ok"}' }));
 const cdp = await context.newCDPSession(page);
 await cdp.send('Performance.enable');
 
@@ -186,6 +189,14 @@ const setPocketTavern = async on => {
     await page.waitForTimeout(1500);
 };
 
+const wanted = (process.env.ONLY ?? '').split(',').map(word => word.trim()).filter(Boolean);
+const chosen = Object.entries(scenarios).filter(([name]) => !wanted.length || wanted.some(word => name.includes(word)));
+if (!chosen.length) {
+    console.error(`No scenario matches ONLY="${process.env.ONLY}". Available: ${Object.keys(scenarios).join(', ')}`);
+    await browser.close();
+    process.exit(1);
+}
+
 const fmt = n => n.toFixed(0).padStart(6);
 await setup();
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOWDOWN });
@@ -263,7 +274,7 @@ console.log(`CPU slowed down ${SLOWDOWN}×, ${ROUNDS} rounds, median shown. Time
 console.log(`${'scenario'.padEnd(50)} ${'mode'.padEnd(5)}   total  script   style  layout blocked slowfr  worst`);
 const results = {};
 try {
-for (const [name, run] of Object.entries(scenarios)) {
+for (const [name, run] of chosen) {
     for (const on of [true, false]) {
         await setPocketTavern(on);
         const runs = [];
@@ -275,10 +286,6 @@ for (const [name, run] of Object.entries(scenarios)) {
     }
 }
 } finally {
-    // Pocket Tavern goes back on even when a scenario fails (the switch is saved in the test copy's settings),
-    // and SillyTavern gets a moment to save it.
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => {});
-    await setPocketTavern(true).catch(() => {});
-    await page.waitForTimeout(2000);
 }
 await browser.close();

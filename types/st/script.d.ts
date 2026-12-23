@@ -1,5 +1,8 @@
 // SillyTavern's /script.js: only what Pocket Tavern uses (types/README.md).
 export function getCharacters(): Promise<void>;
+/** One character again from the server, into the list it is already in. Missing in older versions. */
+export const getOneCharacter: ((avatar: string) => Promise<void>) | undefined;
+export const printCharactersDebounced: (() => void) | undefined;
 export function select_selected_character(chid: number | string, options?: Record<string, unknown>): void;
 export function createOrEditCharacter(event?: Event | JQuery.Event): Promise<void>;
 export function deleteCharacter(avatar: string, options?: { deleteChats?: boolean }): Promise<void>;

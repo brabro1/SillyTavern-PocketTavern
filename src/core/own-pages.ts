@@ -56,7 +56,7 @@ import { aiStatus, aiQuickRows, aiQuickSliders, openPresetsOn } from '../st/ai.t
 import { filterByTag } from '../st/character-list.ts';
 import { aboutCharacter, characterTarget, pickCharacterLorebook, favoriteCharacter, openCharacterPage, editCharacter, fetchCharacterChats, isCurrentCharacter, openCharacterChatFor, openCharacterMenu, targetCharacter } from '../st/characters.ts';
 import { openDraftPreview, openDraftRefine } from '../shell/menus.ts';
-import { afterOpening, assistantEntry, chatOwner, ensureHome, isOpenChat, isPinnedChat, loadStartModules, openChatFile, openHomeChatMenu, recentChatsForHome, searchIndexForHome } from '../shell/chats-home.ts';
+import { afterOpening, assistantEntry, chatOwner, ensureHome, isOpenChat, isPinnedChat, loadStartModules, noChatOpen, openChatFile, openHomeChatMenu, recentChatsForHome, searchIndexForHome } from '../shell/chats-home.ts';
 import { pickChatLook, setAppearance, stChatStyleName } from '../themes/appearance.ts';
 import { currentTheme, importSillyTavernTheme, loadSillyTavernThemes, stThemes } from '../themes/st-themes.ts';
 import type { StTheme } from '../themes/st-themes.ts';
@@ -70,7 +70,8 @@ import { openFirstStart } from '../shell/first-start.ts';
 import { LAST_MESSAGE_BRANCH } from '../st/selectors.ts';
 import { ggPresent } from '../compat/guided-generations.ts';
 import { lorebookList, openLorebook, openLorebookSettings, pickActiveLorebooks } from '../st/lorebooks.ts';
-import { installApp, isStandalone, openSillyTavernSection, openSillyTavernUpdates, openWhatsNew, pickTheme, SETTINGS_SECTIONS, setSwitch, SEARCH_PAGES, settingSearchField, statusText, syncSettingsInputs, updatePocketTavern, updateStatusLine, yourThemeColors } from '../st/settings.ts';
+import { installApp, isStandalone, openSillyTavernSection, openSillyTavernUpdates, openWhatsNew, pickTheme, SETTINGS_SECTIONS, setSwitch, settingSearchField, statusText, syncSettingsInputs, updatePocketTavern, updateStatusLine, yourThemeColors } from '../st/settings.ts';
+import { SEARCH_PAGES } from '../st/setting-items.ts';
 import { $j, ctx, isWide, lorebookUiOn, readMode, saveSettings, settings, ui, writeMode } from './state.ts';
 import { applyState } from './activation.ts';
 import { createActions } from './create-actions.ts';
@@ -103,7 +104,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         recentChats: recentChatsForHome,
         owner: chatOwner,
         // The main screen shows while the chat you leave is still closing: nothing in it is open.
-        isOpen: chat => !homeScreenOpen() && isOpenChat(chat),
+        isOpen: chat => !homeScreenOpen() && !noChatOpen() && isOpenChat(chat),
         isPinned: isPinnedChat,
         openChat: chat => openChatFile(chat),
         showCharacter: chat => showCharacterFromChats(chat),

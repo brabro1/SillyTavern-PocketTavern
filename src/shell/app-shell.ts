@@ -2,7 +2,7 @@
 // and the rail on desktop, the page area between them, tucking the tabs away in a chat, and following the keyboard.
 // One Shell exists while Pocket Tavern's shell is on; currentShell() returns it.
 import { closeCharacterLibrary } from '../compat/character-library.ts';
-import { h } from '../core/dom.ts';
+import { h, mark, unmark } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { isShown, scheduleHistorySync } from '../shell/history.ts';
 import { IS_IOS, isTypingField, keyboardUp } from '../shell/layout.ts';
@@ -17,7 +17,8 @@ import { leavePromptEditor, promptEditorMode, promptEditorOpen, promptFull, setP
 import { checkCardPeek, characterTarget, editCharacter, openCharacterPage, syncCharacterPage } from '../st/characters.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { closeLoreEntry, editedLorebook, openLoreEntry, syncLorebookMode, wiPage } from '../st/lorebooks.ts';
-import { addSliderSteppers, closePageSection, describeExtensions, describeSettings, openSettingSearch, PAGE_SECTIONS, pageSections, SEARCH_PAGES } from '../st/settings.ts';
+import { addSliderSteppers, closePageSection, describeExtensions, describeSettings, openSettingSearch, PAGE_SECTIONS, pageSections } from '../st/settings.ts';
+import { SEARCH_PAGES } from '../st/setting-items.ts';
 import { fillRanges } from '../st/slider-fill.ts';
 import { CHAT_PAGES } from '../views/settings.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
@@ -111,7 +112,8 @@ function moveBetween(from: Scene, to: Scene): Move {
 
 class Shell {
     declare lastHeadIcon: string | null;
-    declare aiConnected: boolean;
+    /** Whether the AI page on screen was drawn with a connection; null while another page shows. */
+    declare aiConnected: boolean | null;
     declare lastDecoratedPage: string | null;
     declare lastRenderedPage: string | null | undefined;
     /** SillyTavern's page that is sliding away. */
@@ -176,6 +178,7 @@ class Shell {
         this.drawerObserver = null;
         this.watchedDrawers = new WeakSet();
         this.destroyed = false;
+        this.aiConnected = null;
         /** The page each place was last on (AI → Presets…), so coming back opens it again. */
         this.lastInPlace = {};
         this.timers = new Set();
@@ -1155,10 +1158,10 @@ class Shell {
             if (pageId === 'backgrounds-button' || pageId === 'user-settings-button') deps.syncThemeNotes();
             const info: { title: string; long?: string; icon: string; rawTitle?: () => string } = drawer ? pageInfo(drawer) : (pageSpec(pageId) ?? { title: '', icon: 'fa-gear' });
             // The AI page shows a banner while there is no connection: draw it again when that changes.
-            if (pageId === 'pt-ai' && this.aiConnected !== deps.isConnected()) {
-                this.aiConnected = deps.isConnected();
-                refreshOwnPage();
-            }
+            const connected = pageId === 'pt-ai' ? deps.isConnected() : null;
+            const changed = connected !== null && this.aiConnected !== null && connected !== this.aiConnected;
+            this.aiConnected = connected;
+            if (changed) refreshOwnPage();
             syncLorebookMode(pageId);
             if (openEntry) {
                 const entryName = openEntry.querySelector<HTMLTextAreaElement>('textarea[name="comment"]')?.value?.trim();
@@ -1208,16 +1211,16 @@ class Shell {
             this.popoutBtn.hidden = !wide || !!editorMode || !!openEntry;
             this.menu.hidden = true;
             this.focusBtn.hidden = true;
-            this.appbar.classList.remove('pt-ab-chat');
+            unmark(this.appbar, 'pt-ab-chat');
             if (this.lastHeadIcon !== headIcon) {
                 this.lastHeadIcon = headIcon;
                 delete this.avatar.dataset.ptIcon;
                 this.avatar.replaceChildren(deps.ui(headIcon));
             }
-            this.avatar.classList.add('pt-ab-avatar-icon');
+            mark(this.avatar, 'pt-ab-avatar-icon');
             this.who.disabled = true;
-            this.appbar.classList.add('pt-ab-page');
-            this.appbar.classList.remove('pt-ab-chats-panel', 'pt-ab-home');
+            mark(this.appbar, 'pt-ab-page');
+            unmark(this.appbar, 'pt-ab-chats-panel', 'pt-ab-home');
             // Desktop: keep the open chat's own column header beside the panel (DESIGN.md → Desktop navigation).
             const chat = this.chatHeaderInfo();
             const hideDesk = !(wide && chat.hasChat);
@@ -1243,13 +1246,13 @@ class Shell {
         // Phone: Character Library's embedded panel sits between the bars, so the top bar shows ‹ and its name (issue #45).
         // html.pt-charlib-open is kept by src/compat/character-library.ts (no style read here).
         if (!wide && !pageId && root.classList.contains('pt-charlib-open')) {
-            this.appbar.classList.add('pt-ab-page');
-            this.appbar.classList.remove('pt-ab-root', 'pt-ab-chat', 'pt-ab-chats-panel');
+            mark(this.appbar, 'pt-ab-page');
+            unmark(this.appbar, 'pt-ab-root', 'pt-ab-chat', 'pt-ab-chats-panel');
             this.titleEl.textContent = t('Character Library');
             this.subEl.textContent = '';
             delete this.avatar.dataset.ptIcon;
             this.avatar.replaceChildren(deps.ui('users'));
-            this.avatar.classList.add('pt-ab-avatar-icon');
+            mark(this.avatar, 'pt-ab-avatar-icon');
             this.who.disabled = true;
             this.menu.hidden = true;
             this.focusBtn.hidden = true;
@@ -1262,14 +1265,14 @@ class Shell {
             this.syncTuck();
             return;
         }
-        this.appbar.classList.remove('pt-ab-page');
+        unmark(this.appbar, 'pt-ab-page');
         this.appbar.classList.toggle('pt-ab-chats-panel', wide && pageId === 'pt-chats');
         this.who.disabled = false;
         const chat = this.chatHeaderInfo();
         this.titleEl.textContent = chat.name;
         // The header never shows connection state (DESIGN.md); problems get a banner and a dot on AI.
         this.subEl.textContent = '';
-        this.avatar.classList.remove('pt-ab-avatar-icon');
+        unmark(this.avatar, 'pt-ab-avatar-icon');
         this.paintAvatar(this.avatar, chat);
         // With no chat open this is a place like the others: its large title alone.
         this.appbar.classList.toggle('pt-ab-home', !chat.hasChat);

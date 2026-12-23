@@ -38,6 +38,8 @@ Run from the repo root.
 | `node build.mjs --verify` | Builds in memory and fails if `dist/` differs. `npm run check` runs it, and so does CI |
 | `npm run typecheck` | The type check alone (`tsc -p .`, strict, nothing written). `npm run check` runs it too |
 
+`build-css.mjs` rewrites each selector that ends in a list, such as `.a :is(.b, .c)`, as single selectors with the same meaning and weight, because browsers match those much faster. Write them as you like in `styles/`.
+
 The build targets Safari 15 and up (`TARGET` in `build.mjs`). It fails on any warning, such as a key written twice in a language file. esbuild only removes the types; it never checks them, so run `npm run typecheck` (or keep an editor with TypeScript open) as you work.
 
 ### TypeScript
@@ -75,7 +77,7 @@ Run from `tests/`. Point them at your test instance with `ST_URL=http://127.0.0.
 | `node e2e/draft.mjs` | The Draft helper: the + menu's Write group, Writing as, Enhance my draft through Impersonate with a canned reply (cleaned), the result bar (Regenerate, ‹, Discard), its settings page, and the switch taking everything away (`results/draft/`). Never calls a model; switches the API back | Any change to the Draft helper or the message box. Also runs in CI |
 | `node ios.mjs` / `ENGINE=webkit node ios.mjs` | iPhone and iPad sizes with Safari's keyboard simulated | Anything on phones, fixed layers or the keyboard. Run both |
 | `node compat.mjs` | Guided Generations, Input History and Quick Replies, with AI requests blocked, and the message box tool row at 320, 360 and 412 px | Compatibility work (patches live in `src/compat/` and `styles/compat/`, one file per extension) |
-| `node perf.mjs` | Frame and style timing with Pocket Tavern on and off (`PROFILE="<step>"` profiles one step) | Typing, scrolling, streaming, opening screens |
+| `node perf.mjs` | Frame and style timing with Pocket Tavern on and off (`ONLY="scroll,type"` runs some steps, `PROFILE="<step>"` profiles one) | Typing, scrolling, streaming, opening screens |
 | `node audit.mjs results/audit` (3.0: `capture.mjs`) | Screenshots of every screen at phone, small phone, landscape and desktop sizes, with overflow and console errors listed | Any layout change. Look at every picture |
 | `node screenshots.mjs` | Retakes the README screenshots | Releases that change the look |
 | `CHROME_CHANNEL=chrome node brand.mjs` | Redraws the banner and social preview from `docs/brand/banner.html` | When the banner screenshots change |

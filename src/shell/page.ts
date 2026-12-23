@@ -10,11 +10,27 @@ import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 /** One of Pocket Tavern's own pages: its title, its longer name and icon in lists, and what fills its body. */
 export type PageSpec = { title: string; long?: string; icon: string; render: (body: HTMLElement) => void; rawTitle?: () => string };
 const pages: Map<string, PageSpec> = new Map();
-let open: { id: string; el: HTMLElement; body: HTMLElement; } | null = null;
+/** `top` is how far it is scrolled. Asking the page itself makes the browser lay everything out first. */
+let open: { id: string; el: HTMLElement; body: HTMLElement; top: number } | null = null;
 /** Chats in the chat's place on desktop, while no chat is open: the main screen, not a page (DESIGN.md → Chats). */
-let home: { el: HTMLElement; body: HTMLElement } | null = null;
+let home: { el: HTMLElement; body: HTMLElement; top: number } | null = null;
 let listener = () => {};
 let refreshHook: (() => void) | null = null;
+
+/** Keeps `top` as the page is scrolled. */
+function followScroll(page: { body: HTMLElement; top: number }) {
+    page.body.addEventListener('scroll', () => {
+        page.top = page.body.scrollTop;
+    }, { passive: true });
+}
+
+/** Draws a page again where it was scrolled to. */
+function drawAgain(page: { body: HTMLElement; top: number }, spec: PageSpec) {
+    const { top } = page;
+    page.body.replaceChildren();
+    spec.render(page.body);
+    if (top) page.body.scrollTop = top;
+}
 
 /** Registers an optional hook run alongside refreshOwnPage() (e.g. desktop floating own-page windows). */
 export function onOwnPageRefresh(fn: () => void) {
@@ -57,7 +73,8 @@ export function openOwnPage(id: string | null | undefined) {
         open.el.setAttribute('lang', lang);
         open.el.setAttribute('dir', dir);
         open.body.replaceChildren();
-        open.body.scrollTop = 0;
+        if (open.top) open.body.scrollTop = 0;
+        open.top = 0;
         spec.render(open.body);
         listener();
         return;
@@ -68,7 +85,8 @@ export function openOwnPage(id: string | null | undefined) {
     shieldFromDrawerAutoClose(el);
     spec.render(body);
     document.body.append(el);
-    open = { id: id!, el, body };
+    open = { id: id!, el, body, top: 0 };
+    followScroll(open);
     listener();
 }
 
@@ -85,7 +103,7 @@ export function closedPage() {
 export function closeOwnPage(quiet = false) {
     if (!open) return;
     // Out of the document it forgets how far it was scrolled.
-    closed = !quiet && glides() ? { page: open.el, top: open.body.scrollTop } : null;
+    closed = !quiet && glides() ? { page: open.el, top: open.top } : null;
     open.el.remove();
     open = null;
     if (!quiet) listener();
@@ -96,10 +114,7 @@ export function refreshOwnPage() {
     refreshHook?.();
     refreshHomeScreen();
     if (!open) return;
-    const top = open.body.scrollTop;
-    open.body.replaceChildren();
-    pages.get(open.id)!.render(open.body);
-    open.body.scrollTop = top;
+    drawAgain(open, pages.get(open.id)!);
 }
 
 /** Tapping the place you are on scrolls its page back to the top. */
@@ -126,7 +141,8 @@ export function syncHomeScreen(id: string | null) {
     ]);
     shieldFromDrawerAutoClose(el);
     // Before it is drawn: what is in it asks whether this is the main screen.
-    home = { el, body };
+    home = { el, body, top: 0 };
+    followScroll(home);
     spec.render(body);
     document.body.append(el);
 }
@@ -134,10 +150,7 @@ export function syncHomeScreen(id: string | null) {
 /** Draws the main screen again in place. */
 export function refreshHomeScreen() {
     if (!home) return;
-    const top = home.body.scrollTop;
-    home.body.replaceChildren();
-    pages.get(home.el.dataset.page!)!.render(home.body);
-    home.body.scrollTop = top;
+    drawAgain(home, pages.get(home.el.dataset.page!)!);
 }
 
 export function homeScreenOpen() {

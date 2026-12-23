@@ -382,7 +382,7 @@ Pocket Tavern's look is four pages, each with one job, so nothing is set in two 
 - **SillyTavern's popups** (`dialog.popup[open]`, `#shadow_popup` and the other popup ids listed in `src/st/selectors.ts`): while one is open, `html.pt-st-popup` is on.
   - Pocket Tavern's own layers are `inert` (no taps, no focus).
   - Pocket Tavern's back gesture, `Esc` handling and keyboard offsets step aside.
-  - The popup stays above everything (section 2, Z-index).
+  - The popup stays above everything (section 2, Z-index), but for what you open from inside it (a lorebook list): that is on top, works, and closes back to the popup.
   - One observer, at most one check per frame, watches for popups opening and closing, and it is disconnected on teardown.
 - **The keyboard comes up only when you tap a field** (phone). Nothing Pocket Tavern does by itself focuses a field: a Draft helper result, Keep and Regenerate leave the keyboard down unless the message box already had it. SillyTavern's own focusing is held back too: the message box right after a chat opens, an edit box right after a tap elsewhere, and the search field of Chat files (`src/shell/focus-guard.ts`). A field that opens because you asked to type in it (Rename, a new name) still takes the focus.
 - **The keyboard is up** only while a text field (a text input, a text area, or editable text that is not disabled or read-only) has focus **and** the visible height is at least **120px** shorter than the full height. On iPhone and iPad, "visible" means the visual viewport against the window. On Android, it means the window against its largest height at this width. The check reruns on focus changes and on viewport resize and scroll, at most once per frame. The tab bar hiding and `pt-ios-kb` both use this one rule.
@@ -570,6 +570,14 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 
 ## 6. Key screens
 
+### Starting
+SillyTavern takes seconds to start, longer with many characters and extensions. Pocket Tavern is there first, and never makes anyone look at a loading screen it can fill:
+- **Pocket Tavern loads before every other extension** and shows Chats at once, while SillyTavern still starts behind it. SillyTavern's splash screen stays open but see-through.
+- **One quiet sign:** a 2px accent line moves under the header (on desktop along the top) until SillyTavern is ready. No spinner, no text, no grey placeholders.
+- **A tap is never lost.** Scrolling works. A chat, a character or a place tapped before SillyTavern is ready dims softly, and opens by itself the moment it can. The last tap counts.
+- **Names and pictures** are the ones from last time until SillyTavern has its own.
+- **Not shown** when SillyTavern opens the last chat by itself ("Auto-load Last Chat"): Chats would only flash by.
+
 ### Chats (home)
 - **Header:** "Chats" and the Search everything field, nothing else. There is no New chat button here: a chat starts from a character (Most chatted, Characters), from a row's ⋯ or from its dropdown.
 - **Most chatted:** a clearly labelled horizontal scrolling strip of compact character cards (`56px` picture, bold name, and subtle usage caption such as "2 chats" or "12 msgs") ranked by actual usage across all chats (including pinned chats, with recency as tie-breaker), followed by SillyTavern's **Assistant** when not already ranked among active chats. Tapping a character opens their page (a group opens its latest chat; Assistant opens its chat). On desktop the row also scrolls with the mouse wheel and by dragging, and ‹ › appear at its ends while there is more to see: inside the row, over an edge where the cards fade out (56px), so an arrow never covers a card and the row never sticks out of its page. A row with arrows stacks on its own (`isolation`), so it scrolls under the search field like everything else.
@@ -746,7 +754,8 @@ One page for making, and for improving, a **character**, a **persona** or a **lo
 - **Toolbar:** one row: the search field, **Filter** (a count badge and the accent while anything is filtered), **Sort and view**, and `+` (accent; new character, imports, new group, Select several).
 - **Filter** opens a sheet: **Show** (Favorites, Groups, Folders) and **Tags** (every tag, with its colour). Each row shows Any, Only or Hidden, and a tap moves it on (SillyTavern's own three states, through its own hidden buttons). Then **Edit tags** and **Clear all filters**.
 - **While anything is filtered:** a row of chips under the toolbar, one per filter (a hidden one struck through), each removed with a tap, and **Clear**. SillyTavern's "N hidden" note is a quiet line under the results.
-- **Sort and view** opens a sheet: **Show as** (Grid, List), then **Sort by** (SillyTavern's orders).
+- **Sort and view** opens a sheet: **Show as** (Grid, List), then **Sort by** (SillyTavern's orders), then **Characters on one page** (SillyTavern's page size).
+- **More than one page:** a row under the list, **« ‹ 1–50 of 161 › »** (« and » go to the first and last page and leave on a narrow phone). With one page there is no row.
 - **The list starts with** **Favorites** (characters and groups as small portrait cards, 88px wide at 2:3, in a row that scrolls sideways: the picture fills the card and the name sits on the neutral photo scrim, like the grid's cards; a character opens their page, a group its chat) and **All characters** with the total in a count pill right after it. Both headings start where the cards start. While searching or filtering, the header reads **Results** and Favorites step aside. SillyTavern's own favourites row and filter buttons stay hidden.
 - **Grid:** picture cards (2:3, name at the bottom); a favourite wears a gold star in a dark 24px circle at the top end corner. On desktop a card lifts and its picture leans in under the mouse.
 - **A card's menu:** a long press (finger, 0.5 s) or right click (mouse) opens it: Open their page, Chat, New chat, Edit, Improve with help · ★, Lorebook, Duplicate, Export, Select several · Delete. During SillyTavern's bulk select, its own menu stays.

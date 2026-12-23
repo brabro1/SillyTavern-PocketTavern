@@ -5,8 +5,9 @@
 // ---- Popups ----------------------------------------------------------------------------------
 
 /** SillyTavern's popups: a <dialog class="popup"> while it is open or opening. */
-export const POPUP_DIALOG_OPEN = 'dialog.popup[open], dialog.popup[opening]' as Selector<HTMLDialogElement>;
-export const POPUP_DIALOG = 'dialog.popup' as Selector<HTMLDialogElement>;
+export const POPUP_DIALOG_OPEN = 'dialog.popup[open]:not(.pt-early-splash), dialog.popup[opening]:not(.pt-early-splash)' as Selector<HTMLDialogElement>;
+/** What SillyTavern shows while it starts, in a popup of its own (and #preloader, the plain cover behind it). */
+export const SPLASH = '#loader';
 /** Older popups that SillyTavern shows and hides with a style instead of a <dialog>. */
 export const POPUP_LEGACY_IDS = ['shadow_popup', 'shadow_select_chat_popup'];
 

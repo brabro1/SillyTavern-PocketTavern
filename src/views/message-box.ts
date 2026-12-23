@@ -40,7 +40,7 @@ export const composer = {
 };
 
 /** Elements that read --pt-form-h (non-inheriting @property so typing never restyles #chat's messages). */
-const FORM_HEIGHT_TARGETS = `${CHAT}, .pt-jump, .pt-typing-pill, #pt-format-bar, .pt-scene-panel`;
+const FORM_HEIGHT_TARGETS = [CHAT, '.pt-jump', '.pt-typing-pill', '#pt-format-bar', '.pt-scene-panel'].map(target => `html.pt-chat ${target}`).join(', ');
 
 function setFormHeightVar(height: number | null) {
     if (height === null) {
@@ -51,7 +51,7 @@ function setFormHeightVar(height: number | null) {
     if (!composer.formStyle || !composer.formStyle.isConnected) {
         composer.formStyle?.remove();
         composer.formStyle = h('style', { id: 'pt-form-h-var' });
-        composer.formStyle.textContent = `html.pt-chat :is(${FORM_HEIGHT_TARGETS}) { --pt-form-h: 84px; }`;
+        composer.formStyle.textContent = `${FORM_HEIGHT_TARGETS} { --pt-form-h: 84px; }`;
         document.head.append(composer.formStyle);
     }
     const rule = composer.formStyle.sheet?.cssRules[0] as CSSStyleRule | undefined;

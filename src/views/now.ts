@@ -23,6 +23,7 @@ export function nowLines(scene: Scene, people: boolean): [string, string] {
 
 /** Shows the strip with these lines, or takes it away. The chat keeps its place. */
 export function showNow(lines: [string, string] | null, onOpen: () => void) {
+    if (!lines?.[0] && !strip) return;
     const root = document.documentElement;
     const chat = document.querySelector(CHAT);
     const [first, second] = lines ?? ['', ''];

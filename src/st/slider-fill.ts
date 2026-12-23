@@ -1,5 +1,6 @@
 // SillyTavern's sliders show how far they are filled (the track up to the knob in the accent), since a phone's
 // native range input shows nothing of that. Kept up to date as they move.
+import { mark } from '../core/dom.ts';
 import type { AppDeps } from '../core/deps.ts';
 
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
@@ -26,14 +27,14 @@ function markSliderHost(input: HTMLElement) {
     if (!input.classList.contains('neo-range-slider')) return;
     const col = input.parentElement;
     if (col?.classList.contains('flexFlowColumn')) {
-        col.classList.add('pt-range-col');
+        mark(col, 'pt-range-col');
         const row = col.parentElement;
         if (row?.classList.contains('flex-container') && row.classList.contains('flexFlowRow')) {
-            row.classList.add('pt-range-row');
+            mark(row, 'pt-range-row');
         }
         for (const child of col.children) {
             if (child.tagName === 'DIV' && child.querySelector(':scope > .neo-range-input')) {
-                child.classList.add('pt-range-input-wrap');
+                mark(child, 'pt-range-input-wrap');
             }
         }
     }

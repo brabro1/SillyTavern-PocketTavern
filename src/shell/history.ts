@@ -207,10 +207,13 @@ function syncHistory() {
 }
 
 function closeTopLayer() {
-    // SillyTavern's modal popups sit above every Pocket Tavern layer (DESIGN.md → Z-index bands).
+    // SillyTavern's modal popups sit above every Pocket Tavern layer that was there first (DESIGN.md → Z-index bands).
     const popups = document.querySelectorAll<HTMLDialogElement>('dialog.popup[open]');
-    if (popups.length) {
-        const top = popups[popups.length - 1];
+    const top = popups[popups.length - 1];
+    // What was opened from inside a popup (a lorebook list, a picture) was added after it, and closes before it.
+    const above = top && [...document.querySelectorAll('dialog.pt-sheet[open], dialog.pt-viewer[open]')]
+        .some(dialog => top.compareDocumentPosition(dialog) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (top && !above) {
         const ev = new Event('cancel', { cancelable: true });
         if (top.dispatchEvent(ev) && top.open) top.close();
         return true;

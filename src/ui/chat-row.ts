@@ -74,6 +74,21 @@ export function previewBubble(text: string) {
     return h('span', { class: 'pt-bubble' }, [words]);
 }
 
+const DATE_FORMATS = {
+    time: { hour: 'numeric', minute: '2-digit' },
+    weekday: { weekday: 'short' },
+    day: { day: 'numeric', month: 'short' },
+    full: { day: 'numeric', month: 'short', year: 'numeric' },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Making a formatter is slow and using it is not, so a list of chats shares one of each. */
+function formatDate(date: Date, format: keyof typeof DATE_FORMATS) {
+    let formatter = formatters.get(format);
+    if (!formatter) formatters.set(format, formatter = new Intl.DateTimeFormat(undefined, DATE_FORMATS[format]));
+    return formatter.format(date);
+}
+
 /** "1 message", "5 messages". */
 export function messageCount(count: number | undefined) {
     return count === 1 ? t('1 message') : t('{count} messages', { count });
@@ -90,7 +105,7 @@ export function chatTitle(fileName: string): { text: string; raw: boolean; } {
     if (!match || /^Branch #/i.test(name)) return { text: name, raw: true };
     const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]));
     if (Number.isNaN(date.getTime())) return { text: name, raw: true };
-    return { text: t('Chat from {date}', { date: date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) }), raw: false };
+    return { text: t('Chat from {date}', { date: formatDate(date, 'full') }), raw: false };
 }
 
 /** A node with the chat's name (see chatTitle). */
@@ -153,9 +168,9 @@ export function chatWhen(time: number | string | undefined) {
     const date = new Date(ms);
     const now = new Date();
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    if (ms >= startOfDay) return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    if (ms >= startOfDay - 6 * 86400000) return date.toLocaleDateString(undefined, { weekday: 'short' });
-    return date.toLocaleDateString(undefined, date.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+    if (ms >= startOfDay) return formatDate(date, 'time');
+    if (ms >= startOfDay - 6 * 86400000) return formatDate(date, 'weekday');
+    return formatDate(date, date.getFullYear() === now.getFullYear() ? 'day' : 'full');
 }
 
 /**
@@ -191,7 +206,7 @@ export function chatRow({ who, picture, fileName, preview, count, time, open = f
         h('span', { class: 'pt-rc-body' }, [line, previewBubble(preview), meta.childNodes.length ? meta : null]),
     ]);
     const moreBtn = onMenu ? rowMenuButton(onMenu) : null;
-    const wrap = h('div', { class: `pt-chat-row${open ? ' pt-chat-row--open' : ''}` }, [main, moreBtn]);
+    const wrap = h('div', { class: `pt-chat-row${open ? ' pt-chat-row--open' : ''}${moreBtn ? ' pt-chat-row--menu' : ''}` }, [main, moreBtn]);
     // Touch swipe toward the start (left in LTR) opens the row's ⋯ menu without reaching for the corner.
     if (onMenu) {
         let sx = 0;

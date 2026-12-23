@@ -10,7 +10,7 @@ import { setupPersonas } from '../st/personas.ts';
 import { setupKeys } from '../shell/keys.ts';
 import { setupToolPanels } from '../shell/tool-panels.ts';
 import { actionRow, buildPlusButton, faIcon, itemLabel, openChatMenu, renameCurrentChat, setupMenus } from '../shell/menus.ts';
-import { chatsHome, endStartWindow, ensureHomeSoon, recentChatsForHome, setupChatsHome, showHomeNow, syncChatsHome } from '../shell/chats-home.ts';
+import { chatsHome, endStartWindow, ensureHomeSoon, markChatsChanged, setupChatsHome, showHomeNow, syncChatsHome } from '../shell/chats-home.ts';
 import { applyAppearance, setAppearance, setupAppearance, syncThemeNotes } from '../themes/appearance.ts';
 import { setupStThemes, stThemeColors } from '../themes/st-themes.ts';
 import { currentShell, isFocusMode, setFocusMode, setupAppShell, syncTabsButton } from '../shell/app-shell.ts';
@@ -64,7 +64,8 @@ import { setupGuidedGenerations } from '../compat/guided-generations.ts';
 import { setupInputHistory } from '../compat/input-history.ts';
 import { setupWorldInfoDrawer } from '../compat/world-info-drawer.ts';
 import { closeLoreEntry, editedLorebook, openLoreEntry, setupLorebookScreens, syncLorebookMode, wiPage } from '../st/lorebooks.ts';
-import { addSliderSteppers, describeExtensions, describeSettings, pageSections, SEARCH_PAGES, setupSettingsScreens, syncSettingsInputs } from '../st/settings.ts';
+import { addSliderSteppers, describeExtensions, describeSettings, pageSections, setupSettingsScreens, syncSettingsInputs } from '../st/settings.ts';
+import { SEARCH_PAGES } from '../st/setting-items.ts';
 import { migrateSettings } from './settings.ts';
 import { safe } from './lifecycle.ts';
 import { $j, active, buzz, COMPACT_BELOW, ctx, detectPhone, EASE, EXTENSION_ROOT, highlight, icon, isWide, LOG, lorebookUiOn, MOTION_LABELS, motionAllowed, normalizeText, paused, readMode, saveSettings, setOnSettingsSaved, setPaused, settings, ui, wireOnce, writeMode } from './state.ts';
@@ -97,7 +98,7 @@ export function setupFeatures() {
     setupSheet({ isWide, scheduleHistorySync, compactBelow: COMPACT_BELOW });
     setupChoiceSheet({ settings: () => settings, context: ctx, sheet: currentSheet, buzz, closeSheet, normalizeText, openPage, showSheet, ui, loadPersonasModule, personaName, personaPicture, updatePersonaButton, MenuSheet });
     setupSliderFill({ $j });
-    setupPanelEdge({ active: () => active, settings: () => settings });
+    setupPanelEdge({ active: () => active, isWide, settings: () => settings });
     setupFloatingWindows({
         active: () => active,
         isWide,
@@ -209,7 +210,7 @@ export function setupFeatures() {
         editorOpen,
         onDataChanged: () => {
             clearCharacterChatsCache();
-            recentChatsForHome().catch(() => {});
+            markChatsChanged();
             syncChatsHome();
         },
         onSettingsRestored: (incoming: unknown) => {
@@ -380,7 +381,6 @@ export function setupSettingsHelpers() {
         currentPageId,
         detectPhone,
         drawerById,
-        inActiveSection,
         isWide,
         motionAllowed,
         normalizeText,

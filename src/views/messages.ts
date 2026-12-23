@@ -641,5 +641,6 @@ export function syncDeleteMode() {
         chat.addEventListener('click', delMode.onChatClick);
         chat.addEventListener('change', delMode.onChatClick);
     }
-    refreshDeleteMode();
+    // Its style says it once SillyTavern has shown or hidden it; before that it is hidden.
+    if (bar.style.display || document.documentElement.classList.contains('pt-del-mode')) refreshDeleteMode();
 }

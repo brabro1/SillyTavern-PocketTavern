@@ -24,6 +24,7 @@ import { syncChatsHome } from '../shell/chats-home.ts';
 import { applyAppearance, applyLayoutPrefs, applyTextSize, applyChatLook, onBackgroundPick, syncThemeNotes } from '../themes/appearance.ts';
 import { loadSillyTavernThemes } from '../themes/st-themes.ts';
 import { currentShell, syncShell } from '../shell/app-shell.ts';
+import { dropEarly } from '../shell/early.ts';
 import { currentPageId, openPage } from '../shell/pages.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import { backInApp, resetHistoryTracking, scheduleHistorySync, syncEditorState, watchOverlays } from '../shell/history.ts';
@@ -311,7 +312,7 @@ const ios: { frame: number; sheet: HTMLStyleElement | null } = { frame: 0, sheet
 const IOS_KEYBOARD_ELEMENTS = [
     '.pt-appbar', '.pt-tabbar', '.pt-page', '.pt-chat-finder', '.pt-banners', '#pt-fs-editor', `${CHAT} [data-pt-editing]`,
     ...KEYBOARD_FOLLOWERS, CHARACTER_LIBRARY_PANEL, SUMMARY_PROGRESS,
-].join(', ');
+].map(selector => `html.pt-ios-kb ${selector}`).join(', ');
 
 /** Puts the visible top and height on the keyboard-following elements, or takes them away (null). */
 function setIosKeyboardVars(top: string | null, height?: string) {
@@ -322,7 +323,7 @@ function setIosKeyboardVars(top: string | null, height?: string) {
     }
     if (!ios.sheet) {
         ios.sheet = h('style', { id: 'pt-ios-vars' }) as HTMLStyleElement;
-        ios.sheet.textContent = `html.pt-ios-kb :is(${IOS_KEYBOARD_ELEMENTS}) { --pt-ios-top: 0px; --pt-ios-h: 100dvh; }`;
+        ios.sheet.textContent = `${IOS_KEYBOARD_ELEMENTS} { --pt-ios-top: 0px; --pt-ios-h: 100dvh; }`;
         document.head.append(ios.sheet);
     }
     const rule = ios.sheet.sheet?.cssRules[0] as CSSStyleRule | undefined;
@@ -439,6 +440,7 @@ export function applyState() {
         closeSheet(true);
         closeFullscreenEditor();
         dropFirstStart();
+        dropEarly();
         stopViewportFollow?.();
         stopViewportFollow = null;
     }

@@ -1,7 +1,7 @@
 // The Personas page (DESIGN.md → Personas): SillyTavern's persona screen with two tabs (All personas, Edit name),
 // picture cards with In use and the default's crown, the list's tools in one row with ⋯, and the current
 // persona's picture beside its name. Styles in styles/st/personas.css. Nothing of SillyTavern's moves.
-import { h } from '../core/dom.ts';
+import { h, mark } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
 import { listGroup, listRow } from '../ui/list.ts';
@@ -75,7 +75,7 @@ export function syncPersonaTabs() {
             tab('edit', 'Edit current'),
         ]);
         block.before(bar);
-        block.classList.add('pt-persona-split');
+        mark(block, 'pt-persona-split');
         // The list re-renders when you pick someone, and the name changes with it.
         persona.observer = new MutationObserver(safe('personas', updatePersonaTabs));
         const name = document.getElementById('your_name');
@@ -208,7 +208,7 @@ function updatePersonaTabs() {
                             window.setTimeout(() => { persona.skipLock = false; }, 0);
                         }
                         window.setTimeout(safe('personas', () => {
-                            block.classList.add('pt-persona-edit');
+                            mark(block, 'pt-persona-edit');
                             updatePersonaTabs();
                             block.closest('.drawer-content')?.scrollTo?.({ top: 0 });
                         }), 40);

@@ -370,6 +370,37 @@ try {
     fail('no regex lookbehind (older Safari)', error);
 }
 
+// The build writes selectors out one by one (build-css.mjs): each still means and weighs what the original did.
+try {
+    const { expand, weight, writeOutSelectors } = await import(new URL('build-css.mjs', root));
+    const cases = [
+        ['html.pt-on .a', ['html.pt-on .a'], [0, 2, 1]],
+        ['html.pt-on :is(.a, .b):hover', ['html.pt-on .a:hover', 'html.pt-on .b:hover'], [0, 3, 1]],
+        ['html.pt-on > :is(#x, .b)', ['html.pt-on > :where(#x):not(#_)', 'html.pt-on > :where(.b):not(#_)'], [1, 1, 1]],
+        ['.a :is(button, .b c)', ['.a :where(button):not(_._)', '.a :where(.b c):not(_._)'], [0, 2, 1]],
+        ['.a:is(.b, .c)', ['.a:is(.b, .c)'], [0, 2, 0]],
+    ];
+    const problems = [];
+    for (const [selector, want, weighs] of cases) {
+        const got = expand(selector);
+        if (got.join(' | ') !== want.join(' | ')) problems.push(`${selector} became ${got.join(' | ')}`);
+        for (const one of [selector, ...got]) if (weight(one).join() !== weighs.join()) problems.push(`${one} weighs ${weight(one)}, not ${weighs}`);
+    }
+    const sheet = '/* a, b */\n.a :is(.b, .c) { content: ":is(x, y) {"; }\n@keyframes z { from { opacity: 0; } }\n';
+    if (writeOutSelectors(sheet) !== sheet.replace('.a :is(.b, .c)', '.a .b, .a .c')) problems.push(writeOutSelectors(sheet));
+    if (problems.length) fail('selectors keep their meaning and weight when the build writes them out', problems.join('\n      '));
+    else ok('selectors keep their meaning and weight when the build writes them out');
+} catch (error) {
+    fail('selectors keep their meaning and weight when the build writes them out', error);
+}
+
+// Pocket Tavern comes before every other extension, so Chats shows seconds before SillyTavern is ready (DESIGN.md → Starting).
+{
+    const { loading_order: order } = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
+    if (order < 0) ok('Pocket Tavern loads before other extensions (manifest.json → loading_order)');
+    else fail('Pocket Tavern loads before other extensions (manifest.json → loading_order)', `it is ${order}`);
+}
+
 // dist/ is what SillyTavern loads (manifest.json): it must be exactly what the build makes from src/ today.
 {
     const name = 'dist/ is built from the current src/ (npm run build)';

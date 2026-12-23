@@ -6,7 +6,7 @@
 // every callback it hands out goes through safe() (src/core/lifecycle.ts).
 import { t } from '../core/i18n.ts';
 import { CHANGES, VERSION } from '../../changelog.ts';
-import { h } from '../core/dom.ts';
+import { h, mark } from '../core/dom.ts';
 import { findTheme, THEMES } from '../themes/themes.ts';
 import { IS_IOS, resolveLayout } from '../shell/layout.ts';
 import { refreshOwnPage } from '../shell/page.ts';
@@ -17,6 +17,7 @@ import { presetTabOf, presetTabs, setPresetTab } from '../st/ai.ts';
 import { addFormattingRows, refreshFormattingRows, removeFormattingRows } from './formatting.ts';
 import { showChatCompletionTabOf } from '../compat/chat-completion-tabs.ts';
 import { safe } from '../core/lifecycle.ts';
+import { ownText, settingItems, settingItemsInTurns } from './setting-items.ts';
 import { settingSearch } from './setting-search.ts';
 import type { SettingItem } from './setting-search.ts';
 import type { StTheme } from '../themes/st-themes.ts';
@@ -34,7 +35,7 @@ const TEXT_SIZES = { xs: 'Extra small', small: 'Small', normal: 'Normal', large:
  * What start-up hands over (src/core/wiring.ts) (set once by setupSettingsScreens()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, '$j' | 'EXTENSION_ROOT' | 'LOG' | 'MOTION_LABELS' | 'MenuSheet' | 'active' | 'applyAppearance' | 'applyState' | 'buzz' | 'closeSheet' | 'copyText' | 'ctx' | 'currentPageId' | 'detectPhone' | 'drawerById' | 'hideBackPill' | 'inActiveSection' | 'isWide' | 'motionAllowed' | 'normalizeText' | 'openPage' | 'pageInfo' | 'paused' | 'readMode' | 'reloadWhenIdle' | 'saveSettings' | 'scheduleHistorySync' | 'setAppearance' | 'setPaused' | 'settings' | 'sheet' | 'shell' | 'showSheet' | 'stThemeColors' | 'ui' | 'updateReload' | 'writeMode'> = null!;
+let deps: Pick<AppDeps, '$j' | 'EXTENSION_ROOT' | 'LOG' | 'MOTION_LABELS' | 'MenuSheet' | 'active' | 'applyAppearance' | 'applyState' | 'buzz' | 'closeSheet' | 'copyText' | 'ctx' | 'currentPageId' | 'detectPhone' | 'drawerById' | 'hideBackPill' | 'isWide' | 'motionAllowed' | 'normalizeText' | 'openPage' | 'pageInfo' | 'paused' | 'readMode' | 'reloadWhenIdle' | 'saveSettings' | 'scheduleHistorySync' | 'setAppearance' | 'setPaused' | 'settings' | 'sheet' | 'shell' | 'showSheet' | 'stThemeColors' | 'ui' | 'updateReload' | 'writeMode'> = null!;
 
 export function setupSettingsScreens(supplied: typeof deps) {
     deps = supplied;
@@ -50,7 +51,6 @@ const ctx = (...args: Parameters<typeof deps.ctx>) => deps.ctx(...args);
 const currentPageId = (...args: Parameters<typeof deps.currentPageId>) => deps.currentPageId(...args);
 const detectPhone = (...args: Parameters<typeof deps.detectPhone>) => deps.detectPhone(...args);
 const drawerById = (...args: Parameters<typeof deps.drawerById>) => deps.drawerById(...args);
-const inActiveSection = (...args: Parameters<typeof deps.inActiveSection>) => deps.inActiveSection(...args);
 const isWide = (...args: Parameters<typeof deps.isWide>) => deps.isWide(...args);
 const motionAllowed = (...args: Parameters<typeof deps.motionAllowed>) => deps.motionAllowed(...args);
 const normalizeText = (...args: Parameters<typeof deps.normalizeText>) => deps.normalizeText(...args);
@@ -158,15 +158,15 @@ export function addSliderSteppers(root: ParentNode = document) {
     for (const counter of root.querySelectorAll('.range-block-counter')) {
         const input = counter.querySelector<HTMLInputElement>('input[type="number"]');
         if (!input || counter.querySelector('.pt-step')) continue;
-        counter.classList.add('pt-stepper');
+        mark(counter, 'pt-stepper');
         counter.prepend(stepButton(input, -1));
         counter.append(stepButton(input, 1));
     }
     // Text Completion, KoboldAI and NovelAI sliders have a bare number box: the buttons go on either side.
     for (const input of root.querySelectorAll<HTMLInputElement>('input.neo-range-input[type="number"]')) {
         if (input.closest('.range-block-counter') || input.previousElementSibling?.classList.contains('pt-step')) continue;
-        input.classList.add('pt-step-input');
-        input.parentElement?.classList.add('pt-step-host');
+        mark(input, 'pt-step-input');
+        mark(input.parentElement, 'pt-step-host');
         input.before(stepButton(input, -1));
         input.after(stepButton(input, 1));
     }
@@ -180,64 +180,6 @@ export function removeSliderSteppers() {
 }
 
 // -- find a setting
-
-export const SEARCH_PAGES = ['ai-config-button', 'sys-settings-button', 'advanced-formatting-button', 'user-settings-button', 'extensions-settings-button'];
-
-function ownText(element: Node) {
-    let text = '';
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
-        acceptNode: node => (node.parentElement?.closest('select, option, textarea, script, style, .pt-skip') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
-    });
-    while (walker.nextNode() && text.length < 160) text += ` ${walker.currentNode.nodeValue}`;
-    return text.replace(/\s+/g, ' ').trim();
-}
-
-function settingSection(row: HTMLElement, root: HTMLElement, headings: HTMLElement[]) {
-    const parts: string[] = [];
-    const drawer = row.closest('.inline-drawer');
-    if (drawer && root.contains(drawer)) {
-        const header = drawer.querySelector(':scope > .inline-drawer-header, :scope > .inline-drawer-toggle');
-        const text = header ? ownText(header) : '';
-        if (text) parts.push(text);
-    }
-    let heading: HTMLElement | null = null;
-    for (const candidate of headings) {
-        if (candidate.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) heading = candidate;
-        else break;
-    }
-    const headingText = heading ? ownText(heading) : '';
-    if (headingText && !parts.includes(headingText)) parts.unshift(headingText);
-    return parts.join(' › ').slice(0, 80);
-}
-
-/** Controls Pocket Tavern hides via CSS because it owns or replaces them: keep them out of Find a setting. */
-const HIDDEN_SETTINGS_SEL = '#movingUIModeCheckBlock, #blur_strength, #shadow_width, #fast_ui_mode, #noShadowsmode, #compact_input_area, #expandMessageActions, #themes, #extensions_autoconnect, #extensions_url, #settingsSearch';
-
-export function settingItems(root: HTMLElement) {
-    const items: SettingItem[] = [];
-    const seen = new Set();
-    const labels = new Set();
-    const headings = Array.from(root.querySelectorAll('h2, h3, h4, h5, .standoutHeader'));
-    for (const control of root.querySelectorAll('input:not([type="hidden"]):not([type="file"]), select, textarea, .menu_button, .checkbox_label')) {
-        if (control.closest('.template_element, #pt-sheet') || control.closest(HIDDEN_SETTINGS_SEL)) continue;
-        // Include controls inside collapsed .inline-drawer-content (revealSetting opens them on tap).
-        if (!inActiveSection(control, root, true)) continue;
-        let row: HTMLElement | null = control;
-        let label = '';
-        for (let depth = 0; depth < 5 && row && row !== root; depth++, row = row.parentElement) {
-            label = ownText(row) || (row === control ? (control.getAttribute('title') || control.getAttribute('placeholder') || '') : '');
-            if (label.length >= 2) break;
-        }
-        if (!row || row === root || label.length < 2 || seen.has(row)) continue;
-        seen.add(row);
-        const section = settingSection(row, root, headings);
-        const key = `${label}|${section}`;
-        if (labels.has(key)) continue;
-        labels.add(key);
-        items.push({ row, label: label.length > 90 ? `${label.slice(0, 90)}…` : label, section, search: normalizeText(`${label} ${section}`) });
-    }
-    return items;
-}
 
 export function revealSetting(row: Element, targetPageId: string | null = null, returnPage: string | null = null) {
     // Chat Completion Tabs keeps Parameters and Prompts apart: switch to the tab that holds it.
@@ -277,17 +219,21 @@ export function settingSearchField(pageIds = ['user-settings-button']) {
     const several = pageIds.length > 1;
     return settingSearch({
         normalize: normalizeText,
-        items: () => {
+        items: async () => {
             if (pageIds.includes('user-settings-button')) setnav.sync();
-            return pageIds.flatMap(pageId => {
+            const found: SettingItem[] = [];
+            for (const pageId of pageIds) {
                 const root = document.querySelector(`#${pageId} > .drawer-content`);
-                if (!root) return [];
+                if (!root) continue;
                 // From the hub, each result also names its page (AI's Presets, Formatting, …), and the page's name finds it.
                 const page = several ? t(pageInfo(drawerById(pageId)!).title) : '';
-                return settingItems(root).map(item => (page ? {
-                    ...item, pageId, section: [page, item.section].filter(Boolean).join(' › '), search: `${item.search} ${normalizeText(page)}`,
-                } : { ...item, pageId }));
-            });
+                for (const item of await settingItemsInTurns(root)) {
+                    found.push(page ? {
+                        ...item, pageId, section: [page, item.section].filter(Boolean).join(' › '), search: `${item.search} ${normalizeText(page)}`,
+                    } : { ...item, pageId });
+                }
+            }
+            return found;
         },
         open: item => revealSetting(item.row, item.pageId, currentPageId() === 'pt-settings' ? 'pt-settings' : null),
     });
@@ -694,6 +640,8 @@ type ExtNav = SectionNav & {
     leave(options?: { fold?: boolean; render?: boolean }): boolean;
     onClick(event: PointerEvent): void;
     watchLists(): void;
+    onScreen(): boolean;
+    syncSoon(): void;
 };
 
 export const extnav: ExtNav = {
@@ -793,13 +741,22 @@ export const extnav: ExtNav = {
         if (this.observer) return;
         const lists = this.lists();
         if (!lists.length) return;
-        this.observer = new MutationObserver(safe(SOURCE, () => {
-            window.clearTimeout(this.syncTimer);
-            this.syncTimer = window.setTimeout(safe(SOURCE, () => {
-                if (deps.active() && deps.settings().touchSizing) this.sync();
-            }), 120);
-        }));
+        this.observer = new MutationObserver(safe(SOURCE, () => this.syncSoon()));
         for (const list of lists) this.observer.observe(list, { childList: true, subtree: true });
+    },
+    onScreen() {
+        return currentPageId() === this.pageId || isFloatingWindowOpen(this.pageId);
+    },
+    /**
+     * Every extension draws here while SillyTavern starts, and some again for each chat (Quick Reply): the page is
+     * brought up to date once they are done, and at once only while it is on screen. Opening it always syncs it.
+     */
+    syncSoon() {
+        if (deps.active() && deps.settings().touchSizing) this.watchLists();
+        window.clearTimeout(this.syncTimer);
+        this.syncTimer = window.setTimeout(safe(SOURCE, () => {
+            if (deps.active() && deps.settings().touchSizing) this.sync();
+        }), this.onScreen() ? 120 : 800);
     },
     teardown() {
         window.clearTimeout(this.syncTimer);
@@ -807,7 +764,8 @@ export const extnav: ExtNav = {
         this.observer?.disconnect();
         this.observer = null;
         this.leave({ fold: false, render: false });
-        for (const node of document.querySelectorAll('.pt-ext-row, .pt-ext-list')) node.classList.remove('pt-ext-row', 'pt-ext-list');
+        for (const node of document.querySelectorAll('.pt-ext-row')) node.classList.remove('pt-ext-row');
+        for (const node of document.querySelectorAll('[data-pt-ext]')) node.removeAttribute('data-pt-ext');
         this.rows = [];
         const block = this.block();
         if (block) delete block.dataset.ptView;
@@ -825,8 +783,11 @@ export const extnav: ExtNav = {
         for (const list of this.lists()) {
             // An extension's fold-outs: the outermost ones in the list (not the ones inside its settings).
             const rows = [...list.querySelectorAll('.inline-drawer')].filter(drawer => !drawer.parentElement!.closest('.inline-drawer'));
-            for (const drawer of rows) drawer.classList.add('pt-ext-row');
-            list.classList.toggle('pt-ext-list', rows.length > 0);
+            for (const drawer of rows) mark(drawer, 'pt-ext-row');
+            // A box the extension put around its fold-out, and a list with fold-outs in it. Marked with an attribute:
+            // SillyTavern looks through everything inside an element whose class changes, and these hold a lot.
+            for (const box of list.children) box.toggleAttribute('data-pt-ext', !!box.querySelector('.pt-ext-row'));
+            list.toggleAttribute('data-pt-ext', rows.length > 0);
             this.rows.push(...rows);
         }
         if (!this.rows.length) {
@@ -863,7 +824,11 @@ export function closePageSection() {
 }
 
 export function syncPageSections() {
-    for (const nav of PAGE_SECTIONS) nav.sync();
+    const later = deps.active() && deps.settings().touchSizing && !extnav.onScreen();
+    for (const nav of PAGE_SECTIONS) {
+        if (nav === extnav && later) extnav.syncSoon();
+        else nav.sync();
+    }
 }
 
 // -- settings: descriptions
@@ -919,29 +884,35 @@ export function describeSettings(root: HTMLElement) {
         // Icon-only toggles (Formatting's "Bind to context" and the like) keep their look.
         if (!plain(label.textContent)) continue;
         label.dataset.ptRow = '1';
-        label.classList.add('pt-setrow');
+        mark(label, 'pt-setrow');
         const parent = label.parentElement;
-        if (parent?.classList.contains('checkbox-container')) parent.classList.add('pt-setrow-box');
-        if (parent?.classList.contains('flex-container')) parent.classList.add('pt-setrow-flex');
+        if (parent?.classList.contains('checkbox-container')) mark(parent, 'pt-setrow-box');
+        if (parent?.classList.contains('flex-container')) mark(parent, 'pt-setrow-flex');
         if (label.classList.contains('pt-check')) continue;
         const icon = label.querySelector('.fa-circle-info[title]');
         const tip = label.getAttribute('title') || icon?.getAttribute('title') || checkbox.getAttribute('title') || ST_SETTING_NOTES[checkbox.id] || '';
         if (!useful(tip, label.textContent)) continue;
         label.append(help(tip));
-        icon?.classList.add('pt-tip-shown');
+        mark(icon, 'pt-tip-shown');
     }
     // Extensions write their toggles as a plain <label> around a checkbox (Quick Reply, Summarize): the same switch
     // rows. A checkbox set inline beside other controls (a Quick Reply set's "Buttons") keeps its place.
+    // All are looked at before the first is changed: after a change the browser works out every style again when asked.
+    const rows: HTMLElement[] = [];
     for (const label of root.querySelectorAll(':is(#extensions_settings, #extensions_settings2) label:not(.checkbox_label):not([data-pt-row])')) {
         if (label.closest(skip)) continue;
         const checkbox = label.querySelector(':scope > input[type="checkbox"]');
         if (!checkbox || label.querySelectorAll('input, select, textarea, button').length !== 1 || !plain(label.textContent)) continue;
         const parent = label.parentElement;
-        const row = parent && /flex/.test(getComputedStyle(parent).display) && getComputedStyle(parent).flexDirection.startsWith('row');
-        const beside = row && [...parent.children].some(node => node !== label && node.matches('select, input, textarea, button, .menu_button, .text_pole'));
-        if (beside) continue;
+        if (parent && [...parent.children].some(node => node !== label && node.matches('select, input, textarea, button, .menu_button, .text_pole'))) {
+            const { display, flexDirection } = getComputedStyle(parent);
+            if (display.includes('flex') && flexDirection.startsWith('row')) continue;
+        }
+        rows.push(label);
+    }
+    for (const label of rows) {
         label.dataset.ptRow = '1';
-        label.classList.add('pt-setrow', 'pt-setrow-ext');
+        mark(label, 'pt-setrow', 'pt-setrow-ext');
     }
     // "Avatars: [Circle]", "Enter to Send:" and similar rows on the Settings page.
     for (const select of root.querySelectorAll('#user-settings-block-content :is(.flex-container > select, label[for] + select:last-child), #UI-language-block > select')) {
@@ -949,7 +920,7 @@ export function describeSettings(root: HTMLElement) {
         const labelEl = row.querySelector(':scope > span, :scope > label, :scope > small:not(.pt-help)');
         if (row.dataset.ptRow || !labelEl) continue;
         row.dataset.ptRow = '1';
-        row.classList.add('pt-selrow');
+        mark(row, 'pt-selrow');
         const tip = row.getAttribute('title') || select.getAttribute('title') || labelEl.getAttribute('title') || ST_SETTING_NOTES[select.id] || '';
         if (useful(tip, labelEl.textContent)) row.append(help(tip));
     }
@@ -961,7 +932,7 @@ export function describeSettings(root: HTMLElement) {
         const tip = icon.getAttribute('title');
         if (!useful(tip, holder.textContent)) continue;
         holder.after(help(tip));
-        icon.classList.add('pt-tip-shown');
+        mark(icon, 'pt-tip-shown');
     }
     // Sliders and standalone controls whose description lives on the container or in ST_SETTING_NOTES.
     for (const range of root.querySelectorAll('input[type="range"]')) {
@@ -1021,7 +992,7 @@ export function describeExtensions() {
     for (const [id, note] of Object.entries({ ...EXTENSION_NOTES, ...(isWide() ? EXTENSION_NOTES_WIDE : {}) })) {
         const header = document.querySelector(`#${id} .inline-drawer-header`);
         if (!header || header.querySelector('.pt-ext-note')) continue;
-        header.classList.add('pt-has-ext-note');
+        mark(header, 'pt-has-ext-note');
         header.append(h('small', { class: 'pt-ext-note pt-skip', 'data-pt': '1', text: note }));
     }
 }

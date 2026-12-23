@@ -8,7 +8,7 @@ import { safe } from '../core/lifecycle.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'panel-edge';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'settings'> = null!;
+let deps: Pick<AppDeps, 'active' | 'isWide' | 'settings'> = null!;
 
 export function setupPanelEdge(supplied: typeof deps) {
     deps = supplied;
@@ -35,6 +35,11 @@ function applyPanelWidth(width: number) {
     if (width) root.style.setProperty('--pt-panel-saved', `${Math.round(width)}px`);
     else root.style.removeProperty('--pt-panel-saved');
     root.classList.toggle('pt-panel-sized', !!width);
+    // A phone has no panel beside the chat, so nothing needs measuring.
+    if (!deps.isWide()) {
+        root.classList.remove('pt-panel-full');
+        return;
+    }
     // Dragged well past what leaves the chat 420px: the panel takes the whole width (issue #13).
     const most = panelMostWidth();
     root.classList.toggle('pt-panel-full', !!width && width > most + PANEL_SNAP);

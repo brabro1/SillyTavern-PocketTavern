@@ -11,7 +11,7 @@ import { syncChatCover } from '../features/chat-cover.ts';
 import { reconcilePinsOnDelete, syncPinnedMarks } from '../features/message-pins.ts';
 import { refreshAiPage, syncPresetTabs } from '../st/ai.ts';
 import { clearCharacterChatsCache, onCardPeekPress, onCharacterTap, onExportClick } from '../st/characters.ts';
-import { chatClosed, chatsHome, endStartWindow, fadeInChat, refreshChatsHome, syncChatsHome } from '../shell/chats-home.ts';
+import { chatClosed, chatsHome, endStartWindow, fadeInChat, markChatsChanged, refreshChatsHome, syncChatsHome } from '../shell/chats-home.ts';
 import { currentShell } from '../shell/app-shell.ts';
 import { closePages, currentPageId } from '../shell/pages.ts';
 import { onPopState } from '../shell/history.ts';
@@ -37,20 +37,19 @@ import { HOTSWAP_ENABLED } from '../st/selectors.ts';
 import { applyState, chatLoading, onGenerating, onScreenChange, onStrayScroll, scheduleIosViewport, setFeatureClasses, syncConnectionBanner, syncIosViewport } from './activation.ts';
 import { setupAiScreenHelpers, setupCharacterScreens, setupCompat, setupFeatures, setupLorebookHelpers, setupMessageView, setupPersonaScreens, setupSettingsHelpers, setupStart } from './wiring.ts';
 import { refreshStory, registerOwnPages } from './own-pages.ts';
+import { preloadExtensions } from './preload.ts';
+import { EXTENSION_NAME } from './root.ts';
+import { endEarly, startEarly } from '../shell/early.ts';
 import { safe } from './lifecycle.ts';
 
 const SOURCE = 'start';
 
 /**
- * Guards against hook-only module imports while Pocket Tavern is disabled in SillyTavern (issue #35):
- * when SillyTavern updates a disabled extension, it calls `import(index.js)` to invoke `hooks.update`
- * without ever loading the stylesheet. Booting then would inject unstyled DOM into vanilla SillyTavern.
+ * Finds Pocket Tavern's own stylesheet, and with it guards against hook-only module imports while Pocket Tavern is
+ * disabled in SillyTavern (issue #35): when SillyTavern updates a disabled extension, it calls
+ * `import(index.js)` to invoke `hooks.update` without ever loading the stylesheet. Booting then would inject unstyled
+ * DOM into vanilla SillyTavern.
  */
-function ownExtensionId() {
-    const match = EXTENSION_ROOT.pathname.match(/\/scripts\/extensions\/(.+?)\/?$/);
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
 function ownStylesheetLink() {
     const want = new URL('dist/style.css', EXTENSION_ROOT).pathname;
     return [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].find(link => {
@@ -63,9 +62,9 @@ function init() {
         console.warn(LOG, 'SillyTavern context is not available; extension not started.');
         return;
     }
-    const extId = ownExtensionId();
-    const disabled = ctx().extensionSettings?.disabledExtensions;
-    if (extId && Array.isArray(disabled) && disabled.includes(extId)) {
+    const listed: unknown = ctx().extensionSettings?.disabledExtensions;
+    const disabled: string[] = Array.isArray(listed) ? listed : [];
+    if (EXTENSION_NAME && disabled.includes(EXTENSION_NAME)) {
         console.info(LOG, 'Extension is disabled in SillyTavern; skipping activation.');
         return;
     }
@@ -74,6 +73,7 @@ function init() {
         console.info(LOG, 'Stylesheet is not loaded (hook-only import); skipping activation.');
         return;
     }
+    preloadExtensions(disabled).catch(() => {});
     loadSettings();
     setupSettingsHelpers();
     setupLorebookHelpers();
@@ -91,6 +91,7 @@ function init() {
     // On fresh mid-session install, wait until the stylesheet finishes loading before activating the UI (issue #35).
     if (styleLink.sheet) {
         applyState();
+        if (active && settings.appShell && !ctx().powerUserSettings?.auto_load_chat) startEarly();
     } else {
         let applied = false;
         const activate = safe(SOURCE, () => {
@@ -151,8 +152,6 @@ function init() {
     const refreshShell = () => currentShell()?.update();
     eventSource?.on?.(event_types.APP_READY, safe(SOURCE, () => {
         buildSettings();
-        // Re-fetch recent chats now that SillyTavern has loaded characters & groups so Chats lists them on first load.
-        chatsHome.recentLoaded = false;
         applyState();
         // SillyTavern puts back the last message box text on load; sort it into the right chat.
         restoreDraft();
@@ -162,6 +161,7 @@ function init() {
         chatsHome.startUntil = Date.now() + 4000;
         for (const delay of [400, 1000, 2000, 3500]) setTimeout(safe(SOURCE, syncChatsHome), delay);
         setTimeout(safe(SOURCE, endStartWindow), 4000);
+        endEarly();
     }));
     for (const name of ['CHARACTER_EDITED', 'CHARACTER_PAGE_LOADED']) {
         if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, () => applyPendingAnimated()));
@@ -183,7 +183,6 @@ function init() {
     let lastChatKey: string | null = null;
     if (event_types.CHAT_CHANGED) eventSource?.on?.(event_types.CHAT_CHANGED, safe(SOURCE, () => {
         if (ctx().getCurrentChatId?.() === undefined) {
-            chatsHome.recentLoaded = false;
             chatClosed();
         }
         setTimeout(safe(SOURCE, syncChatsHome), 0);
@@ -206,8 +205,13 @@ function init() {
     for (const name of ['CHAT_DELETED', 'GROUP_CHAT_DELETED', 'CHAT_RENAMED', 'CHAT_CREATED']) {
         if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, () => {
             clearCharacterChatsCache();
+            markChatsChanged();
             refreshChatsHome();
         }));
+    }
+    // What a chat's row shows changed; Chats asks the server again when it is next drawn.
+    for (const name of ['MESSAGE_SENT', 'MESSAGE_RECEIVED', 'MESSAGE_EDITED', 'MESSAGE_DELETED', 'MESSAGE_SWIPED', 'CHARACTER_DELETED', 'CHARACTER_RENAMED', 'GROUP_UPDATED']) {
+        if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, markChatsChanged));
     }
     // Voice input belongs to the message box, which stays when SillyTavern reloads the same chat: only a switch ends it.
     let voiceChatKey: string | null = null;
