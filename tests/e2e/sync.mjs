@@ -54,8 +54,20 @@ function createMockGitHub() {
     /** @type {Map<string, { treeSha: string }>} */
     const commits = new Map([[headCommitSha, { treeSha: 'tree_init_0' }]]);
 
+    /** What another device does just before one request of this one: { method, match, run }. */
+    let meanwhile = null;
+
+    /** treeSha -> the files it changes, in the vault once a commit with it becomes the newest. */
+    const trees = new Map();
+    let refusedCount = 0;
+
     async function handler(route) {
         const req = route.request();
+        if (meanwhile && req.method() === meanwhile.method && meanwhile.match.test(req.url())) {
+            const { run } = meanwhile;
+            meanwhile = null;
+            await run();
+        }
         const url = new URL(req.url());
         const method = req.method().toUpperCase();
         const path = url.pathname;
@@ -112,6 +124,13 @@ function createMockGitHub() {
         }
         if (path === '/repos/tester/pocket-tavern-sync/git/refs/heads/main' && method === 'PATCH') {
             const body = JSON.parse(req.postData() || '{}');
+            // Like GitHub: a commit that is not made on the newest one is refused, and nothing changes.
+            const commit = commits.get(body.sha);
+            if (commit?.parent !== headCommitSha && !body.force) {
+                refusedCount++;
+                return route.fulfill({ status: 422, headers, body: JSON.stringify({ message: 'Update is not a fast forward' }) });
+            }
+            for (const entry of trees.get(commit?.treeSha) ?? []) files.set(entry.path, { path: entry.path, sha: entry.sha });
             headCommitSha = body.sha;
             return route.fulfill({ status: 200, headers, body: JSON.stringify({ ref: 'refs/heads/main', object: { sha: headCommitSha } }) });
         }
@@ -139,16 +158,16 @@ function createMockGitHub() {
                     sha = `blob_${seq++}`;
                     blobs.set(sha, entry.content);
                 }
-                files.set(entry.path, { path: entry.path, sha });
                 createdTree.push({ path: entry.path, mode: '100644', type: 'blob', sha });
             }
+            trees.set(treeSha, createdTree);
             return route.fulfill({ status: 201, headers, body: JSON.stringify({ sha: treeSha, tree: createdTree }) });
         }
         if (path === '/repos/tester/pocket-tavern-sync/git/commits' && method === 'POST') {
             const body = JSON.parse(req.postData() || '{}');
             const cSha = `commit_${seq++}`;
             commitCount++;
-            commits.set(cSha, { treeSha: body.tree });
+            commits.set(cSha, { treeSha: body.tree, parent: body.parents?.[0] });
             return route.fulfill({ status: 201, headers, body: JSON.stringify({ sha: cSha }) });
         }
 
@@ -183,11 +202,14 @@ function createMockGitHub() {
             blobPostCount,
             refProbeCount,
             notModifiedCount,
+            refusedCount,
             lastTreeItemCount,
             headCommitSha,
             files,
             blobs,
         }),
+        /** Runs `run` just before this device's next `method` request whose address matches. */
+        justBefore: (method, match, run) => { meanwhile = { method, match, run }; },
         /** Injects an encrypted file + updated manifest directly into the vault (simulates another device pushing!). */
         pushRemoteFiles: entries => {
             for (const { path, text } of entries) {
@@ -531,6 +553,75 @@ for (const layout of ['phone', 'desktop']) {
                 }
                 if (mockGh.stats().commitCount !== commitsBefore) {
                     throw new Error(`expected 0 extra vault commits across desktop local<->sync toggle, got ${mockGh.stats().commitCount - commitsBefore}`);
+                }
+            });
+
+            await step('what another device saves while this one syncs is neither missed nor dropped from the vault', async () => {
+                const HERE = 'PT_Sync_Same_Time_Here';
+                const books = { upload: 'PT_Sync_Same_Time_Upload', read: 'PT_Sync_Same_Time_Read' };
+                const api = (path, body) => page.evaluate(async ([path, body]) => {
+                    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...SillyTavern.getContext().getRequestHeaders() }, body: JSON.stringify(body) });
+                    return res.ok ? res.json().catch(() => ({})) : null;
+                }, [path, body]);
+                const has = async name => (await api('/api/worldinfo/list', {}) ?? []).some(entry => (entry?.file_id || entry?.name) === name);
+                const words = async name => (await has(name)) ? (await api('/api/worldinfo/get', { name }))?.entries?.['0']?.content : null;
+                const until = async (what, test) => {
+                    for (const end = Date.now() + 25000; Date.now() < end;) {
+                        if (await test()) return;
+                        await page.waitForTimeout(300);
+                    }
+                    throw new Error(`${what} (refused: ${mockGh.stats().refusedCount})`);
+                };
+                const manifestNow = () => mockGh.stats().blobs.get(mockGh.stats().files.get('manifest.enc').sha);
+                /** The other device saves a lorebook. Its row names an older upload's sha, as a second upload's does. */
+                const otherSaves = async (name, content) => {
+                    const made = await page.evaluate(async ({ name, content, encManifest }) => {
+                        const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
+                        const sync = (await import(new URL('testing.js', link.href).href)).syncCrypto;
+                        const { key } = JSON.parse(localStorage.getItem('pt_sync_vault'));
+                        const payload = text => JSON.stringify({ kind: 'lorebook', name, data: { entries: { '0': { uid: 0, key: ['x'], content: text, disable: false } } } });
+                        const manifest = JSON.parse(await sync.decryptText(encManifest, key));
+                        const path = await sync.vaultItemPath('lorebooks', `wi:${name}`);
+                        const row = { kind: 'lorebooks', folder: 'lorebooks', path, hash: await sync.contentHash(payload(content)), updatedAt: Date.now(), deviceId: 'other', sha: `old_${name}` };
+                        manifest.items[`wi:${name}`] = row;
+                        return { path, old: await sync.encryptData(payload('An older version.'), key), now: await sync.encryptData(payload(content), key), manifest: await sync.encryptData(JSON.stringify(manifest), key) };
+                    }, { name, content, encManifest: manifestNow() });
+                    mockGh.stats().blobs.set(`old_${name}`, made.old);
+                    mockGh.pushRemoteFiles([{ path: made.path, text: made.now }, { path: 'manifest.enc', text: made.manifest }]);
+                };
+                const inVault = name => page.evaluate(async ({ name, encManifest }) => {
+                    const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
+                    const sync = (await import(new URL('testing.js', link.href).href)).syncCrypto;
+                    const { key } = JSON.parse(localStorage.getItem('pt_sync_vault'));
+                    return !!JSON.parse(await sync.decryptText(encManifest, key)).items[`wi:${name}`];
+                }, { name, encManifest: manifestNow() });
+                const syncNow = () => page.evaluate(async () => {
+                    const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(el => /SillyTavern-PocketTavern|ST-Mobile-UI/.test(el.href));
+                    const engine = (await import(new URL('testing.js', link.href).href)).syncEngine;
+                    for (let i = 0; i < 100; i++) {
+                        const result = await engine.syncNow({ full: true });
+                        if (result.reason !== 'busy') return result;
+                        await new Promise(resolve => setTimeout(resolve, 200));
+                    }
+                    return null;
+                });
+                try {
+                    // Just before this device's upload lands.
+                    await api('/api/worldinfo/edit', { name: HERE, data: { entries: { '0': { uid: 0, key: ['x'], content: 'From here.', disable: false } } } });
+                    const refused = mockGh.stats().refusedCount;
+                    mockGh.justBefore('PATCH', /\/git\/refs\/heads\/main/, () => otherSaves(books.upload, 'Saved during the upload.'));
+                    const first = await syncNow();
+                    if (!first?.ok) throw new Error(`the sync ended with ${JSON.stringify(first)}`);
+                    if (mockGh.stats().refusedCount === refused) throw new Error('the upload never met the other device');
+                    if (!await inVault(HERE) || !await inVault(books.upload)) throw new Error(`the vault has here ${await inVault(HERE)}, the other ${await inVault(books.upload)}`);
+                    await until('the lorebook saved during the upload never came', async () => await words(books.upload) === 'Saved during the upload.');
+
+                    // Just after this device read the list, with nothing to upload: the next check brings it.
+                    mockGh.justBefore('GET', /\/api\.github\.com\/repos\/[^?]*\/git\/trees\//, () => otherSaves(books.read, 'Saved during the reading.'));
+                    await syncNow();
+                    await until('the lorebook saved during the reading never came', async () => await words(books.read) === 'Saved during the reading.');
+                } finally {
+                    for (const name of [HERE, ...Object.values(books)]) if (await has(name)) await api('/api/worldinfo/delete', { name });
                 }
             });
 

@@ -17,7 +17,7 @@ import {
     hasWebCrypto,
     vaultItemPath,
 } from './crypto.ts';
-import { createProvider } from './providers.ts';
+import { createProvider, VaultMovedError } from './providers.ts';
 import { loadDeviceSnapshot, saveDeviceSnapshot } from './snapshots.ts';
 import type { SyncState } from './store.ts';
 import {
@@ -43,9 +43,13 @@ type ManifestItem = { kind: string; hash: string; updatedAt: number; path: strin
 type SyncEntry = { key: string; local?: SyncItem | null; remote: ManifestItem };
 /** A local item going up to the vault. */
 type PushEntry = { key: string; local: SyncItem; remote?: ManifestItem | null };
+/** How a sync ended. `moved`: another device wrote meanwhile and it starts over (never seen outside). */
+type SyncResult = { ok: boolean; reason?: string; error?: string; stats?: { pushed: number; pulled: number; conflicts: number; total: number; needsReload: boolean } };
 const SOURCE = 'sync';
 const MANIFEST_PATH = 'manifest.enc';
 const DEBOUNCE_MS = 1500;
+/** How often a sync starts over when another device writes to the vault while it runs. */
+const MOVED_RETRIES = 4;
 const CHUNK_MAX_FILES = 80;
 const CHUNK_MAX_BYTES = 3 * 1024 * 1024;
 const SNAPSHOT_CATEGORIES: Readonly<Record<string, boolean>> = Object.freeze({
@@ -514,7 +518,7 @@ async function refreshLiveUi(ctx: SillyTavernContext, live: { chats: Set<string>
  * - Path C (full connect/pair/manual sync): full scan + checkpointed chunked commits that persist manifest
  *   and baseline after EVERY chunk so interrupted uploads NEVER restart from the beginning!
  */
-export async function syncNow({ full = false, silent = false, preferRemote = false, remoteOnly = false } = {}) {
+export async function syncNow({ full = false, silent = false, preferRemote = false, remoteOnly = false, attempt = 0 } = {}): Promise<SyncResult> {
     const vault = loadVaultConfig();
     if (!vault) return { ok: false, reason: 'disconnected' };
     if (isSyncPaused()) return { ok: false, reason: 'paused' };
@@ -536,7 +540,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
     runtime.progress = 'Connecting to vault…';
     emitStatus();
 
-    const run = (async () => {
+    const round = (async (): Promise<SyncResult> => {
     const state = loadSyncState();
     const deviceId = getDeviceId();
     const provider = createProvider(vault)!;
@@ -554,7 +558,10 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         const useRemoteOnly = !full && hasBaseline && (remoteOnly || queueEntries.length === 0);
         const useTargeted = !full && hasBaseline && !useRemoteOnly;
 
-        // 1. Read remote encrypted manifest (skip full tree listing on tiny incremental syncs!).
+        // 1. Note where the vault is before reading it. What another device writes from here on is newer than that
+        //    mark, so the next check sees it, and an upload made without it is refused and starts over.
+        await provider.checkRemoteChanged();
+        //    Then read the encrypted manifest (skip full tree listing on tiny incremental syncs!).
         if (full || !hasBaseline) {
             await provider.loadTreeIndex?.();
         }
@@ -648,8 +655,8 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         // 3. Download remote items in parallel (6 concurrent), then apply in dependency order!
         const allDownloads = [...toPull.map(x => ({ ...x, merge: false })), ...toMergeChat.map(x => ({ ...x, merge: true }))];
         if (allDownloads.length) {
-            // If downloading many items on an incremental sync and any lack a cached SHA, load tree index once.
-            if ((useRemoteOnly || useTargeted) && allDownloads.length > 3 && allDownloads.some(d => !d.remote?.sha)) {
+            // When downloading many items on an incremental sync, load the tree index once.
+            if ((useRemoteOnly || useTargeted) && allDownloads.length > 3) {
                 await provider.loadTreeIndex?.();
             }
 
@@ -664,7 +671,9 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
             runtime.progress = `Downloading 0/${allDownloads.length}…`;
             emitStatus();
             const downloaded = await runPool(allDownloads, 6, async entry => {
-                const enc = await provider.getFile(entry.remote.path, entry.remote.sha || '');
+                // By its path, never by the manifest's `sha`: that is written before the upload has one, so it can
+                // still name the version before (which then came down as the new one, and went back up over it).
+                const enc = await provider.getFile(entry.remote.path);
                 const payload = enc?.text ? await decryptText(enc.text, vault.key) : null;
                 dlDone++;
                 runtime.progress = `Downloading ${dlDone}/${allDownloads.length}…`;
@@ -705,7 +714,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         // 4. Prepare & encrypt items to push in parallel, then commit in CHECKPOINTED chunks
         //    (manifest.enc + local baseline saved after EVERY chunk so interrupted uploads NEVER restart!).
         const needsManifestWrite = !rawManifest || toPush.length > 0;
-        if (needsManifestWrite) {
+        if (needsManifestWrite) try {
             const now = Date.now();
             if (toPush.length) {
                 let prepDone = 0;
@@ -790,11 +799,21 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
                 const encManifest = await encryptData(JSON.stringify(updatedManifest), vault.key);
                 await provider.putBatch([{ path: MANIFEST_PATH, text: encManifest }], 'Pocket Sync: initialize vault');
             }
+        } catch (error) {
+            // What came down is already in SillyTavern: remember that, and show it, before the upload is tried again.
+            // Without it the open chat would keep its old messages and save them over the new ones.
+            if (stats.pulled > 0) {
+                saveSyncState({ ...loadSyncState(), baseline });
+                if (stats.needsReload) runtime.reloadNeeded = true;
+                runtime.suppressUntil = Date.now() + 1200;
+                await refreshLiveUi(ctx, live);
+            }
+            throw error;
         }
 
         // Capture latest remote HEAD ref/ETag so the 8s heartbeat gets 304 Not Modified while idle!
         let headRef = provider.lastHeadRef || state.lastHeadRef || '';
-        let headEtag = provider.lastHeadRef ? '' : (state.lastHeadEtag || '');
+        let headEtag = provider.lastHeadRef ? (provider.lastHeadEtag || '') : (state.lastHeadEtag || '');
         if (!provider.lastHeadRef && typeof provider.checkRemoteChanged === 'function') {
             const probe = await provider.checkRemoteChanged(headRef, headEtag).catch(() => null);
             if (probe?.ref) {
@@ -825,6 +844,11 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         }
         return { ok: true, stats };
     } catch (error) {
+        if (error instanceof VaultMovedError && attempt < MOVED_RETRIES) {
+            // The vault can take a moment to say where it is now.
+            await new Promise(resolve => window.setTimeout(resolve, attempt * 500));
+            return { ok: false, reason: 'moved' };
+        }
         if (isNetworkError(error)) {
             runtime.online = false;
             saveSyncState({ ...loadSyncState(), lastError: '' });
@@ -846,6 +870,9 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
         emitStatus();
     }
     })();
+    const run = round.then(result => (result.reason === 'moved'
+        ? syncNow({ full, silent, preferRemote, remoteOnly, attempt: attempt + 1 })
+        : result));
     runtime.activeSyncPromise = run;
     return run;
 }

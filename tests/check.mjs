@@ -493,6 +493,43 @@ try {
     fail('Reading what the AI found', error);
 }
 
+// Sync on WebDAV: an upload made without what another device just wrote is refused, and leaves the vault alone.
+try {
+    const { VaultMovedError, WebDavVault } = await import(new URL('src/features/sync/providers.ts', root));
+    const realFetch = globalThis.fetch;
+    const vault = new Map([['manifest.enc', { text: 'first', mark: '"1"' }]]);
+    let marks = 1;
+    const put = (name, text) => vault.set(name, { text, mark: `"${++marks}"` });
+    globalThis.fetch = async (url, { method = 'GET', body } = {}) => {
+        const name = String(url).split('/pocket-tavern-sync/')[1] ?? '';
+        if (method === 'MKCOL') return new Response(null, { status: 201 });
+        if (method === 'PUT') put(name, body);
+        const file = vault.get(name);
+        return file ? new Response(method === 'GET' ? file.text : null, { status: 200, headers: { etag: file.mark } }) : new Response(null, { status: 404 });
+    };
+    const problems = [];
+    try {
+        const upload = text => [{ path: 'chats/a.enc', text }, { path: 'manifest.enc', text }];
+        const late = new WebDavVault({ url: 'https://dav.example' });
+        await late.checkRemoteChanged();
+        put('manifest.enc', 'other device');
+        const error = await late.putBatch(upload('late'), '').then(() => null, reason => reason);
+        if (!(error instanceof VaultMovedError)) problems.push('a late upload was not refused');
+        if (vault.has('chats/a.enc') || vault.get('manifest.enc').text !== 'other device') problems.push('a late upload wrote to the vault');
+        const next = new WebDavVault({ url: 'https://dav.example' });
+        await next.checkRemoteChanged();
+        await next.putBatch(upload('one'), '');
+        await next.putBatch(upload('two'), '');
+        if (vault.get('manifest.enc').text !== 'two') problems.push('an upload in two parts did not finish');
+    } finally {
+        globalThis.fetch = realFetch;
+    }
+    if (problems.length) fail('Sync on WebDAV with two devices at once', problems.join('; '));
+    else ok('Sync on WebDAV never writes over what another device just saved');
+} catch (error) {
+    fail('Sync on WebDAV with two devices at once', error);
+}
+
 // The first start: whose key was pasted, and the address of a program, from what people really paste.
 try {
     const { cleanKey, fullAddress, ownerOf, PROVIDERS } = await import(new URL('src/features/providers.ts', root));

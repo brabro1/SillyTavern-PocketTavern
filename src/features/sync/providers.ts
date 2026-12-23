@@ -13,6 +13,14 @@ const MAX_INLINE_FILE_BYTES = 1.5 * 1024 * 1024; // Files > 1.5 MB use /git/blob
 const MAX_TREE_CHUNK_BYTES = 3.5 * 1024 * 1024;
 const MAX_TREE_CHUNK_FILES = 100;
 
+/** Another device wrote to the vault since this round read it: nothing was written, and the round starts over from what is there now. */
+export class VaultMovedError extends Error {
+    constructor() {
+        super('Vault was updated by another device at the same time. Please tap Sync now again.');
+        this.name = 'VaultMovedError';
+    }
+}
+
 function encodePathSegments(filePath: string) {
     return String(filePath).split('/').filter(Boolean).map(encodeURIComponent).join('/');
 }
@@ -80,6 +88,11 @@ export class GitHubVault implements VaultProvider {
         this.lastHeadRef = ref;
         this.lastHeadEtag = etag;
         return { changed: !lastRef || (!!ref && ref !== lastRef), ref, etag };
+    }
+
+    /** What this round reads from: the commit it started on, so a write by another device never mixes in. */
+    readRef() {
+        return encodeURIComponent(this.lastHeadRef || this.branch);
     }
 
     repoBase() {
@@ -152,7 +165,7 @@ export class GitHubVault implements VaultProvider {
     /** Loads `path -> blobSha` for the whole vault in ONE fast call so downloads skip Contents API overhead. */
     async loadTreeIndex() {
         this.treeShas.clear();
-        const res = await this.api(`${this.repoBase()}/git/trees/${encodeURIComponent(this.branch)}?recursive=1`).catch(() => null);
+        const res = await this.api(`${this.repoBase()}/git/trees/${this.readRef()}?recursive=1`).catch(() => null);
         if (!res?.ok) return;
         const data = await res.json().catch(() => null);
         if (!Array.isArray(data?.tree)) return;
@@ -179,7 +192,7 @@ export class GitHubVault implements VaultProvider {
                 return { text, sha };
             }
         }
-        const res = await this.api(`${this.repoBase()}/contents/${encodePathSegments(filePath)}?ref=${encodeURIComponent(this.branch)}`);
+        const res = await this.api(`${this.repoBase()}/contents/${encodePathSegments(filePath)}?ref=${this.readRef()}`);
         if (res.status === 404) return null;
         if (!res.ok) throw new Error(`Vault read failed for ${filePath} (HTTP ${res.status}).`);
         const data = await res.json();
@@ -211,7 +224,11 @@ export class GitHubVault implements VaultProvider {
         return data.sha;
     }
 
-    /** Commits one chunk of tree entries atomically onto the branch head. */
+    /**
+     * Commits one chunk of tree entries atomically onto the commit this round read. When another device has
+     * committed since, GitHub refuses the update and nothing changes: the manifest going up was made without
+     * that device's changes, and would drop them.
+     */
     async commitTreeChunk(chunk: { path: string; text: string }[], message: string) {
         const treeEntries = await mapPool(chunk, 4, async file => {
             if (file.text.length > MAX_INLINE_FILE_BYTES) {
@@ -222,16 +239,18 @@ export class GitHubVault implements VaultProvider {
         });
 
         for (let attempt = 0; attempt < 3; attempt++) {
-            const refRes = await this.api(`${this.repoBase()}/git/ref/heads/${encodeURIComponent(this.branch)}`);
-            if (refRes.status === 404 || refRes.status === 409) {
-                // Brand-new empty repo without an initial commit yet: seed once via Contents API.
-                await this.putFile('.ptsync-vault', 'Pocket Tavern Encrypted Sync Vault\n', '', 'Initialize Pocket Sync Vault');
-                continue;
+            let parentSha = this.lastHeadRef;
+            if (!parentSha) {
+                const refRes = await this.api(`${this.repoBase()}/git/ref/heads/${encodeURIComponent(this.branch)}`);
+                if (refRes.status === 404 || refRes.status === 409) {
+                    // Brand-new empty repo without an initial commit yet: seed once via Contents API.
+                    await this.putFile('.ptsync-vault', 'Pocket Tavern Encrypted Sync Vault\n', '', 'Initialize Pocket Sync Vault');
+                    continue;
+                }
+                if (!refRes.ok) throw new Error(`Vault branch lookup failed (HTTP ${refRes.status}).`);
+                parentSha = (await refRes.json())?.object?.sha || '';
+                if (!parentSha) throw new Error('Could not read vault branch head.');
             }
-            if (!refRes.ok) throw new Error(`Vault branch lookup failed (HTTP ${refRes.status}).`);
-            const refData = await refRes.json();
-            const parentSha = refData?.object?.sha;
-            if (!parentSha) throw new Error('Could not read vault branch head.');
 
             const commitRes = await this.api(`${this.repoBase()}/git/commits/${encodeURIComponent(parentSha)}`);
             if (!commitRes.ok) throw new Error(`Vault commit lookup failed (HTTP ${commitRes.status}).`);
@@ -276,12 +295,12 @@ export class GitHubVault implements VaultProvider {
                 }
                 return out;
             }
-            if (patchRes.status !== 422) {
-                const err = await patchRes.text().catch(() => '');
-                throw new Error(`Vault branch update failed (HTTP ${patchRes.status}). ${err.slice(0, 120)}`);
-            }
+            // 422: the branch is no longer where this round read it.
+            if (patchRes.status === 422) throw new VaultMovedError();
+            const err = await patchRes.text().catch(() => '');
+            throw new Error(`Vault branch update failed (HTTP ${patchRes.status}). ${err.slice(0, 120)}`);
         }
-        throw new Error('Vault was updated by another device at the same time. Please tap Sync now again.');
+        throw new Error('Could not read vault branch head.');
     }
 
     /**
@@ -356,6 +375,8 @@ export class GitHubVault implements VaultProvider {
 export class WebDavVault implements VaultProvider {
     declare lastHeadEtag: string;
     declare lastHeadRef: string;
+    /** The manifest's mark when this round started, until this device writes its own. */
+    declare startRef: string;
     declare createdDirs: Set<string>;
     declare password: string;
     declare username: string;
@@ -365,6 +386,9 @@ export class WebDavVault implements VaultProvider {
         this.username = String(config.username ?? '');
         this.password = String(config.password ?? '');
         this.createdDirs = new Set();
+        this.lastHeadRef = '';
+        this.lastHeadEtag = '';
+        this.startRef = '';
     }
 
     headers(extra: Record<string, string> = {}) {
@@ -414,11 +438,23 @@ export class WebDavVault implements VaultProvider {
         // Not needed for WebDAV.
     }
 
-    async checkRemoteChanged(lastRef = '') {
+    /** The manifest's mark on the server now ('' when it has none), or null when there is no manifest. */
+    async manifestRef() {
         const res = await fetch(this.fullUrl('manifest.enc'), { method: 'HEAD', headers: this.headers(), cache: 'no-store' });
-        if (res.status === 404) return { changed: false, ref: '', etag: '', empty: true };
+        if (res.status === 404) return null;
         if (!res.ok) throw new Error(`WebDAV check failed (HTTP ${res.status}).`);
-        const ref = res.headers.get('etag') || res.headers.get('last-modified') || '';
+        return res.headers.get('etag') || res.headers.get('last-modified') || '';
+    }
+
+    /** WebDAV cannot refuse a late write the way GitHub does, so this looks right before writing. */
+    async assertUnmoved() {
+        if (this.startRef && await this.manifestRef() !== this.startRef) throw new VaultMovedError();
+    }
+
+    async checkRemoteChanged(lastRef = '') {
+        const ref = await this.manifestRef();
+        if (ref === null) return { changed: false, ref: '', etag: '', empty: true };
+        this.startRef = ref;
         this.lastHeadRef = ref;
         this.lastHeadEtag = ref;
         return { changed: !lastRef || !ref || ref !== lastRef, ref, etag: ref };
@@ -448,6 +484,7 @@ export class WebDavVault implements VaultProvider {
         const manifest = files.find(f => f.path === 'manifest.enc');
         const others = files.filter(f => f.path !== 'manifest.enc');
         let done = 0;
+        await this.assertUnmoved();
         await mapPool(others, 4, async file => {
             const saved = await this.putFile(file.path, file.text);
             shaMap.set(file.path, saved.sha || '');
@@ -455,7 +492,9 @@ export class WebDavVault implements VaultProvider {
             onProgress?.(done, files.length);
         });
         if (manifest) {
+            if (others.length) await this.assertUnmoved();
             const saved = await this.putFile(manifest.path, manifest.text);
+            this.startRef = '';
             shaMap.set(manifest.path, saved.sha || '');
             this.lastHeadRef = saved.sha || '';
             this.lastHeadEtag = saved.sha || '';

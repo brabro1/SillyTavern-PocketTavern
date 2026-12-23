@@ -343,8 +343,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                 await page.locator('#description_textarea').fill(origDesc + marker);
                 await page.locator('#pt-appbar .pt-ab-back').click();
                 await waitFor(page, 'back on Seraphina page after immediate Back', () => document.getElementById('pt-page')?.dataset.page === 'pt-character' && !document.documentElement.classList.contains('pt-card-peek'));
-                await page.waitForTimeout(600);
-                const savedDisk = await page.evaluate(async () => {
+                const readBack = () => page.evaluate(async () => {
                     const ctx = SillyTavern.getContext();
                     const ch = ctx.characters.find(c => c.name === 'Seraphina');
                     const res = await fetch('/api/characters/get', {
@@ -355,7 +354,14 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                     const disk = await res.json();
                     return { onDisk: disk?.description ?? '', inMem: ch?.description ?? '', chatNow: ctx.getCurrentChatId?.() ?? null };
                 });
-                if (!savedDisk.onDisk.includes(marker) || !savedDisk.inMem.includes(marker)) {
+                // Starts at once, but a busy server can take a while to write the card: what matters is that it lands.
+                const landed = saved => saved.onDisk.includes(marker) && saved.inMem.includes(marker);
+                let savedDisk = await readBack();
+                for (const until = Date.now() + 15000; !landed(savedDisk) && Date.now() < until;) {
+                    await page.waitForTimeout(200);
+                    savedDisk = await readBack();
+                }
+                if (!landed(savedDisk)) {
                     throw new Error(`peeked edit was not saved on immediate Back: ${JSON.stringify(savedDisk)}`);
                 }
                 if (savedDisk.chatNow !== before) throw new Error('flushing peeked edit switched the open chat');

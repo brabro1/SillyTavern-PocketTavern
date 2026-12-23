@@ -39,8 +39,10 @@ export type VaultConfig = {
 
 /** What a vault (GitHub or WebDAV) can do. */
 export interface VaultProvider {
-    /** The vault's newest commit, when the provider learned it while writing (GitHub only). */
+    /** Where the vault was when this round started, then after each of its own uploads ('' when not known). */
     lastHeadRef?: string;
+    /** The mark that lets the next check be answered with "nothing changed", when there is one. */
+    lastHeadEtag?: string;
     ensureReady(): Promise<{ owner?: string; repo?: string; branch?: string; created?: boolean; url?: string }>;
     loadTreeIndex(): Promise<unknown>;
     checkRemoteChanged(lastRef?: string, lastEtag?: string): Promise<{ changed: boolean; ref?: string; etag?: string; empty?: boolean }>;
