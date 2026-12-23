@@ -106,6 +106,11 @@ Checks:    which tests and screenshots prove it
     - The first uncaught error tears Pocket Tavern down and switches to SillyTavern for this visit, as "Use SillyTavern for now" does. It logs once with the `[Pocket Tavern]` prefix and shows one toast (`DESIGN.md` → Using native SillyTavern). Errors after that are ignored until Pocket Tavern is started again (the Back to Pocket Tavern pill or a reload).
     - **Mounting is all-or-nothing.** Parts mount in order. If one throws, the parts already mounted are torn down in reverse order and the crash fallback runs.
     - **Teardown runs in reverse order**, and each teardown is wrapped on its own, so one that throws never stops the rest.
+11. **TauriTavern is always supported.** People use Pocket Tavern in [TauriTavern](https://github.com/Darkatse/TauriTavern), SillyTavern as an app, as much as in the browser. Working there is a priority for every change, never a later fix.
+    - It works and feels the same as in SillyTavern: Back, the bars around the page, movements, the keyboard, opening and saving, with its speed options (Panel Runtime, Chat DOM Virtualization) on and off.
+    - Never assume SillyTavern's own server. Go through `getContext()` and SillyTavern's functions; a route or a feature TauriTavern does not have is hidden there, not left broken.
+    - What only TauriTavern needs lives in `src/compat/tauritavern.ts` and `styles/compat/tauritavern.css`, does nothing elsewhere, and is undone on teardown.
+    - A change is not done until its tests pass inside TauriTavern too (section 7).
 
 ---
 
@@ -167,7 +172,7 @@ Code that has not been seen running is not done. For every change:
 
 1. `npm run build` in the repo root, and commit `dist/` with the change. SillyTavern loads only `dist/`, and people update with git, so a change that is not built does not reach anyone. `npm run watch` rebuilds on every save while you work.
 2. `npm run check` in the repo root (or `cd tests && npm run check`): the type check and the offline checks (imports, theme contrast, scales, versions, locales, and `dist/` matching `src/`). `npm run typecheck` runs the type check alone.
-3. The e2e tests for the area you touched, against a **test** SillyTavern instance (never the owner's real data). Add `ios.mjs` in Chrome **and** `ENGINE=webkit` for anything on phones, fixed layers or the keyboard. Add `compat.mjs` for compatibility work and `perf.mjs` for typing, scrolling, streaming or opening screens. Add a test step for every fix and feature. It sets up its own data and restores settings in a `finally`.
+3. The e2e tests for the area you touched, against a **test** SillyTavern instance (never the owner's real data). Add `ios.mjs` in Chrome **and** `ENGINE=webkit` for anything on phones, fixed layers or the keyboard. Add `compat.mjs` for compatibility work and `perf.mjs` for typing, scrolling, streaming or opening screens. **Run the same suites inside TauriTavern too** (`docs/development.md` → Inside TauriTavern), and `e2e/tauritavern.mjs` for Back, movements, panels and start-up. Add a test step for every fix and feature. It sets up its own data and restores settings in a `finally`.
 4. Screenshots into `tests/results/` (gitignored), and **look at every one**:
    - **Phone 390×844**, plus 360 and 412 wide for the message box, and 320 wide when tools were added.
    - **Desktop 1440×900**, plus 1024×700 with the panel and a tool panel open.
@@ -259,6 +264,7 @@ Each of these broke a release once, ours or another SillyTavern interface's.
 - **Fixed layers built from list items** need `align-self: stretch`. Bubbles' `align-self: flex-end` shrank the message editor.
 - **Check every variant:** Cards, Bubbles and Flat; floating and docked message box; comfortable and compact; light and dark; RTL.
 - **Other extensions:** stand-ins are not enough. Moonlit Echoes' mask hid the editor's buttons and its `!important` variables shrank the top bar. Popups are not always `<dialog>` (Guided Generations uses `.gg-popup`). Buttons added next to Send squeeze it, so measure the tool row at 320, 360 and 412 wide with the extensions on. Install the common extensions and look before writing a general rule for "anything an extension adds".
+- **TauriTavern is not only SillyTavern in a window.** It takes SillyTavern's pages out of the document while they are closed (Panel Runtime), draws only part of a long chat, handles Android's Back itself, and answers some of the server's routes differently. Look elements up when they are needed, and never keep one from the start.
 - **Older SillyTavern rules break newer SillyTavern.** When something is cut off, walk up from the element printing each parent's height, max-height and overflow. Pages made from SillyTavern's `.drawer-content` must undo its `min-width: 450px` and its max-height cap.
 - **Popups are pinned to all four edges:** use `height: fit-content` with `inset: 0; margin: auto`, never `height: auto`.
 - **Every class change on SillyTavern's elements is expensive.** SillyTavern's `keyboard.js` watches the whole page for class changes and new elements, and looks through **everything inside** each one, about 25 times. It does so for `classList.add` of a class that is already there too. Marking the Extensions page again on every change made it look through 58,000 elements during one start. Attributes are not watched.
