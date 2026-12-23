@@ -117,4 +117,4 @@ Pocket Tavern is free and always will be. If it makes your evenings with SillyTa
 
 ## Credits
 
-Built for [SillyTavern](https://github.com/SillyTavern/SillyTavern) (AGPL-3.0). Icons follow [Lucide](https://lucide.dev)'s style (ISC), see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Made with AI coding tools and tested on Android, iPhone and desktop before every release. Released under the [MIT](LICENSE) license.
+Built for [SillyTavern](https://github.com/SillyTavern/SillyTavern) (AGPL-3.0). Icons follow [Lucide](https://lucide.dev)'s style (ISC), and the lorebook assistant builds on [WorldInfo Workspace](https://github.com/Alamion/SillyTavern-WorldInfo-Workspace) by Alamion (MIT), see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Made with AI coding tools and tested on Android, iPhone and desktop before every release. Released under the [MIT](LICENSE) license.

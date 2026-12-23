@@ -67,6 +67,7 @@ You can open the steps again in **Settings → About → First steps**, or with 
 - **An entry** is one page: its name, what the AI reads, when it is used (keywords, always, or by meaning) and where it goes. **More** has the rest, such as who it is for, chance and timing. It saves by itself.
 - **Try it** (a lorebook's **⋯**) shows which entries a text or the open chat would bring in, and why. It never asks the AI.
 - **Advanced editing** (a lorebook's **⋯**) shows every choice of an entry in tabs, all entries in a table you can edit, folders, and one change for many entries. On a computer, **Whole width** gives it the whole window. **Settings → Pocket Tavern → Lorebook pages** has what a row shows and what new entries start with.
+- **The assistant** (the button beside **New entry**) writes and tidies a lorebook with you. Ask for new entries, better keywords or shorter texts, or what does not fit together. Each change comes as a card you accept, edit or refuse, and **Undo** takes it back. It asks your AI only when you send it something. Which AI it uses, how much it reads and whether it is there at all are in **Settings → Pocket Tavern → Lorebook pages**.
 - **SillyTavern's own lorebook editor** is still there under a lorebook's **⋯**, with the buttons other extensions add to it.
 - **AI** shows your connection status, preset, live **Quick samplers** sliders, and links to Connection settings, Samplers and Formatting.
 - **Close anything** with ✕, by dragging a sheet down, or with your phone's back gesture.

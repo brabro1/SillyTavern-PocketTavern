@@ -11,7 +11,7 @@ export const SETTINGS_PAGES = ['user-settings-button', 'persona-management-butto
 export const CHAT_PAGES = ['pt-story', 'pt-texts'];
 
 /** The pages of one lorebook (src/core/lore-pages.ts). */
-export const LORE_PAGES = ['pt-lorebook', 'pt-lore-entry', 'pt-lore-part', 'pt-lore-try'];
+export const LORE_PAGES = ['pt-lorebook', 'pt-lore-entry', 'pt-lore-part', 'pt-lore-try', 'pt-lore-assistant'];
 
 /** Pocket Tavern's own pages inside Settings: Back from them returns to Settings. */
 export const SETTINGS_OWN_PAGES = ['pt-appearance', 'pt-display', 'pt-interface', 'pt-css', 'pt-pocket', 'pt-about', 'pt-draft', 'pt-create-settings', 'pt-create-part', 'pt-story-settings', 'pt-story-tool', 'pt-lore-settings', 'pt-sync', 'pt-voice', 'pt-theme-edit', 'pt-code'];
@@ -28,6 +28,7 @@ export const SUB_PAGES: Record<string, string> = {
     'pt-lore-entry': 'pt-lorebook',
     'pt-lore-part': 'pt-lore-entry',
     'pt-lore-try': 'pt-lorebook',
+    'pt-lore-assistant': 'pt-lorebook',
     'pt-sync': 'pt-pocket',
     'pt-voice': 'pt-pocket',
     'pt-theme-edit': 'pt-appearance',

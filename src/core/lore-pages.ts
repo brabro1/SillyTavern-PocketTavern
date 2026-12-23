@@ -2,6 +2,7 @@
 // through SillyTavern.
 import { createOffered } from '../features/create-options.ts';
 import { keepMaking, making } from '../features/create.ts';
+import { profileNames } from '../features/draft/draft.ts';
 import { openFullscreenEditor } from '../features/fullscreen-editor.ts';
 import { addEntry, allEntries, changeEntries, changeEntry, copyEntry, entryOf, flushBook, folderNames, folderOf, forgetBook, loadBook, loreWorld, numberEntries, openBook, putInFolder, removeEntries, sendEntries, setupLoreBook } from '../features/lore/book.ts';
 import { COLUMNS, fieldsFor, MANY_FIELDS } from '../features/lore/fields.ts';
@@ -28,6 +29,7 @@ import { loreSettingsPage } from '../views/lore-settings.ts';
 import { loreTryPage } from '../views/lore-try.ts';
 import { lookAt, lorebookPage, view } from '../views/lorebook.ts';
 import { SUB_PAGES } from '../views/settings.ts';
+import { ASSISTANT, builtInAssistant, defineAssistant, talkMoved } from './lore-assistant.ts';
 import { t } from './i18n.ts';
 import { safe } from './lifecycle.ts';
 import { ctx, isWide, saveSettings, settings, lorebookUiOn } from './state.ts';
@@ -42,7 +44,7 @@ const LIST = 'pt-lorebook';
 const ENTRY = 'pt-lore-entry';
 const PART = 'pt-lore-part';
 const TRY = 'pt-lore-try';
-const PAGES = [LIST, ENTRY, PART, TRY];
+const PAGES = [LIST, ENTRY, PART, TRY, ASSISTANT];
 /** More to choose from than this gets a filter field. */
 const FILTER_FROM = 8;
 const picture = (type: string, file: string) => ctx().getThumbnailUrl(type, file);
@@ -114,10 +116,12 @@ export const loreListChanged = safe(SOURCE, async () => {
         renaming = '';
         const { [book]: folder, ...rest } = loreOptions().books;
         if (folder) setLoreOption('books', { ...rest, [next]: folder });
+        talkMoved(book, next);
         if (showing()) await openLorePage(next);
         return;
     }
     forgetBook();
+    talkMoved(book, '');
     view.book = '';
     if (showing()) go('pt-lorebooks');
 });
@@ -307,6 +311,15 @@ function helpWithEntry() {
     openCreate('lore');
 }
 
+/** Its settings, and back to the page they were opened from. */
+function openSettings(from: string) {
+    SUB_PAGES['pt-lore-settings'] = from;
+    go('pt-lore-settings');
+}
+
+/** The assistant about these entries, or the whole lorebook; set when Pocket Tavern starts. */
+let openAssistant: (uids: number[]) => void = () => {};
+
 /** ⋯ on a lorebook. */
 function bookMenu(anchor: HTMLElement) {
     const name = openBook();
@@ -336,10 +349,7 @@ function bookMenu(anchor: HTMLElement) {
                 closeSheet();
                 redraw();
             } }),
-            row('Lorebook pages settings', 'settings', () => {
-                SUB_PAGES['pt-lore-settings'] = LIST;
-                go('pt-lore-settings');
-            }),
+            row('Lorebook pages settings', 'settings', () => openSettings(LIST)),
         ] }),
         listGroup({ rows: [
             advanced ? listRow({ title: 'Folder of this lorebook', icon: 'folder', end: 'picker', value: loreOptions().books[name] ?? t('None'), onClick: () => {
@@ -364,8 +374,10 @@ function bookMenu(anchor: HTMLElement) {
 /** On a wide screen with Advanced editing the entry opens beside the list. */
 const sideBySide = () => isWide() && loreOptions().advanced && loreOptions().view === 'list' && view.mode !== 'order' && panelIsFull() && !isFloatingWindowOpen(LIST);
 
-function openEntry(uid: number) {
+/** Opens an entry; Back returns to the page it was opened from. */
+function openEntry(uid: number, from = LIST) {
     showEntry(uid);
+    SUB_PAGES[ENTRY] = from;
     if (currentPageId() === LIST && sideBySide()) {
         refreshOwnPage();
         document.querySelector('.pt-lore-beside')?.scrollTo({ top: 0 });
@@ -418,7 +430,7 @@ const actions: BookActions = {
         await flushBook();
         openImprove('lore', String(entry.uid), openBook());
     }) : null),
-    openEntry,
+    openEntry: uid => openEntry(uid),
     openPart: part => {
         showPart(part);
         go(PART);
@@ -430,6 +442,7 @@ const actions: BookActions = {
     },
     oneRule,
     pickFolder,
+    assistant: () => (loreOptions().assistant ? uids => openAssistant(uids) : null),
     folderOf,
     copy: entry => saving(async () => {
         const uid = await copyEntry(entry.uid);
@@ -461,7 +474,10 @@ export function defineLorePages(flip: () => void) {
         messages: () => (ctx().chat ?? []).filter(message => !message.is_system).map(message => String(message.mes ?? '')).reverse(),
         openEntry,
     }));
+    openAssistant = defineAssistant({ go, ready: actions.ready, book: actions.book, openEntry: uid => openEntry(uid, ASSISTANT), openSettings: () => openSettings(ASSISTANT), run: saving });
     definePage('pt-lore-settings', loreSettingsPage({
+        profiles: profileNames,
+        builtIn: builtInAssistant,
         settings: loreOptions,
         set: (key, value) => setLoreOption(key as keyof LoreOptions, value as never),
         pick: openChoiceSheet,

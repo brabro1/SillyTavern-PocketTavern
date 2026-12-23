@@ -188,6 +188,22 @@ async function walk(layout) {
         await step('A lorebook', () => row('Eldoria'));
         await step('An entry', () => page.locator('#pt-page .pt-lore-row-main').first().click());
         await step('An entry, a part', () => page.locator('#pt-page [data-part="keys"]').click());
+        await step('The assistant', async () => {
+            // A talk as it is kept: one change of each kind, open, accepted and refused.
+            await page.evaluate(() => localStorage.setItem('pt_lore_talks', JSON.stringify({ Eldoria: [
+                { you: true, text: 'What is missing?', about: [] },
+                { you: false, text: 'The forest has **no ruler**.', reading: { whole: [{ uid: 0, why: 'all' }], listed: [], left: 0 }, cut: true, changes: [
+                    { op: 'new', name: 'The Salt Court', title: 'The Salt Court', keys: ['salt court'], content: 'Nine judges.', set: {}, state: 'open' },
+                    { op: 'new', name: 'The Eel Wives', title: 'The Eel Wives', keys: ['eel'], content: 'Forty women.', set: {}, state: 'open' },
+                    { op: 'change', uid: 0, name: 'First', keys: ['one', 'two'], content: 'Another text.', set: { order: 120 }, state: 'open', heavy: true },
+                    { op: 'delete', uid: 0, name: 'First', set: {}, state: 'refused' },
+                ] },
+            ] })));
+            await root('pt-lorebooks');
+            await row('Eldoria');
+            await page.locator('#pt-page [aria-label="Assistant"]').click();
+            await page.locator('.pt-assist-card').first().waitFor();
+        });
         await lore({ advanced: true, view: 'table' });
         await step('A lorebook as a table', async () => { await root('pt-lorebooks'); await row('Eldoria'); });
         await step('An entry, Advanced editing', async () => {

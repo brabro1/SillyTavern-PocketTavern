@@ -83,7 +83,7 @@ export function extensionDrawers() {
 export function placeOf(pageId: string | null | undefined): string {
     if (!pageId || pageId === 'pt-chats' || CHAT_PAGES.includes(pageId)) return 'chat';
     if (pageId === 'pt-character') return 'rightNavHolder';
-    if (pageId === 'pt-create') return placeOf(SUB_PAGES[pageId]);
+    if (pageId === 'pt-create' || pageId === 'pt-lore-settings') return placeOf(SUB_PAGES[pageId]);
     if (SETTINGS_OWN_PAGES.includes(pageId!)) return 'pt-settings';
     if (pageId === LOREBOOK_PAGE || LORE_PAGES.includes(pageId!)) return 'pt-lorebooks';
     if (deps?.isWide?.()) {

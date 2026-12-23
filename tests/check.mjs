@@ -493,6 +493,29 @@ try {
     fail('Reading what the AI found', error);
 }
 
+// The lorebook assistant: answers as models really write them, with sloppy tags, forgotten ends and copied examples.
+try {
+    const { readAnswer, PROPOSE } = await import(new URL('src/features/lore/assistant-answer.ts', root));
+    const problems = [];
+    const read = (label, answer, test) => {
+        const got = readAnswer(answer);
+        if (!test(got)) problems.push(`${label}: ${JSON.stringify(got).slice(0, 300)}`);
+    };
+    const one = '<op type="new"><title>A</title><keys>a, "b", A</keys><content>\nText <b>kept</b>, 3 < 4.\n</content></op>';
+    read('one new entry', `<think>no</think>Words.\n${one}`, got => got.words === 'Words.' && got.blocks.length === 1 && got.blocks[0].keys.join() === 'a,b' && got.blocks[0].content === 'Text <b>kept</b>, 3 < 4.');
+    read('the same block twice', one + one, got => got.blocks.length === 1);
+    read('the example copied', PROPOSE, got => got.blocks.length === 0);
+    read('no quotes and other names', "<OP type=edit id='e1><keywords>/a,b/i</keywords><settings>use: constant; order=5</settings></OP>", got => got.blocks[0]?.op === 'change' && got.blocks[0].id === 'e1' && got.blocks[0].keys.join('|') === '/a,b/i' && got.blocks[0].set.use === 'always' && got.blocks[0].set.order === 5);
+    read('a forgotten end', '<op type="delete" id="e1"><op type="delete" id="e2"></op>', got => got.blocks.map(block => block.id).join() === 'e1,e2');
+    read('cut short', `${one}<op type="new"><title>B</title><content>Half`, got => got.cut && got.blocks.length === 1);
+    read('a block with nothing in it', `<op type="change" id="e1"></op>${one}`, got => got.broken === 1 && got.blocks.length === 1);
+    read('reading more', '<op type="read" ids="e1, e2"/><op type="find">old fire</op>', got => got.reads.join() === 'e1,e2' && got.finds.join() === 'old fire' && !got.words);
+    if (problems.length) fail('The lorebook assistant\'s answers', new Error(problems.join('\n        ')));
+    else ok('The lorebook assistant reads answers as models write them (8 answers)');
+} catch (error) {
+    fail('The lorebook assistant\'s answers', error);
+}
+
 // Sync on WebDAV: an upload made without what another device just wrote is refused, and leaves the vault alone.
 try {
     const { VaultMovedError, WebDavVault } = await import(new URL('src/features/sync/providers.ts', root));

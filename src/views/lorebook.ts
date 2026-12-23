@@ -283,6 +283,7 @@ export function lorebookPage(actions: BookActions): PageSpec {
 function topRow(actions: BookActions, count: number) {
     const options = actions.options();
     const full = actions.full();
+    const ask = actions.assistant();
     const more = iconButton({ icon: 'ellipsis', label: 'Lorebook options', onClick: () => actions.menu(more) });
     return h('div', { class: 'pt-lore-tools' }, [
         button({ label: 'New entry', kind: 'primary', icon: 'plus', onClick: actions.addEntry }),
@@ -291,6 +292,7 @@ function topRow(actions: BookActions, count: number) {
             actions.redraw();
         } }) : null,
         h('span', { class: 'pt-lore-gap' }),
+        ask ? iconButton({ icon: 'bot', label: 'Assistant', onClick: () => ask([]) }) : null,
         full ? iconButton({ icon: full.on ? 'minimize' : 'maximize', label: full.on ? 'Beside the chat' : 'Whole width', onClick: full.flip }) : null,
         more,
     ]);
@@ -319,6 +321,7 @@ function selectBar(actions: BookActions, shown: () => LoreEntry[], leave: () => 
     const none = !uids.length;
     const all = shown();
     const everyOne = all.length > 0 && all.every(entry => view.picked.has(entry.uid));
+    const ask = actions.assistant();
     const act = (icon: string, label: string, run: () => void) => button({ label, icon, kind: 'quiet', disabled: none, onClick: run });
     return [
         h('span', { class: 'pt-lore-bar-count', text: t('{count} selected', { count: uids.length }) }),
@@ -332,6 +335,7 @@ function selectBar(actions: BookActions, shown: () => LoreEntry[], leave: () => 
             act('eye-off', 'Turn off', () => actions.turn(uids, false)),
             actions.options().advanced ? act('sliders', 'Change', () => actions.changeMany(uids)) : null,
             actions.options().advanced ? act('folder', 'Folder', () => actions.pickFolder(uids)) : null,
+            ask ? act('bot', 'Ask', () => ask(uids)) : null,
             act('book', 'Move', () => actions.send(uids)),
             act('trash', 'Delete', () => actions.remove(uids)),
         ]),

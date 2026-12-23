@@ -1,0 +1,308 @@
+/* The lorebook assistant (DESIGN.md → Lorebooks → The assistant; src/views/lore-assistant.ts). Its bubbles are those of Texts. */
+
+.pt-assist-top,
+.pt-assist-list,
+.pt-assist-chips,
+.pt-assist-write {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+}
+
+.pt-assist-top {
+    display: flex;
+    align-items: center;
+    margin-block: calc(-1 * var(--pt-space-2));
+}
+
+.pt-assist-book {
+    flex: 1 1 auto;
+    overflow: hidden;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-assist-list {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: var(--pt-space-6);
+}
+
+.pt-assist-start {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--pt-space-4);
+    margin-block: auto;
+    text-align: center;
+}
+
+.pt-assist-start .pt-story-state {
+    max-width: 40ch;
+}
+
+.pt-assist-big {
+    width: 40px;
+    height: 40px;
+    color: var(--pt-text-secondary);
+}
+
+.pt-assist-starts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--pt-space-2);
+}
+
+.pt-assist-me {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--pt-space-1);
+}
+
+.pt-assist-me > .pt-text {
+    cursor: auto;
+    user-select: text;
+}
+
+.pt-assist-about {
+    overflow: hidden;
+    max-width: 80%;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-assist-turn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-3);
+}
+
+.pt-assist-words {
+    margin: 0;
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-md);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* -- A change -- */
+
+.pt-assist-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-2);
+    padding: var(--pt-space-4);
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+}
+
+.pt-assist-head {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    font-family: var(--pt-font-ui);
+}
+
+.pt-assist-icon {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    color: var(--pt-text-secondary);
+}
+
+.pt-assist-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-body);
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.pt-assist-state,
+.pt-assist-note,
+.pt-assist-label {
+    margin: 0;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    line-height: 1.4;
+}
+
+.pt-assist-note.pt-lore-warn {
+    color: var(--pt-warn);
+}
+
+.pt-assist-card[data-state="taken"] .pt-assist-icon {
+    color: var(--pt-ok);
+}
+
+.pt-assist-card[data-state="refused"] .pt-assist-name {
+    color: var(--pt-text-secondary);
+    font-weight: 500;
+}
+
+.pt-assist-body {
+    display: flex;
+    overflow: hidden;
+    flex-direction: column;
+    gap: var(--pt-space-2);
+    max-height: 264px;
+}
+
+.pt-assist-body--whole {
+    max-height: none;
+}
+
+.pt-assist-body--cut {
+    -webkit-mask-image: linear-gradient(#000 80%, transparent);
+    mask-image: linear-gradient(#000 80%, transparent);
+}
+
+.pt-assist-body--cut + .pt-button {
+    align-self: flex-start;
+}
+
+.pt-assist-field,
+.pt-assist-text {
+    margin: 0;
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-body);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.pt-assist-text {
+    white-space: pre-wrap;
+}
+
+.pt-assist-label::after {
+    content: ": ";
+}
+
+.pt-assist-body del {
+    color: var(--pt-text-secondary);
+    text-decoration: line-through;
+}
+
+.pt-assist-body del + ins {
+    margin-inline-start: var(--pt-space-1);
+}
+
+.pt-assist-body ins {
+    border-radius: var(--pt-radius-xs);
+    background: color-mix(in srgb, var(--pt-accent) 20%, transparent);
+    color: var(--pt-text-primary);
+    text-decoration: none;
+}
+
+.pt-assist-acts,
+.pt-assist-all,
+.pt-assist-foot,
+.pt-assist-wait {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pt-space-2);
+}
+
+.pt-assist-acts > :is(.pt-button--danger, .pt-button--quiet):first-child {
+    margin-inline-start: calc(-1 * var(--pt-space-4));
+}
+
+.pt-assist-edit {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-4);
+}
+
+/* Written in the card, a text is not folded. */
+.pt-assist-body:has(> .pt-assist-edit) {
+    overflow: visible;
+    max-height: none;
+}
+
+.pt-assist-edit .pt-text-field {
+    background: var(--pt-surface-elevated);
+}
+
+.pt-assist-mend {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--pt-space-2);
+}
+
+.pt-assist-foot {
+    min-height: 44px;
+}
+
+.pt-assist-read {
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    cursor: pointer;
+}
+
+/* -- Writing to it -- */
+
+.pt-assist-bar {
+    position: sticky;
+    bottom: calc(-1 * (var(--pt-space-6) + var(--pt-safe-bottom)));
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-2);
+    margin: auto calc(-1 * var(--pt-edge)) calc(-1 * (var(--pt-space-6) + var(--pt-safe-bottom)));
+    padding: var(--pt-space-2) var(--pt-edge) calc(var(--pt-space-2) + var(--pt-safe-bottom));
+    background: var(--pt-bg);
+}
+
+.pt-assist-chips {
+    display: flex;
+    overflow-x: auto;
+    gap: var(--pt-space-2);
+    scrollbar-width: none;
+}
+
+.pt-assist-chips::-webkit-scrollbar {
+    display: none;
+}
+
+.pt-assist-chips > * {
+    flex-shrink: 0;
+}
+
+.pt-assist-write {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--pt-space-2);
+}
+
+.pt-assist-write > .pt-text-field {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+}
+
+.pt-assist-send > .pt-icon-button {
+    background: var(--pt-accent);
+    color: var(--pt-on-accent);
+}

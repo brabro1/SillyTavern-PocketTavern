@@ -218,12 +218,14 @@ const OWN = 'pocket_tavern';
 export const folderOf = (entry: LoreEntry) => String((entry.extensions?.[OWN] as { folder?: string } | undefined)?.folder ?? '');
 export const folderNames = () => [...new Set(allEntries().map(folderOf).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
-export function putInFolder(uids: (string | number)[], folder: string) {
+export function folderField(entry: Partial<LoreEntry>, folder: string): Partial<LoreEntry> {
     const name = folder.trim();
-    changeEntries(uids, entry => {
-        const { [OWN]: _own, ...rest } = entry.extensions ?? {};
-        return { extensions: name ? { ...rest, [OWN]: { folder: name } } : rest };
-    });
+    const { [OWN]: _own, ...rest } = entry.extensions ?? {};
+    return { extensions: name ? { ...rest, [OWN]: { folder: name } } : rest };
+}
+
+export function putInFolder(uids: (string | number)[], folder: string) {
+    changeEntries(uids, entry => folderField(entry, folder));
 }
 
 /* -- Staying in step with SillyTavern ------------------------------------------------------------------ */

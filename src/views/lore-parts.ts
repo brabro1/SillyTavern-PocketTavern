@@ -36,6 +36,8 @@ export type EntryActions = {
     oneRule: () => boolean;
     pickFolder: (uids: number[]) => void;
     folderOf: (entry: LoreEntry) => string;
+    /** Opens the assistant about these entries, or null when it is off. */
+    assistant: () => ((uids: number[]) => void) | null;
     copy: (entry: LoreEntry) => void;
     send: (uids: number[]) => void;
     remove: (uids: number[]) => void;
@@ -232,10 +234,12 @@ export function partRows(entry: LoreEntry, actions: EntryActions) {
 
 export function doRows(entry: LoreEntry, actions: EntryActions, withFolder: boolean) {
     const folder = actions.folderOf(entry);
+    const ask = actions.assistant();
     const drop = listRow({ title: 'Delete entry', icon: 'trash', end: 'none', onClick: () => actions.remove([entry.uid]) });
     drop.classList.add('pt-lore-danger');
     return listGroup({ header: 'This entry', rows: [
         withFolder ? listRow({ title: 'Folder', icon: 'folder', end: 'picker', value: folder || t('None'), onClick: () => actions.pickFolder([entry.uid]) }) : null,
+        ask ? listRow({ title: 'Ask the assistant', icon: 'bot', onClick: () => ask([entry.uid]) }) : null,
         listRow({ title: 'Duplicate', icon: 'copy', end: 'none', onClick: () => actions.copy(entry) }),
         listRow({ title: 'Move or copy to another lorebook', icon: 'book', onClick: () => actions.send([entry.uid]) }),
         drop,
