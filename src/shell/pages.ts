@@ -5,13 +5,13 @@ import { characterTarget, endCardPeek, openCharacterPage } from '../st/character
 import { closePromptEditor } from '../st/ai.ts';
 import { closeLoreEntry, editedLorebook, nativeLorebookOverPage, openLorebook } from '../st/lorebooks.ts';
 import { CHARACTER_LIST, OPEN_PAGE, TOP_DRAWERS } from '../st/selectors.ts';
-import { closeOwnPage, currentOwnPage, homeScreenOpen, isOwnPage, openOwnPage } from './page.ts';
+import { closeOwnPage, currentOwnPage, homeScreenOpen, isOwnPage, openOwnPage, refreshOwnPage } from './page.ts';
 import { focusFloatingWindow, handlePageOpenInWindow, isFloatingWindowOpen } from './windows.ts';
-import { isShown } from './history.ts';
+import { isShown, scheduleHistorySync } from './history.ts';
 import { safe } from '../core/lifecycle.ts';
 import { AI_PAGES } from '../views/ai.ts';
 import { CHAT_PAGES, LORE_PAGES, SETTINGS_OWN_PAGES, SETTINGS_PAGES, SUB_PAGES } from '../views/settings.ts';
-import { backInCreate } from '../views/create.ts';
+import { backToHome } from '../features/assistant/talk.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import type { AppDeps } from '../core/deps.ts';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
@@ -83,7 +83,7 @@ export function extensionDrawers() {
 export function placeOf(pageId: string | null | undefined): string {
     if (!pageId || pageId === 'pt-chats' || CHAT_PAGES.includes(pageId)) return 'chat';
     if (pageId === 'pt-character') return 'rightNavHolder';
-    if (pageId === 'pt-create' || pageId === 'pt-lore-settings') return placeOf(SUB_PAGES[pageId]);
+    if (pageId === 'pt-assistant' || pageId === 'pt-create' || pageId === 'pt-create-settings' || pageId === 'pt-lore-settings') return placeOf(SUB_PAGES[pageId]);
     if (SETTINGS_OWN_PAGES.includes(pageId!)) return 'pt-settings';
     if (pageId === LOREBOOK_PAGE || LORE_PAGES.includes(pageId!)) return 'pt-lorebooks';
     if (deps?.isWide?.()) {
@@ -124,6 +124,12 @@ export function pageInfo(drawer: HTMLElement): { title: string; long: string; ic
     const faClass = Array.from(iconEl?.classList ?? []).find(name => name.startsWith('fa-') && !['fa-solid', 'fa-fw', 'fa-regular'].includes(name));
     const title = iconEl?.getAttribute('title') || drawer.getAttribute('title') || drawer.id.replace(/[-_]+/g, ' ');
     return { title, long: '', icon: faClass ?? 'fa-puzzle-piece' };
+}
+
+/** Remembers where Back from a page returns: the page it was opened from, unless that would lead round in a circle. */
+export function cameFrom(id: string, from: string | null) {
+    for (let page: string | undefined = from ?? 'pt-chats'; page; page = SUB_PAGES[page]) if (page === id) return;
+    SUB_PAGES[id] = from ?? 'pt-chats';
 }
 
 export function openPage(id: string | null | undefined) {
@@ -196,7 +202,12 @@ export function closeDrawers() {
 export function backFromPage() {
     const id = currentPageId();
     // Pages opened from another settings page (the Draft helper from Pocket Tavern, the theme editor from Customize).
-    if (id === 'pt-create' && backInCreate()) return;
+    // The assistant about one thing, opened from its first page: back to that page.
+    if (id === 'pt-assistant' && backToHome()) {
+        refreshOwnPage();
+        scheduleHistorySync();
+        return;
+    }
     if (SUB_PAGES[id as string]) {
         openPage(SUB_PAGES[id as string]);
         return;

@@ -281,7 +281,7 @@ export function fillStart(root: HTMLElement, actions: StartActions, logo: string
                 return card;
             })) : null,
             listGroup({ rows: [
-                actions.make ? listRow({ title: 'Make someone new', subtitle: 'Say who they are, and the AI writes them with you', icon: 'sprout', onClick: actions.make }) : null,
+                actions.make ? listRow({ title: 'Make someone new', subtitle: 'Say who they are, and the AI writes them with you', icon: 'bot', onClick: actions.make }) : null,
                 listRow({ title: 'Bring one from a file', subtitle: 'A character card: a picture or a .json', icon: 'file-import', onClick: () => actions.bring('file') }),
                 listRow({ title: 'Bring one from a link', subtitle: 'From a website with characters', icon: 'link', onClick: () => actions.bring('link') }),
             ] }),

@@ -11,7 +11,7 @@ import { closeFullscreenEditor, fullscreenEditorOpen } from '../features/fullscr
 import { leavePromptEditor, promptEditorOpen, promptFull, setPromptFull } from '../st/ai.ts';
 import { closeLoreEntry, nativeLorebookOverPage, openLoreEntry } from '../st/lorebooks.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
-import { createDepth } from '../views/create.ts';
+import { assistantDepth } from '../features/assistant/talk.ts';
 import { CHAT_PAGES, SUB_PAGES } from '../views/settings.ts';
 import { closePageSection, pageSectionOpen } from '../st/settings.ts';
 import { CHARACTER_POPUP, CHARACTER_POPUP_CLOSE, CHAT, CHAT_HISTORY_POPUP, CHAT_HISTORY_CLOSE, MESSAGE_EDITOR, PROMPT_MANAGER_POPUP } from '../st/selectors.ts';
@@ -33,6 +33,7 @@ let deps: Pick<AppDeps, '$j' | 'active' | 'backFromPage' | 'characterCardShown' 
 
 export function setupHistory(supplied: typeof deps) {
     deps = supplied;
+    nav.floor = history.state?.pt ?? 0;
 }
 
 
@@ -42,7 +43,7 @@ export function setupHistory(supplied: typeof deps) {
  * layer and reconcile after every change, so pages that SillyTavern opens or
  * closes on its own stay in step too.
  */
-const nav = { depth: 0, suppress: 0, timer: 0, guard: 0, observer: null as MutationObserver | null };
+const nav = { depth: 0, floor: 0, suppress: 0, timer: 0, guard: 0, observer: null as MutationObserver | null };
 
 /**
  * Older SillyTavern overlays that are plain <div>s rather than <dialog>s.
@@ -107,8 +108,7 @@ export function openOverlays() {
 function pageDepth(id: string | null): number {
     if (!id || id === 'pt-chats') return 0;
     if (CHAT_PAGES.includes(id)) return 1;
-    if (id === 'pt-create') return pageDepth(SUB_PAGES[id] ?? null) + 1 + createDepth();
-    if (SUB_PAGES[id]) return pageDepth(SUB_PAGES[id]) + 1;
+    if (SUB_PAGES[id]) return pageDepth(SUB_PAGES[id]) + 1 + (id === 'pt-assistant' ? assistantDepth() : 0);
     if (id === 'rightNavHolder' && deps.characterCardShown?.()) return 2;
     if ((id === LOREBOOK_PAGE && nativeLorebookOverPage())) return 3;
     const place = deps.placeOf?.(id);
@@ -180,6 +180,11 @@ export function scheduleHistorySync(delay = 220) {
     nav.timer = window.setTimeout(safe(SOURCE, syncHistory), delay);
 }
 
+/** How many of our entries the browser is really on. The floor is what a visit before a reload left under them. */
+function browserDepth(state: { pt?: number } | null = history.state) {
+    return Math.max(0, (state?.pt ?? 0) - nav.floor);
+}
+
 function syncHistory() {
     nav.timer = 0;
     if (!deps.active() || !deps.settings().backGesture) return;
@@ -192,16 +197,18 @@ function syncHistory() {
         if (want > nav.depth) {
             while (nav.depth < want) {
                 nav.depth += 1;
-                history.pushState({ pt: nav.depth }, '');
+                history.pushState({ pt: nav.floor + nav.depth }, '');
             }
         } else if (want < nav.depth) {
-            const steps = nav.depth - want;
+            // Counted from where the browser really is: one step too many would leave SillyTavern.
+            const steps = browserDepth() - want;
             nav.depth = want;
-            nav.suppress += 1;
+            if (steps <= 0) return;
+            nav.suppress = 1;
             history.go(-steps);
-            // If no popstate arrives, do not leave the guard armed for a real back press.
+            // A busy phone can take seconds to answer. Going on before it has would count its answer as a Back press.
             window.clearTimeout(nav.guard);
-            nav.guard = window.setTimeout(safe(SOURCE, () => { nav.suppress = 0; }), 800);
+            nav.guard = window.setTimeout(safe(SOURCE, () => { nav.suppress = 0; nav.depth = browserDepth(); scheduleHistorySync(); }), 5000);
         }
     } catch (error) {
         console.debug(LOG, 'History sync skipped', error);
@@ -290,13 +297,22 @@ export function backInApp(): boolean | null {
 }
 
 export function onPopState(event: PopStateEvent) {
-    if (nav.suppress > 0) {
-        nav.suppress -= 1;
+    const at = browserDepth(event.state);
+    if (nav.suppress) {
+        nav.suppress = 0;
+        window.clearTimeout(nav.guard);
+        // Somewhere else than asked: Back was pressed at the same moment. The next sync evens it out.
+        if (at !== nav.depth) scheduleHistorySync();
+        nav.depth = at;
         return;
     }
     if (!deps.active() || !deps.settings().backGesture) return;
-    if (nav.depth > 0) {
-        nav.depth -= 1;
+    if (at > nav.depth) {
+        // Forward: what was closed stays closed.
+        nav.depth = at;
+        scheduleHistorySync(0);
+    } else if (nav.depth > 0) {
+        nav.depth = at;
         closeTopLayer();
         scheduleHistorySync(400);
     } else if (event.state?.pt) {
@@ -311,5 +327,6 @@ export function resetHistoryTracking() {
     nav.timer = 0;
     nav.guard = 0;
     nav.depth = 0;
+    nav.floor = history.state?.pt ?? 0;
     nav.suppress = 0;
 }

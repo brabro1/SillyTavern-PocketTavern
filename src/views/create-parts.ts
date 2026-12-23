@@ -1,4 +1,4 @@
-// The other half of Create (DESIGN.md → Create): the thing itself. Its picture and name, its parts as rows with one open at a
+// The other half of Create (DESIGN.md → The assistant → Making something): the thing itself. Its picture and name, its parts as rows with one open at a
 // time, what should be better, checking it over, trying it out, and the button that saves. Each piece draws itself again on its
 // own, so an answer that arrives never takes the words you are typing.
 import { h } from '../core/dom.ts';
@@ -13,6 +13,7 @@ import { svgIcon } from '../ui/icons.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { segments } from '../ui/segments.ts';
 import { tag } from '../ui/tag.ts';
+import { partTitle } from '../features/create.ts';
 import type { Kind, Making, Part, Scope } from '../features/create.ts';
 import type { Doing, Finding } from '../features/create-ai.ts';
 import type { DiffPiece } from '../features/word-diff.ts';
@@ -20,7 +21,7 @@ import type { DiffPiece } from '../features/word-diff.ts';
 type Said = { you: boolean; text: string };
 
 export type PartsActions = {
-    options: () => { ideas: boolean; check: boolean; tryOut: boolean; picture: boolean; improve: boolean; plan: boolean };
+    options: () => { ideas: boolean; check: boolean; tryOut: boolean; picture: boolean; plan: boolean };
     parts: (kind: Kind, item: Making) => Part[];
     toDraft: (kind: Kind, item: Making) => Part[];
     toImprove: (kind: Kind, item: Making) => Part[];
@@ -35,8 +36,6 @@ export type PartsActions = {
     changes: (kind: Kind, item: Making) => string[];
     addOpening: (item: Making) => Part;
     removeOpening: (item: Making, part: Part) => void;
-    /** Whether it is a whole new lorebook, not one entry. */
-    isBook: (kind: Kind, item: Making) => boolean;
     addEntry: (item: Making) => Part;
     removeEntry: (item: Making, part: Part) => void;
     putBack: (item: Making) => void;
@@ -64,10 +63,6 @@ export type PartsActions = {
     save: (kind: Kind, item: Making, asNew: boolean) => Promise<void>;
 };
 
-const TITLES: Record<string, string> = {
-    who: 'Who they are', personality: 'Personality', scenario: 'What is always true', talk: 'How they talk', first: 'First message',
-    note: 'Note for others', tags: 'Tags', persona: 'Who you are', lore: 'What is true about it',
-};
 const HINTS: Record<string, string> = {
     who: 'Age, looks, what they do, where they come from',
     personality: 'What they do when things happen, what they hide, how they talk',
@@ -80,14 +75,13 @@ const HINTS: Record<string, string> = {
     persona: 'What others can see or know. Keep secrets for the chat.',
     lore: 'The facts, as someone writing the story should know them',
 };
-const SAVE_LABELS: Record<Kind, string> = { character: 'Create character', persona: 'Save persona', lore: 'Save entry' };
+const SAVE_LABELS: Record<Kind, string> = { character: 'Create character', persona: 'Save persona', lore: 'Save lorebook' };
 const DOING: Record<Doing, string> = { plan: 'Making a plan…', write: 'Writing…', ideas: 'Thinking of ideas…', check: 'Reading it through…', try: 'They are answering…', picture: 'Drawing…' };
 const TOOLS = ['Shorter', 'Longer', 'Livelier'];
 const GOALS = ['All a good one has', 'Livelier', 'Clearer', 'More detail', 'Shorter', 'Fewer clichés', 'Fix mistakes'];
 
 const isOpening = (part: Part) => part.startsWith('opening-');
 const isEntry = (part: Part) => part.startsWith('entry-');
-export const partTitle = (part: Part) => TITLES[part] ?? 'Another opening';
 
 export const section = (title: string, ...inside: (Node | null)[]) => h('section', { class: 'pt-list-section' }, [h('div', { class: 'pt-list-header', text: title }), ...inside]);
 export const chips = (...inside: (Node | null)[]) => h('div', { class: 'pt-create-chips' }, inside);
@@ -124,7 +118,7 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
     /** Something else is being asked: nothing new can be. */
     const busy = () => actions.run.doing !== null;
 
-    const whole = actions.isBook(kind, item);
+    const whole = kind === 'lore';
     /** A part as people read it; an entry goes by its own name. */
     const called = (part: Part) => (isEntry(part) ? item.entries[part]?.name.trim() || t('Untitled') : t(partTitle(part)));
 
@@ -220,7 +214,7 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
                 set({ skip: [...item.skip.filter(part => !isOpening(part)), ...(off ? openings : [])] });
             } }) : null)) : null,
         // The button at the foot improves it until there is something to save.
-        actions.changes(kind, item).length ? button({ label: 'Improve it again', icon: 'sprout', disabled: busy(), onClick: improve }) : null];
+        actions.changes(kind, item).length ? button({ label: 'Improve it again', icon: 'bot', disabled: busy(), onClick: improve }) : null];
     });
     /** Which parts, for those who want to say; the fold stays as it was while its choices draw it again. */
     function someParts(choices: HTMLElement) {
@@ -386,7 +380,7 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
         return name;
     };
 
-    const single = kind !== 'character' && !whole;
+    const single = kind === 'persona';
     const drawPart = (part: Part) => {
         const one = slots.get(part);
         if (one) draw(one);
@@ -422,13 +416,13 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
         ) : null];
     });
 
-    const lore = slot('lore', () => (kind === 'lore' ? loreChoices(item, whole, actions, () => {
+    const lore = slot('lore', () => (kind === 'lore' ? loreChoices(item, actions, () => {
         draw(lore);
-        if (whole) draw(head);
+        draw(head);
         draw(foot);
     }) : []));
 
-    const main = (): Part => (kind === 'character' ? 'who' : kind);
+    const main = (): Part => (kind === 'persona' ? kind : 'who');
     const last = slot('last', () => {
         const { check, tryOut } = actions.options();
         if (kind === 'lore' || !(check || tryOut) || !item.texts[main()]?.trim()) return [];
@@ -511,7 +505,7 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
         }
         const keep = (asNew: boolean) => async (event: MouseEvent) => {
             // What it cannot be made without: a name, words that bring it up, somewhere to go.
-            const missing = whole ? !actions.parts(kind, item).some(part => item.texts[part]?.trim()) ? 'Write an entry first.' : !item.book && !item.newBook.trim() ? 'Give the new lorebook a name.' : '' : !item.of && !item.name.trim() ? 'Give it a name first.' : kind === 'lore' && !item.of && !item.keys.length ? 'Add a word that brings it up.' : kind === 'lore' && !item.book && !item.newBook.trim() ? 'Give the new lorebook a name.' : '';
+            const missing = whole ? !actions.parts(kind, item).some(part => item.texts[part]?.trim()) ? 'Write an entry first.' : !item.book && !item.newBook.trim() ? 'Give the new lorebook a name.' : '' : !item.of && !item.name.trim() ? 'Give it a name first.' : '';
             if (missing) return void globalThis.toastr?.warning(t(missing));
             const pressed = event.currentTarget as HTMLButtonElement;
             setBusy(pressed, true);
@@ -521,9 +515,9 @@ export function partsView(kind: Kind, item: Making, actions: PartsActions, redra
                 setBusy(pressed, false);
             }
         };
-        if (!item.of) return [button({ label: whole ? 'Save lorebook' : SAVE_LABELS[kind], kind: 'primary', disabled: busy(), onClick: keep(false) })];
-        if (!actions.changes(kind, item).length) return [button({ label: 'Improve it', kind: 'primary', icon: 'sprout', disabled: busy(), onClick: improve })];
-        return [kind === 'lore' ? null : button({ label: 'Save as a new one', disabled: busy(), onClick: keep(true) }), button({ label: 'Save changes', kind: 'primary', disabled: busy(), onClick: keep(false) })];
+        if (!item.of) return [button({ label: SAVE_LABELS[kind], kind: 'primary', disabled: busy(), onClick: keep(false) })];
+        if (!actions.changes(kind, item).length) return [button({ label: 'Improve it', kind: 'primary', icon: 'bot', disabled: busy(), onClick: improve })];
+        return [button({ label: 'Save as a new one', disabled: busy(), onClick: keep(true) }), button({ label: 'Save changes', kind: 'primary', disabled: busy(), onClick: keep(false) })];
     } };
 
     const all = [head, goals, ...slots.values(), after, lore, last, undo, foot];
@@ -554,18 +548,15 @@ function keyChips(keys: string[], set: (keys: string[]) => void) {
     return [keys.length ? chips(...keys.map(key => tag({ rawLabel: key, onRemove: () => set(keys.filter(other => other !== key)) }))) : null, add];
 }
 
-/** An entry's own choices: what brings it up, and for a new one or a whole lorebook who it is for and where it goes. */
-function loreChoices(item: Making, whole: boolean, actions: PartsActions, draw: () => void): Node[] {
+/** Who a new lorebook's entries are for, and where they go. */
+function loreChoices(item: Making, actions: PartsActions, draw: () => void): Node[] {
     const set = (change: Partial<Making>) => {
         Object.assign(item, change);
         actions.keep();
         draw();
     };
-    const keys = whole ? [] : [section('Comes up when someone says', ...keyChips(item.keys, words => set({ keys: words })))];
-    if (item.of) return keys;
     const names = actions.whoNames(item.who);
     return [
-        ...keys,
         section('Who can use it',
             segments({
                 label: 'Who can use it',
@@ -575,9 +566,5 @@ function loreChoices(item: Making, whole: boolean, actions: PartsActions, draw: 
             }),
             item.scope !== 'all' ? listGroup({ rows: [listRow({ title: item.scope === 'only' ? 'Only for' : 'Never for', icon: 'users', end: 'picker', value: names.length ? names.join(', ') : t('Choose characters'), onClick: () => actions.pickWho(item, draw) })] }) : null),
         listGroup({ rows: [listRow({ title: 'Lorebook', icon: 'book', end: 'picker', value: item.book || t('New lorebook'), onClick: () => actions.pickBook(item, draw) })] }),
-        ...(item.book || whole ? [] : [formField({ label: 'Name of the new lorebook', control: textField({ value: item.newBook, onInput: value => {
-            item.newBook = value;
-            actions.keep();
-        } }) })]),
     ];
 }

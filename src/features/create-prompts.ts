@@ -1,4 +1,4 @@
-// What the AI is asked in Create (DESIGN.md → Create): the words of each request, built from what is being made. Nothing here
+// What the AI is asked in Create (DESIGN.md → The assistant → Making something): the words of each request, built from what is being made. Nothing here
 // asks; create-ai.ts does. SillyTavern fills in {{macros}} in what it sends, so the AI reads and writes [CHAR] and [USER].
 import { currentLang } from '../core/i18n.ts';
 import { avoided, baseOf as base, createOptions } from './create-options.ts';
@@ -144,7 +144,6 @@ export const builtInWords = (which: Base, length: Length) => WORDS[which][length
 const HEADS: Partial<Record<Base, string[]>> = {
     who: ['First line exactly "Name: " and the character\'s name.'],
     persona: ['First line exactly "Name: " and their name.', 'Second line exactly "Title: " and two to four words for what they are.'],
-    lore: ['First line exactly "Name: " and what it is called.', 'Second line exactly "Words: " and three to six words or short names, separated by commas, that people would say when it comes up.'],
 };
 
 const CRAFT = `You are a professional author of character cards, personas and lorebooks for roleplay. You write for two readers at once: the model that plays from your text, and the person who plays with it.
@@ -230,8 +229,8 @@ const MARKS = {
 };
 
 /** What was chosen about the story, as lines. */
-function choices(kind: Kind, item: Making, part: Part) {
-    const tells = kind === 'character' && ['first', 'opening', 'talk'].includes(base(part));
+function choices(kind: Kind, item: Making, part?: Part) {
+    const tells = kind === 'character' && !!part && ['first', 'opening', 'talk'].includes(base(part));
     return [
         ...(item.feel.length ? [`- The feel: ${item.feel.join(', ').toLowerCase()}.`] : []),
         ...(kind === 'character' && item.tie.trim() ? [`- To [USER], [CHAR] is: ${item.tie.trim()}.`] : []),
@@ -313,7 +312,7 @@ export function bookPrompt(item: Making, count: number, known: string[], change:
         ...(known.length ? [] : ['First a line exactly "Lorebook: " and a short name for this world.']),
         `Then one line for each entry, ${count} lines, exactly like this:`,
         'name | what it is and why it matters, 15 to 30 words | three to six words that bring it up, separated by commas',
-        'Rules:', ...choices('lore', item, 'lore'),
+        'Rules:', ...choices('lore', item),
         '- The entries belong together: each one is tied to at least one other by name.',
         '- The words are what people really say in a scene: its name, its short name, what it is called in the street, one and many of it. No word so common that it comes up all the time (man, city, night, magic).',
         '- Specific and concrete, no clichés. Nothing before or after the lines.',

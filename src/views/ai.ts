@@ -31,7 +31,7 @@ export type QuickRow = {
 };
 
 /** The AI page; every action is supplied by the shell. */
-export function aiPage({ openPage, help, status, quick, sliders = () => [], chatCompletion, openSamplers, openPrompts }: {
+export function aiPage({ openPage, help, status, quick, sliders = () => [], chatCompletion, openSamplers, openPrompts, assistant }: {
     /** Opens one of SillyTavern's pages by its drawer id. */
     openPage: (id: string) => void;
     /** The first start: where an AI comes from, step by step. */
@@ -47,6 +47,8 @@ export function aiPage({ openPage, help, status, quick, sliders = () => [], chat
     openSamplers: () => void;
     /** SillyTavern's prompt list (on the Samplers page, for Chat Completion). */
     openPrompts: () => void;
+    /** The assistant, or null when it is off. */
+    assistant: () => (() => void) | null;
 }): PageSpec {
     return {
         title: 'AI',
@@ -82,6 +84,8 @@ export function aiPage({ openPage, help, status, quick, sliders = () => [], chat
                 ]));
             }
 
+            const ask = assistant();
+            if (ask) body.append(listGroup({ rows: [listRow({ title: 'Assistant', subtitle: 'Makes and improves characters, personas and lorebooks with you', icon: 'bot', onClick: ask })] }));
             body.append(listGroup({ rows: [
                 listRow({ title: 'Connection settings', subtitle: 'API, address and keys', icon: 'plug', onClick: () => openPage('sys-settings-button') }),
                 listRow({ title: 'Presets & samplers', subtitle: 'Presets, samplers and parameters', icon: 'sliders', onClick: openSamplers }),

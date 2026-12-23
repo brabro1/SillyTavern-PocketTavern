@@ -21,6 +21,19 @@ const STEPS: ((saved: Record<string, unknown>) => void)[] = [
     saved => {
         if (!saved.chatLook || saved.chatLook === 'cards') saved.chatLook = 'quiet';
     },
+    // 5: 4.0 makes one assistant of Create and the lorebooks' own. What was chosen for the lorebooks' goes with it.
+    saved => {
+        const { lore, create } = saved as Record<string, Record<string, unknown> | undefined>;
+        if (create && 'improve' in create) {
+            create.people = create.improve;
+            delete create.improve;
+        }
+        if (!lore || typeof lore !== 'object') return;
+        const { assistant, profile, reads, told, chat, card, talk, ...rest } = lore;
+        const moved = Object.entries({ books: assistant, profile, reads, mind: told, chat, card, talk }).filter(([, value]) => value !== undefined && value !== '');
+        saved.lore = rest;
+        if (moved.length) saved.create = { ...Object.fromEntries(moved), ...create };
+    },
 ];
 export const SETTINGS_VERSION = STEPS.length;
 

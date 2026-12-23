@@ -1,4 +1,4 @@
-// Settings pages made from a list of fields (DESIGN.md → Settings inventory): the Draft helper, Create with help, the
+// Settings pages made from a list of fields (DESIGN.md → Settings inventory): the Draft helper, the assistant, the
 // Story tools. A switch, a choice and a number are rows; words are fields. Every change is saved at once.
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';

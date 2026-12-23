@@ -296,6 +296,9 @@ try {
     const problems = [];
     const old = migrateSettings({ enabled: false, someFutureKey: 1 });
     if (old.settingsVersion !== SETTINGS_VERSION || old.enabled !== false || old.someFutureKey !== 1) problems.push(`2.x settings came out as ${JSON.stringify(old)}`);
+    // Create with help and the lorebook assistant became one: what was chosen for either stays.
+    const one = migrateSettings({ settingsVersion: 4, lore: { advanced: true, assistant: false, reads: '4000', told: 'PT short', talk: true }, create: { length: 'short', improve: false } });
+    if (!(one.lore?.advanced && one.lore.assistant === undefined && one.create?.people === false && one.create.books === false && one.create.reads === '4000' && one.create.mind === 'PT short' && one.create.talk === true && one.create.length === 'short' && one.create.improve === undefined)) problems.push(`the assistant's settings came out as ${JSON.stringify([one.lore, one.create])}`);
     if (migrateSettings({ settingsVersion: 3, chatLook: 'cards' }).chatLook !== 'quiet') problems.push('the old default chat look did not become Quiet');
     if (migrateSettings({ settingsVersion: 3, chatLook: 'bubbles' }).chatLook !== 'bubbles') problems.push('a chosen chat look was changed');
     if (migrateSettings({ settingsVersion: SETTINGS_VERSION, chatLook: 'cards' }).chatLook !== 'cards') problems.push('Cards, picked again, was changed');
@@ -493,9 +496,9 @@ try {
     fail('Reading what the AI found', error);
 }
 
-// The lorebook assistant: answers as models really write them, with sloppy tags, forgotten ends and copied examples.
+// The assistant: answers as models really write them, with sloppy tags, forgotten ends and copied examples.
 try {
-    const { readAnswer, PROPOSE } = await import(new URL('src/features/lore/assistant-answer.ts', root));
+    const { readAnswer, PROPOSE } = await import(new URL('src/features/assistant/answer.ts', root));
     const problems = [];
     const read = (label, answer, test) => {
         const got = readAnswer(answer);
@@ -510,10 +513,10 @@ try {
     read('cut short', `${one}<op type="new"><title>B</title><content>Half`, got => got.cut && got.blocks.length === 1);
     read('a block with nothing in it', `<op type="change" id="e1"></op>${one}`, got => got.broken === 1 && got.blocks.length === 1);
     read('reading more', '<op type="read" ids="e1, e2"/><op type="find">old fire</op>', got => got.reads.join() === 'e1,e2' && got.finds.join() === 'old fire' && !got.words);
-    if (problems.length) fail('The lorebook assistant\'s answers', new Error(problems.join('\n        ')));
-    else ok('The lorebook assistant reads answers as models write them (8 answers)');
+    if (problems.length) fail('The assistant\'s answers', new Error(problems.join('\n        ')));
+    else ok('The assistant reads answers as models write them (8 answers)');
 } catch (error) {
-    fail('The lorebook assistant\'s answers', error);
+    fail('The assistant\'s answers', error);
 }
 
 // Sync on WebDAV: an upload made without what another device just wrote is refused, and leaves the vault alone.

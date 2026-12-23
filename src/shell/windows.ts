@@ -5,6 +5,7 @@
 // parent inside #top-settings-holder and render in-place via .pt-win-drawer.
 // Clicking sub-pages, lorebooks, entries, settings sections, extensions, characters, or prompts
 // inside a floating window navigates seamlessly right inside THAT window with its own Back button.
+import { assistantDepth, backToHome } from '../features/assistant/talk.ts';
 import { h } from '../core/dom.ts';
 import { currentLang, isRtl, t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
@@ -244,7 +245,7 @@ function resolveWindowHeader(win: FloatingWin) {
     if (isOwnPage(pageId)) {
         const spec = pageSpec(pageId);
         const title = typeof spec?.rawTitle === 'function' ? spec.rawTitle() : t(spec?.title ?? '');
-        return { title, icon: spec?.icon ?? 'sliders', canBack: win.history.length > 0 };
+        return { title, icon: spec?.icon ?? 'sliders', canBack: win.history.length > 0 || (win.currentPageId === 'pt-assistant' && assistantDepth() > 0) };
     }
     const drawer = deps?.drawerById?.(pageId);
     const info = drawer ? deps.pageInfo(drawer) : { title: 'Window', icon: 'app-window' };
@@ -446,6 +447,12 @@ export function openInWindowOf(from: string[], nextId: string) {
 
 function handleWinBack(win: FloatingWin) {
     const pageId = win.currentPageId;
+    // The assistant about one thing, opened from its first page.
+    if (pageId === 'pt-assistant' && backToHome()) {
+        renderOwnWinBody(win);
+        updateWinHeader(win);
+        return;
+    }
     // 1. Prompt editor inside floating Presets.
     if (pageId === 'ai-config-button' && deps?.promptEditorOpen?.()) {
         deps.leavePromptEditor?.();

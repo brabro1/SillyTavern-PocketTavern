@@ -1,12 +1,12 @@
-// The lorebook assistant (DESIGN.md → Lorebooks → The assistant), with a stand-in for the AI: cards to accept, refuse, edit and
+// The assistant in a lorebook (DESIGN.md → The assistant), with a stand-in for the AI: cards to accept, refuse, edit and
 // take back, reading more entries, only talking, stopping, no answer, an answer cut short, and that nothing is asked by itself.
 // It makes its own lorebook and deletes it. Test SillyTavern only.
-//   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/lore-assistant.mjs   (ENGINE=webkit for Safari)
+//   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/assistant.mjs   (ENGINE=webkit for Safari)
 import * as playwright from 'playwright';
 import { mkdirSync } from 'node:fs';
 
 const ST_URL = process.env.ST_URL || 'http://127.0.0.1:8000';
-const OUT = 'results/lore-assistant';
+const OUT = 'results/assistant';
 const BOOK = 'PT assistant test';
 const NEXT = 'PT assistant renamed';
 mkdirSync(OUT, { recursive: true });
@@ -118,7 +118,7 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
     };
     const openAssistant = async () => {
         await page.locator('#pt-page [aria-label="Assistant"]').first().click();
-        await at('pt-lore-assistant', 'Assistant');
+        await at('pt-assistant', 'Assistant');
     };
     const connect = () => page.evaluate(async () => {
         const select = document.getElementById('main_api');
@@ -145,7 +145,8 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
         await page.evaluate(async ([book, long]) => {
             const wi = await import('/scripts/world-info.js');
             SillyTavern.getContext().extensionSettings.mobileUI.lore = {};
-            localStorage.removeItem('pt_lore_talks');
+            SillyTavern.getContext().extensionSettings.mobileUI.create = {};
+            localStorage.removeItem('pt_talks');
             await wi.deleteWorldInfo(book).catch(() => {});
             await wi.createNewWorldInfo(book);
             const data = { entries: {} };
@@ -206,7 +207,7 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
             await page.locator('#pt-page .pt-lore-text textarea, #pt-page textarea').first().fill('My own words.');
             await filed('mine', all => all.Ansel.content === 'My own words.');
             await back();
-            await at('pt-lore-assistant');
+            await at('pt-assistant');
             await press('Ansel', 'Undo');
             await page.waitForTimeout(500);
             if ((await file()).Ansel.content !== 'My own words.') throw new Error('it was thrown away');
@@ -247,7 +248,7 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
                 const data = await wi.loadWorldInfo(book);
                 for (let i = 0; i < 30; i++) Object.assign(wi.createWorldInfoEntry(book, data), { comment: `Place ${i}`, key: [`place ${i}`], addMemo: true, content: `Begin ${i}. ${'A quiet street with a name people forget. '.repeat(30)}End ${i}.` });
                 await wi.saveWorldInfo(book, data, true);
-                SillyTavern.getContext().extensionSettings.mobileUI.lore.reads = 4000;
+                SillyTavern.getContext().extensionSettings.mobileUI.create.reads = '4000';
             }, BOOK);
             await page.waitForTimeout(600);
             const before = sent.length;
@@ -324,7 +325,7 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
             for (const name of ['Ansel', 'House style']) await page.locator('#pt-page .pt-lore-row-name', { hasText: new RegExp(`^${name}$`) }).click();
             await page.screenshot({ path: `${OUT}/${layout}-select.png` });
             await page.locator('.pt-lore-bar button', { hasText: 'Ask' }).click();
-            await at('pt-lore-assistant');
+            await at('pt-assistant');
             const chips = await page.locator('.pt-assist-chips').textContent();
             if (!chips.includes('Ansel') || !chips.includes('House style')) throw new Error(chips);
             await say('Make these better', 'They are good.');
@@ -354,12 +355,11 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
 
         await step('its settings open and go back to it; turned off, it is nowhere', async () => {
             await page.locator('#pt-page [aria-label="Assistant settings"]').click();
-            await at('pt-lore-settings');
-            await page.locator('#pt-page .pt-list-row', { hasText: 'What it is told' }).first().scrollIntoViewIfNeeded().catch(() => {});
+            await at('pt-create-settings');
             await page.screenshot({ path: `${OUT}/${layout}-settings.png` });
             await back();
-            await at('pt-lore-assistant');
-            await page.evaluate(() => { SillyTavern.getContext().extensionSettings.mobileUI.lore.assistant = false; });
+            await at('pt-assistant');
+            await page.evaluate(() => { SillyTavern.getContext().extensionSettings.mobileUI.create.books = false; });
             await openBooks();
             await openBook(NEXT);
             if (await page.locator('#pt-page [aria-label="Assistant"]').count()) throw new Error('its button is still there');
@@ -375,7 +375,8 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
             for (const name of wi.world_names.filter(name => list.some(one => name.startsWith(one)))) await wi.deleteWorldInfo(name);
             const settings = SillyTavern.getContext().extensionSettings.mobileUI;
             settings.lore = {};
-            localStorage.removeItem('pt_lore_talks');
+            delete settings.create;
+            localStorage.removeItem('pt_talks');
             SillyTavern.getContext().saveSettingsDebounced();
         }, [BOOK, 'PT assistant']).catch(() => {});
         await page.waitForTimeout(1500);

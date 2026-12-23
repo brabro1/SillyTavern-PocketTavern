@@ -1,14 +1,14 @@
-// What the lorebook assistant is told (DESIGN.md → Lorebooks → The assistant): the entries a question is about in full, the others
+// What the assistant is told about a lorebook (DESIGN.md → The assistant → In a lorebook): the entries a question is about in full, the others
 // by name when they do not all fit, the open chat and the character when you say so, and what was said before.
 import { forAi } from '../create-prompts.ts';
 import { weigh } from '../story-text.ts';
-import { MARKS, MORE, PROPOSE, TALK } from './assistant-answer.ts';
-import { folderOf } from './book.ts';
-import { keysIn } from './match.ts';
-import { clean, nameOf, useOf } from './order.ts';
-import type { LoreEntry } from './book.ts';
+import { MAKE, MARKS, MORE, PROPOSE, TALK } from './answer.ts';
+import { folderOf } from '../lore/book.ts';
+import { keysIn } from '../lore/match.ts';
+import { clean, nameOf, useOf } from '../lore/order.ts';
+import type { LoreEntry } from '../lore/book.ts';
 
-export const TOLD = `You help someone write and tidy a lorebook: short texts about the world of a roleplay story. An entry is given to the AI that writes the story when its keywords are said in the chat.
+const TOLD = `You help someone write and tidy a lorebook: short texts about the world of a roleplay story. An entry is given to the AI that writes the story when its keywords are said in the chat.
 A good entry:
 - is about one thing, names it in its first sentence, and makes sense alone;
 - holds facts that matter in a scene: what it is, what it wants or does, what people know and what is hidden;
@@ -27,7 +27,8 @@ export type Question = {
     about: number[]; asked: number[];
     words: string; chat: string[]; card: string;
     said: { you: boolean; text: string }[];
-    talk: boolean; told: string;
+    /** Only words, no changes; and what people want minded in everything. */
+    talk: boolean; mind: string;
     /** Tokens the whole question may take. */
     room: number;
 };
@@ -51,6 +52,17 @@ const listed = (entry: LoreEntry, long: boolean) => {
     const summary = String(entry.extensions?.wiw_summary ?? '').trim() || entry.content.trim().replace(/\s+/g, ' ').slice(0, 110);
     return `[${idOf(entry)}] ${nameOf(entry) || '(no name)'}${folderOf(entry) ? ` (${folderOf(entry)})` : ''}${long && summary ? `: ${summary}` : ''}`;
 };
+
+/** As many of the last lines as fit: the oldest goes first. */
+export function latest(all: string[], most: number) {
+    const kept: string[] = [];
+    for (const line of [...all].reverse()) {
+        most -= weigh(line) + 2;
+        if (most < 0) break;
+        kept.unshift(line);
+    }
+    return kept;
+}
 
 /** Entries whose name, keywords or text have these words, the best first. */
 export function findEntries(entries: LoreEntry[], words: string) {
@@ -77,19 +89,13 @@ function spokenOf(entries: LoreEntry[], text: string) {
 export function questionFor(ask: Question): { systemPrompt: string; prompt: string; reading: Reading } {
     const reading: Reading = { whole: [], listed: [], left: 0 };
     const chat = ask.chat.join('\n');
-    const told = [ask.told.trim() || TOLD, ask.talk ? TALK : PROPOSE, MARKS].join('\n\n');
+    const told = [TOLD, ask.talk ? TALK : `${PROPOSE}\n\n${MAKE}`, MARKS, ask.mind].filter(Boolean).join('\n\n');
     const said = ask.said.map(turn => `${turn.you ? 'Them' : 'You'}: ${turn.text}`);
     let room = ask.room - weigh(told) - weigh(MORE) - weigh(ask.words) - weigh(ask.card) - 200;
-    // The talk so far and the chat give way before the entries do: the oldest goes first.
+    // The talk so far and the chat give way before the entries do.
     const lines = (all: string[], most: number) => {
-        const kept: string[] = [];
-        for (const line of [...all].reverse()) {
-            const size = weigh(line) + 2;
-            if (size > most) break;
-            kept.unshift(line);
-            most -= size;
-            room -= size;
-        }
+        const kept = latest(all, most);
+        room -= kept.reduce((sum, line) => sum + weigh(line) + 2, 0);
         return kept;
     };
     const before = lines(said, room * 0.25);

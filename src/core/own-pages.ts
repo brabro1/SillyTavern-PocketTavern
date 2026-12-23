@@ -47,7 +47,9 @@ import { onVoiceChatReset } from '../features/voice/voice.ts';
 import { chatsPage } from '../views/chats.ts';
 import { editingRecap, storyPage } from '../views/story.ts';
 import { currentRecap, recapRun, saveRecap, stopRecap, storyMap, storyNumbers, writeRecap } from '../features/story.ts';
-import { createOffered } from '../features/create-options.ts';
+import { createOffered, inBooks } from '../features/create-options.ts';
+import { HOME } from '../features/assistant/topic.ts';
+import { openAssistant } from './assistant.ts';
 import { storyOptions } from '../features/story-options.ts';
 import { createPage } from '../views/create.ts';
 import { openCreate, openCreateSettings } from '../shell/create-page.ts';
@@ -209,6 +211,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         help: openFirstStart,
         openSamplers: () => openPresetsOn('params'),
         openPrompts: () => openPresetsOn('prompts'),
+        assistant: () => (createOffered() ? () => void openAssistant(HOME) : null),
     }));
     const drawerIcon = (name: string) => {
         if (!name) return undefined;
@@ -238,7 +241,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         pickActive: pickActiveLorebooks,
         openSettings: openLorebookSettings,
         create: () => void newLorebook(),
-        createWithHelp: () => (createOffered() ? () => openCreate('lore') : null),
+        createWithHelp: () => (inBooks() ? () => openCreate('lore') : null),
         importBook: () => document.getElementById('world_import_button')?.click(),
         openBook: openLorebook,
     }));
@@ -306,7 +309,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         status: statusText,
         useSillyTavernForNow,
         openDraft: () => openPage('pt-draft'),
-        openCreateSettings: () => openCreateSettings('pt-pocket'),
+        openCreateSettings,
         openStorySettings: () => openPage('pt-story-settings'),
         openLoreSettings: () => {
             SUB_PAGES['pt-lore-settings'] = 'pt-pocket';

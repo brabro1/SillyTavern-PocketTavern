@@ -1,4 +1,4 @@
-// Create asking the AI (DESIGN.md → Create): drafting parts one after another, changing one or a piece of it, ideas, checking
+// Create asking the AI (DESIGN.md → The assistant → Making something): drafting parts one after another, changing one or a piece of it, ideas, checking
 // it over, trying it out and drawing a picture. One thing at a time, stopped when you say so.
 import { t } from '../core/i18n.ts';
 import { withProfile } from './draft/draft.ts';
@@ -52,20 +52,20 @@ async function run(item: Making, doing: Doing, work: () => Promise<void>) {
     }
 }
 
-/** Takes "Name:", "Title:" and "Words:" off the top of a first draft; whatever is left is the text. */
+/** Takes "Name:" and "Title:" off the top of a first draft; whatever is left is the text. */
 function readHead(answer: string) {
     const found: Record<string, string> = {};
     const lines = answer.split('\n');
     while (lines.length) {
         const line = lines[0].replace(/[*_#]/g, '').trim();
-        const match = /^(name|title|words)\s*[:：]\s*(.*)$/i.exec(line);
+        const match = /^(name|title)\s*[:：]\s*(.*)$/i.exec(line);
         if (!match && line) break;
         // A second "Name:" belongs to the text.
         if (match && found[match[1].toLowerCase()]) break;
         if (match) found[match[1].toLowerCase()] = match[2].trim().replace(/^["“]|["”]$/g, '');
         lines.shift();
     }
-    return { name: found.name, title: found.title, words: found.words, text: lines.join('\n').trim() };
+    return { name: found.name, title: found.title, text: lines.join('\n').trim() };
 }
 
 /** Without the fence, the "Here is …:" and the part's own title some models put around a text. */
@@ -121,7 +121,6 @@ async function writeOne(kind: Kind, item: Making, part: Part, change: string, pi
         text = got.text;
         if (got.name && !item.name.trim()) item.name = got.name;
         if (got.title && part === 'persona' && !item.title.trim()) item.title = got.title;
-        if (got.words && part === 'lore' && !item.keys.length) item.keys = splitWords(got.words).slice(0, 8);
     } else if (!/^\W*name\s*:/i.test(forAi(now))) {
         // Some models start every answer with the name again.
         text = text.replace(/^\W*name\s*:[^\n]*\n\s*(?:title\s*:[^\n]*\n|words\s*:[^\n]*\n)?\s*/i, '');

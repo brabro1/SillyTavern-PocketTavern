@@ -1,4 +1,4 @@
-// Settings → Pocket Tavern → Create with help, and one page for how each part is written (DESIGN.md → Create → Its settings).
+// Settings → Pocket Tavern → Assistant, and one page for how each part is written (DESIGN.md → The assistant → Its settings).
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { button } from '../ui/button.ts';
@@ -21,6 +21,8 @@ type CreateSettingsActions = SettingActions<CreateOptions> & {
     builtInTask: (which: Which) => string;
     builtInWords: (part: Base) => number;
     openPart: () => void;
+    /** The assistant itself, on its first page. */
+    open: () => void;
     refresh: () => void;
     reset: () => void;
 };
@@ -34,13 +36,14 @@ let which: Which = 'craft';
 
 export function createSettingsPage(actions: CreateSettingsActions): PageSpec {
     return {
-        title: 'Create with help',
-        long: 'What it starts with, how it writes, what it shows',
-        icon: 'sprout',
+        title: 'Assistant',
+        long: 'Where it is, what it reads, how it writes',
+        icon: 'bot',
         render: body => {
             body.append(filterField(body));
             body.append(listGroup({ rows: [
-                listRow({ title: 'Create with help', subtitle: 'Characters, personas and lorebooks from your idea.', end: 'toggle', checked: actions.enabled(), onToggle: actions.setEnabled }),
+                listRow({ title: 'Assistant', subtitle: 'Makes and improves characters, personas and lorebooks with you.', end: 'toggle', checked: actions.enabled(), onToggle: actions.setEnabled }),
+                actions.enabled() ? listRow({ title: 'Open the assistant', icon: 'bot', onClick: actions.open }) : null,
             ] }));
             body.append(...settingGroups(actions.sections, actions));
             const { craft, parts } = actions.settings();
@@ -63,7 +66,7 @@ export function createPartPage(actions: CreateSettingsActions): PageSpec {
     return {
         title: 'What the AI is told',
         rawTitle: () => t(title()),
-        icon: 'sprout',
+        icon: 'bot',
         render: body => {
             const part = which;
             const { craft, parts } = actions.settings();

@@ -1,4 +1,4 @@
-// Create (DESIGN.md → Create): a character, a persona and a lorebook entry drafted by a stand-in for the AI, changed, compared,
+// The assistant's guided page (DESIGN.md → The assistant → Making something): a character, a persona and a lorebook drafted by a stand-in for the AI, changed, compared,
 // stopped, kept through a reload, then improved; and what SillyTavern stored for each. It deletes what it makes and puts the
 // API back. Never calls a model. Test SillyTavern only.
 //   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/create.mjs   (LAYOUT=phone or desktop runs one; ENGINE=webkit runs in Safari's engine)
@@ -75,7 +75,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
     const errors = [];
-    page.on('pageerror', error => { if (/PocketTavern|\bpt-[a-z]/i.test(`${error.stack ?? ''} ${error.message}`)) errors.push(error.message); });
+    // Safari says "access control checks" for pictures a reload cut off.
+    page.on('pageerror', error => { if (!/access control checks/.test(error.message) && /PocketTavern|\bpt-[a-z]/i.test(`${error.stack ?? ''} ${error.message}`)) errors.push(error.message); });
     const sent = [];
     let release = null;
     let hold = null;
@@ -106,7 +107,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await page.evaluate(() => document.querySelector('.pt-tab[data-tab="rightNavHolder"]').click());
             await page.waitForTimeout(900);
         }
-        await page.locator('#pt-sheet .pt-menu-row', { hasText: 'Create with help' }).click();
+        await page.locator('#pt-sheet .pt-menu-row', { hasText: 'Make with the assistant' }).click();
         await waitFor(page, 'Create', () => document.documentElement.dataset.ptPage === 'pt-create');
     };
     console.log(`${layout}:`);
@@ -271,7 +272,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             if (size[0] < 150 || size[1] > 110) throw new Error(`the picture is not the one chosen: ${size}`);
         });
 
-        await step('Improve with help opens a character as it is; what is asked is rewritten and only that is saved', async () => {
+        await step('Go through it part by part opens a character as it is; what is asked is rewritten and only that is saved', async () => {
             // Things Create does not show, and a text no name may be changed in.
             await page.evaluate(async file => {
                 const c = SillyTavern.getContext();
@@ -280,7 +281,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                 await getOneCharacter(file);
             }, marrick);
             await page.locator('#pt-page .pt-icon-button[aria-label="More actions"]').first().click();
-            await page.locator('#pt-sheet .pt-list-row', { hasText: 'Improve with help' }).click();
+            await page.locator('#pt-sheet .pt-list-row', { hasText: 'Ask the assistant' }).click();
+            await page.locator('#pt-page .pt-list-row', { hasText: 'Go through it part by part' }).click();
             await waitFor(page, 'the character', () => /PT Marrick/.test(document.querySelector('#pt-page .pt-create-title')?.innerText ?? ''));
             await page.waitForTimeout(400);
             await shot('improve');
@@ -306,17 +308,33 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             if (!now.extensions.pt_test?.kept || now.alternate_greetings.length !== 1 || now.tags.length !== 3) throw new Error('something else was lost');
         });
 
-        await step('Back goes to the list it was picked from; Put it back drops the changes; one with changes says so', async () => {
-            await openFromCharacters();
-            await page.locator('#pt-page .pt-list-row', { hasText: 'Improve one you have' }).click();
-            await page.locator('#pt-page .pt-list-row', { hasText: 'PT Marrick' }).click();
+        /** The assistant's first page, through its settings. */
+        const openHome = async () => {
+            await page.evaluate(() => document.querySelector('.pt-tab[data-tab="pt-settings"]').click());
+            await waitFor(page, 'Settings', () => document.documentElement.dataset.ptPage === 'pt-settings');
+            for (const name of ['Pocket Tavern', 'Assistant', 'Open the assistant']) await page.locator('#pt-page .pt-list-row').filter({ has: page.locator('.pt-list-row-title', { hasText: new RegExp(`^${name}$`) }) }).first().click();
+            await waitFor(page, 'the assistant', () => document.documentElement.dataset.ptPage === 'pt-assistant');
+        };
+        const pick = async (kind, name) => {
+            await page.locator('#pt-page .pt-list-section', { hasText: 'Work on one you have' }).locator('.pt-list-row', { hasText: kind }).click();
+            await page.locator('#pt-sheet .pt-list-row', { hasText: name }).first().click();
+            await page.locator('#pt-page .pt-list-row', { hasText: 'Go through it part by part' }).click();
+        };
+
+        await step('Back goes to the talk it was opened from, then to the first page, which lists what is not finished; Put it back drops the changes', async () => {
+            await openHome();
+            await pick('Character', 'PT Marrick');
             await part(page, 'Personality').click();
             await area(page).fill('Never quiet.');
             await page.waitForTimeout(500);
             await page.goBack();
-            await page.locator('#pt-page .pt-create-unsaved').waitFor();
+            await page.locator('#pt-page .pt-list-row', { hasText: 'Go through it part by part' }).waitFor();
+            await page.waitForTimeout(500);
+            await page.goBack();
+            const waiting = page.locator('#pt-page .pt-list-section', { hasText: 'Not finished' });
+            await waiting.waitFor();
             await shot('list');
-            await page.locator('#pt-page .pt-create-have .pt-list-row').first().click();
+            await waiting.locator('.pt-list-row', { hasText: 'PT Marrick' }).click();
             await wrote(page, 'Never quiet.');
             await press(page, 'Put it back as it was');
             await page.locator('dialog.popup[open] .popup-button-ok').click();
@@ -370,10 +388,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         });
 
         await step('a persona is improved in place', async () => {
-            await openFromCharacters();
-            await segment(page, 'Persona');
-            await page.locator('#pt-page .pt-list-row', { hasText: 'Improve one you have' }).click();
-            await page.locator('#pt-page .pt-list-row', { hasText: 'PT Jules' }).click();
+            await openHome();
+            await pick('Persona', 'PT Jules');
             await wrote(page, 'PT Jules left the city');
             await area(page).fill('PT Jules came back.');
             await press(page, 'Save changes');
@@ -387,58 +403,6 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             const data = await (await fetch('/api/worldinfo/get', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ name }) })).json();
             return Object.values(data.entries).map(entry => ({ ...entry, first: c.characters[0].avatar.replace(/\.[^.]+$/, '') }));
         }, name);
-
-        await step('an entry gets its words, a new lorebook and who it is never for; the next one keeps them', async () => {
-            await openFromCharacters();
-            await segment(page, 'Lorebook');
-            await segment(page, 'One entry');
-            await press(page, 'Write the entry');
-            await wrote(page, 'dark for three nights');
-            await page.locator('#pt-page .pt-create-add input').fill('harbour');
-            await page.locator('#pt-page .pt-create-add input').press('Enter');
-            await page.locator('#pt-page .pt-tag', { hasText: 'gulls' }).locator('.pt-tag-remove').click();
-            await segment(page, 'All but some');
-            await page.locator('#pt-page .pt-list-row', { hasText: 'Never for' }).click();
-            await page.locator('#pt-sheet .pt-list-row').first().click();
-            await page.keyboard.press('Escape');
-            await page.waitForTimeout(500);
-            if (await page.locator('#pt-page .pt-form-field', { hasText: 'Name of the new lorebook' }).count() === 0) {
-                await page.locator('#pt-page .pt-create-lore .pt-list-row', { hasText: 'Lorebook' }).click();
-                await page.locator('#pt-sheet .pt-menu-row', { hasText: 'New lorebook' }).first().click();
-            }
-            await page.locator('#pt-page .pt-form-field', { hasText: 'Name of the new lorebook' }).locator('input').fill(book);
-            await shot('lore');
-            await pressed();
-            await page.locator('#pt-sheet .pt-list-row', { hasText: 'Another one like this' }).waitFor();
-            await page.waitForTimeout(400);
-            await shot('saved');
-            await page.locator('#pt-sheet .pt-list-row', { hasText: 'Another one like this' }).click();
-            await press(page, 'Write it myself');
-            if (!(await page.locator('#pt-page .pt-create-lore').innerText()).includes(book)) throw new Error('the next one goes somewhere else');
-            const [entry] = await entries();
-            const filter = entry.characterFilter;
-            const never = Array.isArray(filter) ? filter.length === 1 && filter[0].name === entry.first && filter[0].state === 'excluded' : filter?.isExclude && filter.names.join() === entry.first;
-            if (entry.comment !== 'PT Gull Light' || entry.key.join() !== 'lighthouse,the lamp,harbour' || !never) throw new Error(JSON.stringify([entry.comment, entry.key, filter]));
-        });
-
-        await step('an entry is improved, and the rest of it stays', async () => {
-            const [was] = await entries();
-            await page.locator('#pt-page .pt-create-goto', { hasText: 'Idea' }).click();
-            await page.locator('#pt-page .pt-list-row', { hasText: 'Improve one you have' }).click();
-            await page.locator('#pt-page .pt-list-row', { hasText: book }).click();
-            await page.locator('#pt-page .pt-list-row', { hasText: 'PT Gull Light' }).click();
-            await wrote(page, 'dark for three nights');
-            await press(page, 'Improve it');
-            await wrote(page, 'tired');
-            await page.locator('#pt-page .pt-create-add input').fill('beacon');
-            await page.locator('#pt-page .pt-create-add input').press('Enter');
-            await shot('entry');
-            await press(page, 'Save changes');
-            await waitFor(page, 'the lorebook', () => document.documentElement.dataset.ptPage === 'pt-lorebook', null, 15000);
-            const [now] = await entries();
-            if (!now.content.includes('tired') || now.key.at(-1) !== 'beacon') throw new Error(JSON.stringify([now.content, now.key]));
-            for (const key of Object.keys(was)) if (!['content', 'key'].includes(key) && JSON.stringify(was[key]) !== JSON.stringify(now[key])) throw new Error(`${key} changed`);
-        });
 
         await step('a whole lorebook: planned as entries, changed, written in turn and saved, its overview always on', async () => {
             await openFromCharacters();
@@ -479,6 +443,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             delete c.extensionSettings.mobileUI.create;
             localStorage.removeItem('pt-create');
             localStorage.removeItem('pt-create-pictures');
+            localStorage.removeItem('pt_talks');
             if (api) { const select = document.getElementById('main_api'); select.value = api; jQuery(select).trigger('change'); }
             const post = (url, body) => fetch(url, { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify(body) });
             for (const name of [book, `${book} whole`]) await post('/api/worldinfo/delete', { name });

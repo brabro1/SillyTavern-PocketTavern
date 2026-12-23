@@ -166,13 +166,31 @@ jobs:
           ST_URL: http://127.0.0.1:8000
           CHROME_CHANNEL: chrome
         run: node e2e/scene.mjs
-      - name: Create with help
+      - name: The assistant's guided page
         working-directory: extension/tests
         env:
           ST_URL: http://127.0.0.1:8000
           CHROME_CHANNEL: chrome
         run: node e2e/create.mjs
-      - name: Settings of Create and the Story tools
+      - name: The assistant in a lorebook
+        working-directory: extension/tests
+        env:
+          ST_URL: http://127.0.0.1:8000
+          CHROME_CHANNEL: chrome
+        run: node e2e/assistant.mjs
+      - name: The assistant with characters and personas
+        working-directory: extension/tests
+        env:
+          ST_URL: http://127.0.0.1:8000
+          CHROME_CHANNEL: chrome
+        run: node e2e/assistant-people.mjs
+      - name: Back and the browser's history
+        working-directory: extension/tests
+        env:
+          ST_URL: http://127.0.0.1:8000
+          CHROME_CHANNEL: chrome
+        run: node e2e/back.mjs
+      - name: Settings of the assistant and the Story tools
         working-directory: extension/tests
         env:
           ST_URL: http://127.0.0.1:8000

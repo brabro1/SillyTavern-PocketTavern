@@ -5,7 +5,8 @@ import type { $j, buzz, ctx, detectPhone, highlight, icon, isWide, lorebookUiOn,
 import type { applyState, isConnected } from './activation.ts';
 import type { closeSheet, currentSheet, MenuSheet, showSheet } from '../shell/sheet.ts';
 import type { backFromPage, characterCardShown, closePages, currentPageId, drawerById, extensionDrawers, openPage, pageInfo, placeOf } from '../shell/pages.ts';
-import type { openCreate, openImprove } from '../shell/create-page.ts';
+import type { openCreate } from '../shell/create-page.ts';
+import type { openAssistant } from './assistant.ts';
 import type { closeOwnPage } from '../shell/page.ts';
 import type { editorOpen, isShown, scheduleHistorySync, syncEditorState } from '../shell/history.ts';
 import type { inActiveSection, openChoiceSheet, pickFromSelect } from '../shell/choice-sheet.ts';
@@ -73,7 +74,7 @@ export interface AppDeps {
     shell: typeof currentShell;
     isFocusMode: typeof isFocusMode;
     openCreate: typeof openCreate;
-    openImprove: typeof openImprove;
+    openAssistant: typeof openAssistant;
     openPage: typeof openPage;
     closePages: typeof closePages;
     backFromPage: typeof backFromPage;

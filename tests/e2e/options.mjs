@@ -1,4 +1,4 @@
-// The settings of what 4.0 brought (DESIGN.md → Settings inventory): Create with help and the Story tools. Each is turned off
+// The settings of what 4.0 brought (DESIGN.md → Settings inventory): Assistant and the Story tools. Each is turned off
 // and on, changed, and looked for where it should show; the second look at what the AI wrote is tested with a stand-in.
 // It puts the settings back. Never calls a model. Test SillyTavern only.
 //   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/options.mjs   (LAYOUT=phone or desktop runs one; ENGINE=webkit runs in Safari's engine)
@@ -80,8 +80,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
     const create = async () => {
         await place('pt-lorebooks');
         if (await page.evaluate(() => document.documentElement.dataset.ptPage) !== 'pt-lorebooks') await place('pt-lorebooks');
-        if (!await row('Create with help').count()) return false;
-        await row('Create with help').click();
+        if (!await row('Make with the assistant').count()) return false;
+        await row('Make with the assistant').click();
         await on('pt-create');
         await wait(200);
         // It opens where it was left: back to the first step.
@@ -124,7 +124,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         await page.evaluate(async () => { (await import('/script.js')).setOnlineStatus('Connected'); });
 
         await step('Create\'s settings open from Settings → Pocket Tavern, and Back returns there', async () => {
-            await settingsOf('Create with help');
+            await settingsOf('Assistant');
             await on('pt-create-settings');
             await wait(400);
             await shot('create');
@@ -133,7 +133,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         });
 
         await step('what new ones start with reaches the page and the AI; with no plan it is written at once', async () => {
-            await settingsOf('Create with help');
+            await settingsOf('Assistant');
             await pick('Length', 'Detailed');
             await pick('Actions and speech', 'like a novel');
             await field('Always mind').fill('PT no magic');
@@ -166,7 +166,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         });
 
         await step('your own instruction and length are used for a part, and can be taken back', async () => {
-            await settingsOf('Create with help');
+            await settingsOf('Assistant');
             await row('Lorebook entry').click();
             await on('pt-create-part');
             await page.locator('#pt-page .pt-button', { hasText: 'Insert the built-in instruction' }).click();
@@ -182,18 +182,18 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             if (!/Yours/.test(await row('Lorebook entry').innerText())) throw new Error('it does not say Yours');
             await create();
             await segment('Lorebook');
-            await segment('One entry');
+            await page.locator('#pt-page .pt-button', { hasText: 'Write it myself' }).click();
             sent.length = 0;
-            await page.locator('#pt-page .pt-button', { hasText: 'Write the entry' }).click();
+            await page.locator('#pt-page .pt-tag', { hasText: 'Draft it' }).click();
             await quiet();
             if (!sent[0].includes('PT write [USER] a rumour.') || !sent[0].includes('About 77 words') || sent[0].includes('Write one lorebook entry')) throw new Error('it was not used');
         });
 
         await step('what is off does not show on the page', async () => {
-            await set({ create: { ideas: false, improve: false, check: false, tryOut: false } });
+            await set({ create: { ideas: false, check: false, tryOut: false } });
             await create();
             await segment('Persona');
-            if (await page.locator('#pt-page .pt-tag', { hasText: 'Give me ideas' }).count() || await row('Improve one you have').count()) throw new Error('something is still there');
+            if (await page.locator('#pt-page .pt-tag', { hasText: 'Give me ideas' }).count()) throw new Error('something is still there');
             // The part stays open or closed as it was left.
             if (!await page.locator('#pt-page .pt-button', { hasText: 'Change what new ones start with' }).isVisible()) await page.locator('#pt-page .pt-fold-head').click();
             await page.locator('#pt-page .pt-button', { hasText: 'Change what new ones start with' }).click();
@@ -202,12 +202,12 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await on('pt-create');
         });
 
-        await step('Create turned off is offered nowhere; Reset brings the defaults back', async () => {
-            await settingsOf('Create with help');
-            await toggle('Create with help');
+        await step('The assistant turned off is offered nowhere; Reset brings the defaults back', async () => {
+            await settingsOf('Assistant');
+            await toggle('Assistant');
             if (await create()) throw new Error('Lorebooks still offers it');
-            await settingsOf('Create with help');
-            await toggle('Create with help');
+            await settingsOf('Assistant');
+            await toggle('Assistant');
             await page.locator('#pt-page .pt-button', { hasText: 'Reset to defaults' }).click();
             await wait(300);
             if (!await create()) throw new Error('it did not come back');
@@ -267,8 +267,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         });
 
         await step('nothing on the pages is wider than them, and every control is large enough', async () => {
-            for (const name of ['Create with help', 'Story tools', 'Story', 'Memory', 'Right now', 'What happens next', 'Texts', 'Scene view']) {
-                await (/^(Create|Story tools)/.test(name) ? settingsOf(name) : tool(name));
+            for (const name of ['Assistant', 'Story tools', 'Story', 'Memory', 'Right now', 'What happens next', 'Texts', 'Scene view']) {
+                await (/^(Assistant|Story tools)/.test(name) ? settingsOf(name) : tool(name));
                 await wait(350);
                 if (/^(Memory|Texts)$/.test(name)) await shot(name.toLowerCase());
                 const found = await page.evaluate(least => {

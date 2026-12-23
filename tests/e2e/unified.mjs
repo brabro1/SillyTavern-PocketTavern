@@ -190,7 +190,7 @@ async function walk(layout) {
         await step('An entry, a part', () => page.locator('#pt-page [data-part="keys"]').click());
         await step('The assistant', async () => {
             // A talk as it is kept: one change of each kind, open, accepted and refused.
-            await page.evaluate(() => localStorage.setItem('pt_lore_talks', JSON.stringify({ Eldoria: [
+            await page.evaluate(() => localStorage.setItem('pt_talks', JSON.stringify({ 'book:Eldoria': [
                 { you: true, text: 'What is missing?', about: [] },
                 { you: false, text: 'The forest has **no ruler**.', reading: { whole: [{ uid: 0, why: 'all' }], listed: [], left: 0 }, cut: true, changes: [
                     { op: 'new', name: 'The Salt Court', title: 'The Salt Court', keys: ['salt court'], content: 'Nine judges.', set: {}, state: 'open' },
@@ -217,10 +217,10 @@ async function walk(layout) {
         } else {
             for (const [name, id] of [['Presets', 'ai-config-button'], ['API', 'sys-settings-button'], ['Personas', 'persona-management-button'], ['Formatting', 'advanced-formatting-button'], ['Backgrounds', 'backgrounds-button']]) await step(name, () => tab(id));
         }
-        for (const kind of ['Character', 'Persona', 'Lore']) {
+        for (const kind of ['Character', 'Persona', 'Lorebook']) {
             await step(`Create, ${kind}`, async () => {
                 await root('pt-lorebooks');
-                await row('Create with help');
+                await row('Make with the assistant');
                 await page.locator('#pt-page .pt-segment', { hasText: kind }).click();
             });
             await step(`Create, ${kind}, a part`, () => page.locator('#pt-page .pt-create-bar .pt-button').first().click());

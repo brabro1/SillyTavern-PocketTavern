@@ -1,5 +1,6 @@
 // Start-up (AGENTS.md → Rules, 10): waits for SillyTavern, loads the settings, wires every part, listens to
 // SillyTavern's events, and starts, pauses, stops and resumes Pocket Tavern for src/main.ts and src/core/lifecycle.ts.
+import { talkMoved } from '../features/assistant/talk.ts';
 import { setLocale, applyLanguage } from './i18n.ts';
 import { IS_IOS, resolveLayout } from '../shell/layout.ts';
 import { flushBook, loreSaved } from '../features/lore/book.ts';
@@ -209,6 +210,11 @@ function init() {
             if (active && currentPageId() === 'pt-character') setTimeout(safe(SOURCE, refreshOwnPage), 200);
         }));
     }
+    // What was said with the assistant about a character follows its file, and goes with it.
+    if (event_types.CHARACTER_RENAMED) eventSource?.on?.(event_types.CHARACTER_RENAMED, safe(SOURCE, (from: string, to: string) => talkMoved({ kind: 'character', id: from }, to)));
+    if (event_types.CHARACTER_DELETED) eventSource?.on?.(event_types.CHARACTER_DELETED, safe(SOURCE, (gone?: { character?: { avatar?: string } }) => {
+        if (gone?.character?.avatar) talkMoved({ kind: 'character', id: gone.character.avatar }, '');
+    }));
     for (const name of ['CHAT_DELETED', 'GROUP_CHAT_DELETED', 'CHAT_RENAMED', 'CHAT_CREATED']) {
         if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, () => {
             clearCharacterChatsCache();

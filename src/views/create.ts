@@ -1,26 +1,22 @@
-// Create (DESIGN.md → Create), the way in: which kind, something new or one you have, the idea and what goes with it. What is
-// made or improved then shows as its parts (create-parts.ts, the other half of this page). Styles in styles/views/create.css.
+// The assistant's guided page (DESIGN.md → The assistant → Making something), the way in: which kind, the idea and what goes with
+// it. What is made, or one you have, then shows as its parts (create-parts.ts, the other half of this page). Styles in styles/views/create.css.
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
-import { avatar } from '../ui/avatar.ts';
 import { button } from '../ui/button.ts';
-import { emptyState } from '../ui/feedback.ts';
-import { formField, searchBox, textField } from '../ui/field.ts';
+import { formField, textField } from '../ui/field.ts';
 import { fold } from '../ui/fold.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { segments } from '../ui/segments.ts';
 import { tag } from '../ui/tag.ts';
-import { addField, bar, chips, partTitle, partsView, section, waitBar } from './create-parts.ts';
+import { partTitle } from '../features/create.ts';
+import { addField, bar, chips, partsView, section, waitBar } from './create-parts.ts';
 import { hasPlan, hasText, planView, stepsLine } from './create-plan.ts';
 import type { PlanActions } from './create-plan.ts';
 import type { PageSpec } from '../shell/page.ts';
 import type { Kind, Length, Making, Part } from '../features/create.ts';
 
-/** One people have, as a row: a character, a persona, a lorebook or an entry. */
-export type Have = { id: string; name: string; src?: string; note: string; unsaved: boolean };
-
 export type CreateActions = PlanActions & {
-    /** What people want on the page (Settings → Pocket Tavern → Create with help). */
+    /** What people want on the page (Settings → Pocket Tavern → Assistant). */
     openSettings: () => void;
     feels: string[];
     making: (kind: Kind) => Making;
@@ -32,20 +28,12 @@ export type CreateActions = PlanActions & {
     getIdeas: (kind: Kind, item: Making) => Promise<string[]>;
     /** The open chat's character's own lorebook, or ''. */
     ownBook: () => string;
-    /** What people have of this kind; for lore the lorebooks, or with `book` its entries. */
-    have: (kind: Kind, book?: string) => Promise<Have[]>;
-    /** Opens one to improve, or null when it is gone. */
-    improve: (kind: Kind, id: string, book?: string) => Promise<Making | null>;
-    normalize: (text: string) => string;
-    /** The steps back inside the page may have changed. */
-    onDepth: () => void;
 };
 
 /**
- * What shows: the kind, whether it is something new, the one that is being improved, and the lorebook its entries are listed of.
- * `direct`: it was opened from its own page or menu, so Back leaves Create.
+ * What shows: the kind, and the one that is being improved, or null for something new.
  */
-const view: { kind: Kind; from: 'new' | 'have'; item: Making | null; book: string; direct: boolean } = { kind: 'character', from: 'new', item: null, book: '', direct: false };
+const view: { kind: Kind; item: Making | null } = { kind: 'character', item: null };
 /** Draws the page that is open; an answer can come long after the page was drawn. */
 let redraw = () => {};
 let update: (part: Part | null) => void = () => {};
@@ -54,25 +42,12 @@ const ideas: Partial<Record<Kind, string[]>> = {};
 
 /** Something new of this kind shows when the page opens next. */
 export function showKind(kind: Kind) {
-    Object.assign(view, { kind, from: 'new', item: null, book: '', direct: false });
+    Object.assign(view, { kind, item: null });
 }
 
 /** One people have shows when the page opens next. */
 export function showImproving(kind: Kind, item: Making) {
-    Object.assign(view, { kind, from: 'have', item, book: item.book, direct: true });
-}
-
-/** How many steps back there are inside the page: from one to the list it was picked from, from entries to the lorebooks, from the list to something new. */
-export const createDepth = () => (view.from === 'have' && !view.direct ? 1 + Number(!!view.item) + Number(!!view.book) : 0);
-
-/** One step back inside the page. False when there is nowhere further back. */
-export function backInCreate() {
-    if (!createDepth()) return false;
-    if (view.item) view.item = null;
-    else if (view.book) view.book = '';
-    else view.from = 'new';
-    redraw();
-    return true;
+    Object.assign(view, { kind, item });
 }
 
 /** Draws what the AI changed: a part, or all that is not being typed in. */
@@ -84,9 +59,7 @@ const IDEA_HINTS: Record<Kind, string> = {
     persona: 'A retired duelist with a bad knee and good stories',
     lore: 'A harbour town where the sea gives back what was thrown in',
 };
-const IMPROVE: Record<Kind, string> = { character: 'Pick a character and make it better', persona: 'Pick a persona and make it better', lore: 'Pick an entry and make it better' };
 const TIES = ['Stranger', 'Friend', 'Rival', 'Partner', 'Family', 'Enemy'];
-const FILTER_FROM = 8;
 
 export function createPage(actions: CreateActions): PageSpec {
     const ideaStep = (item: Making, draw: () => void): Node[] => {
@@ -96,7 +69,6 @@ export function createPage(actions: CreateActions): PageSpec {
             actions.keep();
         };
         const doing = actions.run.item === item ? actions.run.doing : null;
-        const whole = actions.isBook(kind, item);
         const idea = textField({ value: item.idea, placeholder: IDEA_HINTS[kind], multiline: true, onInput: value => set({ idea: value }) });
         idea.classList.add('pt-create-idea');
         const found = ideas[kind];
@@ -125,13 +97,13 @@ export function createPage(actions: CreateActions): PageSpec {
             draw();
         };
         const byHand = () => {
-            if (whole && !hasPlan(kind, item)) actions.addEntry(item);
+            if (kind === 'lore' && !hasPlan(kind, item)) actions.addEntry(item);
             set({ open: actions.parts(kind, item)[0] });
             go('card');
         };
-        const direct = kind === 'lore' ? !whole : !actions.options().plan;
+        const direct = kind !== 'lore' && !actions.options().plan;
         const begin = async () => {
-            // One entry is short enough to write at once; the rest is planned first, unless people want it straight away.
+            // It is planned first, unless people want it straight away. A lorebook always is: the plan is its entries.
             if (direct) {
                 byHand();
                 return actions.write(kind, item, actions.toDraft(kind, item));
@@ -149,7 +121,7 @@ export function createPage(actions: CreateActions): PageSpec {
             h('div', { class: 'pt-create-block' }, [formField({ label: 'What is your idea?', help: 'A few words are enough. Notes or a whole text work too.', control: idea }), suggestions]),
             kind === 'lore' ? section('How much', segments({
                 label: 'How much',
-                options: [...new Set([1, 6, 12, item.count])].sort((a, b) => a - b).map(count => (count === 1 ? { value: '1', label: 'One entry' } : { value: String(count), rawLabel: t('{count} entries', { count }) })),
+                options: [...new Set([6, 12, 20, item.count])].sort((a, b) => a - b).map(count => ({ value: String(count), rawLabel: t('{count} entries', { count }) })),
                 value: String(item.count),
                 onChange: value => {
                     set({ count: Number(value) });
@@ -164,18 +136,14 @@ export function createPage(actions: CreateActions): PageSpec {
                 onToggle: on => set({ fit: on }),
             })] }) : null,
             moreChoices(item, wanted, set, draw),
-            !actions.options().improve || written || planned || (!whole && item.name.trim()) ? null : listGroup({ rows: [listRow({ title: 'Improve one you have', subtitle: IMPROVE[kind], icon: 'pencil', onClick: () => {
-                Object.assign(view, { from: 'have', item: null, book: '', direct: false });
-                draw();
-            } })] }),
             doing === 'plan' ? waitBar('Making a plan…', actions.stop)
-                : written || planned || (!whole && item.name.trim())
+                : written || planned || item.name.trim()
                     ? bar(button({ label: 'Start over', onClick: async () => {
                         if (written && !await actions.confirm(t('Drop what is written and go back to your idea?'))) return;
                         actions.startOver(kind, true);
                         draw();
                     } }), button({ label: 'Go on', kind: 'primary', onClick: () => go(written || !planned ? 'card' : 'plan') }))
-                    : bar(button({ label: 'Write it myself', disabled: !!doing, onClick: byHand }), button({ label: kind === 'lore' && !whole ? 'Write the entry' : direct ? 'Write it' : 'Make a plan', kind: 'primary', icon: 'sprout', disabled: !!doing, onClick: () => void begin() })),
+                    : bar(button({ label: 'Write it myself', disabled: !!doing, onClick: byHand }), button({ label: direct ? 'Write it' : 'Make a plan', kind: 'primary', icon: 'bot', disabled: !!doing, onClick: () => void begin() })),
         ].filter(node => node !== null);
     };
 
@@ -243,85 +211,38 @@ export function createPage(actions: CreateActions): PageSpec {
         return node;
     };
 
-    /** The ones people have, to pick from. */
-    const haveStep = (draw: () => void): Node[] => {
-        const { kind, book } = view;
-        const list = h('div', { class: 'pt-create-have' });
-        void actions.have(kind, book).then(all => {
-            if (!list.isConnected || view.kind !== kind || view.book !== book) return;
-            if (!all.length) {
-                list.append(emptyState({ icon: kind === 'lore' ? 'book' : 'users', text: book ? 'This lorebook has no entries yet' : 'Nothing here yet' }));
-                return;
-            }
-            const rows = all.map(one => {
-                const row = listRow({
-                    rawTitle: one.name || t('Untitled'),
-                    ...(kind === 'lore' ? { icon: book ? 'file-text' : 'book' } : { start: avatar({ name: one.name, src: one.src }) }),
-                    end: 'nav',
-                    onClick: async () => {
-                        if (kind === 'lore' && !book) {
-                            view.book = one.id;
-                            return draw();
-                        }
-                        const item = await actions.improve(kind, one.id, book);
-                        if (!item) return void globalThis.toastr?.warning(t('It is no longer there.'));
-                        view.item = item;
-                        draw();
-                    },
-                });
-                const note = one.unsaved ? h('span', { class: 'pt-list-row-subtitle pt-create-unsaved', text: 'Not saved yet' }) : one.note ? h('span', { class: 'pt-list-row-subtitle pt-create-line', dir: 'auto', raw: one.note }) : null;
-                if (note) row.querySelector('.pt-list-row-text')!.append(note);
-                row.dataset.search = actions.normalize(one.name);
-                return row;
-            });
-            if (rows.length > FILTER_FROM) {
-                list.append(searchBox({ placeholder: book ? 'Search entries' : kind === 'character' ? 'Search characters' : kind === 'persona' ? 'Search personas' : 'Search lorebooks', onSearch: query => {
-                    const words = actions.normalize(query).split(/\s+/).filter(Boolean);
-                    for (const row of rows) row.hidden = !words.every(word => row.dataset.search!.includes(word));
-                } }));
-            }
-            list.append(listGroup({ rows }));
-        });
-        return [
-            h('p', { class: 'pt-create-lead', text: kind === 'lore' ? 'Which entry should be better?' : kind === 'persona' ? 'Which persona should be better?' : 'Which character should be better?' }),
-            ...(book ? [h('div', { class: 'pt-create-crumb' }, [button({ label: 'All lorebooks', kind: 'quiet', icon: 'chevron-left', onClick: () => backInCreate() }), h('span', { class: 'pt-create-crumb-name', dir: 'auto', raw: book })])] : []),
-            list,
-        ];
-    };
-
     return {
-        title: 'Create',
-        icon: 'sprout',
+        title: 'Make something new',
+        rawTitle: () => t(view.item ? 'Make it better' : 'Make something new'),
+        icon: 'bot',
         render: body => {
             const part = h('div', { class: 'pt-create' });
             const top = h('div', { class: 'pt-create-top' });
             let was: unknown = null;
             const draw = () => {
-                const item = view.from === 'new' ? actions.making(view.kind) : view.item;
+                const item = view.item ?? actions.making(view.kind);
                 const go = (step: Making['step']) => {
-                    item!.step = step;
+                    item.step = step;
                     actions.keep();
                     draw();
                 };
                 const kinds = () => segments({
-                    label: 'Create',
+                    label: 'What to make',
                     options: [{ value: 'character', label: 'Character' }, { value: 'persona', label: 'Persona' }, { value: 'lore', label: 'Lorebook' }],
                     value: view.kind,
                     onChange: value => {
-                        Object.assign(view, { kind: value, item: null, book: '', direct: false });
+                        Object.assign(view, { kind: value, item: null });
                         draw();
                     },
                 });
                 // What it is gets chosen at the start; after that the steps show where you are.
                 top.replaceChildren(...[
-                    !item || item.step === 'idea' ? kinds() : null,
-                    item && !item.of ? stepsLine(view.kind, item, actions, go) : null,
+                    item.step === 'idea' ? kinds() : null,
+                    !item.of ? stepsLine(view.kind, item, actions, go) : null,
                 ].filter(node => node !== null));
                 top.hidden = !top.children.length;
                 update = () => redraw();
-                actions.onDepth();
-                if (!item) part.replaceChildren(...haveStep(draw));
-                else if (item.step === 'idea') part.replaceChildren(...ideaStep(item, draw));
+                if (item.step === 'idea') part.replaceChildren(...ideaStep(item, draw));
                 else if (item.step === 'plan') part.replaceChildren(...planView(view.kind, item, actions, go, () => redraw()));
                 else {
                     const parts = partsView(view.kind, item, actions, () => redraw());
@@ -329,7 +250,7 @@ export function createPage(actions: CreateActions): PageSpec {
                     update = changed => { if (part.isConnected) parts.update(changed); };
                 }
                 // Another step starts at its top.
-                const now = item?.step === 'card' ? item : `${view.kind} ${view.from} ${view.book} ${item?.step}`;
+                const now = item.step === 'card' ? item : `${view.kind} ${item.step}`;
                 if (was && was !== now) top.closest('.pt-page-body')?.scrollTo(0, 0);
                 was = now;
             };

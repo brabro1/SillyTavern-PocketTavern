@@ -89,7 +89,7 @@ export function lorebooksPage(actions: {
             const create = actions.createWithHelp();
             body.append(listGroup({ rows: [
                 listRow({ title: 'New lorebook', icon: 'plus', end: 'none', onClick: actions.create }),
-                ...(create ? [listRow({ title: 'Create with help', subtitle: 'A whole lorebook or one entry from your idea', icon: 'sprout', onClick: create })] : []),
+                ...(create ? [listRow({ title: 'Make with the assistant', subtitle: 'A whole lorebook from your idea', icon: 'bot', onClick: create })] : []),
                 listRow({ title: 'Import', subtitle: 'A lorebook file (.json, .lorebook or .png)', icon: 'file-import', end: 'none', onClick: actions.importBook }),
             ] }));
             if (books.length) {

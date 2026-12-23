@@ -1,15 +1,19 @@
-// Reading the lorebook assistant's answer: words, and a block for every change it proposes (DESIGN.md → Lorebooks → The assistant).
+// Reading the assistant's answer: words, and a block for everything it proposes (DESIGN.md → The assistant).
 // The way it reads blocks is taken from SillyTavern-WorldInfo-Workspace by Alamion (https://github.com/Alamion/SillyTavern-WorldInfo-Workspace,
-// MIT License, Copyright (c) 2026 Alamion; the full notice is in THIRD_PARTY_NOTICES.md), and changed for Pocket Tavern's lorebooks.
+// MIT License, Copyright (c) 2026 Alamion; the full notice is in THIRD_PARTY_NOTICES.md), and changed for Pocket Tavern.
 // Not an XML reader on purpose: a text is taken as it stands, and one broken block never loses the others.
-import { clean } from './order.ts';
-import type { LoreValues } from './fields.ts';
+import { clean } from '../lore/order.ts';
+import type { LoreValues } from '../lore/fields.ts';
+import type { Kind } from '../create.ts';
 
-export type Op = 'new' | 'change' | 'delete';
+/** `make` starts something new on the guided page, `open` goes to one they have. */
+export type Op = 'new' | 'change' | 'delete' | 'make' | 'open';
 export type Block = {
     op: Op; id: string;
     title?: string; keys?: string[]; second?: string[]; content?: string; folder?: string;
     set: Partial<LoreValues>;
+    /** The part of a character or persona, and what is made or opened. */
+    part: string; kind?: Kind;
 };
 export type Answer = {
     /** What it says, without its thinking and the blocks. */
@@ -22,9 +26,10 @@ export type Answer = {
 };
 
 /** Names other models and the extension it comes from use for the same things. */
-const OPS: Record<string, Op> = { new: 'new', create: 'new', add: 'new', create_entry: 'new', new_entry: 'new', change: 'change', edit: 'change', update: 'change', edit_entry: 'change', rename: 'change', move: 'change', delete: 'delete', remove: 'delete', delete_entry: 'delete' };
+const OPS: Record<string, Op> = { new: 'new', create: 'new', add: 'new', create_entry: 'new', new_entry: 'new', change: 'change', edit: 'change', update: 'change', edit_entry: 'change', rename: 'change', move: 'change', delete: 'delete', remove: 'delete', delete_entry: 'delete', make: 'make', open: 'open' };
+const KINDS: Record<string, Kind> = { character: 'character', persona: 'persona', lorebook: 'lore', lore: 'lore', world: 'lore' };
 
-/** The protocol, told to the AI. */
+/** How changes to a lorebook are written, told to the AI. */
 export const PROPOSE = `Answer with a short explanation in plain words, then one block for each change:
 
 <op type="new">
@@ -45,6 +50,23 @@ The tags: title, keys, second_keys, content, folder, settings.
 - folder is a name; an empty one takes the entry out of its folder.
 - settings is a list like: use=always, order=120. use is keywords, always or meaning; on is yes or no; place is before, after or chat (before or after the character, or inside the chat with depth=4); order and chance are numbers.
 Take each ID from the lorebook below, like e12. In your explanation call entries by their names, never by their IDs. Do not write the changes anywhere but in blocks, and do not propose again what was refused. When nothing should change, answer in words only.`;
+/** The same for a character or a persona. */
+export const PROPOSE_CARD = `Answer with a short explanation in plain words, then one block for each change:
+
+<op type="change" part="PART">
+<content>
+The whole new text of that part, not only what changed
+</content>
+</op>
+
+PART is the word in square brackets over each part below. For a character you can also add another opening with <op type="new" part="opening"> and its content, or take one away with <op type="delete" part="opening-2"></op>.
+Change only the parts it takes, and keep every fact and the way they are written down unless you are asked otherwise. Do not write the changes anywhere but in blocks, and do not propose again what was refused. When nothing should change, answer in words only.`;
+/** Something new, and what they have: told where it can come up. */
+export const MAKE = `When they want a whole new character, persona or lorebook, do not write it here. Propose it, and it is planned and written with them on its own page:
+<op type="make" kind="character"><idea>The idea in two to four sentences, with everything they said about it</idea></op>
+kind is character, persona or lorebook.`;
+export const OPEN = `When they want to change or ask about one they have, do not guess what is in it. Open it, and they go on there:
+<op type="open" kind="character"><name>Its exact name from the lists below</name></op>`;
 export const TALK = 'Answer in words only, without blocks. Call entries by their names, never by their IDs.';
 /** SillyTavern fills in {{macros}} in what it sends, so the AI reads and writes these instead. */
 export const MARKS = '[CHAR] is the character and [USER] the person in the story. Keep both, and anything in [[double brackets]], as they are.';
@@ -108,15 +130,21 @@ function blockOf(op: Op, head: Record<string, string>, body: string): Block | nu
     const content = inTag(body, 'content', 'text');
     const folder = inTag(body, 'folder') ?? head.folder;
     const set = settingsOf(inTag(body, 'settings', 'fields') ?? '');
-    const block: Block = { op, id: head.id ?? '', set };
+    const block: Block = { op, id: head.id ?? '', set, part: (head.part ?? '').toLowerCase() };
     if (title) block.title = title.replace(/\s+/g, ' ').slice(0, 200);
     if (keys !== undefined) block.keys = listOf(keys);
     if (second !== undefined) block.second = listOf(second);
     if (content !== undefined) block.content = content.replace(/^\s*\n/, '').trimEnd();
     if (folder !== undefined) block.folder = folder.trim().slice(0, 100);
-    if (op === 'new') return block.title && block.content?.trim() ? block : null;
-    if (!block.id) return null;
-    return op === 'delete' || Object.keys(block).length > 3 || Object.keys(set).length ? block : null;
+    if (op === 'make' || op === 'open') {
+        block.kind = KINDS[(head.kind ?? '').toLowerCase()];
+        const idea = inTag(body, 'idea')?.trim();
+        if (idea) block.content = idea;
+        return block.kind && (op === 'make' ? idea : title) ? block : null;
+    }
+    if (op === 'new') return (block.title || block.part) && block.content?.trim() ? block : null;
+    if (!block.id && !block.part) return null;
+    return op === 'delete' || Object.keys(block).length > 4 || Object.keys(set).length ? block : null;
 }
 
 export function readAnswer(answer: string): Answer {
@@ -153,7 +181,7 @@ export function readAnswer(answer: string): Answer {
         else if (type === 'find') out.finds.push(...[(head.words ?? body).trim()].filter(Boolean));
         else {
             // The example copied as it was told, and the same block twice, are no changes.
-            if (/^ID$/.test(head.id ?? '') || /<title>\s*Name of the entry\s*<\/title>/.test(body)) continue;
+            if (/^ID$/.test(head.id ?? '') || /^PART$/.test(head.part ?? '') || /<(idea|name)>\s*(The idea in two to four|Its exact name)/.test(body) || /<title>\s*Name of the entry\s*<\/title>/.test(body)) continue;
             const op = OPS[type];
             const block = op ? blockOf(op, head, body) : null;
             const same = JSON.stringify(block);

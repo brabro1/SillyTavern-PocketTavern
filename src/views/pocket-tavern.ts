@@ -47,7 +47,7 @@ export const SWITCH_GROUPS: { title: string; page?: string; switches: Switch[] }
     { title: 'Characters and lorebooks', switches: [
         { key: 'charPage', id: 'pt_charpage', label: 'New character pages', hint: 'Big avatar, labeled tools and tabs on character cards and personas; a Filter sheet, favourites and a card menu on the list.' },
         { key: 'charPreview', id: 'pt_charpreview', label: 'Character preview', hint: 'Choosing a character shows its sheet first: Chat, New chat, Edit and its recent chats. Off opens the chat at once.', only: 'charPage' },
-        { key: 'createHelp', id: 'pt_createhelp', label: 'Create with help', hint: 'Characters, personas and lorebooks from your idea.' },
+        { key: 'createHelp', id: 'pt_createhelp', label: 'Assistant', hint: 'Makes and improves characters, personas and lorebooks with you.' },
         { key: 'quickPicks', id: 'pt_quickpicks', label: 'Quick picks in Chats', hint: "Most chatted cards at the top of Chats. Also follows SillyTavern's Characters Hotswap setting." },
         { key: 'recentTools', id: 'pt_recenttools', label: 'Chat list helpers', hint: 'Chat history grouped by date.' },
         { key: 'lorePages', id: 'pt_lorepages', label: 'Lorebook pages', hint: "A lorebook and its entries as pages of their own. Off opens SillyTavern's editor.", only: 'loreUi' },
@@ -123,7 +123,7 @@ export function pocketTavernPage(actions: {
     useSillyTavernForNow: () => void;
     /** The Draft helper's own settings page. */
     openDraft: () => void;
-    /** Create's own settings page. */
+    /** The assistant's own settings page. */
     openCreateSettings: () => void;
     /** The Story tools'. */
     openStorySettings: () => void;
@@ -148,7 +148,7 @@ export function pocketTavernPage(actions: {
             const syncStateText = actions.syncStatus?.() || '';
             body.append(listGroup({ rows: [
                 listRow({ title: 'Draft helper', subtitle: 'Enhance, write or continue your message', icon: 'wand', onClick: actions.openDraft }),
-                listRow({ title: 'Create with help', subtitle: 'What it starts with, how it writes, what it shows', icon: 'sprout', onClick: actions.openCreateSettings }),
+                listRow({ title: 'Assistant', subtitle: 'Where it is, what it reads, how it writes', icon: 'bot', onClick: actions.openCreateSettings }),
                 listRow({ title: 'Lorebook pages', subtitle: 'Advanced editing, the list, new entries', icon: 'book', onClick: actions.openLoreSettings }),
                 listRow({ title: 'Story tools', subtitle: 'Recap, memory, right now, ideas, texts, scenes', icon: 'book-open', onClick: actions.openStorySettings }),
                 listRow({ title: 'Voice input', subtitle: 'Speak to type with chat context', icon: 'mic', onClick: actions.openVoice }),

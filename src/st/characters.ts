@@ -19,7 +19,7 @@ import { openLorebook } from './lorebooks.ts';
 import { safe } from '../core/lifecycle.ts';
 import { DIRECT_MORE, pickExternalMedia, pickPersonaLinks, setupCharacterActions } from './character-actions.ts';
 
-import { createOffered, improveOffered } from '../features/create-options.ts';
+import { withPeople } from '../features/create-options.ts';
 import type { AppDeps } from '../core/deps.ts';
 import type { SheetLike } from '../shell/sheet.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
@@ -31,7 +31,7 @@ const LOG = '[Pocket Tavern]';
  * What start-up hands over (src/core/wiring.ts) (set once by setupCharacters()).
  */
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'buzz' | 'closePages' | 'closeSheet' | 'context' | 'currentPageId' | 'currentSheet' | 'isShown' | 'isWide' | 'openCreate' | 'openImprove' | 'openPage' | 'pickFromSelect' | 'settings' | 'shell' | 'showSheet' | 'ui' | 'wireOnce'> = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'buzz' | 'closePages' | 'closeSheet' | 'context' | 'currentPageId' | 'currentSheet' | 'isShown' | 'isWide' | 'openCreate' | 'openAssistant' | 'openPage' | 'pickFromSelect' | 'settings' | 'shell' | 'showSheet' | 'ui' | 'wireOnce'> = null!;
 
 export function setupCharacters(supplied: typeof deps) {
     deps = supplied;
@@ -736,7 +736,7 @@ export function openCharacterMenu(anchor: HTMLElement) {
         anchor,
         fill: body => {
             body.append(listGroup({ rows: [
-                improveOffered() ? row('sprout', 'Improve with help', () => deps.openImprove('character', character.avatar)) : null,
+                withPeople() ? row('bot', 'Ask the assistant', () => void deps.openAssistant({ kind: 'character', id: character.avatar })) : null,
                 row('file-export', 'Export', () => openExportSheet(chid)),
                 row('copy', 'Duplicate', () => actOnCharacter('duplicate', chid)),
                 row('book', 'Lorebooks', () => actOnCharacter('lorebook', chid)),
@@ -780,7 +780,7 @@ export function openCardMenu(chid: string | number | null, anchor: HTMLElement |
                     characterTarget.from = 'characters';
                     editCharacter(chid, { fromPage: false });
                 }),
-                improveOffered() ? row('sprout', 'Improve with help', () => deps.openImprove('character', character.avatar)) : null,
+                withPeople() ? row('bot', 'Ask the assistant', () => void deps.openAssistant({ kind: 'character', id: character.avatar })) : null,
             ] }));
             body.append(listGroup({ rows: [
                 row('star', favorite ? 'Remove from favourites' : 'Add to favourites', () => favoriteCharacter(chid)),
@@ -1082,14 +1082,14 @@ function openCharActions() {
                     },
                 }, [ui('check', 'pt-menu-row-icon'), h('span', { text: t('Select several') })]));
             }
-            if (createOffered()) rows.unshift(h('button', {
+            if (withPeople()) rows.unshift(h('button', {
                 type: 'button',
                 class: 'pt-menu-row',
                 onclick: () => {
                     closeSheet(true);
                     deps.openCreate('character');
                 },
-            }, [ui('sprout', 'pt-menu-row-icon'), h('span', { text: 'Create with help' })]));
+            }, [ui('bot', 'pt-menu-row-icon'), h('span', { text: 'Make with the assistant' })]));
             body.append(h('div', { class: 'pt-menu-list' }, rows));
         },
     }));

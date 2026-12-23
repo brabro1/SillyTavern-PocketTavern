@@ -18,11 +18,12 @@ import { revealSetting } from '../st/settings.ts';
 import { safe } from '../core/lifecycle.ts';
 
 import { createOffered } from '../features/create-options.ts';
+import { HOME } from '../features/assistant/topic.ts';
 import type { AppDeps } from '../core/deps.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
 const SOURCE = 'chats home';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'context' | 'isWide' | 'openCreate' | 'settings' | 'renameCurrentChat'> = null!;
+let deps: Pick<AppDeps, 'active' | 'context' | 'isWide' | 'openAssistant' | 'settings' | 'renameCurrentChat'> = null!;
 
 export function setupChatsHome(supplied: typeof deps) {
     deps = supplied;
@@ -419,8 +420,8 @@ export async function searchIndexForHome() {
         { kind: 'place', title: 'Formatting', icon: 'type', text: `Formatting ${t('Formatting')} ${t('Prompt formatting')}`, run: () => openPage('advanced-formatting-button') },
         { kind: 'place', title: 'Backgrounds', icon: 'image', text: `Backgrounds ${t('Backgrounds')} ${t('Chat backgrounds')}`, run: () => openPage('backgrounds-button') },
         { kind: 'place', title: 'Pocket Tavern', icon: 'pocket', text: 'Pocket Tavern', run: () => openPage('pt-pocket') },
-        ...(createOffered() ? [{ kind: 'place', title: 'Create with help', icon: 'sprout', text: `Create New character persona lorebook entry ${t('Create with help')} ${t('New character')}`, run: () => deps.openCreate('character') }] : []),
-        { kind: 'place', title: 'Create with help', subtitle: 'Settings', icon: 'sprout', text: `Create settings length instruction words second look ${t('Create with help')} ${t('Settings')}`, run: () => openPage('pt-create-settings') },
+        ...(createOffered() ? [{ kind: 'place', title: 'Assistant', icon: 'bot', text: `Assistant AI help create improve new character persona lorebook ${t('Assistant')} ${t('New character')}`, run: () => void deps.openAssistant(HOME) }] : []),
+        { kind: 'place', title: 'Assistant', subtitle: 'Settings', icon: 'bot', text: `Assistant create settings length instruction words second look ${t('Assistant')} ${t('Settings')}`, run: () => openPage('pt-create-settings') },
         { kind: 'place', title: 'Story tools', icon: 'book-open', text: `Story tools Scene view recap moments map Memory Right now What happens next Texts ${t('Story tools')} ${t('Memory')} ${t('Right now')} ${t('What happens next')} ${t('Texts')} ${t('Scene view')}`, run: () => openPage('pt-story-settings') },
         { kind: 'place', title: 'Voice input', icon: 'mic', text: `Voice input Mic Dictation Speech ${t('Voice input')}`, run: () => openPage('pt-voice') },
     ].filter(item => !seen.has(item.title));

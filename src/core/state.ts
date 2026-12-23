@@ -24,7 +24,7 @@ const DEFAULTS = Object.freeze({
     stCustomCss: false,
     /** The Draft helper (built in from the Draft Enhancer extension): Enhance, Write and Continue in +. */
     draftHelper: true,
-    /** Create with help, a chat's Story page and Scene view (4.0); their own settings (src/features/create-options.ts, story-options.ts). */
+    /** The assistant, a chat's Story page and Scene view (4.0); their own settings (src/features/create-options.ts, story-options.ts). */
     createHelp: true,
     storyPage: true,
     sceneView: true,

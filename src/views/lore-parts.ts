@@ -25,8 +25,6 @@ export type EntryActions = {
     /** Draws the page again after a choice that adds or takes away others. */
     redraw: () => void;
     writeLarge: (field: HTMLTextAreaElement, button: HTMLElement) => void;
-    /** Improve with help, or null when Create is off. */
-    improve: (entry: LoreEntry) => (() => void) | null;
     openEntry: (uid: number) => void;
     openPart: (part: LorePart) => void;
     /** Picks a character, tag or persona for the filter. */
@@ -75,11 +73,10 @@ export function textPart(entry: LoreEntry, actions: EntryActions, tall = false) 
     area.dataset.macros = '';
     area.setAttribute('aria-label', t('What the AI reads'));
     const large = iconButton({ icon: 'maximize', label: 'Write full screen', onClick: () => actions.writeLarge(area, large) });
-    const improve = actions.improve(entry);
     return h('section', { class: 'pt-list-section' }, [
         h('div', { class: 'pt-lore-head' }, [h('div', { class: 'pt-list-header', text: 'What the AI reads' }), large]),
         area,
-        h('div', { class: 'pt-lore-under' }, [count, improve ? button({ label: 'Improve with help', kind: 'quiet', icon: 'sprout', onClick: improve }) : null]),
+        h('div', { class: 'pt-lore-under' }, [count]),
     ]);
 }
 

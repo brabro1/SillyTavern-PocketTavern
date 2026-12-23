@@ -7,16 +7,16 @@ import { avatar } from '../ui/avatar.ts';
 import { searchBox } from '../ui/field.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { showImproving, showKind } from '../views/create.ts';
-import { SUB_PAGES } from '../views/settings.ts';
 import { lorebookNames } from './chats-home.ts';
 import { openChoiceSheet } from './choice-sheet.ts';
-import { currentPageId, openPage } from './pages.ts';
+import { cameFrom, currentPageId, openPage } from './pages.ts';
 import { croppedPicture } from './crop-picture.ts';
 import { closeSheet, MenuSheet, showSheet } from './sheet.ts';
 import { canDraw, drawPicture } from '../features/create-ai.ts';
-import { findCharacter, findEntry, findPersona } from '../features/create-save.ts';
+import { findCharacter, findPersona } from '../features/create-save.ts';
 import { improve, isLive, setPicture } from '../features/create.ts';
 import { redrawCreate } from '../views/create.ts';
+import { personaPicture } from '../views/message-box.ts';
 import type { AppDeps } from '../core/deps.ts';
 import type { Kind, Making } from '../features/create.ts';
 
@@ -34,14 +34,13 @@ function open() {
     const from = currentPageId();
     // Already here: it shows the other one.
     if (from === 'pt-create') return redrawCreate();
-    // From its own settings: Back goes where it went before, not round in a circle.
-    if (from !== 'pt-create-settings' && from !== 'pt-create-part') SUB_PAGES['pt-create'] = from ?? 'pt-chats';
+    cameFrom('pt-create', from);
     openPage('pt-create');
 }
 
-/** Create's settings; Back returns to the page they were opened from. */
-export function openCreateSettings(from: 'pt-create' | 'pt-pocket') {
-    SUB_PAGES['pt-create-settings'] = from;
+/** The assistant's settings; Back returns to the page they were opened from. */
+export function openCreateSettings() {
+    cameFrom('pt-create-settings', currentPageId());
     openPage('pt-create-settings');
 }
 
@@ -50,17 +49,11 @@ export function openCreate(kind: Kind) {
     open();
 }
 
-/** Reads one people have from SillyTavern, to improve it; null when it is gone. */
-export async function toImprove(kind: Kind, id: string, book = '') {
-    const found = await (kind === 'character' ? findCharacter(id) : kind === 'persona' ? findPersona(id) : findEntry(book, id));
-    return found && improve(kind, found);
-}
-
-/** Improve with help: opens one people have (a character's or persona's avatar file, or an entry's number and its lorebook). */
-export const openImprove = safe('create', async (kind: Kind, id: string, book = '') => {
-    const item = await toImprove(kind, id, book);
-    if (!item) return void globalThis.toastr?.warning(t('It is no longer there.'));
-    showImproving(kind, item);
+/** One people have, part by part: a character or a persona by their avatar file, as SillyTavern has them now. */
+export const openImprove = safe('create', async (kind: 'character' | 'persona', id: string) => {
+    const found = await (kind === 'character' ? findCharacter(id) : findPersona(id));
+    if (!found) return void globalThis.toastr?.warning(t('It is no longer there.'));
+    showImproving(kind, improve(kind, found));
     open();
 });
 
@@ -86,6 +79,24 @@ const characters = () => deps.context().characters.map(character => ({
     file: character.avatar,
     face: avatar({ name: character.name, src: deps.context().getThumbnailUrl('avatar', character.avatar) }),
 }));
+
+/** One of what people have: a character, a persona or a lorebook. */
+export const pickOne = safe('create', async (kind: Kind, done: (id: string) => void) => {
+    const { personas } = deps.context().powerUserSettings;
+    const all = kind === 'character' ? characters()
+        : kind === 'persona' ? Object.entries(personas).map(([file, name]) => ({ name, file, face: avatar({ name, src: personaPicture(file) }) }))
+            : (await lorebookNames()).map(name => ({ name, file: name, face: undefined }));
+    const names = { character: ['Characters', 'Search characters'], persona: ['Personas', 'Search'], lore: ['Lorebooks', 'Filter lorebooks'] }[kind];
+    if (!all.length) return void globalThis.toastr?.info?.(t('There is nothing to choose from yet.'));
+    all.sort((a, b) => a.name.localeCompare(b.name));
+    showSheet(new MenuSheet({
+        title: t(names[0]),
+        fill: body => filtered(body, all.map(({ name, file, face }) => ({ name, node: listRow({ rawTitle: name, ...(face ? { start: face } : { icon: 'book' }), onClick: () => {
+            closeSheet(true);
+            done(file);
+        } }) })), names[1]),
+    }));
+});
 
 /** The characters an entry is only for, or never for: every character, ticked or not. */
 export function pickWho(item: Making, done: () => void) {

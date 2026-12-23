@@ -16,7 +16,7 @@ Portions derived from Feather (https://feathericons.com) are under the MIT Licen
 
 ## SillyTavern-WorldInfo-Workspace
 
-The lorebook assistant follows the idea of [SillyTavern-WorldInfo-Workspace](https://github.com/Alamion/SillyTavern-WorldInfo-Workspace) by Alamion, and the way it reads the AI's answers (`src/features/lore/assistant-answer.ts`) is adapted from its code, which is distributed under the MIT License:
+The assistant follows the idea of [SillyTavern-WorldInfo-Workspace](https://github.com/Alamion/SillyTavern-WorldInfo-Workspace) by Alamion, and the way it reads the AI's answers (`src/features/assistant/answer.ts`) is adapted from its code, which is distributed under the MIT License:
 
 > MIT License
 >

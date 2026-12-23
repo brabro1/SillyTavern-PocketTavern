@@ -1,4 +1,4 @@
-// The second look at what the AI wrote in Create (DESIGN.md → Create → The standard): what can be found without asking anybody.
+// The second look at what the AI wrote in Create (DESIGN.md → The assistant → Making something): what can be found without asking anybody.
 // Each fault is an instruction for the rewrite that follows. The checks of wording know English; the rest any language.
 import type { Base } from './create-options.ts';
 

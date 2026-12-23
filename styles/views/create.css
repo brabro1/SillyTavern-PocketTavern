@@ -1,4 +1,4 @@
-/* Create (DESIGN.md → Create; src/views/create.ts). */
+/* The assistant's guided page (DESIGN.md → The assistant → Making something; src/views/create.ts). */
 
 .pt-create {
     display: flex;
@@ -16,7 +16,6 @@
 .pt-create-block,
 .pt-create-body,
 .pt-create-tools,
-.pt-create-have,
 .pt-create .pt-list-section {
     display: flex;
     flex-direction: column;
@@ -77,8 +76,7 @@
     line-height: 1.5;
 }
 
-.pt-create .pt-create-line,
-.pt-create .pt-create-unsaved {
+.pt-create .pt-create-line {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -88,27 +86,6 @@
 /* The words may read the other way and are cut at their own end; they still start under the title. */
 [dir="rtl"] .pt-create .pt-create-line {
     text-align: right;
-}
-
-.pt-create .pt-create-unsaved {
-    color: var(--pt-accent);
-}
-
-.pt-create-crumb {
-    display: flex;
-    align-items: center;
-    gap: var(--pt-space-2);
-    min-width: 0;
-}
-
-.pt-create-crumb-name {
-    overflow: hidden;
-    color: var(--pt-text-primary);
-    font-family: var(--pt-font-ui);
-    font-size: var(--pt-text-md);
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 /* -- The steps of a new one: the idea, the plan, the thing itself -- */

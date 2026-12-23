@@ -227,7 +227,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await page.screenshot({ path: `${OUT}/${layout}-card-menu.png` });
             await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
             await waitFor(page, 'menu closed', () => !document.getElementById('pt-sheet'));
-            const want = ['Open their page', 'Chat', 'New chat', 'Edit', 'Improve with help', 'Lorebook', 'Duplicate', 'Export', 'Select several', 'Delete'];
+            const want = ['Open their page', 'Chat', 'New chat', 'Edit', 'Ask the assistant', 'Lorebook', 'Duplicate', 'Export', 'Select several', 'Delete'];
             if (want.some(title => !menu.rows.includes(title)) || menu.page) throw new Error(JSON.stringify(menu));
             if (await page.evaluate(() => SillyTavern.getContext().getCurrentChatId?.() ?? null) !== before) throw new Error('the menu opened a chat');
         });
@@ -340,14 +340,14 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             if (about.open.cut || about.open.height <= about.closed.height || about.open.length <= 300) throw new Error(JSON.stringify(about));
         });
 
-        await step("the page's ⋯ has Improve with help, Export, Duplicate, Lorebooks, Pictures from the web, then Delete in red; Export offers PNG and JSON", async () => {
+        await step("the page's ⋯ has Ask the assistant, Export, Duplicate, Lorebooks, Pictures from the web, then Delete in red; Export offers PNG and JSON", async () => {
             await page.locator('#pt-page .pt-character-title .pt-icon-button').last().click();
             await waitFor(page, 'the menu', () => !!document.querySelector('#pt-sheet .pt-list-row'));
             const menu = await page.evaluate(() => ({
                 rows: [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(node => node.textContent),
                 red: [...document.querySelectorAll('#pt-sheet .pt-list-row')].at(-1)?.classList.contains('pt-list-row--danger'),
             }));
-            if (menu.rows.join('|') !== 'Improve with help|Export|Duplicate|Lorebooks|Pictures from the web|Delete' || !menu.red) throw new Error(JSON.stringify(menu));
+            if (menu.rows.join('|') !== 'Ask the assistant|Export|Duplicate|Lorebooks|Pictures from the web|Delete' || !menu.red) throw new Error(JSON.stringify(menu));
             await page.locator('#pt-sheet .pt-list-row', { hasText: 'Export' }).click();
             await waitFor(page, 'the export sheet', () => [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].map(node => node.textContent).join() === 'PNG,JSON');
             await page.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());

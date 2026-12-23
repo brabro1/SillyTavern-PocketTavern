@@ -1,4 +1,4 @@
-// The settings pages of what 4.0 brought (DESIGN.md → Settings inventory): Create with help, and the Story tools, each with
+// The settings pages of what 4.0 brought (DESIGN.md → Settings inventory): the assistant, and the Story tools, each with
 // what it reads and saves.
 import { profileNames } from '../features/draft/draft.ts';
 import { AVOID, CREATE_SECTIONS, createOptions, resetCreateOptions, setCreateOption, setPartOption } from '../features/create-options.ts';
@@ -15,6 +15,8 @@ import { openPage } from '../shell/pages.ts';
 import { createPartPage, createSettingsPage } from '../views/create-settings.ts';
 import { showTool, storySettingsPage, storyToolPage } from '../views/story-settings.ts';
 import type { StoryTool, Tool } from '../views/story-settings.ts';
+import { HOME } from '../features/assistant/topic.ts';
+import { openAssistant } from './assistant.ts';
 import { t } from './i18n.ts';
 import { settings } from './state.ts';
 
@@ -41,12 +43,13 @@ export function defineOptionPages(flip: (key: 'createHelp' | (typeof SWITCH_OF)[
         builtInTask: (which: string) => (which === 'craft' ? builtInCraft() : builtInTask(which as Parameters<typeof builtInTask>[0])),
         builtInWords: (part: Parameters<typeof builtInTask>[0]) => builtInWords(part, createOptions().length),
         openPart: () => openPage('pt-create-part'),
+        open: () => void openAssistant(HOME),
         refresh: refreshOwnPage,
         reset: () => {
             resetCreateOptions();
             startAsSet();
             refreshOwnPage();
-            said('Create with help');
+            said('Assistant');
         },
     };
     definePage('pt-create-settings', createSettingsPage(create));

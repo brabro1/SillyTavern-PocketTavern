@@ -1,5 +1,6 @@
-// Create's own settings (DESIGN.md → Create → Its settings): what new ones start with, how the AI writes, what the page
-// shows, and the words each part is asked for with. Kept in Pocket Tavern's settings under `create`.
+// The assistant's settings (DESIGN.md → The assistant → Its settings): where it is, how much it reads, what new ones start with,
+// how it writes, what the guided page shows, and the words each part is asked for with. Kept in Pocket Tavern's settings under
+// `create`; whether it is there at all is the switch `createHelp`.
 import { defaultsOf } from '../ui/setting-fields.ts';
 import type { SettingSection } from '../ui/setting-fields.ts';
 import type { AppDeps } from '../core/deps.ts';
@@ -13,7 +14,7 @@ export function setupCreateOptions(supplied: typeof deps) {
 }
 
 /** A part as its instruction goes by: every other opening shares one, and so does every entry. */
-export type Base = Exclude<Part, `opening-${number}` | `entry-${number}`> | 'opening';
+export type Base = Exclude<Part, `opening-${number}` | `entry-${number}`> | 'opening' | 'lore';
 export const baseOf = (part: Part): Base => (part.startsWith('opening-') ? 'opening' : part.startsWith('entry-') ? 'lore' : part as Base);
 
 export type CreateOptions = {
@@ -34,7 +35,14 @@ export type CreateOptions = {
     check: boolean;
     tryOut: boolean;
     picture: boolean;
-    improve: boolean;
+    /** Where it is: with characters and personas, and in lorebooks. */
+    people: boolean;
+    books: boolean;
+    /** Tokens it reads for one question in a talk, and what goes along: the open chat, its character; or only words come back. */
+    reads: string;
+    chat: boolean;
+    card: boolean;
+    talk: boolean;
     /** Your own instruction for the writer, or '' for the built-in one. */
     craft: string;
     /** For each part your own instruction and number of words; what is missing is built in. */
@@ -42,32 +50,38 @@ export type CreateOptions = {
 };
 
 export const CREATE_SECTIONS: SettingSection<CreateOptions>[] = [
+    ['Where it is', [
+        { key: 'people', type: 'bool', def: true, label: 'With characters and personas', hint: 'In their menus.' },
+        { key: 'books', type: 'bool', def: true, label: 'In lorebooks', hint: 'Beside New entry, and in the menu of an entry.' },
+    ]],
+    ['What it knows', [
+        { key: 'profile', type: 'profile', def: '', label: 'Who is asked', hint: 'Another saved connection, while your chat keeps its own.' },
+        { key: 'reads', type: 'select', def: '12000', label: 'How much it reads', options: [['4000', 'Little (4,000 tokens)'], ['12000', 'Normal (12,000 tokens)'], ['32000', 'Much (32,000 tokens)'], ['0', 'All that fits']], hint: 'At most, for each question in a talk. Entries of a lorebook that do not fit are listed by name, and it asks for those it needs.' },
+        { key: 'mind', type: 'area', def: '', label: 'Always mind', placeholder: 'No magic. They never lie. Set in 1920.', hint: 'Goes with everything it writes. You can still change it for each new one.' },
+    ]],
     ['New ones start with', [
         { key: 'length', type: 'select', def: 'medium', label: 'Length', options: [['short', 'Short'], ['medium', 'Medium'], ['detailed', 'Detailed']], hint: 'How much is written for each part.' },
         { key: 'form', type: 'select', def: 'sections', label: 'Layout', options: [['sections', 'With headings'], ['prose', 'Running text']], hint: 'Headings help the AI find things.' },
         { key: 'told', type: 'select', def: '', label: 'How the story is told', options: [['', 'Any'], ['third', 'She / he'], ['first', 'I'], ['second', 'You']], hint: 'For the first message, other openings and example lines.' },
         { key: 'tense', type: 'select', def: '', label: 'Past or present', options: [['', 'Any'], ['present', 'Present'], ['past', 'Past']], hint: 'For the first message, other openings and example lines.' },
         { key: 'marks', type: 'select', def: 'asterisks', label: 'Actions and speech', options: [['asterisks', '*Actions* ("speech")'], ['prose', 'Like a novel (no asterisks)']], hint: 'The first message sets the style for the whole chat.' },
-        { key: 'count', type: 'number', def: 6, min: 1, max: 20, step: 1, label: 'Entries in a new lorebook', hint: '1 writes a single entry.' },
+        { key: 'count', type: 'number', def: 6, min: 2, max: 20, step: 1, label: 'Entries in a new lorebook', hint: '' },
         { key: 'extras', type: 'bool', def: false, label: 'Write the note and the tags too', hint: 'The AI never reads them; they help you find a character again.' },
         { key: 'language', type: 'text', def: '', label: 'Language', placeholder: 'The same as your idea', hint: 'What new ones are written in.' },
-        { key: 'mind', type: 'area', def: '', label: 'Always mind', placeholder: 'No magic. They never lie. Set in 1920.', hint: 'Goes with everything you make or improve. You can still change it for each one.' },
     ]],
     ['How the AI writes', [
         { key: 'plan', type: 'bool', def: true, label: 'Make a plan first', hint: 'You see and change the plan before anything is written. Off writes a character or persona straight from your idea.' },
         { key: 'second', type: 'select', def: 'needed', label: 'Second look', options: [['needed', 'When something is off'], ['always', 'Always (better, takes twice as long)'], ['never', 'Never']], hint: 'Reads each part again and rewrites worn-out phrases, words put in your mouth, and what is missing or far too long. Each time is one more request to your AI.' },
-        { key: 'profile', type: 'profile', def: '', label: 'Connection profile', hint: 'Write with another API or model from the Connection Manager. Your connection is switched back afterwards.' },
         { key: 'avoid', type: 'area', def: '', label: 'Words and phrases to avoid', fill: 'avoid', placeholder: 'One on each line. * stands for any words. Empty uses the built-in list.', hint: 'The AI is told not to use them, and the second look takes them out.' },
     ]],
-    ['On the page', [
+    ['While you make one', [
         { key: 'ideas', type: 'bool', def: true, label: 'Give me ideas', hint: 'Three ideas to pick from.' },
         { key: 'check', type: 'bool', def: true, label: 'Check it over', hint: 'Finds what is missing or does not fit.' },
         { key: 'tryOut', type: 'bool', def: true, label: 'Try them out', hint: 'Say something and see how they answer.' },
         { key: 'picture', type: 'bool', def: true, label: 'Picture', hint: 'Choose or draw one while you make them.' },
-        { key: 'improve', type: 'bool', def: true, label: 'Improve with help', hint: 'In the menus of characters and personas, and on this page.' },
     ]],
 ];
-const DEFAULTS = { ...defaultsOf(CREATE_SECTIONS), craft: '', parts: {} } as CreateOptions;
+const DEFAULTS = { ...defaultsOf(CREATE_SECTIONS), craft: '', parts: {}, chat: false, card: false, talk: false } as CreateOptions;
 
 /** The settings as they are now, whatever an older or newer version left there. */
 export function createOptions(): CreateOptions {
@@ -95,9 +109,10 @@ export function setPartOption(part: Base, change: { task?: string; words?: numbe
 
 export const resetCreateOptions = () => keep({});
 
-/** Whether Create, or improving what people have, is offered at all. */
+/** Whether the assistant is there at all, and in these places. */
 export const createOffered = () => deps?.settings()?.createHelp !== false;
-export const improveOffered = () => createOffered() && createOptions().improve;
+export const withPeople = () => createOffered() && createOptions().people;
+export const inBooks = () => createOffered() && createOptions().books;
 
 /* -- Words to avoid ----------------------------------------------------------------------------------- */
 

@@ -1,4 +1,4 @@
-// The plan in Create (DESIGN.md → Create): what the AI decided about a character, a persona or a lorebook before it writes
+// The plan in Create (DESIGN.md → The assistant → Making something): what the AI decided about a character, a persona or a lorebook before it writes
 // anything, for people to read and change. Also the line of steps over a new one. Styles in styles/views/create.css.
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
@@ -26,11 +26,11 @@ export const hasText = (kind: Kind, item: Making, actions: PartsActions) => acti
 
 /** Where you are with a new one, and the way back to what is done: the idea, the plan, the thing itself. */
 export function stepsLine(kind: Kind, item: Making, actions: PartsActions, go: (step: Making['step']) => void) {
-    const planned = kind === 'lore' ? actions.isBook(kind, item) : actions.options().plan || hasPlan(kind, item);
+    const planned = kind === 'lore' || actions.options().plan || hasPlan(kind, item);
     const steps: { step: Making['step']; label: string; open: boolean }[] = [
         { step: 'idea', label: 'Idea', open: true },
         ...(planned ? [{ step: 'plan' as const, label: 'Plan', open: hasPlan(kind, item) }] : []),
-        { step: 'card', label: kind === 'lore' && !planned ? 'Entry' : STEP_NAMES[kind], open: hasText(kind, item, actions) },
+        { step: 'card', label: STEP_NAMES[kind], open: hasText(kind, item, actions) },
     ];
     return h('nav', { class: 'pt-create-steps', 'aria-label': 'Steps' }, steps.map(({ step, label, open }, i) => {
         const here = item.step === step;
@@ -120,6 +120,6 @@ export function planView(kind: Kind, item: Making, actions: PlanActions, go: (st
         ]),
         mine ? waitBar('Making a plan…', actions.stop)
             : written ? bar(button({ label: 'Write it again', disabled: busy, onClick: write }), button({ label: 'Go on', kind: 'primary', onClick: () => go('card') }))
-                : bar(button({ label: book ? 'Write the entries' : 'Write it', kind: 'primary', icon: 'sprout', disabled: busy, onClick: write })),
+                : bar(button({ label: book ? 'Write the entries' : 'Write it', kind: 'primary', icon: 'bot', disabled: busy, onClick: write })),
     ];
 }

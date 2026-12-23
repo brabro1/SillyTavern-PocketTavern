@@ -48,7 +48,8 @@ import { setupCreate } from '../features/create.ts';
 import { setupCreateAi } from '../features/create-ai.ts';
 import { setupCreatePrompts } from '../features/create-prompts.ts';
 import { setupCreateSave } from '../features/create-save.ts';
-import { openCreate, openImprove, setupCreatePage } from '../shell/create-page.ts';
+import { openAssistant } from './assistant.ts';
+import { openCreate, setupCreatePage } from '../shell/create-page.ts';
 import { setupMessagePins } from '../features/message-pins.ts';
 import { setupKeepAwake } from '../features/keep-awake.ts';
 import { setupServerWatch } from '../features/server-watch.ts';
@@ -79,7 +80,7 @@ export function setupFeatures() {
     setupKeys({ active: () => active, isWide });
     setupToolPanels({ active: () => active, settings: () => settings });
     setupMenus({ active: () => active, settings: () => settings, context: ctx, buzz, ui });
-    setupChatsHome({ active: () => active, settings: () => settings, context: ctx, isWide, openCreate, renameCurrentChat });
+    setupChatsHome({ active: () => active, settings: () => settings, context: ctx, isWide, openAssistant, renameCurrentChat });
     setupAppearance({ active: () => active, settings: () => settings, EASE: () => EASE, MOTION_LABELS: () => MOTION_LABELS, applyState, syncExtras, saveSettings, $j, isWide });
     setupStThemes({ active: () => active, settings: () => settings, context: ctx, applyAppearance, saveSettings });
     setupAppShell({ active: () => active, settings: () => settings, context: ctx, chatsHome: () => chatsHome, EASE: () => EASE, buzz, endStartWindow, ensureHomeSoon, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncThemeNotes, ui });
@@ -240,7 +241,7 @@ export function setupStart() {
 
 /** src/st/personas.ts: the Personas page, with the switches and helpers from here. */
 export function setupPersonaScreens() {
-    setupPersonas({ active: () => active, settings: () => settings, context: ctx, ui, showSheet, closeSheet, MenuSheet, openCreate, openImprove, updatePersonaButton });
+    setupPersonas({ active: () => active, settings: () => settings, context: ctx, ui, showSheet, closeSheet, MenuSheet, openCreate, openAssistant, updatePersonaButton });
 }
 
 /** src/compat/: other extensions' patches, with the helpers from here. */
@@ -280,7 +281,7 @@ export function setupCompat() {
 export function setupCharacterScreens() {
     setupCharacters({
         openCreate,
-        openImprove,
+        openAssistant,
         context: ctx,
         active: () => active,
         settings: () => settings,

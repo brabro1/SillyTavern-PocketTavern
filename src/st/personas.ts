@@ -6,10 +6,10 @@ import { t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { PERSONA_LIST } from './selectors.ts';
-import { createOffered, improveOffered } from '../features/create-options.ts';
+import { withPeople } from '../features/create-options.ts';
 import type { AppDeps } from '../core/deps.ts';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'closeSheet' | 'context' | 'openCreate' | 'openImprove' | 'settings' | 'showSheet' | 'ui' | 'updatePersonaButton'> = null!;
+let deps: Pick<AppDeps, 'MenuSheet' | 'active' | 'closeSheet' | 'context' | 'openCreate' | 'openAssistant' | 'settings' | 'showSheet' | 'ui' | 'updatePersonaButton'> = null!;
 
 export function setupPersonas(supplied: typeof deps) {
     deps = supplied;
@@ -149,13 +149,13 @@ function openPersonaTools(anchor: HTMLElement | null) {
         title: t('Personas'),
         anchor,
         fill: body => body.append(listGroup({ rows: [
-            createOffered() ? listRow({ title: 'Create with help', subtitle: 'Your idea, drafted part by part', icon: 'sprout', end: 'none', onClick: () => {
+            withPeople() ? listRow({ title: 'Make with the assistant', subtitle: 'From your idea, step by step', icon: 'bot', end: 'none', onClick: () => {
                 closeSheet(true);
                 deps.openCreate('persona');
             } }) : null,
-            using && improveOffered() ? listRow({ title: 'Improve with help', subtitle: 'The persona you use now, made better', icon: 'sprout', end: 'none', onClick: () => {
+            using && withPeople() ? listRow({ title: 'Ask the assistant', subtitle: 'About the persona you use now', icon: 'bot', end: 'none', onClick: () => {
                 closeSheet(true);
-                deps.openImprove('persona', using);
+                void deps.openAssistant({ kind: 'persona', id: using });
             } }) : null,
             listRow({ title: 'Usage stats', subtitle: 'How much each persona has written', icon: 'chart', end: 'none', onClick: press('#persona-management-button .user_stats_button') }),
             listRow({ title: 'Backup', subtitle: 'Save every persona to a file', icon: 'file-export', end: 'none', onClick: press('#personas_backup') }),

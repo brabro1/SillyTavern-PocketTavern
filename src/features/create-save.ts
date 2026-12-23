@@ -1,9 +1,9 @@
-// Create's saving and opening of what people have (DESIGN.md → Create). SillyTavern does all of it: its new character form,
+// Create's saving and opening of what people have (DESIGN.md → The assistant → Making something). SillyTavern does all of it: its new character form,
 // its /char-update, /persona-create, /persona-update and /persona-duplicate commands, and its lorebook save. Something people
 // already have gets only the parts that differ.
 import { CREATE_CHARACTER_BUTTON, CREATE_FIELDS, OLD_LORE_FILTER } from '../st/selectors.ts';
-import { changes, isBook, isOpening, partChanged, partsOf, written } from './create.ts';
-import type { Kind, Making, Original, Part } from './create.ts';
+import { changes, isOpening, partChanged, partsOf, written } from './create.ts';
+import type { Found, Kind, Making, Part } from './create.ts';
 import type { AppDeps } from '../core/deps.ts';
 
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
@@ -22,8 +22,6 @@ async function command(name: string, args: Record<string, string>) {
 
 /* -- Opening one people have --------------------------------------------------------------------------- */
 
-type Found = { of: string; book?: string; name: string } & Original;
-
 export async function findCharacter(avatar: string): Promise<Found | null> {
     const { unshallowCharacter } = await import('/script.js');
     const at = deps.context().characters.findIndex(character => character.avatar === avatar);
@@ -37,7 +35,6 @@ export async function findCharacter(avatar: string): Promise<Found | null> {
         of: avatar,
         name: character.name,
         title: '',
-        keys: [],
         openings: greetings.map(([part]) => part),
         texts: {
             who: data.description ?? character.description ?? '',
@@ -55,20 +52,14 @@ export async function findCharacter(avatar: string): Promise<Found | null> {
 export function findPersona(avatar: string): Found | null {
     const { personas, persona_descriptions: descriptions } = deps.context().powerUserSettings;
     if (!(avatar in personas)) return null;
-    return { of: avatar, name: personas[avatar], title: descriptions[avatar]?.title ?? '', keys: [], openings: [], texts: { persona: descriptions[avatar]?.description ?? '' } };
-}
-
-export async function findEntry(book: string, uid: string): Promise<Found | null> {
-    const entry = (await deps.context().loadWorldInfo(book))?.entries[uid];
-    if (!entry) return null;
-    return { of: uid, book, name: String(entry.comment || (entry.key ?? [])[0] || ''), title: '', keys: [...(entry.key ?? [])], openings: [], texts: { lore: String(entry.content ?? '') } };
+    return { of: avatar, name: personas[avatar], title: descriptions[avatar]?.title ?? '', openings: [], texts: { persona: descriptions[avatar]?.description ?? '' } };
 }
 
 /** A lorebook's entries, in the order SillyTavern shows them. */
 export async function entriesOf(book: string) {
     const entries = (await deps.context().loadWorldInfo(book))?.entries ?? {};
-    return Object.entries(entries).sort(([, a], [, b]) => (a.displayIndex ?? 0) - (b.displayIndex ?? 0))
-        .map(([uid, entry]) => ({ uid, name: String(entry.comment || (entry.key ?? [])[0] || ''), text: String(entry.content ?? '') }));
+    return Object.values(entries).sort((a, b) => (a.displayIndex ?? 0) - (b.displayIndex ?? 0))
+        .map(entry => ({ name: String(entry.comment || (entry.key ?? [])[0] || ''), text: String(entry.content ?? '') }));
 }
 
 /* -- Saving something new ------------------------------------------------------------------------------- */
@@ -128,7 +119,7 @@ const newPersona = (item: Making) => command('persona-create', {
     ...(item.picture ? { avatar: item.picture, avatarPromptResize: 'false' } : {}),
 });
 
-/** Adds the entry, or all of a new lorebook's, to its lorebook, a new one if it was asked for. Returns the lorebook's name, or null when it was not saved. */
+/** Adds the entries to their lorebook, a new one if it was asked for. Returns the lorebook's name, or null when it was not saved. */
 async function newEntries(item: Making): Promise<string | null> {
     const context = deps.context();
     const world = await import('/scripts/world-info.js');
@@ -136,9 +127,7 @@ async function newEntries(item: Making): Promise<string | null> {
     if (!item.book && !(await world.createNewWorldInfo(book))) return null;
     const data = await context.loadWorldInfo(book);
     if (!data) throw new Error('The lorebook could not be opened.');
-    const all = isBook('lore', item)
-        ? partsOf('lore', item).filter(part => textOf(item, part)).map(part => ({ ...item.entries[part]!, text: textOf(item, part) }))
-        : [{ name: item.name, keys: item.keys, always: false, text: textOf(item, 'lore') }];
+    const all = partsOf('lore', item).filter(part => textOf(item, part)).map(part => ({ ...item.entries[part]!, text: textOf(item, part) }));
     for (const one of all) {
         const entry = world.createWorldInfoEntry(book, data);
         if (!entry) throw new Error('The entry could not be made.');
@@ -189,18 +178,6 @@ async function changePersona(item: Making, avatar: string) {
     return Object.keys(args).length ? command('persona-update', { persona: avatar, ...args }) : avatar;
 }
 
-async function changeEntry(item: Making) {
-    const world = await import('/scripts/world-info.js');
-    const data = await deps.context().loadWorldInfo(item.book);
-    const entry = data?.entries[item.of];
-    if (!data || !entry) throw new Error('The entry is no longer there.');
-    if (partChanged('lore', item, 'lore')) entry.content = textOf(item, 'lore');
-    if (item.keys.join('\n') !== item.original!.keys.join('\n')) entry.key = [...item.keys];
-    await world.saveWorldInfo(item.book, data, true);
-    world.reloadEditor(item.book);
-    return item.book;
-}
-
 /** A copy made by SillyTavern, with everything Create does not show, for the changes to go to. */
 async function copyOf(kind: Kind, item: Making) {
     if (kind === 'persona') return command('persona-duplicate', { persona: item.of, select: 'false' });
@@ -212,8 +189,8 @@ async function copyOf(kind: Kind, item: Making) {
 
 /** Saves it. Returns what was made or changed (an avatar file name, a lorebook's name), or null when SillyTavern did not. */
 export async function save(kind: Kind, item: Making, asNew = false): Promise<string | null> {
-    if (!item.of) return kind === 'character' ? newCharacter(item) : kind === 'persona' ? newPersona(item) : newEntries(item);
-    if (kind === 'lore') return changeEntry(item);
+    if (kind === 'lore') return newEntries(item);
+    if (!item.of) return kind === 'character' ? newCharacter(item) : newPersona(item);
     const target = asNew ? await copyOf(kind, item) : item.of;
     if (!target) return null;
     return kind === 'character' ? changeCharacter(item, target) : changePersona(item, target);
