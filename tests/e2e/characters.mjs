@@ -150,6 +150,32 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             if (sizes.scroll > sizes.client + 1 || sizes.left !== 0) throw new Error(`the list scrolls sideways: ${JSON.stringify(sizes)}`);
         });
 
+        await step('the page arrows are Pocket Tavern\'s icons, and turning a page keeps Favorites and its words in place', async () => {
+            const seen = await page.evaluate(async () => {
+                const row = document.getElementById('rm_print_characters_pagination');
+                const size = row.querySelector('select');
+                const was = size.value;
+                const pick = value => { size.value = value; size.dispatchEvent(new Event('change', { bubbles: true })); };
+                const frame = () => new Promise(done => requestAnimationFrame(done));
+                const words = () => row.querySelector('.paginationjs-nav')?.dataset.ptRange ?? '';
+                const heads = () => [...document.querySelectorAll('#rm_print_characters_block [data-pt]')].filter(node => node.offsetHeight).length;
+                const arrow = row.querySelector('.paginationjs-next > a');
+                const look = arrow && { text: getComputedStyle(arrow).fontSize, icon: getComputedStyle(arrow, '::before').maskImage || getComputedStyle(arrow, '::before').webkitMaskImage };
+                if (SillyTavern.getContext().characters.length <= 10) return { look };
+                pick('10');
+                await new Promise(done => setTimeout(done, 700));
+                const before = { words: words(), heads: heads() };
+                row.querySelector('.paginationjs-next').click();
+                await frame();
+                const after = { words: words(), heads: heads() };
+                pick(was);
+                await new Promise(done => setTimeout(done, 700));
+                return { look, before, after };
+            });
+            if (seen.look && (seen.look.text !== '0px' || !seen.look.icon.includes('url('))) throw new Error(`the arrows are still letters: ${JSON.stringify(seen.look)}`);
+            if (seen.before && (!seen.after.words.startsWith('11') || seen.after.heads !== seen.before.heads || !seen.before.heads)) throw new Error(JSON.stringify(seen));
+        });
+
         await step('Filter: Favorites goes any → only through SillyTavern\'s own button, a chip shows it, and ✕ undoes it', async () => {
             await page.locator('#pt_char_toolbar .pt-ctool-filter').click();
             await waitFor(page, 'the Filter sheet', () => [...document.querySelectorAll('#pt-sheet .pt-list-row-title')].some(node => node.textContent === 'Favorites'));

@@ -292,6 +292,20 @@ for (const layout of ['phone', 'desktop']) {
             const bar = await page.evaluate(() => [...document.querySelectorAll('#completion_prompt_manager .pt-preset-act')].filter(b => b.offsetWidth).map(b => b.textContent.trim()));
             if (!bar.includes('Add to list') || !bar.includes('New prompt')) throw new Error(`the prompt list's buttons: ${JSON.stringify(bar)}`);
 
+            // A prompt opens filled in from the first frame, and Back has the list there at once, no empty page.
+            const prompt = await page.evaluate(async () => {
+                const frame = () => new Promise(done => requestAnimationFrame(done));
+                const popup = document.getElementById('completion_prompt_manager_popup');
+                [...document.querySelectorAll('.prompt-manager-edit-action')].find(node => node.checkVisibility()).click();
+                await frame();
+                const opened = { shown: popup.checkVisibility(), height: popup.style.height, name: document.getElementById('completion_prompt_manager_popup_entry_form_name').value };
+                await new Promise(done => setTimeout(done, 400));
+                [...document.querySelectorAll('.pt-ab-back')].find(node => node.checkVisibility()).click();
+                await frame();
+                return { ...opened, left: popup.checkVisibility(), list: document.getElementById('completion_prompt_manager_list').checkVisibility() };
+            });
+            if (!prompt.shown || prompt.height || !prompt.name || prompt.left || !prompt.list) throw new Error(`a prompt does not open or close at once: ${JSON.stringify(prompt)}`);
+
             // Switch to Parameters tab and capture Chat Completion parameters card layout.
             await page.evaluate(() => document.getElementById('pt_ptab_params')?.click());
             await page.waitForTimeout(250);

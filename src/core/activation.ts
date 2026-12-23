@@ -12,7 +12,7 @@ import { sceneChanged, syncScene } from '../features/scene.ts';
 import { syncPlaying } from './play.ts';
 import { syncFormatBar } from '../features/format-bar.ts';
 import { syncPinnedMarks } from '../features/message-pins.ts';
-import { promptEditor, syncPromptEditorSession, syncPromptNameBox, syncPresetTabs, syncTriggerChips } from '../st/ai.ts';
+import { finishPromptSlide, promptEditor, syncPromptEditorSession, syncPromptNameBox, syncPresetTabs, syncTriggerChips } from '../st/ai.ts';
 import { syncToolbars } from '../st/toolbars.ts';
 import { teardownCustomizePages } from './customize-pages.ts';
 import { syncCharacterPage } from '../st/characters.ts';
@@ -35,6 +35,7 @@ import { syncFloatingWindows } from '../shell/windows.ts';
 import { onToastTouchEnd, onToastTouchMove, onToastTouchStart } from '../shell/toast-swipe.ts';
 import { markMissingAvatars } from '../features/missing-avatars.ts';
 import { syncChatHistory } from '../st/chat-history.ts';
+import { syncPagesRow } from '../st/pages-row.ts';
 import { syncComposer } from '../views/message-box.ts';
 import { onChatWidthChange, primeChatSizes, stopChatScroll } from '../features/chat-scroll.ts';
 import { cancelPress, onEditCopyClick, onMessageMenuClick, onMessagePressStart, onPressAfterEffects, patchClipboard, unpatchClipboard } from '../features/message-menu.ts';
@@ -160,17 +161,14 @@ export function syncExtras() {
     } else if (!extras.promptObserver) {
         const editor = promptEditor();
         if (editor) {
-            let timer = 0;
             extras.promptObserver = new MutationObserver(safe(SOURCE, () => {
-                if (timer || !active) return;
-                timer = window.setTimeout(safe(SOURCE, () => {
-                    timer = 0;
-                    if (!active) return;
-                    syncPromptNameBox();
-                    syncTriggerChips();
-                    syncPromptEditorSession();
-                    currentShell()?.update();
-                }), 60);
+                if (!active) return;
+                // All before the browser draws: the editor is there, filled in, or gone (never an empty page).
+                finishPromptSlide();
+                syncPromptNameBox();
+                syncTriggerChips();
+                syncPromptEditorSession();
+                currentShell()?.update();
             }));
             extras.promptObserver.observe(editor, { attributes: true, attributeFilter: ['style', 'class'] });
         }
@@ -179,6 +177,7 @@ export function syncExtras() {
     syncCharacterPage();
     syncChatsHome();
     syncChatHistory();
+    syncPagesRow();
     applyLanguage(active, ctx().getCurrentLocale?.() ?? navigator.language);
     syncEditorState();
     syncServerWatch();

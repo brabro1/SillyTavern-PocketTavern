@@ -50,12 +50,12 @@ export function promptEditor() {
  * 'edit', 'inspect' or null. SillyTavern shows it with jQuery's slideDown and hides
  * it with slideUp, so its inline display is the truth. (The computed value lags:
  * drawers fade their `display` out with a transition. The class is not reliable
- * either: SillyTavern's tap-outside handler can drop it on its own.)
+ * either: SillyTavern's tap-outside handler can drop it on its own.) TauriTavern writes no display, only the class.
  */
 export function promptEditorMode() {
     const popup = promptEditor();
     const shown = popup?.style.display;
-    if (!shown || shown === 'none') return null;
+    if (shown === 'none' || (!shown && !popup?.classList.contains('openDrawer'))) return null;
     return document.getElementById('completion_prompt_manager_popup_inspect')?.style.display === 'flex' ? 'inspect' : 'edit';
 }
 
@@ -64,6 +64,15 @@ export function promptEditorOpen() {
     const popup = promptEditor();
     if (!promptEditorMode()) return false;
     return popup!.classList.contains('openDrawer') || !$j()(popup!).is(':animated');
+}
+
+/**
+ * SillyTavern unrolls the editor over 200ms, and empties it before it rolls it up again: an empty page stood there.
+ * It ends at once, and the page moves like every other (src/shell/app-shell.ts → scene).
+ */
+export function finishPromptSlide() {
+    const popup = promptEditor();
+    if (popup && $j()(popup).is(':animated')) $j()(popup).stop(true, true);
 }
 
 /** Closes the prompt editor the way its own ✕ does, without saving. */

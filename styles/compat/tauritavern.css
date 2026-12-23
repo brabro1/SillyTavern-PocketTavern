@@ -9,6 +9,11 @@ html.pt-lorecards #world_popup_entries_list > .world_entry.pt-entry-open {
     content-visibility: visible !important;
 }
 
+/* A closed entry fades its form away for a moment, in the list by then. !important beats the display it writes on it. */
+html.pt-lorecards #world_popup_entries_list > .world_entry:not(.pt-entry-open) > .world_entry_form > .inline-drawer > .inline-drawer-content[style*="will-change"] {
+    display: none !important;
+}
+
 /* It opens and closes SillyTavern's pages by unrolling them from the top (clip-path, translate) for a quarter of a second,
    over Pocket Tavern's own movement. !important beats its .drawer-content:is(.openDrawer, .closedDrawer). */
 html.pt-shell #top-settings-holder .drawer-content:is(.openDrawer, .closedDrawer) {

@@ -92,24 +92,3 @@ html.pt-chat:is(.pt-keyboard, .pt-focus-mode) .pt-tabs-btn {
         padding-right: 4px;
     }
 }
-
-/* Page buttons (characters, personas, lorebook entries): 44px to tap like everything else. */
-html.pt-touch .paginationjs-pages li > a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    border-radius: var(--pt-radius-sm);
-}
-
-html.pt-touch .paginationjs-pages li.disabled > a {
-    opacity: 0.4;
-}
-
-/* On a narrow phone the character list keeps ‹ › and drops « » so the row fits. */
-@media (max-width: 400px) {
-    html.pt-touch #rm_print_characters_pagination :is(.paginationjs-first, .paginationjs-last) {
-        display: none;
-    }
-}

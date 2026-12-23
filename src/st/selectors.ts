@@ -158,6 +158,16 @@ export const GROUP_CHATS_BLOCK = '#rm_group_chats_block';
 
 /** SillyTavern's list of personas (each an .avatar-container; the one in use is .selected). */
 export const PERSONA_LIST = '#user_avatar_block';
+/** Every list SillyTavern shows a page at a time, with its row of page arrows. */
+export const PAGED_LISTS = [
+    { pager: '#rm_print_characters_pagination', list: CHARACTER_LIST },
+    { pager: '#world_info_pagination', list: '#world_popup_entries_list' },
+    { pager: '#persona_pagination_container', list: PERSONA_LIST },
+    { pager: '#rm_group_members_pagination', list: '#rm_group_members' },
+    { pager: '#rm_group_add_members_pagination', list: '#rm_group_add_members' },
+] as const;
+/** The words in a row of page arrows: "1-50 .. 161". */
+export const PAGER_WORDS = '.paginationjs > .paginationjs-nav';
 
 // ---- Formatting (Advanced Formatting) ----------------------------------------------------------
 

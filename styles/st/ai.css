@@ -40,8 +40,10 @@ html.pt-shell #completion_prompt_manager_popup {
     background: var(--pt-bg) !important;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    overflow-y: auto;
+    overflow: hidden auto;
     overscroll-behavior: contain;
+    /* SillyTavern keeps a closed drawer in sight for a quarter of a second. */
+    transition: none;
 }
 
 html.pt-touch #completion_prompt_manager_popup :is(#completion_prompt_manager_popup_edit, #completion_prompt_manager_popup_inspect) {

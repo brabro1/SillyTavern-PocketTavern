@@ -11,7 +11,7 @@ import { t } from '../core/i18n.ts';
 import { refreshOwnPage } from '../shell/page.ts';
 import { isFloatingWindowOpen } from '../shell/windows.ts';
 import { chatTitleNode, messageCount, parseChatTime, previewBubble } from '../ui/chat-row.ts';
-import { CHARACTER_MORE, START_NEW_CHAT } from './selectors.ts';
+import { CHARACTER_MORE, PAGER_WORDS, START_NEW_CHAT } from './selectors.ts';
 import { openFilterSheet, removeListTop, setupCharacterList, startBulkSelect, syncFilterBar, syncListTop, unwatchCardMenu, watchCardMenu } from './character-list.ts';
 import { filterField } from '../ui/filter.ts';
 import { listGroup, listRow } from '../ui/list.ts';
@@ -901,9 +901,10 @@ export function syncCharacterPage() {
         const list = document.getElementById('rm_print_characters_block');
         if (list) {
             chars.listObserver = new MutationObserver(safe(SOURCE, () => {
+                // SillyTavern emptied the list: Favorites is back before the browser draws, so nothing jumps.
+                syncListTop();
                 window.clearTimeout(chars.listTimer);
                 chars.listTimer = window.setTimeout(safe(SOURCE, () => {
-                    syncListTop();
                     watchCardMenu();
                     updateCharPaging();
                     updateCharToolbar();
@@ -1105,15 +1106,11 @@ function updateCharPaging() {
         const item = box?.querySelector(selector);
         return !!item && !item.classList.contains('disabled');
     };
-    const numbers = (box?.querySelector('.paginationjs > .paginationjs-nav')?.textContent ?? '').match(/\d+/g)?.map(Number) ?? [];
+    const numbers = (box?.querySelector(PAGER_WORDS)?.textContent ?? '').match(/\d+/g)?.map(Number) ?? [];
     const many = (box?.querySelectorAll('li.paginationjs-page').length as number) > 1
         || can('.paginationjs-prev') || can('.paginationjs-next')
         || (numbers.length >= 3 && numbers[1] < numbers[2]);
     holder.classList.toggle('pt-one-page', !many);
-    // "1-50 .. 161" said in words (the styles show this in its place).
-    const nav = box?.querySelector('.paginationjs > .paginationjs-nav');
-    const label = numbers.length >= 3 ? t('{from}–{to} of {total}', { from: numbers[0], to: numbers[1], total: numbers[2] }) : '';
-    if (nav && nav.dataset.ptRange !== label) nav.dataset.ptRange = label;
 }
 
 function setCardTab(key: string, scroll = true) {

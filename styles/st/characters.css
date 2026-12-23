@@ -71,17 +71,6 @@ html.pt-touch #rm_print_characters_pagination {
     height: auto;
 }
 
-html.pt-touch #rm_print_characters_pagination .paginationjs {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-html.pt-touch #rm_print_characters_pagination .paginationjs-nav {
-    white-space: nowrap;
-}
-
 html.pt-touch #form_character_search_form {
     margin: 4px 0 8px;
 }
@@ -948,42 +937,13 @@ html.pt-charpage #rm_print_characters_pagination {
     margin: 8px 0 4px;
 }
 
-/* « ‹ 1–50 of 161 › »: SillyTavern's page arrows around the words, and its page size in Sort and view. */
+/* Its page size is in Sort and view. */
 html.pt-charpage #rm_print_characters_pagination .paginationjs {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
     justify-content: center;
-}
-
-html.pt-charpage #rm_print_characters_pagination .paginationjs-pages,
-html.pt-charpage #rm_print_characters_pagination .paginationjs-pages > ul {
-    display: contents;
 }
 
 html.pt-charpage #rm_print_characters_pagination .paginationjs-size-changer {
     display: none;
-}
-
-html.pt-charpage #rm_print_characters_pagination .paginationjs > .paginationjs-nav {
-    order: 1;
-    min-width: 112px;
-    padding-inline: var(--pt-space-2);
-    text-align: center;
-}
-
-html.pt-charpage #rm_print_characters_pagination .paginationjs > .paginationjs-nav[data-pt-range]:not([data-pt-range=""]) {
-    font-size: 0;
-}
-
-html.pt-charpage #rm_print_characters_pagination .paginationjs > .paginationjs-nav::after {
-    color: var(--pt-text-secondary);
-    font: 500 var(--pt-text-sm) / 1.4 var(--pt-font-ui);
-    content: attr(data-pt-range);
-}
-
-html.pt-charpage #rm_print_characters_pagination :is(.paginationjs-next, .paginationjs-last) {
-    order: 2;
 }
 
 html.pt-charpage #rm_characters_block.pt-one-page #rm_print_characters_pagination {

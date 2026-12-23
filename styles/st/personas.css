@@ -70,18 +70,6 @@ html.pt-touch #persona_grid_toggle {
     margin: 0;
 }
 
-/* On a narrow phone the page size goes under the page buttons instead of under the grid switch. */
-html.pt-touch #persona_pagination_container .paginationjs {
-    flex-wrap: wrap;
-    gap: 8px 4px;
-    min-width: 0;
-}
-
-html.pt-touch #persona_pagination_container .paginationjs-nav {
-    white-space: nowrap;
-    font-size: 14px;
-}
-
 /* Persona list: one card per persona; the active one is highlighted. */
 html.pt-touch #user_avatar_block:not(.gridView) .avatar-container {
     display: flex;

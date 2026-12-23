@@ -1,0 +1,114 @@
+/* The page arrows of SillyTavern's lists (src/st/pages-row.ts): « ‹ 1–50 of 161 › ». One row, the same for
+   characters, personas, lorebook entries and a group's members, with Pocket Tavern's arrows for SillyTavern's < and >. */
+html.pt-touch .paginationjs {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    min-width: 0;
+}
+
+/* The arrows stand on both sides of the words. */
+html.pt-touch :is(.paginationjs-pages, .paginationjs-pages > ul) {
+    display: contents;
+}
+
+html.pt-touch .paginationjs-nav {
+    flex: 0 1 auto;
+    order: 1;
+    min-width: 0;
+    overflow: hidden;
+    padding-inline: var(--pt-space-1);
+    text-align: center;
+    white-space: nowrap;
+}
+
+html.pt-touch .paginationjs-nav[data-pt-range]:not([data-pt-range=""]) {
+    font-size: 0;
+}
+
+html.pt-touch .paginationjs-nav::after {
+    color: var(--pt-text-secondary);
+    font: 500 var(--pt-text-sm) / 1.4 var(--pt-font-ui);
+    content: attr(data-pt-range);
+}
+
+html.pt-touch :is(.paginationjs-next, .paginationjs-last) {
+    order: 2;
+}
+
+html.pt-touch .paginationjs-size-changer {
+    flex: 0 1 128px;
+    order: 3;
+    min-width: 104px;
+    margin-inline-start: auto;
+}
+
+html.pt-touch .paginationjs-size-changer select {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding-inline: var(--pt-space-3) 24px;
+}
+
+/* 44px to tap like everything else. */
+html.pt-touch .paginationjs-pages li > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--pt-radius-sm);
+    color: var(--pt-text-primary);
+    font-size: 0;
+    text-decoration: none;
+    transition: background-color var(--pt-dur-fast) var(--pt-ease);
+}
+
+html.pt-touch .paginationjs-pages li > a::before {
+    width: 20px;
+    height: 20px;
+    background-color: currentColor;
+    -webkit-mask: var(--pt-page-icon) center / contain no-repeat;
+    mask: var(--pt-page-icon) center / contain no-repeat;
+    content: '';
+}
+
+html.pt-touch .paginationjs-first {
+    --pt-page-icon: var(--pt-chevs-left-icon);
+}
+
+html.pt-touch .paginationjs-prev {
+    --pt-page-icon: var(--pt-chev-left-icon);
+}
+
+html.pt-touch .paginationjs-next {
+    --pt-page-icon: var(--pt-chev-right-icon);
+}
+
+html.pt-touch .paginationjs-last {
+    --pt-page-icon: var(--pt-chevs-right-icon);
+}
+
+/* Right to left the row is mirrored, and its arrows with it. */
+html.pt-rtl .paginationjs-pages li > a::before {
+    transform: scaleX(-1);
+}
+
+@media (hover: hover) {
+    html.pt-touch .paginationjs-pages li:not(.disabled) > a:hover {
+        background-color: var(--pt-surface-elevated);
+    }
+}
+
+html.pt-touch .paginationjs-pages li:not(.disabled) > a:active {
+    background-color: var(--pt-surface-elevated);
+}
+
+html.pt-touch .paginationjs-pages li.disabled > a {
+    opacity: 0.35;
+}
+
+/* On a phone ‹ › are enough: « » would push the row onto a second line. */
+html.pt-phone :is(.paginationjs-first, .paginationjs-last) {
+    display: none;
+}

@@ -867,7 +867,7 @@ html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open {
     border-radius: 0;
     background: var(--pt-bg);
     box-shadow: none;
-    overflow-y: auto;
+    overflow: hidden auto;
     overscroll-behavior: contain;
     cursor: default;
 }
@@ -1101,27 +1101,6 @@ html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination {
     flex: 1 1 100%;
     min-width: 0;
     max-width: 100%;
-}
-
-html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--pt-space-1);
-}
-
-html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs-nav {
-    white-space: nowrap;
-}
-
-html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs-size-changer {
-    flex: 1 0 96px;
-    min-width: 0;
-}
-
-html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs-size-changer select {
-    width: 100%;
-    min-width: 0;
 }
 
 /* A lorebook's toolbar (src/st/toolbars.ts): New entry and ⋯ replace SillyTavern's nine icons; search, sort

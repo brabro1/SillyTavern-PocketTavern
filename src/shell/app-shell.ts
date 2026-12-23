@@ -13,7 +13,7 @@ import type { Move } from '../shell/moves.ts';
 import { closeSheet, currentSheet } from '../shell/sheet.ts';
 import { isScene, sceneKnown, toggleScene } from '../features/scene.ts';
 import { attachRailTabDrag, attachSidebarHeaderDrag, closeFloatingWindow, floatingTabIds, focusFloatingWindow, isFloatingWindowOpen, openFloatingWindow, syncFloatingWindowHeaders, teardownFloatingWindows, wasRecentWindowDrag } from '../shell/windows.ts';
-import { leavePromptEditor, promptEditorMode, promptEditorOpen, promptFull, setPromptFull, syncPresetTabs } from '../st/ai.ts';
+import { leavePromptEditor, promptEditor, promptEditorMode, promptEditorOpen, promptFull, setPromptFull, syncPresetTabs } from '../st/ai.ts';
 import { checkCardPeek, characterTarget, editCharacter, openCharacterPage, syncCharacterPage } from '../st/characters.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { closeLoreEntry, editedLorebook, openLoreEntry, syncLorebookMode, wiPage } from '../st/lorebooks.ts';
@@ -1065,7 +1065,8 @@ class Shell {
         const card = pageId === 'rightNavHolder' && characterCardShown();
         const entry = pageId === LOREBOOK_PAGE ? openLoreEntry() : null;
         const section = pageSections(pageId)?.current()?.title ?? '';
-        const part = card ? 'card' : entry ? `entry ${entry.dataset.uid ?? entry.getAttribute('uid') ?? ''}` : section;
+        const prompt = pageId === 'ai-config-button' && promptEditorOpen();
+        const part = card ? 'card' : entry ? `entry ${entry.dataset.uid ?? entry.getAttribute('uid') ?? ''}` : prompt ? 'prompt' : section;
         const root = this.appbar.classList.contains('pt-ab-root') || (pageId === 'pt-chats');
         return { place, depth: (root ? 0 : 1) + (part ? 1 : 0), key: `${pageId} ${part} ${pageId === LOREBOOK_PAGE ? wiPage.mode : ''}`, page: pageId, part };
     }
@@ -1075,7 +1076,9 @@ class Shell {
         if (!scene.page && !this.inChat) return last.page ? [] : [document.querySelector('#pt-home > .pt-page-body')];
         if (!scene.page) return deps.isWide() ? [] : [document.getElementById('chat')];
         if (isOwnPage(scene.page)) return [document.querySelector('#pt-page > .pt-page-body')];
-        if (scene.part.startsWith('entry')) return [openLoreEntry()];
+        // An entry and a prompt lie over their list: they stay solid, and what is on them moves.
+        if (scene.part.startsWith('entry')) return [...openLoreEntry()?.children ?? []];
+        if (scene.part === 'prompt') return [...promptEditor()?.children ?? []].filter(child => getComputedStyle(child).display !== 'none');
         const content = drawerById(scene.page)?.querySelector(':scope > .drawer-content');
         if (!content) return [];
         // Between two sections of one page their tabs stay still.

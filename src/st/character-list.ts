@@ -261,6 +261,10 @@ function narrowed(list: HTMLElement) {
     return !!document.querySelector(CHARACTER_SEARCH)?.value.trim() || activeFilters().length > 0 || list.classList.contains(BULK_MODE_CLASS);
 }
 
+/** The top of the list and how far along its Favorites row is: SillyTavern takes it out with every page. */
+let topOfList: HTMLElement | null = null;
+let favoritesAt = 0;
+
 /**
  * Puts the Favorites row and the "All characters" header first in the list. SillyTavern empties the list on
  * every search, sort and page, so this runs again after each (src/st/characters.ts → its list observer).
@@ -269,31 +273,45 @@ export function syncListTop() {
     const list = document.querySelector(CHARACTER_LIST);
     if (!list) return;
     let top = document.getElementById('pt_char_top');
-    if (!top) top = h('div', { id: 'pt_char_top', class: 'pt-char-top', 'data-pt': '1' });
+    if (!top) {
+        top = topOfList ?? h('div', { id: 'pt_char_top', class: 'pt-char-top', 'data-pt': '1' });
+        if (!topOfList) {
+            top.addEventListener('scroll', safe('favorites row', event => { favoritesAt = (event.target as Element).scrollLeft; }), { capture: true, passive: true });
+            topOfList = top;
+        }
+    }
     const context = deps.context();
     const total = (context.characters?.length ?? 0) + (context.groups?.length ?? 0);
-    const picks = narrowed(list) ? [] : favoritePicks();
+    const isNarrow = narrowed(list);
     const favChars = (context.characters ?? []).filter(isFavorite).map(c => `${c.avatar}:${c.name}`).join(',');
     const favGroups = (context.groups ?? []).filter(isFavorite).map(g => `${g.id}:${g.name}`).join(',');
     const preview = deps.settings?.().charPreview !== false;
-    const key = `${picks.length}|${total}|${narrowed(list)}|${preview}|${favChars}|${favGroups}`;
+    const key = `${total}|${isNarrow}|${preview}|${favChars}|${favGroups}`;
     if (top.dataset.key !== key) {
         top.dataset.key = key;
         const parts: (HTMLDivElement | HTMLElement)[] = [];
+        const picks = isNarrow ? [] : favoritePicks();
         if (picks.length) {
             parts.push(h('div', { class: 'pt-list-header', text: 'Favorites' }), pickRow(picks, t('Favorites')));
         }
         parts.push(h('div', { class: 'pt-char-count' }, [
-            h('span', { class: 'pt-list-header', text: narrowed(list) ? 'Results' : 'All characters' }),
-            narrowed(list) ? null : h('span', { class: 'pt-char-count-n', text: String(total) }),
+            h('span', { class: 'pt-list-header', text: isNarrow ? 'Results' : 'All characters' }),
+            isNarrow ? null : h('span', { class: 'pt-char-count-n', text: String(total) }),
         ]));
         top.replaceChildren(...parts);
     }
-    if (list.firstElementChild !== top) list.prepend(top);
+    if (list.firstElementChild !== top) {
+        list.prepend(top);
+        // Taken out with the old page, the row forgot how far along it was.
+        const row = top.querySelector<HTMLElement>('.pt-quick-picks');
+        if (row && favoritesAt) row.scrollLeft = favoritesAt;
+    }
 }
 
 export function removeListTop() {
     document.getElementById('pt_char_top')?.remove();
+    topOfList = null;
+    favoritesAt = 0;
     document.getElementById('pt_char_filters')?.remove();
     document.getElementById('pt_char_quick_tags')?.remove();
 }

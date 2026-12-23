@@ -27,6 +27,7 @@ import { setupPanelEdge } from '../shell/panel-edge.ts';
 import { setupToastSwipe } from '../shell/toast-swipe.ts';
 import { setupMissingAvatars } from '../features/missing-avatars.ts';
 import { setupChatHistory } from '../st/chat-history.ts';
+import { setupPagesRow } from '../st/pages-row.ts';
 import { composer, loadPersonasModule, personaName, personaPicture, setupMessageBox, updatePersonaButton } from '../views/message-box.ts';
 import { primeChatSizes, setupChatScroll } from '../features/chat-scroll.ts';
 import { copyText, setupMessageMenu } from '../features/message-menu.ts';
@@ -155,6 +156,7 @@ export function setupFeatures() {
     onOwnPageRefresh(refreshFloatingOwnWindows);
     setupToastSwipe({ active: () => active, settings: () => settings, $j });
     setupMissingAvatars({ active: () => active, settings: () => settings });
+    setupPagesRow({ active: () => active, settings: () => settings });
     setupChatHistory({ active: () => active, settings: () => settings, closeSheet, showSheet, wireOnce, MenuSheet });
     setupMessageBox({ active: () => active, settings: () => settings, context: ctx, shell: currentShell, buildPlusButton, buildMicButton, teardownVoice, buzz, currentPersona, openPersonaChooser, syncTabsButton, ui });
     setupVoice({

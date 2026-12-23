@@ -1184,7 +1184,12 @@ async function decorateEntries(forceRefresh = false) {
     const counts: LoreCounts = { all: 0, active: 0, constant: 0, disabled: 0 };
     let totalTokens = 0;
     const onPage = new Set();
-    for (const entry of list.querySelectorAll('.world_entry')) {
+    const entries = [...list.querySelectorAll('.world_entry')];
+    // An entry's arrow says at once whether it is open, in SillyTavern and in TauriTavern, whose closed entry stays drawn
+    // until its own animation ends. Nothing here asks the browser for the page's styles in the middle of an entry opening.
+    const opened = new Set(entries.filter(entry =>
+        entry.querySelector('.world_entry_form > .inline-drawer > .inline-drawer-header .inline-drawer-icon')?.classList.contains('up')));
+    for (const entry of entries) {
         const drawerHeader = entry.querySelector('.world_entry_form > .inline-drawer > .inline-drawer-header');
         const header = drawerHeader?.querySelector(':scope > .world_entry_thin_controls');
         if (!header || !drawerHeader) continue;
@@ -1267,8 +1272,7 @@ async function decorateEntries(forceRefresh = false) {
             meta.replaceChildren(...metaParts.map(part => h('span', { class: 'pt-entry-meta-item', raw: part })));
         }
 
-        const content = entry.querySelector('.world_entry_form > .inline-drawer > .inline-drawer-content');
-        const open = !!content && content.style.display !== 'none' && getComputedStyle(content).display !== 'none';
+        const open = opened.has(entry);
         if (entry.classList.contains('pt-entry-open') !== open) {
             entry.classList.toggle('pt-entry-open', open);
             scheduleHistorySync();
@@ -1326,8 +1330,13 @@ export function closeLoreEntry() {
     entry.querySelector('.world_entry_thin_controls > .inline-drawer-toggle')?.click();
     finishEntrySlide(entry);
     entry.classList.remove('pt-entry-open');
-    document.documentElement.classList.remove('pt-entry-editing');
     decorateEntries(false);
+    // Reading the book again takes a moment; the list, its title and its move do not wait for it.
+    if (document.documentElement.classList.contains('pt-entry-editing')) {
+        document.documentElement.classList.remove('pt-entry-editing');
+        deps.shell()?.update();
+        syncFloatingWindowHeaders();
+    }
     setTimeout(safe(SOURCE, () => {
         finishEntrySlide(entry);
         decorateEntries(false);
@@ -1372,11 +1381,9 @@ export function syncLoreEntries() {
                 }
             }
             window.clearTimeout(lore.timer);
-            if (drawerToggle) {
-                lore.timer = window.setTimeout(safe(SOURCE, () => decorateEntries(false)), 0);
-            } else {
-                lore.timer = window.setTimeout(safe(SOURCE, () => decorateEntries(false)), 80);
-            }
+            // An entry that opens becomes its page before the browser draws: it is never seen unrolled in the list first.
+            if (drawerToggle) decorateEntries(false);
+            else lore.timer = window.setTimeout(safe(SOURCE, () => decorateEntries(false)), 80);
         }));
         lore.observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
         wireOnce(list, 'input', event => {

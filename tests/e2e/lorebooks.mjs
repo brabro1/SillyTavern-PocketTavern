@@ -239,6 +239,28 @@ for (const layout of ['phone', 'desktop']) {
             await waitFor(page, 'entry closed', () => !document.querySelector('#world_popup_entries_list .world_entry.pt-entry-open'));
         });
 
+        await step('an entry opens as a solid page with its own name from the first frame, and Back has the lorebook\'s name at once', async () => {
+            const seen = await page.evaluate(async () => {
+                const frame = () => new Promise(done => requestAnimationFrame(done));
+                const title = () => document.querySelector('#pt-appbar .pt-ab-title')?.textContent ?? '';
+                document.querySelector('#world_popup_entries_list .world_entry .pt-entry-meta').click();
+                await frame();
+                const open = document.querySelector('.world_entry.pt-entry-open');
+                const opened = {
+                    open: !!open?.querySelector('.pt-entry-tabs'),
+                    solid: open ? getComputedStyle(open).opacity : '',
+                    background: open ? getComputedStyle(open).backgroundColor : '',
+                    title: title(),
+                    name: open?.querySelector('textarea[name="comment"]')?.value ?? '',
+                };
+                await new Promise(done => setTimeout(done, 400));
+                document.querySelector('#pt-appbar .pt-ab-back').click();
+                await frame();
+                return { ...opened, stillOpen: !!document.querySelector('.world_entry.pt-entry-open'), after: title() };
+            });
+            if (!seen.open || seen.solid !== '1' || /, 0\)$|transparent/.test(seen.background) || seen.stillOpen || seen.after !== BOOK || (seen.name && seen.title !== seen.name)) throw new Error(JSON.stringify(seen));
+        });
+
         await step(phone ? '‹ goes back to the Lorebooks page' : 'Escape goes back to the Lorebooks page', async () => {
             await back(page, phone);
         });
