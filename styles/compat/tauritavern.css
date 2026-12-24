@@ -111,3 +111,26 @@ html.pt-shell #tt-assistant .ttia-composer textarea {
     background: none !important;
     box-shadow: none !important;
 }
+
+/* A preset's prompts: it gives the handle a column of its own, which pushed every row's switch out of sight. The row is laid
+   out as in SillyTavern again (styles/st/ai.css), with the handle in the space before the name. !important beats its
+   promptmanager.css, which names each column's place. */
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt {
+    position: relative;
+}
+
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > span {
+    grid-column: auto !important;
+}
+
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt > .drag-handle {
+    position: absolute;
+    top: 0;
+    inset-inline-start: 0;
+    height: 100%;
+}
+
+/* It also fades each icon through its text fill. !important beats the same file. */
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt span {
+    -webkit-text-fill-color: currentColor !important;
+}

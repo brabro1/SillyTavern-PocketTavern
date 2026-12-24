@@ -84,6 +84,14 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await promptsShown();
             await wait(700);
             await shot('list');
+            // Each row: the name after its handle, and a switch that can be pressed.
+            const rows = await page.evaluate(() => [...document.querySelectorAll('#completion_prompt_manager_list li.completion_prompt_manager_prompt')]
+                .filter(row => row.querySelector('.prompt-manager-toggle-action') && row.getBoundingClientRect().bottom < innerHeight - 90).map(row => {
+                    const [line, name, toggle] = [row, row.querySelector('.prompt-manager-inspect-action'), row.querySelector('.prompt-manager-toggle-action')].map(one => one.getBoundingClientRect());
+                    return { name: name.left - line.left, wide: toggle.width, hit: !!document.elementFromPoint(toggle.left + toggle.width / 2, toggle.top + toggle.height / 2)?.closest('.prompt-manager-toggle-action'), inside: toggle.right <= line.right };
+                }));
+            const bad = rows.find(row => row.name > 60 || row.wide < 40 || !row.hit || !row.inside);
+            if (!rows.length || bad) throw new Error(`a row's switch cannot be pressed: ${JSON.stringify(bad ?? 'no rows')}`);
             if (phone) await back();
             else await page.goBack();
             await at('');

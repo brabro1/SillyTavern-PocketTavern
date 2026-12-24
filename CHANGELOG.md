@@ -14,6 +14,7 @@ Arabic reads as it should, on every page, TauriTavern's Agent has a place of its
 - **Memory Books' marks are in a message's ⋯.** **Mark Scene Start** and **Mark Scene End** have a group of their own there, which says when a message is where the scene starts or ends. Buttons from other extensions that were missing from ⋯ show there too.
 - **One tidy row on every message.** SillyTavern's **Expand Message Actions**, turned on earlier, no longer spreads the buttons over the message: they are all under **⋯**, by name.
 - **Which prompts are on, at a glance.** In a preset's list of prompts, the ones that are off are faded, with their icons and emoji, so the ones that are on stand out.
+- **A preset's prompts in TauriTavern.** Each prompt has its switch, pencil and count again; they were pushed out of the row.
 - **Short timestamps stay short.** The full date no longer comes back after you swipe to another version or continue a reply.
 
 ### Phone
