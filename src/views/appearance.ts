@@ -127,6 +127,9 @@ export type AppearanceActions = {
     /** Sets SillyTavern's own avatar style. */
     setAvatarShape: (value: string) => void;
     openBackgrounds: () => void;
+    /** The name of the bar theme in use, or ''. */
+    barsName: () => string;
+    openBars: () => void;
     /** Your themes. */
     yourThemes: () => Theme[];
     /** The name of your theme in use, or '' when the theme in use is not yours. */
@@ -161,6 +164,9 @@ export function appearancePage(actions: AppearanceActions): PageSpec {
                 listRow({ title: 'Theme background', subtitle: "Use the theme's backdrop instead of your chat background.", end: 'toggle', checked: !!actions.get('themeBackdrop'), onToggle: on => actions.set('themeBackdrop', on) }),
             ] }));
             body.append(bgDimSetting(Number(actions.get('bgDim')) || 0, value => actions.set('bgDim', value)));
+            body.append(listGroup({ rows: [
+                listRow({ title: 'Bar themes', subtitle: 'A picture or colours for the menu and the top bar', icon: 'panel-left', end: 'picker', value: actions.barsName() || t('None'), onClick: actions.openBars }),
+            ] }));
 
             // Accent colour override + adaptive character accent.
             const chosenAccent = (actions.get('accentColor') as string) || '';
@@ -244,7 +250,7 @@ export function appearancePage(actions: AppearanceActions): PageSpec {
             body.append(listGroup({
                 header: 'Your whole look',
                 rows: [
-                    listRow({ title: 'Export everything', subtitle: 'Your themes, your CSS and the Messages and Interface choices, as one file', icon: 'file-export', onClick: actions.exportLook }),
+                    listRow({ title: 'Export everything', subtitle: 'Your themes, bar themes and CSS, and the Messages and Interface choices, as one file', icon: 'file-export', onClick: actions.exportLook }),
                     listRow({ title: 'Reset look', subtitle: 'The Messages and Interface choices back to their defaults. Your themes and CSS stay.', icon: 'reset', onClick: actions.resetLook }),
                 ],
             }));

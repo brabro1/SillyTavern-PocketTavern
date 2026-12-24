@@ -5,6 +5,7 @@ import { h } from './dom.ts';
 import { t } from './i18n.ts';
 import { safe } from './lifecycle.ts';
 import { ctx, isWide, saveSettings, settings, ui } from './state.ts';
+import { addBarsOfLook, barsInLook } from './bar-store.ts';
 import { definePage, refreshOwnPage } from '../shell/page.ts';
 import { openPage } from '../shell/pages.ts';
 import { closeSheet, MenuSheet, showSheet } from '../shell/sheet.ts';
@@ -38,7 +39,7 @@ function save() {
 }
 
 /** Downloads text as a file. */
-function download(text: string, filename: string) {
+export function download(text: string, filename: string) {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     const link = h('a', { href: url, download: filename });
     document.body.append(link);
@@ -48,10 +49,10 @@ function download(text: string, filename: string) {
 }
 
 /** A file name from a theme's name: letters, digits and dashes. */
-const fileName = (name: string) => `${String(name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'theme'}.json`;
+export const fileName = (name: string) => `${String(name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'theme'}.json`;
 
 /** SillyTavern's confirm question, with user data written as text (its popup reads a string as HTML). */
-async function ask(text: string) {
+export async function ask(text: string) {
     const context = ctx();
     const answer = await context.callGenericPopup(h('div', { raw: text }), context.POPUP_TYPE.CONFIRM);
     return answer === context.POPUP_RESULT.AFFIRMATIVE || answer === true;
@@ -94,7 +95,7 @@ function useTheme(id: string) {
 }
 
 /** A copy's name: "Pocket copy", without stacking "copy copy". */
-const copyName = (name: string) => t('{name} copy', { name: String(name).replace(/ copy$/i, '') });
+export const copyName = (name: string) => t('{name} copy', { name: String(name).replace(/ copy$/i, '') });
 
 /** The colours of the theme in use (or SillyTavern's, for "Your theme"), to start a new one from. */
 function themeInUseColors() {
@@ -188,13 +189,14 @@ function themeMenu(id: string, anchor: HTMLElement) {
     }));
 }
 
-/** Adds what a file or pasted text holds: themes, CSS pieces and the look's choices. */
-function importText(text: string) {
+/** Adds what a file or pasted text holds: themes, bar themes, CSS pieces and the look's choices. */
+async function importText(text: string) {
     const found = parseImport(text);
     if (!found) {
         toast()?.warning(t("That isn't a Pocket Tavern theme or look file."));
         return;
     }
+    const bars = await addBarsOfLook(found.bars).catch(() => 0);
     if (found.themes.length) settings.customThemes = [...yourThemes(), ...found.themes];
     if (found.css.length) settings.userCss = [...snippetsOf(settings), ...found.css];
     Object.assign(settings, found.look);
@@ -202,7 +204,7 @@ function importText(text: string) {
     save();
     applyAppearance();
     refreshOwnPage();
-    toast()?.success(t('Added {themes} themes and {css} CSS pieces.', { themes: found.themes.length, css: found.css.length }));
+    toast()?.success(t('Added {themes} themes and {css} CSS pieces.', { themes: found.themes.length + bars, css: found.css.length }));
 }
 
 function importAny(anchor?: HTMLElement) {
@@ -215,7 +217,7 @@ function importAny(anchor?: HTMLElement) {
         onchange: async event => {
             const file = (event.target as HTMLInputElement).files?.[0];
             input.remove();
-            if (file) importText(await file.text());
+            if (file) await importText(await file.text());
         },
     });
     showSheet(new MenuSheet({
@@ -233,7 +235,7 @@ function importAny(anchor?: HTMLElement) {
                     closeSheet(true);
                     const context = ctx();
                     const text = await context.callGenericPopup(t('Paste the theme here'), context.POPUP_TYPE.INPUT, '', { rows: 8 });
-                    if (text) importText(text as string);
+                    if (text) await importText(text as string);
                 }),
             ]));
         },
@@ -405,7 +407,7 @@ export const lookActions = {
     editTheme: () => openPage('pt-theme-edit'),
     newTheme,
     importLook: importAny,
-    exportLook: () => download(exportBundle(settings), 'pocket-tavern-look.json'),
+    exportLook: async () => download(exportBundle(settings, await barsInLook()), 'pocket-tavern-look.json'),
     resetLook,
 };
 

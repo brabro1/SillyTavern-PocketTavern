@@ -1,0 +1,113 @@
+/* Bar themes (DESIGN.md → Bar themes, src/themes/bars.ts): where each bar is in the window, so one picture runs through all of
+   them, and the bar theme's colours in place of the theme's. The pictures themselves are in #pt-bars-css. */
+
+@keyframes pt-bar-glow {
+    from {
+        opacity: 0.25;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* -- Where the bars are ------------------------------------------------------------------------------------------- */
+
+html.pt-phone.pt-bars-menu .pt-tabbar {
+    --pt-bar-y: calc(100vh - var(--pt-bottom));
+}
+
+html.pt-desktop.pt-shell.pt-bars-top .pt-ab-panel-slot,
+html.pt-desktop.pt-shell.pt-bars-top .pt-ab-page .pt-ab-main,
+html.pt-desktop.pt-bars-top .pt-leaving-title {
+    --pt-bar-x: var(--pt-rail-w);
+}
+
+html.pt-desktop.pt-shell.pt-bars-top .pt-appbar:not(.pt-ab-page) .pt-ab-main,
+html.pt-desktop.pt-shell.pt-bars-top .pt-ab-desk-chat {
+    --pt-bar-x: calc(var(--pt-left) + var(--pt-room-left, 0px));
+}
+
+/* The room Chats gives a panel is set on the page around it and not inherited, so it is asked for. */
+html.pt-desktop.pt-bars-top .pt-home-title {
+    --pt-room-left: inherit;
+    --pt-bar-x: calc(var(--pt-left) + var(--pt-room-left, 0px));
+}
+
+/* -- Their colours -------------------------------------------------------------------------------------------------- */
+
+html.pt-bars-menu .pt-tabbar,
+html.pt-phone.pt-bars-top:not(.pt-cover, .pt-scene) .pt-appbar,
+html.pt-phone.pt-bars-top.pt-page-open .pt-appbar,
+html.pt-desktop.pt-shell.pt-bars-top .pt-appbar .pt-ab-panel-slot,
+html.pt-desktop.pt-shell.pt-bars-top .pt-appbar.pt-ab-page .pt-ab-main,
+html.pt-desktop.pt-shell.pt-bars-top:not(.pt-scene) .pt-appbar .pt-ab-main,
+html.pt-desktop.pt-shell.pt-bars-top:not(.pt-scene) .pt-appbar .pt-ab-desk-chat,
+html.pt-desktop.pt-bars-top .pt-home-title,
+html.pt-desktop.pt-bars-top .pt-leaving .pt-leaving-title {
+    --pt-bg: var(--pt-bars-color);
+    --pt-text-primary: var(--pt-bars-text);
+    --pt-text-secondary: var(--pt-bars-icons);
+    --pt-text-muted: var(--pt-bars-icons);
+    --pt-accent: var(--pt-bars-accent);
+    --pt-on-accent: var(--pt-bars-on-accent);
+    --pt-accent-soft: color-mix(in srgb, var(--pt-bars-accent) 18%, transparent);
+    --pt-surface: color-mix(in srgb, var(--pt-bars-text) 10%, var(--pt-bars-color));
+    --pt-surface-elevated: color-mix(in srgb, var(--pt-bars-text) 17%, var(--pt-bars-color));
+    --pt-line: color-mix(in srgb, var(--pt-bars-text) 18%, transparent);
+    --pt-border: color-mix(in srgb, var(--pt-bars-text) 18%, transparent);
+    --pt-divider: color-mix(in srgb, var(--pt-bars-text) 14%, transparent);
+
+    color: var(--pt-bars-text);
+}
+
+html.pt-bars-menu .pt-tab-label,
+html.pt-bars-top .pt-ab-title,
+html.pt-bars-top .pt-home-title,
+html.pt-bars-top .pt-leaving-title {
+    text-shadow: 0 0 2px var(--pt-bars-halo), 0 0 3px var(--pt-bars-halo), 0 0 6px var(--pt-bars-halo);
+}
+
+html.pt-bars-menu .pt-tab-icon {
+    filter: drop-shadow(0 0 2px var(--pt-bars-halo)) drop-shadow(0 0 3px var(--pt-bars-halo));
+}
+
+/* What comes and goes over the picture. Each bar is a layer of its own, so this lies under what is on it. */
+html.pt-desktop.pt-shell.pt-bars-top .pt-appbar :is(.pt-ab-main, .pt-ab-panel-slot, .pt-ab-desk-chat),
+html.pt-desktop.pt-bars-top :is(.pt-leaving-title, .pt-home-title) {
+    position: relative;
+    isolation: isolate;
+}
+
+html.pt-bars-menu .pt-tabbar::before,
+html.pt-bars-top .pt-appbar::before,
+html.pt-bars-top .pt-ab-main::before,
+html.pt-bars-top .pt-ab-panel-slot::before,
+html.pt-bars-top .pt-ab-desk-chat::before,
+html.pt-bars-top .pt-home-title::before,
+html.pt-bars-top .pt-leaving-title::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    animation: pt-bar-glow 5s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+
+/* -- Chats as the main screen: its title's line is the top bar, from edge to edge ---------------------------------- */
+
+@container pt-home (min-width: 860px) {
+    html.pt-desktop.pt-bars-top .pt-home-title {
+        position: absolute;
+        inset-inline-end: 0;
+        z-index: 2;
+    }
+
+    html.pt-desktop.pt-bars-top .pt-home .pt-chats-search {
+        --pt-surface: color-mix(in srgb, var(--pt-bars-text) 10%, var(--pt-bars-color));
+        --pt-field: color-mix(in srgb, var(--pt-bars-text) 10%, var(--pt-bars-color));
+        --pt-text-primary: var(--pt-bars-text);
+        --pt-text-secondary: var(--pt-bars-icons);
+
+        background: transparent;
+    }
+}

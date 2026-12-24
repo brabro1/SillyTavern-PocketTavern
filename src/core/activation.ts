@@ -14,6 +14,7 @@ import { syncFormatBar } from '../features/format-bar.ts';
 import { syncPinnedMarks } from '../features/message-pins.ts';
 import { finishPromptSlide, promptEditor, syncPromptEditorSession, syncPromptNameBox, syncPresetTabs, syncTriggerChips } from '../st/ai.ts';
 import { syncToolbars } from '../st/toolbars.ts';
+import { teardownBarPages } from './bar-pages.ts';
 import { teardownCustomizePages } from './customize-pages.ts';
 import { syncCharacterPage } from '../st/characters.ts';
 import { syncPersonaTabs } from '../st/personas.ts';
@@ -149,6 +150,7 @@ export function syncExtras() {
     syncPageSections();
     if (!active || !settings.touchSizing) removeSettingDescriptions();
     if (!active) {
+        teardownBarPages();
         teardownCustomizePages();
         // What is being written in a lorebook is saved, and SillyTavern's own editor shows it.
         void refreshNativeEditor();

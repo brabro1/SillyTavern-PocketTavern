@@ -195,10 +195,10 @@ export function applyUserCss(settings: LookSettings, theme: Theme | null | undef
     element.textContent = parts.join('\n\n');
 }
 
-/** Everything Customize holds, as one file: your themes, your CSS and the look's settings. */
-export function exportBundle(settings: LookSettings) {
+/** Everything Customize holds, as one file: your themes, your bar themes (as bar-files.ts writes them), your CSS and the look's settings. */
+export function exportBundle(settings: LookSettings, bars: unknown[] = []) {
     const look = Object.fromEntries(Object.keys(LOOK_DEFAULTS).map(key => [key, lookValue(settings, key)]));
-    return JSON.stringify({ pocketTavern: 'customize', version: 1, themes: themesOf(settings).map(themeForFile), css: snippetsOf(settings).map(({ id, ...rest }) => rest), look }, null, 2);
+    return JSON.stringify({ pocketTavern: 'customize', version: 1, themes: themesOf(settings).map(themeForFile), bars, css: snippetsOf(settings).map(({ id, ...rest }) => rest), look }, null, 2);
 }
 
 /** One theme as a file. */
@@ -207,11 +207,11 @@ export function exportTheme(theme: Theme) {
 }
 
 /**
- * Reads a theme file, a Customize file, a bare theme or a list of themes. Unknown keys are dropped and every
+ * Reads a theme file, a bar theme's file, a Customize file, a bare theme or a list of themes. Unknown keys are dropped and every
  * colour is checked (completeTheme); look settings outside their choices are left out.
  * @returns null when it is not one of these
  */
-export function parseImport(text: string): { themes: Theme[]; css: Snippet[]; look: Record<string, unknown> } | null {
+export function parseImport(text: string): { themes: Theme[]; css: Snippet[]; look: Record<string, unknown>; /** Checked when they are added (bar-store.ts). */ bars: unknown[] } | null {
     let data;
     try {
         data = JSON.parse(String(text));
@@ -234,6 +234,7 @@ export function parseImport(text: string): { themes: Theme[]; css: Snippet[]; lo
             look[key] = key === 'uiFontName' ? cleanFontName(value) : value;
         }
     }
-    if (!themes.length && !css.length && !Object.keys(look).length) return null;
-    return { themes, css, look };
+    const bars = data.pocketTavern === 'bars' ? [data] : data.pocketTavern === 'customize' && Array.isArray(data.bars) ? data.bars : [];
+    if (!themes.length && !css.length && !Object.keys(look).length && !bars.length) return null;
+    return { themes, css, look, bars };
 }

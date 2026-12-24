@@ -2534,7 +2534,7 @@ await step("More… on a character card stays above the Description tabs at 1920
         const tab = await view.newPage();
         try {
             await tab.goto(ST_URL, { waitUntil: 'domcontentloaded' });
-            await tab.waitForFunction(() => document.documentElement.classList.contains('pt-on') && window.SillyTavern?.getContext, null, { timeout: 120000 });
+            await tab.waitForFunction(() => document.documentElement.classList.contains('pt-on') && window.SillyTavern?.getContext?.().characters.length, null, { timeout: 120000 });
             await tab.waitForTimeout(1500);
             await tab.evaluate(() => document.querySelector('#pt-sheet .pt-overlay-close')?.click());
             await tab.evaluate(async () => {

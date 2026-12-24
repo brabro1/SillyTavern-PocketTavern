@@ -163,7 +163,7 @@ Layers within a band use `calc(var(--pt-z-band) + n)` with `n < 300`. SillyTaver
 - Only `transform` and `opacity` animate, with one exception: what stands beside a panel animates its own room (`--pt-room-left` and `--pt-room-width`, registered and not inherited), so its text and message box keep their places in it at every moment. What moves is already in its place: nothing waits for a movement, and cutting one short leaves everything where it belongs.
 - Pressing scales to 0.97 (a round icon to 0.95). Content does not arrive one piece at a time.
 - A jumped-to message or setting gets a still outline for a moment.
-- Looping indicators (a reply being written, Stop's ring) are the only animations longer than 240ms.
+- Looping indicators (a reply being written, Stop's ring) and a bar theme's slow twinkle (opacity only; see Bar themes) are the only animations longer than 240ms.
 - **Animations → Light** keeps the fades and drops the slides (Beside too). **Off**, and the system's Reduce motion, stop all of it; loops, including on `::before`/`::after`, play once.
 
 ### Themes
@@ -181,7 +181,20 @@ Each one fills every colour role above, is flat (no gradients, no glows), and pa
 - **Custom accent swatches & adaptive character accent:** Users can override any theme's accent with a curated swatch (Cobalt, Iris, Rose, Amber, Gold, Emerald, Teal, Crimson) or enable **Match character colour** to tint the chat header aura and accent from the active character's portrait. Overrides are automatically contrast-checked against `bg`, `raised`, and `onAccent`.
 - **SillyTavern UI themes** are offered in the same picker, converted into these roles, with contrast enforced. A converted theme keeps its own User and AI message colours, even when they are equal. They are only darkened or lightened until text passes (issue #5). Themes without message tints get Pocket's faint cards.
 - **A Pocket Tavern theme draws the messages.** When one is chosen, SillyTavern's Chat Style goes to Flat once and the old style is remembered. Choosing a SillyTavern theme or turning Pocket Tavern off restores it.
-- **Chat backgrounds** (`html.pt-glass`): bars, pages, sheets, dialogs and the message box stay **opaque**. Only message cards become translucent, so the picture shows through and between them, with an optional **Background dim** slider (0–80%) over `#bg1`/`#bg_custom`. Card text is checked over mid-grey and over a bright picture, and lifted until it passes. SillyTavern's own blur is switched off while Pocket Tavern is on.
+- **Chat backgrounds** (`html.pt-glass`): bars (which may carry a bar theme's picture), pages, sheets, dialogs and the message box stay **opaque**. Only message cards become translucent, so the picture shows through and between them, with an optional **Background dim** slider (0–80%) over `#bg1`/`#bg_custom`. Card text is checked over mid-grey and over a bright picture, and lifted until it passes. SillyTavern's own blur is switched off while Pocket Tavern is on.
+
+### Bar themes
+
+Settings → Appearance → **Bar themes** (`pt-bars`, the owner, 2026-12-24): a picture or colours for the bars around the app, as Firefox's themes do for a browser. They are apart from the colour theme and go over any of them. None is on by default.
+- **Where.** The menu (the tabs on a phone, the rail on a computer) and the top bar (every column of it, and the title's line of Chats). Pages, cards, sheets and the message box never change: the picture frames what people read. Two switches turn each place off. The picture first cover and Scene view keep their own header.
+- **One picture.** Pictures sit in the window's own coordinates: each bar shows the part behind it, so the picture runs from the rail into the header and across a panel's edge without a break.
+- **What one is:** a bar colour, text, icons and highlight colours, up to six pictures (each fills the window, repeats, or lies once at a side), an optional colour run, and the bar's colour over the picture as a strength.
+- **Words always read.** A theme that comes in from anywhere gets the bar's colour over its picture until text and icons reach 4.5:1 on the picture's brightest and darkest parts and the highlight 3:1; if that would hide the picture, the text turns white or black. Words and icons also stand on a soft halo of the bar's colour, and a picture lying once in the left corner is kept faint under the rail's names. In the editor people decide, and the ratio is shown.
+- **Ready made:** fourteen drawn by Pocket Tavern (`src/themes/bar-art.ts`), small shapes, no photos. A new one passes the contrast check and has no seam.
+- **Find themes** (`pt-bars-find`): Firefox's themes on Mozilla's site, by shelf or by words, with Mozilla's own preview. Nothing is asked before the page opens, and it says what goes where. One tap downloads a theme, saves its pictures in SillyTavern and puts it on. The maker's name and licence stay with it. None is shipped with Pocket Tavern.
+- **Open a file:** a Firefox theme (`.xpi`), a picture, or a bar theme exported from here. Pictures only ever load from the person's own SillyTavern or from inside the theme.
+- **The editor** (`pt-bars-edit`): the one in use, live: name, picture, how it lies (Fill, Repeat, Once), side, size, up and down, colour over the picture, and the four colours. A theme of several pictures keeps each in its place. ⋯ has Duplicate, Export as a file and Delete, which also deletes its pictures when no other theme shows them.
+- **Movement.** Moving pictures move and ready-made ones twinkle. **Moving pictures** off, Animations off and the system's Reduce motion each show a still.
 
 ### One look
 
@@ -298,10 +311,11 @@ Pocket Tavern's look is four pages, each with one job, so nothing is set in two 
 - **Appearance** (`pt-appearance`, colours and pictures):
   - **Style** (Quiet, Picture first), first, because it changes every page
   - Chat background (opens Backgrounds), Theme background (switch), and Background dim (0–80% slider)
+  - **Bar themes** (opens `pt-bars`; its row says which is on): Edit {name} while one of yours is on, Find themes, Make your own (from a picture, from colours, from the one in use, from a ready-made one), Open a file; **Yours**, **Ready made** (with None first) and **Where they show** (On the menu, On the top bar, Moving pictures)
   - Accent colour (curated swatch row + Theme default) and Match character colour (switch)
   - **Your themes** first, as preview cards like the others (your names kept; a note when there are none), then **Edit {name}** while one of yours is in use (opens the theme editor `pt-theme-edit`, whose ⋯ has Duplicate, Export as a file, Copy as text, and Delete on its own), **New theme** (from the theme in use, from a built-in theme, from one colour) and **Import** (a theme or a look file, from a file or pasted text)
   - Pocket Tavern's themes, then SillyTavern's, as preview cards, and Import a SillyTavern theme
-  - **Your whole look:** Export everything (your themes, your CSS and the Messages and Interface choices as one `.json`) and Reset look (the Messages and Interface choices back to their defaults, after a question; themes and CSS stay)
+  - **Your whole look:** Export everything (your themes, bar themes and CSS, and the Messages and Interface choices as one `.json`) and Reset look (the Messages and Interface choices back to their defaults, after a question; themes and CSS stay)
   - **A Pocket Tavern theme owns the look.** Whatever SillyTavern theme was on before (or is picked later in SillyTavern's own settings), none of it shows through: its colours, checkbox colour, font scale, blur, text-shadow switch, Chat Style (a theme switching it is put back on Flat; one you pick by hand stays) and Custom CSS (unless Your CSS → Use it with Pocket Tavern's themes is on). Picking "Your theme" or one of SillyTavern's themes brings them back. A new install starts on the Pocket theme
 - **Messages** (`pt-display`, how the chat looks):
   - Chat look (Quiet, Cards, Bubbles, Flat, Editorial), Text size (Extra small to Extra large; issue #38), Reading font (System, Serif, Mono, SillyTavern's), Chat width (desktop)

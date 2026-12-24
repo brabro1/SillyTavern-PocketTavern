@@ -80,6 +80,39 @@ try {
     fail('themes meet the contrast rule', error);
 }
 
+// The bar themes that come with Pocket Tavern read on every colour of their picture's run, and keep what they are when saved.
+try {
+    const [{ readyBars }, { colorMath }, { barsCss, completeBars, legible, safeShade, safeSrc, worstContrast }] = await Promise.all(['bar-art', 'themes', 'bars'].map(name => import(new URL(`src/themes/${name}.ts`, root))));
+    const { parseColor, mixRgb, contrast } = colorMath;
+    const problems = [];
+    for (const theme of readyBars()) {
+        const [color, ...inks] = [theme.color, theme.text, theme.icons, theme.accent].map(parseColor);
+        const under = [color, ...(theme.shade?.match(/#[0-9a-f]{6}/g) ?? []).map(stop => mixRgb(parseColor(stop), color, theme.veil))];
+        for (const [index, min] of [4.5, 4.5, 3].entries()) {
+            const worst = Math.min(...under.map(one => contrast(inks[index], one)));
+            if (worst < min) problems.push(`${theme.name}: ${['text', 'icons', 'highlight'][index]} ${worst.toFixed(1)} < ${min}`);
+        }
+        const kept = completeBars(theme, theme.id);
+        const changed = Object.keys(theme).filter(key => JSON.stringify(Object.entries(theme[key]).sort()) !== JSON.stringify(Object.entries(kept[key] ?? {}).sort()) && !['layers', 'glow'].includes(key));
+        if (changed.length || kept.layers.length !== theme.layers.length || !!kept.glow !== !!theme.glow) problems.push(`${theme.name} changes when it is copied: ${changed}`);
+        if (JSON.stringify(theme).length > 90000) problems.push(`${theme.name} weighs ${JSON.stringify(theme).length}`);
+        if (!barsCss(theme, true).includes('--pt-bars-color')) problems.push(`${theme.name} has no CSS`);
+    }
+    // A theme from someone else loads nothing from elsewhere and brings no CSS of its own.
+    for (const bad of ['https://example.com/a.png', '//example.com/a.png', 'user/images/../../a.png', 'user/images/a.png") , url("https://x', 'data:text/html,x', 'javascript:1']) if (safeSrc(bad)) problems.push(`a picture from ${bad}`);
+    for (const bad of ['linear-gradient(red, url(https://x))', 'red; } body { display: none', 'linear-gradient(var(--x))']) if (safeShade(bad)) problems.push(`a run of ${bad}`);
+    // Words on a bright and busy picture still read.
+    const busy = [[250, 240, 200], [20, 30, 60], [140, 140, 140]].map(([r, g, b]) => ({ r, g, b, a: 1 }));
+    for (const color of ['#0b0a18', '#ffffff', '#7a7a7a']) {
+        const made = legible(completeBars({ color, text: '#777777', layers: [] }), busy);
+        if (worstContrast(made, busy) < 4.4) problems.push(`on ${color}: ${worstContrast(made, busy).toFixed(1)}`);
+    }
+    if (problems.length) fail('bar themes read well and are safe', problems.join('; '));
+    else ok(`${readyBars().length} ready-made bar themes read well, and shared ones are safe`);
+} catch (error) {
+    fail('bar themes read well and are safe', error);
+}
+
 const json = async file => JSON.parse(await readFile(new URL(file, root), 'utf8'));
 try {
     const manifest = await json('manifest.json');

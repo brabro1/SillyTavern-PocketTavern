@@ -64,6 +64,12 @@ const DEFAULTS = Object.freeze({
     /** Customize (src/themes/customize.ts → LOOK_DEFAULTS): your themes, your CSS snippets and the look's choices. */
     customThemes: [],
     userCss: [],
+    /** Bar themes (src/themes/bars.ts): the one in use ('' for none), yours, where they show, and whether they move. */
+    bars: '',
+    customBars: [],
+    barsMenu: true,
+    barsTop: true,
+    barsMove: true,
     /** 'quiet' | 'pictures' (DESIGN.md → Styles) */
     uiStyle: 'quiet',
     /** 'shadows' | 'lines' */
@@ -160,7 +166,7 @@ export type StThemeColors = { name: string; [color: string]: unknown };
 
 type Widen<T> = T extends string ? string : T extends number ? number : T extends boolean ? boolean : T;
 /** Keys whose saved value may come from an older version in another shape: code checks them before use. */
-type Loose = 'create' | 'story' | 'lore' | 'scene' | 'play' | 'voice' | 'customThemes' | 'userCss' | 'recentLanguages' | 'pinnedMessages';
+type Loose = 'create' | 'story' | 'lore' | 'scene' | 'play' | 'voice' | 'customThemes' | 'customBars' | 'userCss' | 'recentLanguages' | 'pinnedMessages';
 
 /**
  * Pocket Tavern's settings (extension_settings.mobileUI). Every default has its kind; keys from older
@@ -174,6 +180,7 @@ export type Settings = { -readonly [K in Exclude<keyof typeof DEFAULTS, Loose>]:
     scene: unknown;
     play: unknown;
     customThemes: unknown;
+    customBars: unknown;
     userCss: unknown;
     recentLanguages: string[];
     pinnedMessages: unknown;

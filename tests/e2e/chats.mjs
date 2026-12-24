@@ -170,6 +170,8 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                 await early.goto(ST_URL, { waitUntil: 'domcontentloaded' });
                 await waitFor(early, 'Chats while starting', isEarly, null, 60000);
                 await early.screenshot({ path: `${OUT}/${layout}-starting.png` });
+                // It fades away.
+                await waitFor(early, "SillyTavern's splash screen is away", () => getComputedStyle(document.querySelector('#loader')).opacity === '0');
                 const start = await seen();
                 if (start.line !== 1 || start.splash !== '0') throw new Error(`starting: ${JSON.stringify(start)}`);
                 const asked = await early.evaluate(() => {

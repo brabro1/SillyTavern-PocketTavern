@@ -208,6 +208,12 @@ jobs:
           ST_URL: http://127.0.0.1:8000
           CHROME_CHANNEL: chrome
         run: node e2e/options.mjs
+      - name: Bar themes
+        working-directory: extension/tests
+        env:
+          ST_URL: http://127.0.0.1:8000
+          CHROME_CHANNEL: chrome
+        run: node e2e/bars.mjs
       - name: Cross-device sync
         working-directory: extension/tests
         env:

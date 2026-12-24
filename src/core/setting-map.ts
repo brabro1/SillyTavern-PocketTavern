@@ -22,7 +22,7 @@ const SOURCE = 'setting map';
 const ASSISTANT = 'pt-assistant';
 type Page = { id: string; /** The page its row is on. */ under?: string; tool?: StoryTool; /** Only the page itself: what is on it is people's own, or private. */ closed?: boolean };
 const PAGES: Page[] = [
-    { id: 'pt-appearance' }, { id: 'pt-display' }, { id: 'pt-interface' }, { id: 'pt-pocket' }, { id: 'pt-create-settings', under: 'pt-pocket' }, { id: 'pt-draft', under: 'pt-pocket' },
+    { id: 'pt-appearance' }, { id: 'pt-bars', under: 'pt-appearance' }, { id: 'pt-display' }, { id: 'pt-interface' }, { id: 'pt-pocket' }, { id: 'pt-create-settings', under: 'pt-pocket' }, { id: 'pt-draft', under: 'pt-pocket' },
     ...(['story', 'memory', 'now', 'next', 'texts', 'scene'] as StoryTool[]).map(tool => ({ id: 'pt-story-tool', under: 'pt-story-settings', tool })),
     { id: 'pt-lore-settings', under: 'pt-pocket' }, { id: 'pt-voice', under: 'pt-pocket' }, { id: 'pt-about' }, { id: 'pt-css', closed: true }, { id: 'pt-sync', under: 'pt-pocket', closed: true },
 ];

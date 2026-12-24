@@ -13,6 +13,7 @@ import { syncSettingsInputs } from '../st/settings.ts';
 import { currentTheme, stThemes } from './st-themes.ts';
 import { ACCENT_PRESETS, findTheme, setCustomThemes, themeCss, withAccent } from './themes.ts';
 import type { Theme } from './themes.ts';
+import { applyBars } from './bar-apply.ts';
 import { applyCustomize, applyUserCss, themesOf } from './customize.ts';
 import { activeCharAccent } from '../features/char-accent.ts';
 import { syncChatCover } from '../features/chat-cover.ts';
@@ -47,7 +48,7 @@ let originalThemeColor: string | null | undefined;
 let themeColorCall = 0;
 
 /** Android's status bar follows <meta name="theme-color">; match it to the app bar. */
-function syncThemeColor(theme: Theme | null) {
+function syncThemeColor(theme: Theme | null, bars: string) {
     let meta = document.querySelector('meta[name="theme-color"]');
     if (originalThemeColor === undefined) originalThemeColor = meta ? meta.getAttribute('content') : null;
     if (!deps.active()) {
@@ -60,8 +61,8 @@ function syncThemeColor(theme: Theme | null) {
         document.head.append(meta);
     }
     const call = (themeColorCall += 1);
-    if (theme) {
-        meta.setAttribute('content', theme.bg);
+    if (bars || theme) {
+        meta.setAttribute('content', bars || theme!.bg);
         return;
     }
     // Reading a CSS color makes the browser restyle the page at once; wait for the next frame instead.
@@ -190,7 +191,7 @@ export function applyAppearance() {
         document.getElementById('pt-icons-css')?.remove();
     }
     applyCustomize({ active: deps.active(), settings: deps.settings(), theme });
-    syncThemeColor(theme);
+    syncThemeColor(theme, applyBars(deps.active(), deps.settings()));
     void syncTauriTavernBars();
     syncChatStyleForTheme();
     syncThemeNotes();
@@ -252,7 +253,7 @@ export function setAppearance(key: string, value: unknown, origin?: Element | nu
         if (key === 'layout') deps.applyState();
         // Switches and segments on a settings page already show their new state (and keep the filter).
         const page = currentPageId();
-        if (!SETTINGS_OWN_PAGES.includes(page!) || ['theme', 'accentColor', 'layout', 'chatLook', 'charPage', 'chatAvatars', 'uiFont', 'uiStyle'].includes(key)) refreshOwnPage();
+        if (!SETTINGS_OWN_PAGES.includes(page!) || ['theme', 'accentColor', 'layout', 'chatLook', 'charPage', 'chatAvatars', 'uiFont', 'uiStyle', 'bars'].includes(key)) refreshOwnPage();
     };
     if (key === 'theme') revealChange(origin, change);
     else change();

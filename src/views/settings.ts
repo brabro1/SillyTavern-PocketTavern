@@ -14,7 +14,7 @@ export const CHAT_PAGES = ['pt-story', 'pt-texts'];
 export const LORE_PAGES = ['pt-lorebook', 'pt-lore-entry', 'pt-lore-part', 'pt-lore-try'];
 
 /** Pocket Tavern's own pages inside Settings: Back from them returns to Settings. */
-export const SETTINGS_OWN_PAGES = ['pt-appearance', 'pt-display', 'pt-interface', 'pt-css', 'pt-pocket', 'pt-about', 'pt-draft', 'pt-create-settings', 'pt-create-part', 'pt-story-settings', 'pt-story-tool', 'pt-lore-settings', 'pt-sync', 'pt-voice', 'pt-theme-edit', 'pt-code'];
+export const SETTINGS_OWN_PAGES = ['pt-appearance', 'pt-display', 'pt-interface', 'pt-css', 'pt-pocket', 'pt-about', 'pt-draft', 'pt-create-settings', 'pt-create-part', 'pt-story-settings', 'pt-story-tool', 'pt-lore-settings', 'pt-sync', 'pt-voice', 'pt-theme-edit', 'pt-bars', 'pt-bars-edit', 'pt-bars-find', 'pt-code'];
 
 /** Pages opened from another settings page, and that page: Back returns there (the code editor's and the assistant's are set as they open). */
 export const SUB_PAGES: Record<string, string> = {
@@ -31,6 +31,9 @@ export const SUB_PAGES: Record<string, string> = {
     'pt-sync': 'pt-pocket',
     'pt-voice': 'pt-pocket',
     'pt-theme-edit': 'pt-appearance',
+    'pt-bars': 'pt-appearance',
+    'pt-bars-edit': 'pt-bars',
+    'pt-bars-find': 'pt-bars',
     'pt-code': 'pt-css',
     'pt-create': 'pt-chats',
     'pt-assistant': 'pt-chats',

@@ -21,6 +21,8 @@ import { defineOptionPages, openToolSettings } from './option-pages.ts';
 import { drawMemoryTab, setupPlaying } from './play.ts';
 import { editingMemory } from '../views/memory.ts';
 import { playOffered } from '../features/play-options.ts';
+import { defineBarPages } from './bar-pages.ts';
+import { barsName } from './bar-store.ts';
 import { defineCustomizePages, lookActions } from './customize-pages.ts';
 import { LOOK_DEFAULTS, lookValue } from '../themes/customize.ts';
 import { fullPicture } from '../features/pictures.ts';
@@ -266,6 +268,8 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         avatarShape: () => document.getElementById<HTMLSelectElement>('avatar_style')?.value ?? '',
         setAvatarShape: (value: string) => { const select = document.getElementById<HTMLSelectElement>('avatar_style'); if (select && select.value !== value) $j()(select).val(value).trigger('change'); },
         openBackgrounds: () => openPage('backgrounds-button'),
+        barsName,
+        openBars: () => openPage('pt-bars'),
         ...lookActions,
         messageSwitches: () => SWITCH_GROUPS.find(group => group.page === 'messages')?.switches ?? [],
         setSwitch,
@@ -273,6 +277,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
     definePage('pt-appearance', appearancePage(appearanceActions));
     definePage('pt-display', messagesPage(appearanceActions));
     defineCustomizePages();
+    defineBarPages();
     definePage('pt-pocket', pocketTavernPage({
         get: key => !!settings[key],
         set: setSwitch,
