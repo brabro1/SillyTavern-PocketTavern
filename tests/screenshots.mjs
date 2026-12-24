@@ -122,7 +122,6 @@ const PICTURES = {
     light: () => seraphina(PHONE, { theme: 'paper' }),
     before: async () => { const page = await seraphina(PHONE, { enabled: false }); return page; },
     desktop: async () => { const page = await seraphina(DESK); await forest(page); await chatMenu(page, 'Scene view'); await go(page, 'pt-story'); return page; },
-    'desktop-chat': async () => { const page = await seraphina(DESK); await go(page, 'pt-lorebooks'); await row(page, 'Eldoria'); return page; },
     'desktop-bars': async () => { const page = await seraphina(DESK, { bars: 'aurora' }); await forest(page); return page; },
 };
 

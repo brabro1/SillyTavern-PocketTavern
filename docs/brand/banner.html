@@ -5,16 +5,20 @@
 <html>
 <head>
 <meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Hanken+Grotesk:wght@400&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Hanken+Grotesk:wght@400;600&display=block" rel="stylesheet">
 <style>
 * { box-sizing: border-box; margin: 0; }
 html, body { width: 1280px; height: 640px; }
 body { position: relative; overflow: hidden; background: #0b0b0c; color: #f5f3ef; font-family: 'Hanken Grotesk', system-ui, sans-serif; }
-/* The light behind the devices: one lamp, off to the right. */
-.light { position: absolute; inset: 0; background: radial-gradient(620px 520px at 76% 44%, #26262a, transparent 72%); }
 canvas { position: absolute; inset: 0; width: 1280px; height: 640px; }
-/* Two lines set the frame: who it is for above, where it runs below. */
-.line { position: absolute; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, #ffffff2e, #ffffff2e 40%, #ffffff12 60%, #ffffff12); }
+/* The room: lantern light far behind the devices, and the edge of the table under it. */
+.room { position: absolute; inset: 0; background:
+    radial-gradient(430px 300px at 78% 36%, #7a512c80, transparent 100%),
+    radial-gradient(760px 460px at 72% 42%, #26383fb0, transparent 100%); }
+.table { position: absolute; inset: 484px 0 0; background: linear-gradient(#0b0b0c00, #0b0b0cd9 40px, #0b0b0c); }
+#reflection { filter: blur(2.5px); opacity: .6; -webkit-mask: linear-gradient(transparent 470px, #000 500px, #0000 632px); mask: linear-gradient(transparent 470px, #000 500px, #0000 632px); }
+/* The corners fall away, as they do through a lens. */
+.lens { position: absolute; inset: 0; background: radial-gradient(900px 560px at 62% 46%, transparent 55%, #0009 130%); }
 .top, .bottom { position: absolute; left: 64px; font-size: 17px; line-height: 1; color: #a3a19c; }
 .top { top: 45px; display: flex; align-items: center; gap: 14px; }
 .top svg { height: 30px; color: #f5f3ef; }
@@ -27,10 +31,14 @@ h1 span { margin-left: 3px; }
 <script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
 </head>
 <body>
-<div class="light"></div>
-<div class="line" style="top: 104px"></div>
-<div class="line" style="bottom: 92px"></div>
+<div class="room"></div>
+<canvas id="behind"></canvas>
+<div class="table"></div>
+<canvas id="reflection"></canvas>
 <canvas id="devices"></canvas>
+<canvas id="front"></canvas>
+<div class="lens"></div>
+<canvas id="grain"></canvas>
 <div class="top"><svg viewBox="0 0 324 336"><path fill="currentColor" d="M0 0H184V244A92 92 0 0 1 0 244ZM208 0H224A100 100 0 0 1 224 200H208V144H224A44 44 0 0 0 224 56H208Z"/></svg>An extension for SillyTavern</div>
 <h1>Pocket<br><span>Tavern</span></h1>
 <p>One calm app for your phone<br>and your computer.</p>
