@@ -69,7 +69,7 @@ html input[type='checkbox'].pt-switch::before {
     content: '';
     position: absolute;
     top: calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2);
-    left: calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2);
+    inset-inline-start: calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2);
     width: var(--pt-switch-knob);
     height: var(--pt-switch-knob);
     border-radius: 50%;
@@ -87,4 +87,8 @@ html input[type='checkbox'].pt-switch:checked {
 html input[type='checkbox'].pt-switch:checked::before {
     background: var(--pt-on-accent);
     transform: translateX(calc(var(--pt-switch-w) - var(--pt-switch-h)));
+}
+
+html.pt-rtl input[type='checkbox'].pt-switch:checked::before {
+    transform: translateX(calc(var(--pt-switch-h) - var(--pt-switch-w)));
 }

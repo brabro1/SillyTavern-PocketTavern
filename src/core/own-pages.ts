@@ -83,7 +83,7 @@ import { applyState } from './activation.ts';
 import { createActions } from './create-actions.ts';
 import { safe } from './lifecycle.ts';
 import { FA_MAP, svgIcon } from '../ui/icons.ts';
-import { inTauriTavern, tauriTavernSettings } from '../compat/tauritavern.ts';
+import { hasTauriTavernAgent, inTauriTavern, tauriTavernSettings, TT_AGENT } from '../compat/tauritavern.ts';
 
 const SOURCE = 'own-pages';
 
@@ -215,6 +215,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         openSamplers: () => openPresetsOn('params'),
         openPrompts: () => openPresetsOn('prompts'),
         assistant: askAboutReplies,
+        agent: () => (hasTauriTavernAgent() ? () => openPage(TT_AGENT) : null),
     }));
     const drawerIcon = (name: string) => {
         if (!name) return undefined;

@@ -151,7 +151,7 @@ html.pt-edges-lines .pt-list-group {
 
 /* Directional icons mirror in right-to-left languages. */
 [dir="rtl"] .pt-list-row-chevron,
-.pt-list-row-chevron:dir(rtl) {
+html.pt-rtl .pt-list-row-chevron {
     transform: scaleX(-1);
 }
 

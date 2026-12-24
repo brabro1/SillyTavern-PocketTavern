@@ -20,6 +20,7 @@ import { closeLoreEntry, editedLorebook, openLoreEntry, syncLorebookMode, wiPage
 import { addSliderSteppers, closePageSection, describeExtensions, describeSettings, openSettingSearch, PAGE_SECTIONS, pageSections } from '../st/settings.ts';
 import { SEARCH_PAGES } from '../st/setting-items.ts';
 import { fillRanges } from '../st/slider-fill.ts';
+import { TT_AGENT } from '../compat/tauritavern.ts';
 import { AI_PAGES } from '../views/ai.ts';
 import { CHAT_PAGES } from '../views/settings.ts';
 import { loreOptions } from '../features/lore/options.ts';
@@ -340,7 +341,7 @@ class Shell {
         attachSidebarHeaderDrag(this.panelSlot, () => (currentPageId() === 'pt-chats' ? 'pt-chats' : null));
         attachSidebarHeaderDrag(this.mainSlot, () => {
             const id = currentPageId();
-            return id && id !== 'pt-chats' ? id : null;
+            return id && id !== 'pt-chats' && id !== TT_AGENT ? id : null;
         });
 
         this.deskHome = h('button', {
@@ -750,7 +751,7 @@ class Shell {
                 h('span', { class: 'pt-tab-icon' }, [deps.ui(tab.icon), filledIcon(tab.icon)]),
                 h('span', { class: 'pt-tab-label', text: tab.label }),
             ]);
-            attachRailTabDrag(button, tab.id, tab.label, tab.icon);
+            if (tab.id !== TT_AGENT) attachRailTabDrag(button, tab.id, tab.label, tab.icon);
             this.tabs.set(tab.id, button);
             return button;
         });
@@ -1191,7 +1192,7 @@ class Shell {
                 this.lastDecoratedPage = null;
             }
             if (pageId === 'backgrounds-button' || pageId === 'user-settings-button') deps.syncThemeNotes();
-            const info: { title: string; long?: string; icon: string; rawTitle?: () => string } = drawer ? pageInfo(drawer) : (pageSpec(pageId) ?? { title: '', icon: 'fa-gear' });
+            const info: { title: string; long?: string; icon: string; rawTitle?: () => string } = drawer ? pageInfo(drawer, pageId) : (pageSpec(pageId) ?? { title: '', icon: 'fa-gear' });
             // The AI page shows a banner while there is no connection: draw it again when that changes.
             const connected = pageId === 'pt-ai' ? deps.isConnected() : null;
             const changed = connected !== null && this.aiConnected !== null && connected !== this.aiConnected;
@@ -1244,7 +1245,7 @@ class Shell {
             this.search.hidden = !SEARCH_PAGES.includes(pageId) || !!editorMode;
             this.assist.hidden = !!editorMode || !(AI_PAGES.includes(pageId) ? deps.askAboutReplies() : pageId === 'pt-chats' && deps.askAnything());
             this.setSearchLabel(t('Find a setting'));
-            this.popoutBtn.hidden = !wide || !!editorMode || !!openEntry;
+            this.popoutBtn.hidden = !wide || pageId === TT_AGENT || !!editorMode || !!openEntry;
             this.menu.hidden = true;
             this.focusBtn.hidden = true;
             unmark(this.appbar, 'pt-ab-chat');

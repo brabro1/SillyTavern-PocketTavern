@@ -90,3 +90,24 @@ html.pt-on .tt-settings-switch input:checked + .tt-settings-switch-track::after 
     background: var(--pt-on-accent) !important;
     transform: translateX(calc(var(--pt-switch-w) - var(--pt-switch-h))) !important;
 }
+
+/* Its agent shares SillyTavern's Formatting page and has a row and a page of its own here (src/compat/tauritavern.ts), so the
+   buttons between the two and its own × are not needed, and the formatting page is only that. !important beats its
+   .ttia-root button. */
+html.pt-shell #AdvancedFormatting:not([data-tt-assistant='assistant']) > #tt-assistant,
+html.pt-shell #tt-assistant :is(.ttia-advanced, .ttia-header-actions > .ttia-icon-button:last-child) {
+    display: none !important;
+}
+
+/* Edge to edge, as it was drawn: Pocket Tavern's page adds no space around it. !important beats the page's own padding. */
+html.pt-shell #AdvancedFormatting[data-tt-assistant='assistant'] {
+    padding: 0 !important;
+}
+
+/* Its writing box draws one outline around the whole box. !important beats Pocket Tavern's look for fields. */
+html.pt-shell #tt-assistant .ttia-composer textarea {
+    outline: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}

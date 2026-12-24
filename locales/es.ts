@@ -10,6 +10,8 @@ export default {
     "More": "Más",
     "API": "API",
     "Formatting": "Formato",
+    "Agent": "Agente",
+    "TauriTavern's own assistant, which can use the app for you": "El asistente propio de TauriTavern, que puede usar la aplicación por ti",
     "Settings": "Ajustes",
     "Backgrounds": "Fondos",
     "Extensions": "Extensiones",

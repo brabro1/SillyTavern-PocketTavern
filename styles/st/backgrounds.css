@@ -71,7 +71,7 @@ html.pt-touch #bg_tabs {
 html.pt-touch #bg_tabs .bg_tabs_list {
     align-items: center;
     gap: 8px;
-    padding-right: 0;
+    padding-inline-end: 0;
 }
 
 /* The two tabs look like every other tab switch (styles/components/segments.css): one track, a raised segment.

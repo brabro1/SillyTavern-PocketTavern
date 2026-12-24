@@ -165,7 +165,7 @@ Other extensions keep working. Their settings are in **Settings → Extensions**
 
 ### TauriTavern
 
-Pocket Tavern also runs inside **TauriTavern**, the app version of SillyTavern. Install it there the same way, under **Extensions → Install extension**. TauriTavern's own settings are in **Settings → TauriTavern**, and it updates itself, so **SillyTavern updates** and **Install as an app** are not in **Settings → About** there. On Android, Back closes one thing at a time, as in the browser: a menu, then a page, then the chat. TauriTavern's speed options (**Panel Runtime** and **Chat DOM Virtualization**) can be on or off. While Pocket Tavern is on, Panel Runtime saves less memory, because Pocket Tavern uses those pages. TauriTavern has no NovelAI or KoboldAI Classic, so they are not offered there.
+Pocket Tavern also runs inside **TauriTavern**, the app version of SillyTavern. Install it there the same way, under **Extensions → Install extension**. TauriTavern's own settings are in **Settings → TauriTavern**, and it updates itself, so **SillyTavern updates** and **Install as an app** are not in **Settings → About** there. On Android, Back closes one thing at a time, as in the browser: a menu, then a page, then the chat. TauriTavern's speed options (**Panel Runtime** and **Chat DOM Virtualization**) can be on or off. While Pocket Tavern is on, Panel Runtime saves less memory, because Pocket Tavern uses those pages. TauriTavern has no NovelAI or KoboldAI Classic, so they are not offered there. TauriTavern's own **Agent**, an assistant that can use the app for you, has its own row on the **AI** page on a phone and its own place in the menu on a computer.
 
 ---
 

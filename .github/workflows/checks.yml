@@ -140,6 +140,11 @@ jobs:
         working-directory: extension/tests
         run: bash ci.sh e2e/tauritavern
 
+      - name: Arabic, right to left
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        working-directory: extension/tests
+        run: bash ci.sh e2e/rtl
+
       - name: Scene view
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         working-directory: extension/tests

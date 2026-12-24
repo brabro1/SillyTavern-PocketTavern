@@ -13,9 +13,9 @@ html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .
 html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
     align-self: flex-end;
     max-width: 84%;
-    margin-left: auto;
+    margin-inline-start: auto;
     border-color: color-mix(in srgb, var(--pt-accent) 30%, var(--pt-border)) !important;
-    border-bottom-right-radius: 6px;
+    border-end-end-radius: 6px;
     /* Respect the active theme's user message tint (issue #33); !important beats SillyTavern & Moonlit Echoes. */
     background: var(--pt-card-user) !important;
     background-color: var(--pt-card-user) !important;
@@ -23,7 +23,7 @@ html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .
 
 html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes:not([is_user="true"]) {
     align-self: flex-start;
-    border-bottom-left-radius: 6px;
+    border-end-start-radius: 6px;
 }
 
 html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mesAvatarWrapper {
@@ -67,7 +67,7 @@ html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle,
 }
 
 html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .name_text {
-    letter-spacing: 0.02em;
+    letter-spacing: calc(0.02em * var(--pt-tracking));
     color: var(--pt-text-secondary);
 }
 

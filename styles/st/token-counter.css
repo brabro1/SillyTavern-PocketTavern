@@ -22,7 +22,7 @@ html.pt-desktop.pt-touch dialog.popup:has(#token_counter_textarea) {
 html.pt-touch .popup:has(#token_counter_textarea) h3 {
     margin: 0 0 4px;
     font-size: 20px;
-    text-align: left;
+    text-align: start;
 }
 
 html.pt-touch .popup:has(#token_counter_textarea) h4 {
@@ -34,7 +34,7 @@ html.pt-touch .popup:has(#token_counter_textarea) h4 {
 
 html.pt-touch .popup:has(#token_counter_textarea) .flexFlowColumn {
     gap: 8px;
-    text-align: left;
+    text-align: start;
 }
 
 html.pt-touch .popup:has(#token_counter_textarea) .flexFlowColumn > p {
@@ -72,7 +72,7 @@ html.pt-touch .popup:has(#token_counter_textarea) .flexFlowColumn > div:has(#tok
 }
 
 html.pt-touch #token_counter_result {
-    margin-left: 4px;
+    margin-inline-start: 4px;
     color: var(--pt-text-primary);
     font-size: 20px;
     font-weight: 700;

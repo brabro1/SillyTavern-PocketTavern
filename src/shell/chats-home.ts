@@ -2,6 +2,7 @@
 // (chats, characters, lorebooks, settings), Chats as the home while no chat is open, and opening a chat from there.
 // The page itself is src/views/chats.ts; this file feeds it from SillyTavern.
 import { t } from '../core/i18n.ts';
+import { hasTauriTavernAgent, TT_AGENT } from '../compat/tauritavern.ts';
 import { characterLibraryOpen } from '../compat/character-library.ts';
 import { currentShell } from './app-shell.ts';
 import { homeScreenOpen, refreshHomeScreen, refreshOwnPage, syncHomeScreen } from './page.ts';
@@ -421,6 +422,7 @@ export async function searchIndexForHome() {
         { kind: 'place', title: 'Your CSS', icon: 'code', text: `CSS Custom CSS Code Style ${t('Your CSS')}`, run: () => openPage('pt-css') },
         { kind: 'place', title: 'Personas', icon: 'smile', text: `Personas ${t('Personas')}`, run: () => openPage('persona-management-button') },
         { kind: 'place', title: 'Formatting', icon: 'type', text: `Formatting ${t('Formatting')} ${t('Prompt formatting')}`, run: () => openPage('advanced-formatting-button') },
+        ...(hasTauriTavernAgent() ? [{ kind: 'place', title: 'Agent', icon: 'pointer-click', text: `Agent TauriTavern assistant ${t('Agent')}`, run: () => openPage(TT_AGENT) }] : []),
         { kind: 'place', title: 'Backgrounds', icon: 'image', text: `Backgrounds ${t('Backgrounds')} ${t('Chat backgrounds')}`, run: () => openPage('backgrounds-button') },
         { kind: 'place', title: 'Pocket Tavern', icon: 'pocket', text: 'Pocket Tavern', run: () => openPage('pt-pocket') },
         ...(createOffered() ? [{ kind: 'place', title: 'Assistant', icon: 'bot', text: `Assistant AI help how guide settings create improve new character persona lorebook ${t('Assistant')} ${t('New character')}`, run: () => void deps.openAssistant(HOME) }] : []),

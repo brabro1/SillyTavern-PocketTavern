@@ -2,11 +2,12 @@
 // a time; which place (tab) each belongs to; Back from a page to its place; Characters' list, page and card.
 import { CHARACTER_LIBRARY_BUTTON, closeCharacterLibrary } from '../compat/character-library.ts';
 import { characterTarget, endCardPeek, openCharacterPage } from '../st/characters.ts';
+import { FORMATTING_PAGE, hasTauriTavernAgent, pickTauriTavernAgent, tauriTavernAgentShown, TT_AGENT } from '../compat/tauritavern.ts';
 import { closePromptEditor } from '../st/ai.ts';
 import { closeLoreEntry, editedLorebook, nativeLorebookOverPage, openLorebook } from '../st/lorebooks.ts';
 import { CHARACTER_LIST, OPEN_PAGE, openPageContent, TOP_DRAWERS } from '../st/selectors.ts';
 import { closeOwnPage, currentOwnPage, homeScreenOpen, isOwnPage, openOwnPage, refreshOwnPage } from './page.ts';
-import { focusFloatingWindow, handlePageOpenInWindow, isFloatingWindowOpen } from './windows.ts';
+import { closeFloatingWindow, focusFloatingWindow, handlePageOpenInWindow, isFloatingWindowOpen } from './windows.ts';
 import { isShown, scheduleHistorySync } from './history.ts';
 import { safe } from '../core/lifecycle.ts';
 import { AI_PAGES } from '../views/ai.ts';
@@ -61,9 +62,16 @@ const DESKTOP_TABS = [
     { id: 'pt-settings', label: 'Settings', icon: 'settings' },
 ];
 
-/** The navigation places shown right now (ten direct icons on desktop; five or six tabs on phones). */
+/** TauriTavern's agent, only where it is (src/compat/tauritavern.ts). */
+const AGENT = { title: 'Agent', long: 'TauriTavern\'s own assistant, which can use the app for you', icon: 'pointer-click' };
+
+/** The navigation places shown right now (ten direct icons on desktop, and TauriTavern's agent; five or six tabs on phones). */
 export function activeTabs() {
-    if (deps?.isWide?.()) return DESKTOP_TABS;
+    if (deps?.isWide?.()) {
+        if (!hasTauriTavernAgent()) return DESKTOP_TABS;
+        const at = DESKTOP_TABS.findIndex(tab => tab.id === FORMATTING_PAGE);
+        return [...DESKTOP_TABS.slice(0, at), { id: TT_AGENT, label: AGENT.title, icon: AGENT.icon }, ...DESKTOP_TABS.slice(at)];
+    }
     return deps?.settings().extensionsTab
         ? [TABS[0], TABS[1], TABS[2], TABS[3], EXTENSIONS_TAB, TABS[4]]
         : TABS;
@@ -87,7 +95,7 @@ export function placeOf(pageId: string | null | undefined): string {
     if (SETTINGS_OWN_PAGES.includes(pageId!)) return 'pt-settings';
     if (pageId === LOREBOOK_PAGE || LORE_PAGES.includes(pageId!)) return 'pt-lorebooks';
     if (deps?.isWide?.()) {
-        if (DESKTOP_TABS.some(tab => tab.id === pageId)) return pageId;
+        if (pageId === TT_AGENT || DESKTOP_TABS.some(tab => tab.id === pageId)) return pageId;
         if (pageId === 'extensions-settings-button') return 'pt-extensions';
         if (pageId === 'user-settings-button') return 'pt-settings';
         if (pageId === 'pt-ai') return 'ai-config-button';
@@ -96,7 +104,7 @@ export function placeOf(pageId: string | null | undefined): string {
     }
     if (pageId === 'pt-extensions') return deps?.settings().extensionsTab ? 'pt-extensions' : 'pt-settings';
     if (isOwnPage(pageId) || TABS.some(tab => tab.id === pageId)) return pageId;
-    if (AI_PAGES.includes(pageId!)) return 'pt-ai';
+    if (pageId === TT_AGENT || AI_PAGES.includes(pageId!)) return 'pt-ai';
     if (deps?.settings().extensionsTab && (pageId === 'extensions-settings-button' || !SETTINGS_PAGES.includes(pageId!))) {
         return 'pt-extensions';
     }
@@ -105,7 +113,8 @@ export function placeOf(pageId: string | null | undefined): string {
 
 
 export function drawerById(id: string | null | undefined) {
-    const drawer = document.getElementById(id as string);
+    // Two pages in one drawer.
+    const drawer = document.getElementById(id === TT_AGENT && hasTauriTavernAgent() ? FORMATTING_PAGE : id as string);
     return drawer?.classList.contains('drawer') ? drawer : null;
 }
 
@@ -114,10 +123,12 @@ export function currentPageId() {
     const own = currentOwnPage();
     if (own) return own;
     const content = openPageContent();
-    return content?.closest('.drawer')?.id || null;
+    const id = content?.closest('.drawer')?.id || null;
+    return id === FORMATTING_PAGE && tauriTavernAgentShown() ? TT_AGENT : id;
 }
 
-export function pageInfo(drawer: HTMLElement): { title: string; long: string; icon: string } {
+export function pageInfo(drawer: HTMLElement, id: string | null = drawer.id): { title: string; long: string; icon: string } {
+    if (id === TT_AGENT) return AGENT;
     const known = (PAGES as Record<string, { title: string; long: string; icon: string }>)[drawer.id];
     if (known) return known;
     const iconEl = drawer.querySelector('.drawer-icon');
@@ -143,6 +154,9 @@ export const backToOf = (id: string | null | undefined) => (shownFrom && shownFr
 export function openPage(id: string | null | undefined) {
     if (shownFrom?.id !== id) shownFrom = null;
     if (id !== CHARACTER_LIBRARY_BUTTON) closeCharacterLibrary();
+    pickTauriTavernAgent(id);
+    // One drawer holds both: a window with the formatting makes room for the agent.
+    if (id === TT_AGENT) closeFloatingWindow(FORMATTING_PAGE);
     // Chats is the main screen already (desktop with no chat open): whatever is beside it closes.
     if (id === 'pt-chats' && homeScreenOpen()) {
         closePages();

@@ -101,13 +101,13 @@ html.pt-touch #selectChatPopupHeaderText {
     flex: 1 1 100%;
     order: -1;
     font-size: 1.2em;
-    text-align: left;
+    text-align: start;
 }
 
 html.pt-touch #select_chat_cross {
     position: absolute;
     top: 10px;
-    right: 10px;
+    inset-inline-end: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -250,7 +250,7 @@ html.pt-touch .popup-controls .menu_button {
 
 html.pt-touch .popup .popup-button-close {
     top: 8px;
-    right: 8px;
+    inset-inline-end: 8px;
     width: 40px;
     height: 40px;
     display: inline-flex;

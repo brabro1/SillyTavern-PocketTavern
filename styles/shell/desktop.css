@@ -146,7 +146,7 @@ html.pt-desktop.pt-shell .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
     color: var(--pt-text-primary);
     font-size: var(--pt-text-2xl);
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--pt-tracking));
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -220,7 +220,7 @@ html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-main {
     font-size: var(--pt-text-2xl);
     font-weight: 700;
     line-height: var(--topBarBlockSize);
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--pt-tracking));
     pointer-events: none;
 }
 
@@ -556,7 +556,7 @@ html.pt-desktop #top-settings-holder .drawer-content[data-pt-leaving]:is(.fillLe
     color: var(--pt-text-primary);
     font-size: var(--pt-text-2xl);
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--pt-tracking));
 }
 
 html.pt-desktop .pt-leaving > .pt-page {
@@ -706,7 +706,7 @@ html.pt-desktop body:not(.movingUI) #movingDivs .drag-grabber {
 
 html.pt-desktop #movingDivs > div .panelControlBar {
     top: 8px;
-    right: 8px;
+    inset-inline-end: 8px;
     gap: 4px;
 }
 

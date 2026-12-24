@@ -89,6 +89,6 @@ html.pt-chat:is(.pt-keyboard, .pt-focus-mode) .pt-tabs-btn {
     }
 
     html.pt-chat.pt-tabs-tuckable .pt-persona-chip {
-        padding-right: 4px;
+        padding-inline-end: 4px;
     }
 }

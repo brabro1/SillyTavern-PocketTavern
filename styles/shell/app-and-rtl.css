@@ -5,8 +5,17 @@
    Installed app and right-to-left languages
    ========================================================================== */
 
-html.pt-rtl :is(.pt-appbar, .pt-tabbar, .pt-panel, .pt-viewer-top, .pt-viewer-bar, .pt-chat-finder) {
+/* Everything on the page runs right to left, SillyTavern's own screens, popups and other extensions' pages too.
+   On what is in <body>, never on <body> itself: the browser takes that one for the whole window, and a fixed layer
+   with both a left and a right (every page on a computer) would keep its right side instead of its left.
+   What still has a left or a right of its own is put right in styles/st/rtl.css. */
+html.pt-rtl body > * {
     direction: rtl;
+}
+
+/* Joined letters come apart when they are spaced (styles/tokens.css). */
+html.pt-rtl {
+    --pt-tracking: 0;
 }
 
 /* On a computer the rail and the panel stay on the left in every language, so the top bar keeps its slots in

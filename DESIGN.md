@@ -71,6 +71,8 @@ All tokens are `--pt-*` custom properties on `html.pt-on`. Nothing outside `src/
 
 Font stack: `--pt-font-ui`, `-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif` unless Interface → Interface font says otherwise. **Every page uses it, SillyTavern's own screens and other extensions' included**; only code stays monospace. Messages → Reading font changes the **messages only**.
 
+**Arabic letters** are always IBM Plex Sans Arabic (`assets/fonts/`, `styles/fonts.css`), first in every one of those stacks: what a device falls back to by itself drew them thin, uneven and apart. Four weights, downloaded only once an Arabic letter is on the screen. It has no slanted letters, as Arabic has none: `em` text keeps its colour and stands upright. **Letters that join are never spaced apart:** every `letter-spacing` is multiplied by `--pt-tracking`, which is 0 in Arabic.
+
 | Role | Size / line height / weight | Used for |
 |---|---|---|
 | `caption` | 12 / 1.35 / 400–500 | Timestamps, counts, badges |
@@ -425,7 +427,10 @@ Pocket Tavern's look is four pages, each with one job, so nothing is set in two 
 - Mirror directional icons.
 - Set `lang` and `dir` on overlays so text wraps and hyphenates correctly.
 - On a computer the rail and the panel stay on the left; the top bar keeps its slots over their columns (the panel's header over the panel) and only their contents run right to left.
-- Chat text uses `dir="auto"`.
+- Each paragraph of a message, and what you write, runs the way its own first letter does, in every language.
+- **SillyTavern's own pages, popups and messages run right to left too** (`styles/st/rtl.css`): labels on the right, switches, arrows and counts on the left. `direction` goes on the children of `<body>`, never on `<body>` itself, which would turn the window's own sides round.
+- **A name or a sentence in English inside an Arabic page** keeps its own order (`unicode-bidi: plaintext`) and sits on the right with the rest. Only on what holds a text of its own, never on a word inside a sentence.
+- On a phone the tabs take the room their names need, so none is cut.
 
 **Scrollbars:**
 - **Phone:** none. Everything scrolls by touch.
@@ -852,7 +857,9 @@ One page (`pt-create`) for making, and for improving, a character, a persona or 
   - When something is wrong, the card says what, in one sentence, with **Connect** or **Reconnect**, and **Help me connect** (First start) while nothing is connected.
 - **Quick rows:** Connection profile, Model, Preset (pickers), followed by **Quick samplers** (live Temperature, Response length and Context size sliders wired to SillyTavern's own controls).
 - **Ask the assistant:** a row to the talk about how the AI answers. The pages below have the robot in their header. The assistant's first page is on the main screen, not here.
-- **Rows to pages** (SillyTavern's own screens, restyled): Connection settings, **Presets & samplers**, Prompts (Chat Completion only; the Presets page on its Prompts tab) and Formatting (every API: it also holds the tokenizer and other settings Chat Completion uses), each one page. On desktop, leaving a place for another tab resets it to its hub so clicking **AI** always opens the AI hub rather than a stale sub-page.
+- **Rows to pages** (SillyTavern's own screens, restyled): Connection settings, **Presets & samplers**, Prompts (Chat Completion only; the Presets page on its Prompts tab) and Formatting (every API: it also holds the tokenizer and other settings Chat Completion uses), each one page.
+  - **Agent** (TauriTavern only, before Connection settings; on desktop its own place on the rail, before Formatting): TauriTavern's own assistant. It lives inside SillyTavern's Formatting page, so each has a row and a title of its own, and TauriTavern's buttons between the two are hidden. It never opens in a window, where it does not draw. Icon: `pointer-click`; the robot is Pocket Tavern's assistant only.
+  - On desktop, leaving a place for another tab resets it to its hub so clicking **AI** always opens the AI hub rather than a stale sub-page.
 - **Presets (all APIs):** unified elevated preset selector card at the top across **Chat Completion**, **Text Completion**, **NovelAI**, **KoboldAI** and **Kobold Horde** (clean header with title, optional active *Linked* badge and single `⋯` options menu for Link, Import, Export, Restore and danger Delete; full-width preset picker; one balanced row of labelled **Save**, **Save as** and **Rename** pill buttons; noisy slider-tip clutter hidden), followed by a sticky segmented tab bar tailored to the active API (**Parameters | Prompts | Advanced** for Chat Completion unless Chat Completion Tabs is active; **Core | Advanced** for Text Completion, KoboldAI and Horde; **Core | Order & Bias** for NovelAI), with sliders, drawers and sampler-order lists presented as calm surface cards without moving any SillyTavern DOM nodes.
 - **Formatting** opens on its sections as rows, with a sticky horizontal quick-section pill strip inside any open section (`Context`, `Instruct`, `System`, `Reasoning`, `Stopping`, `Tokenizer`, `Misc`) for one-tap switching between sibling sections. Opening a section automatically unfolds its `<details>` subsections (such as Reasoning Formatting) so controls are immediately visible. In **Context template**, **Instruct template** and **System prompt**:
   - Instruct mode and the System prompt have a switch row at the top (it presses SillyTavern's own hidden checkbox), in place of the small ⏻ button.

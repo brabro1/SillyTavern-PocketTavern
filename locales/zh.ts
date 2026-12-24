@@ -10,6 +10,8 @@ export default {
     "More": "更多",
     "API": "API",
     "Formatting": "格式",
+    "Agent": "智能体",
+    "TauriTavern's own assistant, which can use the app for you": "TauriTavern 自带的助手，可以替你操作应用",
     "Settings": "设置",
     "Backgrounds": "背景",
     "Extensions": "扩展",

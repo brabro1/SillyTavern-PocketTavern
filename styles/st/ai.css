@@ -97,7 +97,7 @@ html.pt-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_
     color: var(--pt-text-secondary);
     font-size: 14px;
     font-weight: 600;
-    letter-spacing: 0.02em;
+    letter-spacing: calc(0.02em * var(--pt-tracking));
 }
 
 html.pt-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control > .text_muted {
@@ -583,7 +583,8 @@ html.pt-touch #respective-presets-block .title_restorable.standoutHeader strong 
     justify-content: center;
     width: 36px;
     height: 36px;
-    margin: 0 -4px 0 0;
+    margin-block: 0;
+    margin-inline: 0 -4px;
     padding: 0;
     border: 0;
     border-radius: var(--pt-radius-full);
@@ -1002,7 +1003,7 @@ html.pt-touch #rm_api_block label:not(.checkbox_label) {
     color: var(--pt-text-secondary);
     font-size: 14px;
     font-weight: 600;
-    letter-spacing: 0.01em;
+    letter-spacing: calc(0.01em * var(--pt-tracking));
 }
 
 html.pt-touch #rm_api_block > .flex-container > #main-API-selector-block {

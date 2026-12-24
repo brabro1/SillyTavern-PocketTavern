@@ -32,6 +32,7 @@ import { backInApp, resetHistoryTracking, scheduleHistorySync, syncEditorState, 
 import { closeSheet, currentSheet } from '../shell/sheet.ts';
 import { watchRanges } from '../st/slider-fill.ts';
 import { syncPanelEdge } from '../shell/panel-edge.ts';
+import { refreshOwnPage } from '../shell/page.ts';
 import { syncFloatingWindows } from '../shell/windows.ts';
 import { onToastTouchEnd, onToastTouchMove, onToastTouchStart } from '../shell/toast-swipe.ts';
 import { markMissingAvatars } from '../features/missing-avatars.ts';
@@ -61,7 +62,7 @@ import { safe } from './lifecycle.ts';
 import { CHAT, KEYBOARD_FOLLOWERS, SEND_BUTTON } from '../st/selectors.ts';
 import { h } from './dom.ts';
 import { CHARACTER_LIBRARY_PANEL, syncCharacterLibrary } from '../compat/character-library.ts';
-import { followTauriTavernBack, holdTauriTavernPanels } from '../compat/tauritavern.ts';
+import { followTauriTavernBack, holdTauriTavernPanels, watchTauriTavernAgent } from '../compat/tauritavern.ts';
 import { SUMMARY_PROGRESS } from '../compat/message-summarize.ts';
 import { syncWorldInfoDrawer } from '../compat/world-info-drawer.ts';
 
@@ -449,6 +450,7 @@ export function applyState() {
         stopViewportFollow = null;
     }
     syncShell();
+    watchTauriTavernAgent(active ? tauriTavernAgentChanged : null);
     if (active && currentPageId() === 'pt-lorebooks' && !lorebookUiOn()) openPage(LOREBOOK_PAGE);
     else if (active && currentPageId() === LOREBOOK_PAGE) syncLorebookMode(LOREBOOK_PAGE);
     syncIosViewport();
@@ -464,6 +466,13 @@ export function applyState() {
     // Last: everything Pocket Tavern marked in those pages is cleaned first.
     if (!active) holdTauriTavernPanels(false);
     if (changed) console.info(LOG, active ? 'active' : 'inactive');
+}
+
+/** TauriTavern's agent arrived, or changed places with the formatting on their shared page: the names of both follow. */
+function tauriTavernAgentChanged() {
+    currentShell()?.syncTabs();
+    if (currentPageId() === 'pt-ai') refreshOwnPage();
+    currentShell()?.update();
 }
 
 export function isConnected() {

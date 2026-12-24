@@ -33,7 +33,8 @@ html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echosty
     align-items: center;
     gap: 4px;
     height: auto;
-    margin: 8px 0 0 4px;
+    margin-block: 8px 0;
+    margin-inline: 4px 0;
     padding: 0;
     background: none;
     pointer-events: auto;
@@ -205,7 +206,7 @@ html.pt-chat #chat .mes .mes_reasoning_details {
 }
 
 html.pt-chat #chat .mes .mes_reasoning_details .mes_reasoning_summary {
-    margin-right: 0;
+    margin-inline-end: 0;
     align-items: center;
     transition: background-color var(--pt-dur-fast) var(--pt-ease);
 }
@@ -219,7 +220,8 @@ html.pt-chat #chat .mes .mes_reasoning_details .mes_reasoning_summary {
 html.pt-chat #chat .mes .mes_reasoning_header {
     gap: 8px;
     margin: 0;
-    padding: 8px 32px 8px 12px;
+    padding-block: 8px;
+    padding-inline: 12px 32px;
     border-radius: 0;
     background: transparent;
     color: var(--pt-text-secondary);
@@ -239,12 +241,12 @@ html.pt-chat #chat .mes .mes_reasoning_header::before {
 }
 
 html.pt-chat #chat .mes .mes_reasoning_details .mes_reasoning_arrow {
-    right: 12px;
+    inset-inline-end: 12px;
 }
 
 html.pt-chat #chat .mes .mes_reasoning_actions {
     gap: 4px;
-    padding-right: 8px;
+    padding-inline-end: 8px;
 }
 
 html.pt-chat #chat .mes .mes_reasoning_actions .mes_button {
@@ -400,7 +402,8 @@ html.pt-chat:not(.pt-editing) #chat .mes.pt-long:not([data-pt-editing]) .pt-more
 
 html.pt-on .pt-jump.pt-jump-new {
     width: auto;
-    padding: 0 16px 0 12px;
+    padding-block: 0;
+    padding-inline: 12px 16px;
     gap: 8px;
     border-color: transparent;
     border-radius: 999px;
@@ -441,7 +444,8 @@ html.pt-chat #chat .mes .mes_text pre > .pt-code-copy {
     justify-content: center;
     width: 36px;
     height: 36px;
-    margin: calc(-1 * var(--pt-space-1)) calc(-1 * var(--pt-space-1)) 0 var(--pt-space-2);
+    margin-block: calc(-1 * var(--pt-space-1)) 0;
+    margin-inline: var(--pt-space-2) calc(-1 * var(--pt-space-1));
     padding: 0;
     border: 1px solid var(--pt-border);
     border-radius: var(--pt-radius-sm);

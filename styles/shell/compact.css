@@ -59,7 +59,7 @@ html.pt-chat.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyl
 }
 
 html.pt-chat.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar {
-    margin-right: 8px;
+    margin-inline-end: 8px;
 }
 
 html.pt-chat.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .ch_name {

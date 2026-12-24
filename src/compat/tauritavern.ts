@@ -120,3 +120,51 @@ export async function bringTauriTavernMessage(id: number): Promise<HTMLElement |
 
 /** In that mode: only some of the chat's messages are on the page, with spacers for the rest. */
 export const chatIsWindowed = (chat: HTMLElement) => inTauriTavern() && chat.getElementsByTagName('tt-chat-spacer').length > 0;
+
+/**
+ * Its agent (TauriTavern 2.5.1) lives inside SillyTavern's Formatting page and covers it: the page shows one or the other, and
+ * the agent's own buttons change which. Pocket Tavern gives each a row and a page of its own (DESIGN.md → Key screens → AI):
+ * TT_AGENT is the page's id while the agent shows, FORMATTING_PAGE while the formatting does.
+ */
+export const TT_AGENT = 'tt-agent';
+export const FORMATTING_PAGE = 'advanced-formatting-button';
+const AGENT_PANEL = 'AdvancedFormatting';
+const agentButton = (name: 'advanced' | 'return') => document.querySelector(`#tt-assistant .ttia-${name}`);
+
+/** Whether the agent is here: TauriTavern adds it a moment after the start, and older ones have none. */
+export const hasTauriTavernAgent = () => !!agentButton('return');
+export const tauriTavernAgentShown = () => hasTauriTavernAgent() && document.getElementById(AGENT_PANEL)?.dataset.ttAssistant === 'assistant';
+
+/** Before one of the two pages opens: the agent or the formatting, by its own buttons. */
+export function pickTauriTavernAgent(pageId: string | null | undefined) {
+    if ((pageId !== TT_AGENT && pageId !== FORMATTING_PAGE) || !hasTauriTavernAgent()) return;
+    const agent = pageId === TT_AGENT;
+    if (agent !== tauriTavernAgentShown()) agentButton(agent ? 'return' : 'advanced')?.click();
+}
+
+let agentWatch: MutationObserver | null = null;
+/** Calls `changed` when the agent arrives and when the page changes from one to the other. Null stops, with the page as TauriTavern starts it. */
+export function watchTauriTavernAgent(changed: (() => void) | null) {
+    if (!changed) {
+        if (!agentWatch) return;
+        agentWatch.disconnect();
+        agentWatch = null;
+        pickTauriTavernAgent(TT_AGENT);
+        return;
+    }
+    const panel = document.getElementById(AGENT_PANEL);
+    if (agentWatch || !panel || !inTauriTavern()) return;
+    const state = () => (hasTauriTavernAgent() ? panel.dataset.ttAssistant : undefined);
+    let before = state();
+    const look = safe('TauriTavern agent', () => {
+        const mount = document.getElementById('tt-assistant');
+        // Its buttons are drawn a moment after its place is made.
+        if (mount && !hasTauriTavernAgent()) agentWatch?.observe(mount, { childList: true });
+        if (state() === before) return;
+        before = state();
+        changed();
+    });
+    agentWatch = new MutationObserver(look);
+    agentWatch.observe(panel, { childList: true, attributes: true, attributeFilter: ['data-tt-assistant'] });
+    look();
+}

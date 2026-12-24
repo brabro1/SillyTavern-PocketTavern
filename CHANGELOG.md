@@ -1,5 +1,20 @@
 # Changelog
 
+## 4.0.1
+
+Arabic reads as it should, on every page, and TauriTavern's Agent has a place of its own.
+
+### Both
+
+- **Arabic has new letters.** They are clear, even and joined in every weight, in place of the thin, broken ones the device picked. They are downloaded only when Arabic is on the screen.
+- **Arabic runs right to left everywhere.** SillyTavern's own pages, chats, popups and messages now start on the right: labels, switches, arrows, pictures and lists are on the side they belong. English names and sentences inside them keep their order.
+- **Arabic and English in one chat.** Each paragraph runs its own way, in any app language, with its full stop at its end.
+- **TauriTavern's Agent and Formatting each have a page.** Agent covered SillyTavern's Formatting page. It is now under **AI → Agent** on a phone and has its own place in the menu on a computer, and **Formatting** opens the templates again.
+
+### Phone
+
+- **Advanced definitions.** The buttons to expand a field and to read its help sit beside its name instead of under it.
+
 ## 4.0.0
 
 A new look for every page, an assistant that helps with characters, lorebooks and settings, and tools for the story itself. Your characters, chats and settings stay as they are. Pocket Tavern is now in beta.

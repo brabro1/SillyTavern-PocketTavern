@@ -254,7 +254,8 @@ html.pt-phone.pt-focus-mode .pt-focus-exit {
     gap: 12px;
     min-width: 0;
     height: 48px;
-    padding: 0 8px 0 4px;
+    padding-block: 0;
+    padding-inline: 4px 8px;
     border: 0;
     border-radius: var(--pt-radius-sm);
     background: transparent;
@@ -322,7 +323,7 @@ html.pt-shell .pt-appbar.pt-ab-page {
 .pt-ab-page.pt-ab-root .pt-ab-title {
     font-size: var(--pt-text-2xl);
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--pt-tracking));
 }
 
 .pt-ab-page .pt-ab-sub {
@@ -411,6 +412,11 @@ html.pt-shell.pt-keyboard.pt-tabs-tucked .pt-tabbar {
     font: inherit;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+}
+
+/* "AI" is two long words in Arabic: each tab takes the room its name needs. */
+html.pt-rtl.pt-phone .pt-tab {
+    flex-basis: auto;
 }
 
 .pt-tab-icon {

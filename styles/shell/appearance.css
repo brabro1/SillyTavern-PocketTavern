@@ -7,17 +7,17 @@
 
 /* Modern font: the phone's own UI font (Roboto / Google Sans on Android). */
 html.pt-font {
-    --mainFontFamily: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif !important;
+    --mainFontFamily: "Pocket Tavern Arabic", system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif !important;
 }
 
 /* Curated reading fonts for chat text (UI chrome stays crisp sans). */
 html.pt-chat[data-pt-font="serif"] #chat .mes .mes_text,
 html.pt-chat[data-pt-font="serif"] #send_textarea {
-    font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+    font-family: "Pocket Tavern Arabic", Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
 }
 
 html.pt-chat[data-pt-font="mono"] #chat .mes .mes_text {
-    font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+    font-family: "Pocket Tavern Arabic", ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
 }
 
 /* Theme backdrop replaces the chat background image with the theme's gradient. */
@@ -163,7 +163,7 @@ html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext) > input[
     content: '';
     position: absolute;
     top: calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2);
-    left: calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2);
+    inset-inline-start: calc((var(--pt-switch-h) - var(--pt-switch-knob)) / 2);
     width: var(--pt-switch-knob);
     height: var(--pt-switch-knob);
     border-radius: 999px;
@@ -181,6 +181,10 @@ html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext) > input[
 html.pt-touch .drawer-content label:is(.checkbox_label, .pt-setrow-ext) > input[type='checkbox']:not(.pt-switch):checked::before {
     background: var(--pt-on-accent);
     transform: translateX(calc(var(--pt-switch-w) - var(--pt-switch-h)));
+}
+
+html.pt-touch.pt-rtl .drawer-content label:is(.checkbox_label, .pt-setrow-ext) > input[type='checkbox']:not(.pt-switch):checked::before {
+    transform: translateX(calc(var(--pt-switch-h) - var(--pt-switch-w)));
 }
 
 html.pt-touch .drawer-content label.checkbox_label:has(> input[type='checkbox']) {

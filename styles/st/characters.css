@@ -77,7 +77,7 @@ html.pt-touch #form_character_search_form {
 
 html.pt-touch #character_search_bar {
     min-height: 46px;
-    padding-left: 16px;
+    padding-inline-start: 16px;
     border-radius: var(--pt-radius-sm);
 }
 
@@ -231,12 +231,16 @@ html.pt-charpage #character_search_bar {
     box-sizing: border-box;
     width: 100%;
     height: 46px;
-    padding-left: 40px;
+    padding-inline-start: 40px;
     background-image: var(--pt-search-icon);
     background-repeat: no-repeat;
     background-position: 14px center;
     background-size: 18px 18px;
     font-size: 16px;
+}
+
+html.pt-charpage.pt-rtl #character_search_bar {
+    background-position: right 14px center;
 }
 
 /* One row for the tool buttons and the sort menu. */
@@ -1236,7 +1240,7 @@ html.pt-charpage #avatar_controls .form_create_bottom_buttons_block > :is(#world
     content: '';
     position: absolute;
     top: 8px;
-    right: 8px;
+    inset-inline-end: 8px;
     width: 8px;
     height: 8px;
     border-radius: 999px;

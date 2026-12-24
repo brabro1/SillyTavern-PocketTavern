@@ -70,7 +70,7 @@ html.pt-chat #chat .mes .avatar > .missing-avatar[data-pt-initials] {
     font-size: 14px;
     font-weight: 700;
     line-height: 1;
-    letter-spacing: 0.02em;
+    letter-spacing: calc(0.02em * var(--pt-tracking));
 }
 
 html.pt-chat #chat .mes .avatar > .missing-avatar[data-pt-initials]::before {
@@ -89,7 +89,7 @@ html.pt-chat body:is(.square-avatars, .rounded-avatars, .big-avatars) #chat .mes
 
 html.pt-chat #chat .mes_block {
     min-width: 0;
-    padding-left: 12px;
+    padding-inline-start: 12px;
 }
 
 html.pt-chat #chat .ch_name {
@@ -100,7 +100,7 @@ html.pt-chat #chat .ch_name {
 html.pt-chat #chat .ch_name .name_text {
     font-size: 1em;
     font-weight: 700;
-    letter-spacing: 0.01em;
+    letter-spacing: calc(0.01em * var(--pt-tracking));
 }
 
 /* SillyTavern's model icon beside the name ("?" for a custom source) took the name's
@@ -110,7 +110,7 @@ html.pt-chat #chat .ch_name .timestamp-icon {
 }
 
 html.pt-chat #chat .ch_name .timestamp {
-    margin-left: 8px;
+    margin-inline-start: 8px;
     color: var(--pt-text-muted);
     font-size: 0.74em;
     font-variant-numeric: tabular-nums;
@@ -335,7 +335,8 @@ html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echosty
     align-self: center;
     width: 36px;
     height: 36px;
-    margin: 0 12px 0 0;
+    margin-block: 0;
+    margin-inline: 0 12px;
 }
 
 html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar img {
@@ -428,7 +429,8 @@ html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echosty
 }
 
 html.pt-chat:not(.pt-editing) #chat .mes .mesAvatarWrapper > :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
-    margin: 8px 8px 0 0;
+    margin-block: 8px 0;
+    margin-inline: 0 8px;
     padding: 0;
     color: var(--pt-text-muted);
     font-size: 12px;

@@ -14,6 +14,10 @@ The line icons in `src/ui/icons.ts` follow the Lucide icon set (https://lucide.d
 
 Portions derived from Feather (https://feathericons.com) are under the MIT License, Copyright (c) 2013-2022 Cole Bemis.
 
+## IBM Plex Sans Arabic
+
+The Arabic letters (`assets/fonts/`) are IBM Plex Sans Arabic (https://github.com/IBM/plex), Copyright © 2017 IBM Corp. with Reserved Font Name "Plex", distributed under the SIL Open Font License 1.1. The full licence is in [assets/fonts/LICENSE](assets/fonts/LICENSE).
+
 ## SillyTavern-WorldInfo-Workspace
 
 The assistant follows the idea of [SillyTavern-WorldInfo-Workspace](https://github.com/Alamion/SillyTavern-WorldInfo-Workspace) by Alamion, and the way it reads the AI's answers (`src/features/assistant/answer.ts`) is adapted from its code, which is distributed under the MIT License:

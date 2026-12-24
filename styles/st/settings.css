@@ -133,7 +133,7 @@ html.pt-on .pt-width-row input.pt-width-range[type='range']:focus-visible {
 }
 
 .pt-settings .pt-status-line.pt-status-active {
-    border-left: 3px solid var(--pt-accent);
+    border-inline-start: 3px solid var(--pt-accent);
 }
 
 .pt-settings .pt-field {
@@ -230,7 +230,8 @@ html.pt-on #rm_extensions_block > .extensions_block > .flex-container:has(> #ext
     align-items: center;
     gap: 8px;
     margin: 0 16px 8px;
-    padding: 0 0 0 12px;
+    padding-block: 0;
+    padding-inline: 12px 0;
     border: 1px solid var(--pt-border);
     border-radius: var(--pt-radius-sm);
     background: var(--pt-surface);

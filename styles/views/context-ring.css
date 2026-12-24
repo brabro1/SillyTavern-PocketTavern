@@ -102,7 +102,7 @@
     font-size: 12px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--pt-tracking));
 }
 
 .pt-ctx-warn .pt-ctx-num {

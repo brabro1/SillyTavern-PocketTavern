@@ -51,8 +51,11 @@
     --pt-field: var(--pt-surface);
     --pt-shadow-field: inset 0 0 0 0 transparent;
     /* The interface font, used by every page, SillyTavern's own included (styles/shell/foundation.css). The
-       reading font is SillyTavern's, or the one chosen in Settings → Messages, and is only for messages. */
-    --pt-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+       reading font is SillyTavern's, or the one chosen in Settings → Messages, and is only for messages.
+       "Pocket Tavern Arabic" (styles/fonts.css) only has Arabic letters, so it goes first. */
+    --pt-font-ui: "Pocket Tavern Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    /* Every letter-spacing is multiplied by this: 0 in Arabic, whose letters join and come apart when spaced. */
+    --pt-tracking: 1;
     /* Type scale (DESIGN.md, section 2): every font size is one of these. */
     --pt-text-xs: 12px;
     --pt-text-sm: 14px;

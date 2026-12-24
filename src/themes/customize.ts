@@ -40,11 +40,13 @@ const CORNERS_MIN = 4;
 const CORNERS_MAX = 24;
 const SNIPPET_MAX = 100000;
 
+/** Only has Arabic letters (styles/fonts.css), so it comes first and the rest of the text is in the next one. */
+const ARABIC_FONT = '"Pocket Tavern Arabic"';
 const SYSTEM_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif';
 const FONTS: Record<string, string> = {
-    rounded: `ui-rounded, "SF Pro Rounded", Nunito, Quicksand, "Varela Round", ${SYSTEM_FONT}`,
-    serif: 'ui-serif, "Iowan Old Style", Charter, Georgia, Cambria, serif',
-    mono: 'ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace',
+    rounded: `${ARABIC_FONT}, ui-rounded, "SF Pro Rounded", Nunito, Quicksand, "Varela Round", ${SYSTEM_FONT}`,
+    serif: `${ARABIC_FONT}, ui-serif, "Iowan Old Style", Charter, Georgia, Cambria, serif`,
+    mono: `${ARABIC_FONT}, ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace`,
 };
 
 /** A setting, or its default when missing or not one of its choices. */
@@ -89,7 +91,7 @@ function lookCss(settings: LookSettings, light: boolean) {
     const s = shadows(lookValue(settings, 'depth'), light);
     const font = lookValue(settings, 'uiFont');
     const name = cleanFontName(lookValue(settings, 'uiFontName'));
-    const family = font === 'custom' ? (name ? `"${name}", ${SYSTEM_FONT}` : '') : FONTS[font as string] ?? '';
+    const family = font === 'custom' ? (name ? `"${name}", ${ARABIC_FONT}, ${SYSTEM_FONT}` : '') : FONTS[font as string] ?? '';
     // Two attributes beat a Pocket Tavern theme's own shadows (html.pt-on.pt-themed), which load before this.
     return `html.pt-on[data-pt-depth][data-pt-edges] {
     --pt-radius: ${corners}px;

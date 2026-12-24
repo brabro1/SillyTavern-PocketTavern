@@ -75,6 +75,9 @@ const cssOptions = {
     entryPoints: { style: 'styles/index.css' },
     outdir: 'dist',
     entryNames: '[name]',
+    // The Arabic letters (styles/fonts.css): a file each, downloaded only when a page shows Arabic.
+    loader: { '.woff2': 'file' },
+    assetNames: '[name]-[hash]',
     banner: { css: `/* ${BANNER} */` },
 };
 
@@ -107,13 +110,13 @@ async function buildAll() {
 
 if (verify) {
     const results = await buildAll();
-    const built = new Map(results.flatMap(result => result.outputFiles).map(file => [relative(OUT, file.path), file.text]));
+    const built = new Map(results.flatMap(result => result.outputFiles).map(file => [relative(OUT, file.path), Buffer.from(file.contents)]));
     const onDisk = await filesInDist();
     const problems = [];
-    for (const [file, text] of built) {
-        const disk = await readFile(join(OUT, file), 'utf8').catch(() => null);
+    for (const [file, bytes] of built) {
+        const disk = await readFile(join(OUT, file)).catch(() => null);
         if (disk === null) problems.push(`missing: dist/${file}`);
-        else if (disk !== text) problems.push(`out of date: dist/${file}`);
+        else if (!disk.equals(bytes)) problems.push(`out of date: dist/${file}`);
     }
     for (const file of onDisk) if (!built.has(file)) problems.push(`not made by the build: dist/${file}`);
     if (problems.length) {

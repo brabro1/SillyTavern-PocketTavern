@@ -416,7 +416,7 @@ html.pt-personapage #user_avatar_block.gridView .avatar-container .ch_name {
     color: #fff;
     font-size: 14px;
     font-weight: 700;
-    text-align: left;
+    text-align: start;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
@@ -435,7 +435,7 @@ html.pt-personapage #user_avatar_block.gridView .avatar-container.selected {
 html.pt-personapage #user_avatar_block.gridView .avatar-container .avatar_container_states {
     position: absolute;
     top: 6px;
-    left: 6px;
+    inset-inline-start: 6px;
     gap: 4px;
 }
 
@@ -447,7 +447,7 @@ html.pt-personapage #user_avatar_block.gridView .avatar-container .avatar_state 
 html.pt-personapage #user_avatar_block .pt-default-badge {
     position: absolute;
     top: 6px;
-    right: 6px;
+    inset-inline-end: 6px;
     z-index: 1;
     display: inline-flex;
     align-items: center;
@@ -574,7 +574,7 @@ html.pt-personapage #persona_controls #persona_lore_button.world_set::after {
     content: '';
     position: absolute;
     top: 8px;
-    right: 8px;
+    inset-inline-end: 8px;
     width: 8px;
     height: 8px;
     border-radius: 999px;

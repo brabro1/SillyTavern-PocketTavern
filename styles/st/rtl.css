@@ -1,0 +1,75 @@
+/* Right to left (DESIGN.md → Right-to-left): SillyTavern's own screens, which name a left or a right side in many
+   places. styles/shell/app-and-rtl.css turns the page around; this puts the rest on its other side. */
+
+/* In every language: each paragraph of a message, and what you write, runs the way its own first letter does, so
+   Arabic in an English chat (and the other way round) reads right, with its full stop at its end. */
+html.pt-chat #chat .mes_text,
+html.pt-chat #chat .mes_text :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th),
+html.pt-chat #chat .edit_textarea,
+html.pt-chat #send_textarea {
+    text-align: start;
+    unicode-bidi: plaintext;
+}
+
+/* SillyTavern's pages: everything starts on the right, and a text in English keeps its own order there (its full
+   stop and brackets were on the wrong side). Only what holds a text of its own: a word inside a sentence belongs to
+   the sentence ("Tokens: 18" came out backwards). */
+html.pt-rtl :is(.drawer-content, #character_popup, #select_chat_popup, #completion_prompt_manager_popup),
+html.pt-rtl.pt-on .drawer-content :is(h3, h4),
+html.pt-rtl :is(.drawer-content, .popup, #character_popup) :is(.justifyLeft, .textAlignLeft, .range-block-title:not(.justifyCenter), #version_display, .toggle-description, .pt-help, .oneline-dropdown > label, select) {
+    text-align: right;
+}
+
+html.pt-rtl :is(.drawer-content, .popup, #character_popup, #select_chat_popup, #completion_prompt_manager_popup) :is(div, p, small, label, li, h1, h2, h3, h4, h5, td, th, select, textarea, input, .ch_name, .name_text, .checkbox_label > span, .flex-container > span, .completion_prompt_manager_prompt_name),
+html.pt-rtl :is(#chat, #form_sheld) :is(.name_text, .pt-persona-name) {
+    unicode-bidi: plaintext;
+}
+
+/* What you write in follows the text itself. */
+html.pt-rtl :is(.drawer-content, .popup, #character_popup, #select_chat_popup, #completion_prompt_manager_popup) :is(textarea, input[type='text'], input[type='search'], input[type='url'], input:not([type])) {
+    text-align: start;
+}
+
+/* Pocket Tavern's own rows and titles: a name in English sits beside its picture, on the right. */
+html.pt-rtl :is(.pt-rc-title, .pt-bubble-text, .pt-list-header, .pt-list-row-title, .pt-overlay-title, .pt-overlay-subtitle, .pt-hero-card-name, .pt-hero-card-line, .pt-lore-row-name, .pt-lore-row-says, .pt-lore-folder-name, .pt-ai-status-api, .pt-ai-status-model, .pt-idea-what)[dir='auto'] {
+    text-align: right;
+}
+
+/* A name, a model or a text of theirs in a row keeps its own order, and is cut at its own end. */
+html.pt-rtl :is(.pt-list-row-title, .pt-list-row-subtitle, .pt-list-row-value, .pt-persona-card-desc),
+html.pt-rtl .pt-row-text > small {
+    text-align: right;
+    unicode-bidi: plaintext;
+}
+
+/* SillyTavern's spacing helpers, on their other side. */
+html.pt-rtl .marginLeft5 {
+    margin-inline: 4px 0;
+}
+
+html.pt-rtl .marginRight5 {
+    margin-inline: 0 4px;
+}
+
+html.pt-rtl .drawer-content .toggle-description {
+    margin-inline: 0 16px;
+}
+
+html.pt-rtl .drawer-content .range-block-counter {
+    margin-inline: 4px 0;
+}
+
+html.pt-rtl #completion_prompt_manager #completion_prompt_manager_list .prompt_manager_prompt_controls > span {
+    margin-inline: 8px 0;
+}
+
+html.pt-rtl.pt-touch #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt:has(.drag-handle) {
+    padding-inline-end: 0;
+}
+
+/* The versions' arrows of a message, and Back in a character's card, point the way they go. */
+html.pt-rtl #rm_button_back,
+html.pt-rtl.pt-chat #chat .mes > .swipe_left,
+html.pt-rtl.pt-chat #chat .mes > .swipeRightBlock .swipe_right {
+    scale: -1 1;
+}

@@ -30,12 +30,12 @@
     transform: rotate(90deg);
 }
 
-.pt-fold-head:dir(rtl) .pt-fold-chevron,
+html.pt-rtl .pt-fold-head .pt-fold-chevron,
 [dir="rtl"] .pt-fold-head .pt-fold-chevron {
     transform: scaleX(-1);
 }
 
-.pt-fold-head[aria-expanded="true"]:dir(rtl) .pt-fold-chevron,
+html.pt-rtl .pt-fold-head[aria-expanded="true"] .pt-fold-chevron,
 [dir="rtl"] .pt-fold-head[aria-expanded="true"] .pt-fold-chevron {
     transform: scaleX(-1) rotate(90deg);
 }

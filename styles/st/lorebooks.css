@@ -94,7 +94,8 @@ html.pt-on[data-pt-wi="settings"] #WorldInfo #wiSliders > * {
 .pt-chip-text {
     align-self: center;
     min-width: 0;
-    padding: 8px 4px 8px 16px;
+    padding-block: 8px;
+    padding-inline: 16px 4px;
     line-height: 1.25;
     overflow-wrap: anywhere;
 }

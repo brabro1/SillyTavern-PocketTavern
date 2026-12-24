@@ -103,7 +103,7 @@
     --pt-track: linear-gradient(to right, var(--pt-accent) var(--pt-fill, 0%), var(--pt-track-bg) var(--pt-fill, 0%));
 }
 
-.pt-slider[type="range"]:dir(rtl),
+html.pt-rtl .pt-slider[type="range"],
 [dir="rtl"] .pt-slider[type="range"] {
     --pt-track: linear-gradient(to left, var(--pt-accent) var(--pt-fill, 0%), var(--pt-track-bg) var(--pt-fill, 0%));
 }

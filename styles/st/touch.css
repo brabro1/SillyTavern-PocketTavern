@@ -88,6 +88,12 @@ html.pt-touch .drawer-content h4 {
     text-align: start;
 }
 
+/* A field's name and its Expand and help buttons share a line (SillyTavern stacks them on a phone). */
+html.pt-touch #character_popup h4.flex-container {
+    flex-flow: row wrap;
+    align-items: center;
+}
+
 html.pt-touch .drawer-content small,
 html.pt-touch .drawer-content .toggle-description {
     line-height: 1.35;
@@ -195,9 +201,10 @@ html.pt-touch .drawer-content .flexFlowColumn.pt-range-col .neo-range-input {
 
 html.pt-touch #clickSlidersTips {
     position: static;
-    padding: 4px 32px 8px 12px;
+    padding-block: 4px 8px;
+    padding-inline: 12px 32px;
     font-size: 12px;
-    text-align: left;
+    text-align: start;
 }
 
 html.pt-touch .drawer-content .range-block {
@@ -209,7 +216,7 @@ html.pt-touch .drawer-content .range-block {
 html.pt-touch .drawer-content .range-block-title {
     justify-content: flex-start;
     font-size: 0.95em;
-    text-align: left;
+    text-align: start;
 }
 
 html.pt-touch .drawer-content .range-block-range-and-counter {

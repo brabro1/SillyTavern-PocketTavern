@@ -128,6 +128,71 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             is(await inside(), 'the controls did not come back with Pocket Tavern');
         });
 
+        // Its agent, as TauriTavern 2.5.1 adds it to SillyTavern's Formatting page: a place at the top, its own styles, and
+        // its two buttons that change what the page shows.
+        await step('its agent: a row and a page of its own beside Formatting, and gone back to how it was when Pocket Tavern is off', async () => {
+            const row = name => page.locator('#pt-page .pt-list-row', { has: page.locator('.pt-list-row-title', { hasText: new RegExp(`^${name}$`) }) });
+            const pick = async name => {
+                if (phone) { await tab('pt-ai'); await tab('pt-ai'); await row(name).click(); } else await tab(name === 'Agent' ? 'tt-agent' : 'advanced-formatting-button');
+                await page.waitForTimeout(700);
+            };
+            const shows = () => page.evaluate(() => ({
+                page: document.documentElement.dataset.ptPage, title: document.querySelector('.pt-ab-title').textContent, mode: document.getElementById('AdvancedFormatting').dataset.ttAssistant,
+                agent: document.querySelector('#tt-assistant .ttia-assistant').checkVisibility(), rows: !!document.querySelector('#AdvancedFormatting > .pt-set-home')?.checkVisibility(),
+                own: ['.ttia-return', '.ttia-advanced', '.ttia-close'].some(name => document.querySelector(`#tt-assistant ${name}`).checkVisibility()),
+            }));
+            if (phone) { await tab('pt-ai'); is(!await row('Agent').count(), 'a row for an agent that is not there'); }
+            else is(!await page.locator('.pt-tab[data-tab="tt-agent"]').count(), 'a place for an agent that is not there');
+            await page.evaluate(() => {
+                document.head.append(Object.assign(document.createElement('style'), { id: 'ttia-css', textContent: `
+                    #AdvancedFormatting[data-tt-assistant="assistant"] > :not(#tt-assistant) { display: none !important; }
+                    #AdvancedFormatting[data-tt-assistant="assistant"] { padding: 0; flex-direction: column; height: 100dvh; overflow: hidden; }
+                    #AdvancedFormatting[data-tt-assistant="assistant"].openDrawer { display: flex; }
+                    #tt-assistant [hidden] { display: none !important; }` }));
+                const panel = document.getElementById('AdvancedFormatting');
+                const mount = Object.assign(document.createElement('div'), { id: 'tt-assistant' });
+                panel.prepend(mount);
+                panel.dataset.ttAssistant = 'assistant';
+                // Its inside is drawn a moment later.
+                setTimeout(() => {
+                    mount.innerHTML = '<div class="ttia-root"><button class="ttia-return" hidden>Back</button><div class="ttia-assistant"><div class="ttia-header-actions"><button class="ttia-advanced">Advanced</button><button class="ttia-icon-button ttia-close">x</button></div><p>The agent</p></div></div>';
+                    const set = mode => { panel.dataset.ttAssistant = mode; mount.querySelector('.ttia-return').hidden = mode === 'assistant'; mount.querySelector('.ttia-assistant').hidden = mode !== 'assistant'; };
+                    mount.querySelector('.ttia-return').addEventListener('click', () => set('assistant'));
+                    mount.querySelector('.ttia-advanced').addEventListener('click', () => set('advanced'));
+                }, 200);
+            });
+            await page.waitForTimeout(700);
+            for (const name of ['Agent', 'Formatting', 'Agent']) {
+                await pick(name);
+                const now = await shows();
+                const agent = name === 'Agent';
+                is(now.title === name && now.agent === agent && now.rows === !agent && !now.own && now.page === (agent ? 'tt-agent' : 'advanced-formatting-button'), `${name}: ${JSON.stringify(now)}`);
+                await page.screenshot({ path: `${OUT}/${layout}-${name.toLowerCase()}.png` });
+            }
+            is(await back() === true, 'Back did nothing on the agent');
+            is((await where()).page === (phone ? 'pt-ai' : ''), `Back from the agent went to ${(await where()).page}`);
+            if (!phone) {
+                // A window with the formatting makes room for the agent, which is never in one.
+                await pick('Formatting');
+                await page.locator('.pt-ab-popout:visible').click();
+                await page.waitForTimeout(500);
+                is(await page.locator('.pt-win').count() === 1, 'Formatting did not open in a window');
+                await pick('Agent');
+                const now = await shows();
+                is(!await page.locator('.pt-win').count() && now.agent && now.page === 'tt-agent', `after the window: ${JSON.stringify(now)}`);
+                is(!await page.locator('.pt-ab-popout:visible').count(), 'the agent can be put in a window');
+            }
+            await pick('Formatting');
+            await mode('never');
+            await page.waitForFunction(() => !document.documentElement.classList.contains('pt-on'));
+            is(await page.evaluate(() => document.getElementById('AdvancedFormatting').dataset.ttAssistant === 'assistant'), 'the page is not as the app starts it');
+            await mode('always');
+            await page.waitForFunction(() => document.documentElement.classList.contains('pt-on'));
+            await page.evaluate(() => { document.getElementById('tt-assistant').remove(); document.getElementById('ttia-css').remove(); delete document.getElementById('AdvancedFormatting').dataset.ttAssistant; });
+            await page.waitForTimeout(500);
+            if (!phone) is(!await page.locator('.pt-tab[data-tab="tt-agent"]').count(), 'its place stays when it is gone');
+        });
+
         await step('no errors from Pocket Tavern', async () => is(!errors.length, errors.join(' | ')));
     } finally {
         await mode(started);

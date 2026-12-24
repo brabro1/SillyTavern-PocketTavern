@@ -11,6 +11,7 @@ import { currentLang, isRtl, t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { PROMPT_MANAGER_POPUP } from '../st/selectors.ts';
+import { FORMATTING_PAGE, pickTauriTavernAgent, TT_AGENT } from '../compat/tauritavern.ts';
 import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import { isOwnPage, pageSpec } from './page.ts';
 
@@ -375,6 +376,9 @@ function attachStDrawer(win: FloatingWin, pageId: string, drawer: HTMLElement, s
 /** Navigates a floating window in-place between ANY Pocket Tavern own page and SillyTavern drawer. */
 function navigateWindow(win: FloatingWin, nextId: string, { pushHistory = true } = {}) {
     if (!win || !wins.has(win.id) || !nextId) return false;
+    // TauriTavern's agent only draws in its own open page, never in a window.
+    if (nextId === TT_AGENT) return false;
+    if (nextId === FORMATTING_PAGE) pickTauriTavernAgent(nextId);
     if (win.currentPageId === nextId) {
         updateWinHeader(win);
         focusFloatingWindow(win.id);
@@ -614,7 +618,8 @@ function hideDragGhost() {
 export function openFloatingWindow(rawId: string, opts: { snap?: 'right'; dropPoint?: { x: number; y: number } | null } = {}) {
     if (!deps?.active?.() || !deps?.isWide?.()) return null;
     const id = resolveWindowPageId(rawId);
-    if (!id) return null;
+    if (!id || id === TT_AGENT) return null;
+    pickTauriTavernAgent(id);
 
     // Already open as a floating window? Focus, un-collapse, and reposition if dropped somewhere new.
     const existing = wins.get(id) ?? [...wins.values()].find(w => w.currentPageId === id);

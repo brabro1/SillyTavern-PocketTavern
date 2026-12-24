@@ -167,7 +167,8 @@ try {
     if (CHANGES.length > 6) problems.push(`changelog.ts keeps ${CHANGES.length} releases (6 at most)`);
     for (const [where, text] of [['the newest CHANGELOG.md section', forUsers], ["the newest What's new", whatsNew.join('\n')]]) {
         for (const rule of [HYPE, PROCESS]) {
-            const found = text.match(rule);
+            // "Agent" with a capital is a name on the screen (TauriTavern's), not a word about our work.
+            const found = text.replace(/\bAgent\b/g, '').match(rule);
             if (found) problems.push(`${where}: "${found[0]}"`);
         }
         const code = [...text.matchAll(/`([^`\n]+)`/g)].map(match => match[1]).find(inside => INTERNAL.test(inside));

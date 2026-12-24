@@ -13,8 +13,10 @@
     height: 40px;
     min-height: 40px;
     position: relative;
-    margin: 0 4px 0 1px;
-    padding: 0 12px 0 4px;
+    margin-block: 0;
+    margin-inline: 1px 4px;
+    padding-block: 0;
+    padding-inline: 4px 12px;
     border: 1px solid var(--pt-border);
     border-radius: 999px;
     background: var(--pt-surface-elevated);
@@ -59,7 +61,7 @@
 }
 
 .pt-persona-chip:has(.pt-persona-name:empty) {
-    padding-right: 4px;
+    padding-inline-end: 4px;
 }
 
 /* Never squeezed under its picture, and never narrower than a 44px tap target. */

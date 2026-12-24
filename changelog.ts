@@ -1,6 +1,14 @@
 /** Shown in Settings → About → What's new, and once after each update. Newest first; the last six releases (AGENTS.md → 8.1). */
 export const CHANGES = [
     {
+        version: '4.0.1',
+        items: [
+            "Arabic has new, clear letters, and every page now runs right to left, SillyTavern's own pages too.",
+            "Arabic and English can share a chat: each paragraph runs its own way, in any app language.",
+            "In TauriTavern, its Agent and Formatting each have a page: on a phone both are under AI, and on a computer both are in the menu.",
+        ],
+    },
+    {
         version: '4.0.0',
         items: [
             "A new, quieter look on every page. Prefer cards around messages? Settings → Messages → Chat look has them. Settings → Appearance → Style has Picture first, with large pictures.",
@@ -45,15 +53,6 @@ export const CHANGES = [
             "Surfaces stand apart by soft shadows instead of outlines (Settings → Interface → Edges brings lines back), and each reply shows the model that wrote it.",
             "Group chats open reliably from Chats and Search (#43), a group's tools are labelled buttons (#44), and the Draft helper copes with big roleplay presets.",
             "On a computer, the panel's edge has a grip you can see and drag.",
-        ],
-    },
-    {
-        version: '3.4.0',
-        items: [
-            "On a computer, drag a rail icon or a panel's header out over the chat, or click Pop out, to open places in floating windows you can move, resize and dock back.",
-            "Every API shares one presets card with labelled Save, Save as and Rename, and sliders have a clear track with their value beside them.",
-            "Every setting, in Pocket Tavern and in SillyTavern's settings, has a short line saying what it does.",
-            "On a phone, scrollbars no longer flash while a reply is written (#41). On a computer, the message editor stays inside the chat (#42).",
         ],
     },
 ];

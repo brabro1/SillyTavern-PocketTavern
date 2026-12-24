@@ -137,7 +137,7 @@ dialog.pt-start::backdrop {
 }
 
 .pt-start-key {
-    letter-spacing: 0.04em;
+    letter-spacing: calc(0.04em * var(--pt-tracking));
 }
 
 .pt-start-me {

@@ -51,7 +51,7 @@
     transform: translateX(calc(var(--pt-switch-w) - var(--pt-switch-h)));
 }
 
-.pt-toggle[aria-checked="true"]:dir(rtl) .pt-toggle-knob,
+html.pt-rtl .pt-toggle[aria-checked="true"] .pt-toggle-knob,
 [dir="rtl"] .pt-toggle[aria-checked="true"] .pt-toggle-knob {
     transform: translateX(calc(var(--pt-switch-h) - var(--pt-switch-w)));
 }
