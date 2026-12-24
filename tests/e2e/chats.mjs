@@ -656,6 +656,17 @@ const home = document.getElementById('pt-home');
                 const on = await look();
                 if (!on.image || !on.dim || on.left || on.top || Math.abs(on.width - on.window) > 1 || /rgba\(0, 0, 0, 0\)/.test(on.sheet)) throw new Error(`on: ${JSON.stringify(on)}`);
                 await page.screenshot({ path: `${OUT}/${layout}-home-picture.png` });
+                if (phone) {
+                    const field = await page.evaluate(() => {
+                        const strip = document.querySelector('#pt-page .pt-chats-search');
+                        const body = strip.closest('.pt-page-body');
+                        body.scrollTop = 200;
+                        const gap = strip.querySelector('.pt-search-box').getBoundingClientRect().top - body.getBoundingClientRect().top;
+                        body.scrollTop = 0;
+                        return { strip: getComputedStyle(strip).backgroundColor, box: getComputedStyle(strip.querySelector('.pt-search-box')).backgroundColor, gap: Math.round(gap) };
+                    });
+                    if (field.strip !== 'rgba(0, 0, 0, 0)' || /, 0\)$/.test(field.box) || Math.abs(field.gap) > 1) throw new Error(`the search field does not float on the picture: ${JSON.stringify(field)}`);
+                }
                 await set({ bgOnHome: false });
                 const off = await look();
                 if (off.image || off.css || !await page.evaluate(() => document.documentElement.classList.contains('pt-glass'))) throw new Error(`off: ${JSON.stringify(off)}`);

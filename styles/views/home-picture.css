@@ -34,6 +34,24 @@ html.pt-phone.pt-home-picture .pt-page[data-page="pt-chats"]::before {
     left: 0;
 }
 
+/* The search field floats on the picture, as wide as the lists: no strip of the page's colour behind it. It is solid,
+   since the lists go by under it. */
+html.pt-phone.pt-home-picture .pt-page[data-page="pt-chats"] .pt-chats-search {
+    /* While the lists scroll the field stands right under the bar, so nothing shows between the two. */
+    top: calc(-2 * var(--pt-space-2));
+    margin-block-end: calc(-1 * var(--pt-space-4));
+    padding-inline: calc(var(--pt-edge) - var(--pt-space-3));
+    background: none;
+    pointer-events: none;
+}
+
+html.pt-phone.pt-home-picture .pt-page[data-page="pt-chats"] .pt-chats-search > .pt-search-box {
+    border-radius: var(--pt-radius);
+    background: linear-gradient(var(--pt-surface), var(--pt-surface)) var(--pt-bg);
+    box-shadow: var(--pt-shadow-raise);
+    pointer-events: auto;
+}
+
 /* The lists are sheets of the page's colour on it, reaching past their words as a pressed row does. */
 html.pt-home-picture :is(.pt-home, .pt-page[data-page="pt-chats"]) .pt-chats-results {
     gap: var(--pt-space-4);
