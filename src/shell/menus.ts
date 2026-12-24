@@ -12,8 +12,8 @@ import { cancelDraft, canUndo, cycleWritingAs, draftRunning, isDrafting, preview
 import { openTranslateSheet } from '../features/translate.ts';
 import { isFocusMode, toggleFocusMode } from './app-shell.ts';
 import { closeSheet, currentSheet, MenuSheet, showSheet } from './sheet.ts';
-import { openPage } from './pages.ts';
-import { aiQuickRows } from '../st/ai.ts';
+import { comeBackFrom, openPage } from './pages.ts';
+import { aiQuickRows, openPresetsOn, promptsOffered } from '../st/ai.ts';
 import { activeLorebookScopes, lorebookList, openLorebookScope } from '../st/lorebooks.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { chatMenu } from '../views/chat-menu.ts';
@@ -130,6 +130,12 @@ export async function openDraftPreview() {
     }));
 }
 
+/** The preset's prompts from the open chat: Back returns to the chat. */
+export function openPromptsFromChat() {
+    comeBackFrom('ai-config-button', '');
+    openPresetsOn('prompts');
+}
+
 /** The + menu (src/views/plus-menu.ts): SillyTavern's ☰ and wand items, and other extensions' tools. */
 function openPlusMenu(anchor: HTMLElement) {
     const options = document.getElementById('options');
@@ -176,6 +182,16 @@ function openPlusMenu(anchor: HTMLElement) {
                 requestAnimationFrame(safe(SOURCE, () => row.pick()));
             },
         })),
+        promptsOffered() ? {
+            icon: 'list',
+            label: 'Prompts',
+            value: '',
+            page: true,
+            run: () => {
+                closeSheet(true);
+                requestAnimationFrame(safe(SOURCE, openPromptsFromChat));
+            },
+        } : null,
         (() => {
             const books = lorebookList();
             const scopes = activeLorebookScopes();

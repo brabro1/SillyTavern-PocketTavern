@@ -13,7 +13,7 @@ import type { Move } from '../shell/moves.ts';
 import { closeSheet, currentSheet } from '../shell/sheet.ts';
 import { isScene, sceneKnown, toggleScene } from '../features/scene.ts';
 import { attachRailTabDrag, attachSidebarHeaderDrag, closeFloatingWindow, floatingTabIds, focusFloatingWindow, isFloatingWindowOpen, openFloatingWindow, syncFloatingWindowHeaders, teardownFloatingWindows, wasRecentWindowDrag } from '../shell/windows.ts';
-import { leavePromptEditor, promptEditor, promptEditorMode, promptEditorOpen, promptFull, setPromptFull, syncPresetTabs } from '../st/ai.ts';
+import { leavePromptEditor, promptEditor, promptEditorMode, promptEditorOpen, promptFull, setPromptFull, promptsOffered, syncPresetTabs } from '../st/ai.ts';
 import { checkCardPeek, characterTarget, editCharacter, openCharacterPage, syncCharacterPage } from '../st/characters.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { closeLoreEntry, editedLorebook, openLoreEntry, syncLorebookMode, wiPage } from '../st/lorebooks.ts';
@@ -34,7 +34,7 @@ import { safe } from '../core/lifecycle.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'app shell';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'EASE' | 'active' | 'askAboutReplies' | 'askAnything' | 'buzz' | 'context' | 'isConnected' | 'isWide' | 'lorebookUiOn' | 'motionAllowed' | 'settings' | 'ui' | 'chatsHome' | 'endStartWindow' | 'ensureHomeSoon' | 'openChatMenu' | 'syncThemeNotes'> = null!;
+let deps: Pick<AppDeps, 'EASE' | 'active' | 'askAboutReplies' | 'askAnything' | 'buzz' | 'context' | 'isConnected' | 'isWide' | 'lorebookUiOn' | 'motionAllowed' | 'settings' | 'ui' | 'chatsHome' | 'endStartWindow' | 'ensureHomeSoon' | 'openChatMenu' | 'openPromptsFromChat' | 'syncThemeNotes'> = null!;
 
 export function setupAppShell(supplied: typeof deps) {
     deps = supplied;
@@ -141,6 +141,8 @@ class Shell {
     declare deskFocus: HTMLElement;
     declare deskScene: HTMLElement;
     declare sceneBtn: HTMLElement;
+    declare promptsBtn: HTMLElement;
+    declare deskPrompts: HTMLElement;
     declare deskWho: HTMLElement;
     declare deskTitle: HTMLElement;
     declare deskAvatar: HTMLElement;
@@ -304,6 +306,10 @@ class Shell {
         const sceneButton = () => h('button', { type: 'button', class: 'pt-ab-btn pt-ab-scene', hidden: true, onclick: toggleScene });
         this.sceneBtn = sceneButton();
         this.deskScene = sceneButton();
+        // The preset's prompts, for people who change them often (a switch, off at first).
+        const promptsButton = () => h('button', { type: 'button', class: 'pt-ab-btn pt-ab-prompts', hidden: true, 'aria-label': t('Prompts'), title: t('Prompts'), onclick: () => deps.openPromptsFromChat() }, [deps.ui('list')]);
+        this.promptsBtn = promptsButton();
+        this.deskPrompts = promptsButton();
         // The chat's ⋯ menu: everything about the open chat (DESIGN.md → The chat).
         this.menu = h('button', {
             type: 'button',
@@ -337,7 +343,7 @@ class Shell {
         // - deskChat keeps the open chat's own header visible over the chat while another panel is open.
         this.panelSlotTitle = h('span', { class: 'pt-ab-panel-title', text: 'Chats' });
         this.panelSlot = h('div', { class: 'pt-ab-panel-slot' }, [this.panelSlotTitle, this.panelPopout]);
-        this.mainSlot = h('div', { class: 'pt-ab-main' }, [this.back, this.home, this.who, this.assist, this.search, this.popoutBtn, this.sceneBtn, this.focusBtn, this.menu]);
+        this.mainSlot = h('div', { class: 'pt-ab-main' }, [this.back, this.home, this.who, this.assist, this.search, this.popoutBtn, this.sceneBtn, this.promptsBtn, this.focusBtn, this.menu]);
         attachSidebarHeaderDrag(this.panelSlot, () => (currentPageId() === 'pt-chats' ? 'pt-chats' : null));
         attachSidebarHeaderDrag(this.mainSlot, () => {
             const id = currentPageId();
@@ -378,7 +384,7 @@ class Shell {
             hidden: true,
             onclick: () => deps.openChatMenu(),
         }, [deps.ui('ellipsis')]);
-        this.deskChat = h('div', { class: 'pt-ab-desk-chat', hidden: true }, [this.deskHome, this.deskWho, this.deskScene, this.deskFocus, this.deskMenu]);
+        this.deskChat = h('div', { class: 'pt-ab-desk-chat', hidden: true }, [this.deskHome, this.deskWho, this.deskScene, this.deskPrompts, this.deskFocus, this.deskMenu]);
         this.appbar = h('header', { id: 'pt-appbar', class: 'pt-appbar', 'data-pt': '1' }, [this.panelSlot, this.mainSlot, this.deskChat]);
 
         // Phone floating exit pill while Focus mode hides the top bar.
@@ -661,6 +667,13 @@ class Shell {
             button.setAttribute('aria-label', label);
             button.title = label;
         }
+    }
+
+    /** The header's Prompts button, while its switch is on and SillyTavern has a list of prompts for this API. */
+    syncPromptsControls() {
+        const offered = this.inChat && deps.settings().promptsButton && promptsOffered();
+        this.promptsBtn.hidden = !offered || this.focusBtn.hidden;
+        this.deskPrompts.hidden = !offered || this.deskChat.hidden;
     }
 
     openActiveChatSubject() {
@@ -1271,6 +1284,7 @@ class Shell {
             if (!this.inChat && isFocusMode()) root.classList.remove('pt-focus-mode');
             this.syncFocusControls();
             this.syncSceneControls();
+            this.syncPromptsControls();
             this.syncTuck();
             return;
         }
@@ -1300,6 +1314,7 @@ class Shell {
             if (isFocusMode()) root.classList.remove('pt-focus-mode');
             this.syncFocusControls();
             this.syncSceneControls();
+            this.syncPromptsControls();
             this.syncTuck();
             return;
         }
@@ -1325,6 +1340,7 @@ class Shell {
         if (!chat.hasChat && isFocusMode()) root.classList.remove('pt-focus-mode');
         this.syncFocusControls();
         this.syncSceneControls();
+        this.syncPromptsControls();
         this.syncTuck();
     }
 }

@@ -541,6 +541,52 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             }
         });
 
+        await step('Short timestamps stay short after a swipe and after Continue, from the first moment', async () => {
+            const seen = await page.evaluate(async () => {
+                const script = await import('/script.js');
+                const context = SillyTavern.getContext();
+                const now = new Date().toISOString();
+                const reply = { name: context.characters[context.characterId].name, is_user: false, is_system: false, send_date: now, extra: {}, mes: 'Second version.', swipes: ['First version.', 'Second version.'], swipe_id: 1, swipe_info: [{ send_date: now, extra: {} }, { send_date: now, extra: {} }] };
+                context.chat.push(reply);
+                context.addOneMessage(reply);
+                await context.eventSource.emit(context.eventTypes.CHARACTER_MESSAGE_RENDERED, context.chat.length - 1, 'normal');
+                await new Promise(done => setTimeout(done, 400));
+                const id = context.chat.length - 1;
+                const date = () => document.querySelector(`#chat .mes[mesid="${id}"] .ch_name .timestamp`);
+                const frame = () => new Promise(done => requestAnimationFrame(done));
+                const out = { before: date().textContent.trim(), full: date().dataset.ptFullTime ?? '', swiped: [], version: '', continued: '', other: '', otherFull: '' };
+                // A real swipe back to the version before, looked at in every frame.
+                document.querySelector(`#chat .mes[mesid="${id}"] .swipe_left`).click();
+                for (let end = performance.now() + 1200; performance.now() < end;) {
+                    await frame();
+                    const text = date().textContent.trim();
+                    if (out.swiped.at(-1) !== text) out.swiped.push(text);
+                }
+                out.version = context.chat[id].mes;
+                // What SillyTavern does with the reply it has just continued: it draws the same message again.
+                const other = new Date(Date.now() - 400 * 86400000).toISOString();
+                script.addOneMessage(context.chat[id], { type: 'swipe', forceId: id });
+                await frame();
+                out.continued = date().textContent.trim();
+                // A version written on another day shows its own day.
+                context.chat[id].send_date = other;
+                script.addOneMessage(context.chat[id], { type: 'swipe', forceId: id });
+                await frame();
+                out.otherFull = date().dataset.ptFullTime ?? '';
+                out.other = date().textContent.trim();
+                await script.deleteLastMessage();
+                await context.saveChat();
+                await context.reloadCurrentChat();
+                await new Promise(done => setTimeout(done, 600));
+                return out;
+            });
+            const long = text => !text || /\d{4}.*\d:\d\d/.test(text);
+            if (!seen.full || seen.before === seen.full) throw new Error(`not short to begin with: ${JSON.stringify(seen)}`);
+            if (seen.version !== 'First version.') throw new Error(`it did not swipe: ${JSON.stringify(seen)}`);
+            if (seen.swiped.some(long) || long(seen.continued) || long(seen.other)) throw new Error(`the full date came back: ${JSON.stringify(seen)}`);
+            if (seen.other === seen.continued || seen.otherFull === seen.full) throw new Error(`the date did not follow the message: ${JSON.stringify(seen)}`);
+        });
+
         await step('Short timestamps toggle restores full timestamps (#39) and slash-command aborts never stick typing pill (#40)', async () => {
             // Issue #39: toggling Short timestamps (#pt_shortts) off immediately restores SillyTavern's full timestamp.
             const before = await page.evaluate(() => {

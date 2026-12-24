@@ -2760,4 +2760,10 @@ export default {
     "Encrypting {done} of {total}…": "Cifrando {done} de {total}…",
     "Packing {done} of {total}…": "Empaquetando {done} de {total}…",
     "Uploading {done} of {total}…": "Subiendo {done} de {total}…",
+    // 4.0.1: prompts from a chat, Memory Books' marks
+    "Prompts button in a chat": "Botón de prompts en un chat",
+    "At the top of a chat: your preset's prompts, to turn on and off. They are also in +.": "Arriba en un chat: los prompts de tu preajuste, para activarlos y desactivarlos. También están en +.",
+    "The scene starts here. Choose this again to take the mark off.": "La escena empieza aquí. Elige esto otra vez para quitar la marca.",
+    "The scene ends here. Choose this again to take the mark off.": "La escena termina aquí. Elige esto otra vez para quitar la marca.",
+    "This message is in the scene.": "Este mensaje está en la escena.",
 };

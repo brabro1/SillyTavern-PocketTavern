@@ -25,6 +25,8 @@ type QuickSwitchItem = {
     label: string;
     /** The current choice (user or SillyTavern text, shown as it is). */
     value: string;
+    /** It opens a page instead of a list of choices. */
+    page?: boolean;
     run: () => void;
 };
 
@@ -41,7 +43,7 @@ export function plusMenu({ quick = [], write = [], reply, tools }: { quick?: Qui
             svgIcon(item.icon, 'pt-plus-quick-icon'),
             h('span', { class: 'pt-plus-quick-label', text: item.label }),
             item.value ? h('span', { class: 'pt-plus-quick-val', raw: item.value, dir: 'auto' }) : null,
-            svgIcon('chevron-down', 'pt-plus-quick-caret'),
+            item.page ? svgIcon('chevron-right', 'pt-plus-quick-caret pt-list-row-chevron') : svgIcon('chevron-down', 'pt-plus-quick-caret'),
         ])));
         groups.push(strip);
     }

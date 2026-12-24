@@ -59,6 +59,8 @@ export const EXPRESSION_PICTURES = '.expression-holder img[data-expression]';
 export const LAST_MESSAGE_BRANCH = '#chat > .last_mes .mes_create_branch';
 /** The text box SillyTavern puts in a message while you edit it. */
 export const MESSAGE_EDITOR = '#curEditTextarea' as Selector<HTMLTextAreaElement>;
+/** A message's buttons, SillyTavern's and other extensions', without the ⋯ that shows the rest. */
+export const MESSAGE_ACTIONS = '.mes_buttons .mes_button:not(.extraMesButtonsHint), .mes .extraMesButtons > *' as Selector<HTMLElement>;
 /** SillyTavern's Delete messages confirmation bar and its buttons inside #form_sheld. */
 export const DELETE_MES_BAR = '#dialogue_del_mes';
 /** SillyTavern's Characters Hotswap toggle in User Settings (issue #27). */

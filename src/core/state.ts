@@ -104,6 +104,7 @@ const DEFAULTS = Object.freeze({
     chatStyleFor: '',
     jumpButton: true,
     messageMenu: true,
+    promptsButton: false,
     saveDrafts: true,
     keepAwake: true,
     imageViewer: true,

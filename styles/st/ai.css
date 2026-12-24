@@ -1191,11 +1191,6 @@ html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .comple
     font-weight: 500;
 }
 
-html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name,
-html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name .prompt-manager-inspect-action {
-    color: var(--pt-text-secondary) !important;
-}
-
 html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_name .fa-solid {
     color: var(--pt-text-secondary) !important;
     font-size: var(--pt-text-xs);
@@ -1210,6 +1205,21 @@ html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .prompt
 html.pt-touch #completion_prompt_manager .prompt_manager_prompt_tokens {
     color: var(--pt-text-secondary);
     font-size: var(--pt-text-xs) !important;
+}
+
+/* A prompt that is off fades as a whole, emoji too, so what is on stands out at a glance; only its switch keeps its
+   look. !important beats promptmanager.css and the colours above. */
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name,
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name .prompt-manager-inspect-action,
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name .fa-solid,
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .drag-handle,
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .prompt_manager_prompt_tokens,
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .prompt_manager_prompt_controls > span[class*='prompt-manager-']:not(.prompt-manager-toggle-action) {
+    color: var(--pt-text-muted) !important;
+}
+
+html.pt-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name {
+    filter: grayscale(1);
 }
 
 /* One setting, one shape: its name with the value at the end of the line, the slider under it (as on Pocket

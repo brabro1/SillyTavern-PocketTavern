@@ -2760,4 +2760,10 @@ export default {
     "Encrypting {done} of {total}…": "暗号化中 {done}/{total}…",
     "Packing {done} of {total}…": "まとめています {done}/{total}…",
     "Uploading {done} of {total}…": "アップロード中 {done}/{total}…",
+    // 4.0.1: prompts from a chat, Memory Books' marks
+    "Prompts button in a chat": "チャットのプロンプトボタン",
+    "At the top of a chat: your preset's prompts, to turn on and off. They are also in +.": "チャットの上部に、プリセットのプロンプトをオン・オフするボタンを表示します。+ にもあります。",
+    "The scene starts here. Choose this again to take the mark off.": "シーンはここから始まります。もう一度選ぶと印が外れます。",
+    "The scene ends here. Choose this again to take the mark off.": "シーンはここで終わります。もう一度選ぶと印が外れます。",
+    "This message is in the scene.": "このメッセージはシーンに含まれます。",
 };

@@ -186,7 +186,10 @@ function init() {
         if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, refreshFirstStart));
     }
     if (event_types.MAIN_API_CHANGED) {
-        eventSource?.on?.(event_types.MAIN_API_CHANGED, safe(SOURCE, () => setTimeout(safe(SOURCE, syncPresetTabs), 0)));
+        eventSource?.on?.(event_types.MAIN_API_CHANGED, safe(SOURCE, () => setTimeout(safe(SOURCE, () => {
+            syncPresetTabs();
+            currentShell()?.syncPromptsControls();
+        }), 0)));
     }
     // After SillyTavern has finished switching (or closing) the chat.
     // CHAT_CHANGED can fire more than once for the same chat (AGENTS.md → Known traps): only fade on a real switch.

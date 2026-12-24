@@ -55,6 +55,17 @@ html.pt-starting.pt-no-chat.pt-desktop #right-nav-panel {
     }
 }
 
+/* SillyTavern's Expand Message Actions spreads every button over the message, in two rows on a phone. With Pocket
+   Tavern's own message menu the row stays ✎ and ⋯, which has them all by name; the setting itself is not changed.
+   Each !important beats SillyTavern's body.expandMessageActions rules (toggle-dependent.css), which carry one. */
+html.pt-on.pt-msgmenu body.expandMessageActions #chat .mes .mes_buttons .extraMesButtons {
+    display: none !important;
+}
+
+html.pt-on.pt-msgmenu body.expandMessageActions #chat .mes .mes_buttons .extraMesButtonsHint {
+    display: flex !important;
+}
+
 /* Code blocks scroll sideways inside themselves instead of wrapping (DESIGN.md → Messages), so code keeps
    its shape. SillyTavern's own code style wraps it. */
 html.pt-chat #chat .mes .mes_text pre code {

@@ -143,7 +143,7 @@ export function cameFrom(id: string, from: string | null) {
     SUB_PAGES[id] = from ?? '';
 }
 
-/** A page someone was shown from elsewhere: Back returns there, once. */
+/** A page someone was shown from elsewhere: Back returns there, once ('' for the chat, with no page open). */
 let shownFrom: { id: string; back: string } | null = null;
 export const comeBackFrom = (id: string, back: string) => {
     shownFrom = { id, back };
@@ -227,6 +227,11 @@ export function backFromPage() {
     const back = backToOf(id);
     if (back) {
         openPage(back);
+        return;
+    }
+    if (back === '') {
+        shownFrom = null;
+        closePages();
         return;
     }
     // Pages opened from another settings page (the Draft helper from Pocket Tavern, the theme editor from Customize).

@@ -2760,4 +2760,10 @@ export default {
     "Encrypting {done} of {total}…": "Шифрование: {done} из {total}…",
     "Packing {done} of {total}…": "Упаковка: {done} из {total}…",
     "Uploading {done} of {total}…": "Загрузка: {done} из {total}…",
+    // 4.0.1: prompts from a chat, Memory Books' marks
+    "Prompts button in a chat": "Кнопка промптов в чате",
+    "At the top of a chat: your preset's prompts, to turn on and off. They are also in +.": "Вверху чата: промпты вашего пресета, чтобы включать и выключать их. Они есть и в +.",
+    "The scene starts here. Choose this again to take the mark off.": "Сцена начинается здесь. Выберите ещё раз, чтобы снять отметку.",
+    "The scene ends here. Choose this again to take the mark off.": "Сцена заканчивается здесь. Выберите ещё раз, чтобы снять отметку.",
+    "This message is in the scene.": "Это сообщение входит в сцену.",
 };

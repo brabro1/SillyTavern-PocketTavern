@@ -2760,4 +2760,10 @@ export default {
     "Encrypting {done} of {total}…": "جارٍ التشفير {done} من {total}…",
     "Packing {done} of {total}…": "جارٍ التجميع {done} من {total}…",
     "Uploading {done} of {total}…": "جارٍ الرفع {done} من {total}…",
+    // 4.0.1: prompts from a chat, Memory Books' marks
+    "Prompts button in a chat": "زر الموجّهات في المحادثة",
+    "At the top of a chat: your preset's prompts, to turn on and off. They are also in +.": "أعلى المحادثة: موجّهات إعدادك المسبق لتشغيلها وإيقافها. وهي أيضًا في +.",
+    "The scene starts here. Choose this again to take the mark off.": "يبدأ المشهد هنا. اختر هذا مرة أخرى لإزالة العلامة.",
+    "The scene ends here. Choose this again to take the mark off.": "ينتهي المشهد هنا. اختر هذا مرة أخرى لإزالة العلامة.",
+    "This message is in the scene.": "هذه الرسالة ضمن المشهد.",
 };

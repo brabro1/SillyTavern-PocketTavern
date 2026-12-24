@@ -280,7 +280,8 @@ Phone                                  Desktop
 | See every chat with a character | Character page → **Chats** |
 | Switch persona | Message box → persona button |
 | Manage personas | **Settings → Personas** |
-| Switch model, preset or connection profile | **AI** |
+| Switch model, preset or connection profile | **AI**, or message box → `+` |
+| Turn a preset's prompts on or off | Message box → `+` → **Prompts** (or its button at the top of the chat), or **AI → Prompts** |
 | Check or fix the connection | **AI** status card. Problems also show a banner in the chat and a dot on AI |
 | Set up from the beginning | **Settings → About → First steps** |
 | Regenerate, continue, impersonate, attach a file | Message box → `+` |
@@ -621,7 +622,7 @@ SillyTavern takes seconds to start, longer with many characters and extensions. 
 
 ### The chat
 - **Header:**
-  - Phone: ‹, then the avatar and name (a group shows its members), then Focus mode and ⋯. Desktop: home (closes the chat, back to Chats) in place of ‹, plus a quiet Focus mode button beside ⋯.
+  - Phone: ‹, then the avatar and name (a group shows its members), then Focus mode and ⋯. Desktop: home (closes the chat, back to Chats) in place of ‹, plus a quiet Focus mode button beside ⋯. **Prompts** (a list icon before Focus mode) joins them only while its switch is on (**Prompts button in a chat**, off at first) and the API is Chat Completion, the only one with a list of prompts.
   - ‹ (and desktop's home) shows the Chats home in the same frame, then asks SillyTavern to close the chat, so its work on closing never shows as an empty chat. While a reply is still coming, SillyTavern's own "stop the reply first" applies and nothing changes.
   - **Focus mode on a phone** gives the chat the whole screen: the top bar and the tabs go away, and the browser's own bars too where the browser lets a page go full screen (not iPhone Safari, where only Pocket Tavern's bars go). A quiet round button in the top-end corner, the system's Back or leaving full screen ends it.
   - Tapping the avatar or name opens the character page (for a group, the group's page).
@@ -640,7 +641,7 @@ SillyTavern takes seconds to start, longer with many characters and extensions. 
   - Quiet calendar **Day dividers** (`Today`, `Yesterday`, `Nov 18`) render via CSS on the first message of each calendar day (zero extra DOM children inside `#chat`), optional via Settings → Pocket Tavern → Day dividers.
   - A message has a header (avatar, name, compact time in `caption` with the full date on hover), then the text across the full width (with styled tables, blockquotes, code blocks with one-tap copy, and rules), then a quiet footer (message number, tokens, as SillyTavern's Display settings choose).
   - **Actions:** two quiet icon buttons, ✎ and ⋯ (which includes **Save moment** / **Remove from Moments**). On desktop with a mouse they sit at low opacity until the message is hovered or focused. On a phone, long-press opens ⋯ (when the switch is on).
-  - **A message's ⋯** is grouped, every icon the same 21px line icon: the message itself (Save moment, Copy, Edit, Versions), then where the story branches (Create branch, Create checkpoint, Bookmark), then the other tools SillyTavern and extensions add (Exclude from prompts, Translate, Narrate, Generate image, Embed, Prompt), then a **Summary** group when there is one, and last, alone in danger red, **Delete message**.
+  - **A message's ⋯** is grouped, every icon the same 21px line icon: the message itself (Save moment, Copy, Edit, Versions), then where the story branches (Create branch, Create checkpoint, Bookmark), then **Memory Books'** scene marks when it is installed, then the other tools SillyTavern and extensions add (Exclude from prompts, Translate, Narrate, Generate image, Embed, Prompt), then a **Summary** group when there is one, and last, alone in danger red, **Delete message**. A button an extension adds beside SillyTavern's counts even without SillyTavern's own button class, as long as it has a name. Memory Books' two marks keep its names, with a line when the message is where the scene starts or ends, or inside it. SillyTavern's **Expand Message Actions** never spreads the buttons over the message while the Message menu is on: the row stays ✎ and ⋯.
   - **Live typing indicator:** while an AI character reply is generating, a quiet pill (`{name} is writing…` with three gentle dots) sits above the message box (outside `#chat`). It stays hidden during Draft helper, Impersonate, and quiet generations so the character is never shown as writing while the user is drafting.
   - **RP formatting bar:** while the message box is focused, an optional slim row of one-tap pills (`*Italic*`, `"Quote"`, `**Bold**`, `(OOC)`) sits above the composer and wraps selections without dismissing the keyboard. The pills are solid, one step up from the chat (`--pt-surface-elevated`) with a hairline and no shadow, since the row scrolls and would cut it off. It hides while the Draft helper bar is shown so bars never stack.
   - **Versions (swipes):** on the last reply, ‹ and › as two 32px round buttons (44px hit area) with the count between them in secondary text, at the end of the footer. One version shows only ›. On a phone, dragging the last reply sideways also changes version.
@@ -655,7 +656,7 @@ SillyTavern takes seconds to start, longer with many characters and extensions. 
     - **Where they go**, when SillyTavern has a prompt breakdown for this chat (the one behind a message's prompt view): character, persona, lorebooks, chat history, and other. Before the first reply in a visit, it shows only used and total.
     - One action: **Open prompt settings** (AI → Prompts or Formatting).
   - **Send** is a 44px accent circle anchored at the end that never shrinks. While a reply is written it becomes **Stop** (same circle, a square inside, a soft pulsing ring).
-  - **`+` opens one sheet (desktop: popover) with a quick-switch chip row (Connection profile, Model, Preset, Active lorebooks) and these groups:**
+  - **`+` opens one sheet (desktop: popover) with a quick-switch chip row (Connection profile, Model, Preset, Prompts, Active lorebooks) and these groups:** A chip that opens choices ends in ⌄; one that opens a page ends in ›. **Prompts** (Chat Completion) opens the preset's prompts to turn on and off, and Back from there returns to the chat, not to AI.
     - **Write** (the Draft helper, while its switch is on): Enhance my draft, Write for me, Continue my draft, then **Writing as: name** (each tap moves to the next: you, the character or each group member, the narrator; the menu stays open) and **Undo** when there is something to undo.
     - **Reply:** Regenerate, Continue, Impersonate, Attach.
     - **Tools:** Ask the assistant (about the open chat), Author's Note, CFG, Token probabilities, quick reply sets, other extensions' tools.
@@ -866,7 +867,7 @@ One page (`pt-create`) for making, and for improving, a character, a persona or 
   - With Chat Completion, a note under it says the greyed-out settings are ignored, with **Open Prompts**.
   - On a phone the preset picker takes its own line with its tools under it, and each prefix and suffix pair stacks.
   - The prompts get tall boxes; templates (story string, sequences) use a fixed-width face.
-- **Prompt Manager:** rows are crisp surface cards over the canvas with visible drag handles; the reversible Unlink icon uses neutral secondary ink (`--pt-text-secondary`) for high contrast and colorblind clarity, while the destructive footer Delete prompt button uses `--pt-danger`.
+- **Prompt Manager:** rows are crisp surface cards over the canvas with visible drag handles; the reversible Unlink icon uses neutral secondary ink (`--pt-text-secondary`) for high contrast and colorblind clarity, while the destructive footer Delete prompt button uses `--pt-danger`. A prompt that is off fades as a whole (name, icons and count in `--pt-text-muted`, its emoji without colour) and only its switch keeps its look, so what is on stands out without a box or a tint behind the rows.
 - **Connection warning:** on phones, the **AI** tab shows a small warning dot while disconnected; on desktop, the **API** rail icon shows it.
 
 ### Settings

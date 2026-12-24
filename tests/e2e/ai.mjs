@@ -288,6 +288,45 @@ for (const layout of ['phone', 'desktop']) {
             if (pmStyle.tipsDisplay !== 'none') throw new Error(`clickSlidersTips still visible: ${JSON.stringify(pmStyle)}`);
             if (pmStyle.tabs.length && pmStyle.tabs.join('|') !== 'Parameters|Prompts|Advanced') throw new Error(`Chat Completion tabs: ${JSON.stringify(pmStyle.tabs)}`);
 
+            // A prompt that is off is fainter than one that is on, and can still be read (3:1).
+            const faded = await page.evaluate(async () => {
+                const rows = () => [...document.querySelectorAll('#completion_prompt_manager_list li.completion_prompt_manager_prompt')].filter(row => row.querySelector('.prompt-manager-toggle-action'));
+                const isOff = row => row.classList.contains('completion_prompt_manager_prompt_disabled');
+                const press = async id => {
+                    const before = isOff(rows().find(row => row.dataset.pmIdentifier === id));
+                    rows().find(row => row.dataset.pmIdentifier === id).querySelector('.prompt-manager-toggle-action').click();
+                    for (let i = 0; i < 40; i++) {
+                        await new Promise(done => setTimeout(done, 100));
+                        const row = rows().find(one => one.dataset.pmIdentifier === id);
+                        if (row && isOff(row) !== before) return;
+                    }
+                    throw new Error('the prompt did not switch');
+                };
+                const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+                const page = getComputedStyle(document.documentElement).getPropertyValue('--pt-bg').trim();
+                const light = colour => {
+                    paint.fillStyle = page;
+                    paint.fillRect(0, 0, 1, 1);
+                    paint.fillStyle = colour;
+                    paint.fillRect(0, 0, 1, 1);
+                    const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+                    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                };
+                const contrast = row => {
+                    const [a, b] = [light(getComputedStyle(row.querySelector('.prompt-manager-inspect-action') ?? row.querySelector('.completion_prompt_manager_prompt_name')).color), light(page)].sort((x, y) => y - x);
+                    return (a + 0.05) / (b + 0.05);
+                };
+                const id = rows()[0].dataset.pmIdentifier;
+                const find = () => rows().find(row => row.dataset.pmIdentifier === id);
+                const first = isOff(find()) ? 'off' : 'on';
+                const out = { [first]: contrast(find()) };
+                await press(id);
+                out[first === 'on' ? 'off' : 'on'] = contrast(find());
+                await press(id);
+                return out;
+            });
+            if (!(faded.off >= 3) || !(faded.on > faded.off * 1.8)) throw new Error(`a prompt that is off does not stand apart, or cannot be read: ${JSON.stringify(faded)}`);
+
             // The prompt list's buttons are labelled, and the ⋯ names the rest.
             const bar = await page.evaluate(() => [...document.querySelectorAll('#completion_prompt_manager .pt-preset-act')].filter(b => b.offsetWidth).map(b => b.textContent.trim()));
             if (!bar.includes('Add to list') || !bar.includes('New prompt')) throw new Error(`the prompt list's buttons: ${JSON.stringify(bar)}`);

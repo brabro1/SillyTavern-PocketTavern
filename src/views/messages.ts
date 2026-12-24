@@ -31,17 +31,39 @@ export function setupMessages(supplied: typeof deps) {
 
 // ---- versions: "2/3" only when there is more than one --------------------------------------------
 
+/** SillyTavern writes the full date into the same place again after a swipe or Continue: shorten it before it is seen. */
+let datesWatch: MutationObserver | null = null;
+
+/** One date, shortened. Safe to call again: a date already short stays as it is. */
+function shortenDate(el: HTMLElement) {
+    const full = el.textContent?.trim();
+    if (!full || full === el.dataset.ptShortTime) return;
+    const short = chatWhen(full);
+    if (!short || short === full) {
+        delete el.dataset.ptFullTime;
+        delete el.dataset.ptShortTime;
+        return;
+    }
+    el.dataset.ptFullTime = full;
+    el.dataset.ptShortTime = short;
+    if (!el.getAttribute('title')) el.setAttribute('title', full);
+    el.textContent = short;
+}
+
 /**
  * Shortens verbose message timestamps ("November 28, 2026 11:28 AM" → "11:28 AM" or "Nov 28") while keeping
  * the full date in the title attribute. Restores SillyTavern's exact text when Pocket Tavern turns off.
  */
 function syncTimestamps(on: boolean, chatEl?: HTMLElement) {
     if (!on) {
+        datesWatch?.disconnect();
+        datesWatch = null;
         for (const el of document.querySelectorAll(`${CHAT} .timestamp[data-pt-ts]`)) {
             if (el.dataset.ptFullTime) {
                 el.textContent = el.dataset.ptFullTime;
                 if (el.getAttribute('title') === el.dataset.ptFullTime) el.removeAttribute('title');
                 delete el.dataset.ptFullTime;
+                delete el.dataset.ptShortTime;
             }
             delete el.dataset.ptTs;
         }
@@ -51,18 +73,17 @@ function syncTimestamps(on: boolean, chatEl?: HTMLElement) {
         return;
     }
     if (!chatEl) return;
+    // Only the dates themselves are watched, never the text of a reply as it is written.
+    datesWatch ??= new MutationObserver(safe('messages: dates', records => {
+        for (const el of new Set(records.map(record => record.target as HTMLElement))) shortenDate(el);
+    }));
     for (const mes of chatEl.querySelectorAll(':scope > .mes:not([data-pt-ts-done])')) {
         mes.dataset.ptTsDone = '1';
         const el = mes.querySelector('.ch_name .timestamp');
-        if (!el || el.dataset.ptTs) continue;
+        if (!el) continue;
         el.dataset.ptTs = '1';
-        const full = el.textContent?.trim();
-        if (!full) continue;
-        const short = chatWhen(full);
-        if (!short || short === full) continue;
-        el.dataset.ptFullTime = full;
-        if (!el.getAttribute('title')) el.setAttribute('title', full);
-        el.textContent = short;
+        shortenDate(el);
+        datesWatch.observe(el, { childList: true });
     }
 }
 

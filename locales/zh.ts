@@ -2760,4 +2760,10 @@ export default {
     "Encrypting {done} of {total}…": "正在加密 {done}/{total}…",
     "Packing {done} of {total}…": "正在打包 {done}/{total}…",
     "Uploading {done} of {total}…": "正在上传 {done}/{total}…",
+    // 4.0.1: prompts from a chat, Memory Books' marks
+    "Prompts button in a chat": "聊天中的提示词按钮",
+    "At the top of a chat: your preset's prompts, to turn on and off. They are also in +.": "在聊天顶部：开启或关闭预设中的提示词。+ 中也有。",
+    "The scene starts here. Choose this again to take the mark off.": "场景从这里开始。再次选择即可取消标记。",
+    "The scene ends here. Choose this again to take the mark off.": "场景在这里结束。再次选择即可取消标记。",
+    "This message is in the scene.": "这条消息在场景中。",
 };

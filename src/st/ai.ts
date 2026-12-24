@@ -748,6 +748,9 @@ export function openPresetsOn(tab: string) {
     }), 400);
 }
 
+/** Whether there is a list of prompts to turn on and off: SillyTavern has one for Chat Completion only. */
+export const promptsOffered = () => ctx().mainApi === 'openai';
+
 /** Drawn again when what it shows changes (another API, model, preset or profile, the connection). */
 let refreshTimer = 0;
 export function refreshAiPage() {

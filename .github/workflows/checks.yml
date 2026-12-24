@@ -145,6 +145,11 @@ jobs:
         working-directory: extension/tests
         run: bash ci.sh e2e/rtl
 
+      - name: Prompts from the chat
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        working-directory: extension/tests
+        run: bash ci.sh e2e/prompts
+
       - name: Scene view
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         working-directory: extension/tests

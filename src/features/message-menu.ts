@@ -1,11 +1,12 @@
 // A message's menu (DESIGN.md → Messages → Actions): ⋯ on a message, or a long press on it (phone), opens a sheet
-// with SillyTavern's own message buttons by name, Message Summarize's in a Summary group, and Delete last. Also
+// with SillyTavern's own message buttons by name, Message Summarize's and Memory Books' in groups of their own, and Delete last. Also
 // copying a message (with a clipboard fallback for http pages, undone on teardown: AGENTS.md → Rules, 7).
 import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
+import { sceneMarkNote, sceneMarks } from '../compat/memory-books.ts';
 import { summaryAction, summaryButtons } from '../compat/message-summarize.ts';
 import { isMessagePinned, toggleMessagePin } from './message-pins.ts';
-import { CHAT, MESSAGE_EDITOR } from '../st/selectors.ts';
+import { CHAT, MESSAGE_ACTIONS, MESSAGE_EDITOR } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
 
 import { momentsOffered } from './story-options.ts';
@@ -209,11 +210,13 @@ function openMessageMenu(message: HTMLElement) {
                 body.append(h('p', { class: 'pt-menu-foot', text: 'This message is no longer in the chat.' }));
                 return;
             }
-            const shown = Array.from(message.querySelectorAll('.mes_buttons .mes_button'))
-                .filter(button => !button.classList.contains('extraMesButtonsHint') && getComputedStyle(button).display !== 'none');
+            // Some extensions add theirs without SillyTavern's button class: whatever has a name of its own counts.
+            const shown = Array.from(message.querySelectorAll<HTMLElement>(MESSAGE_ACTIONS))
+                .filter(button => (button.classList.contains('mes_button') || button.title) && getComputedStyle(button).display !== 'none');
             // Message Summarize's buttons get a group of their own, with short names (src/compat/message-summarize.ts).
             const summary = summaryButtons(shown);
-            const buttons = shown.filter(button => !summary.includes(button));
+            const marks = sceneMarks(shown);
+            const buttons = shown.filter(button => !summary.includes(button) && !marks.includes(button));
             const rank = (button: Element) => {
                 const index = MESSAGE_ACTION_ORDER.findIndex(name => button.classList.contains(name));
                 return index === -1 ? 50 : index;
@@ -284,7 +287,16 @@ function openMessageMenu(message: HTMLElement) {
                     },
                 }, [deps.ui('trash', 'pt-menu-row-icon'), h('span', { text: 'Delete message' })]));
             }
-            for (const group of groups) if (group.length) body.append(h('div', { class: 'pt-menu-list' }, group));
+            const add = (list: HTMLElement[]) => { if (list.length) body.append(h('div', { class: 'pt-menu-list' }, list)); };
+            groups.slice(0, -1).forEach(add);
+            // Where a scene starts and ends is about the story, like a branch, and marked often: above the tools.
+            if (marks.length) {
+                body.append(h('p', { class: 'pt-menu-heading', raw: 'Memory Books' }), h('div', { class: 'pt-menu-list' }, marks.map(button => {
+                    const note = sceneMarkNote(button);
+                    return deps.actionRow(deps.ui(button.classList.contains('mes_stmb_start') ? 'line-start' : 'line-end', 'pt-menu-row-icon'), messageActionLabel(button), note && t(note), () => run(button));
+                })));
+            }
+            add(groups.at(-1)!);
             if (summary.length) {
                 body.append(h('p', { class: 'pt-menu-heading', text: 'Summary' }), h('div', { class: 'pt-menu-list' }, summary.map(button => {
                     // summaryButtons picked these because they match an action.

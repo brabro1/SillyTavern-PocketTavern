@@ -2,7 +2,7 @@
 
 ## 4.0.1
 
-Arabic reads as it should, on every page, and TauriTavern's Agent has a place of its own.
+Arabic reads as it should, on every page, TauriTavern's Agent has a place of its own, and your preset's prompts are two steps from the chat.
 
 ### Both
 
@@ -10,6 +10,11 @@ Arabic reads as it should, on every page, and TauriTavern's Agent has a place of
 - **Arabic runs right to left everywhere.** SillyTavern's own pages, chats, popups and messages now start on the right: labels, switches, arrows, pictures and lists are on the side they belong. English names and sentences inside them keep their order.
 - **Arabic and English in one chat.** Each paragraph runs its own way, in any app language, with its full stop at its end.
 - **TauriTavern's Agent and Formatting each have a page.** Agent covered SillyTavern's Formatting page. It is now under **AI → Agent** on a phone and has its own place in the menu on a computer, and **Formatting** opens the templates again.
+- **Prompts from the chat.** **+** in the message box has **Prompts**: your preset's prompts, to turn on and off, and going back returns to the chat. **Settings → Pocket Tavern → Prompts button in a chat** also puts a button for it at the top of every chat; it is off at first.
+- **Memory Books' marks are in a message's ⋯.** **Mark Scene Start** and **Mark Scene End** have a group of their own there, which says when a message is where the scene starts or ends. Buttons from other extensions that were missing from ⋯ show there too.
+- **One tidy row on every message.** SillyTavern's **Expand Message Actions**, turned on earlier, no longer spreads the buttons over the message: they are all under **⋯**, by name.
+- **Which prompts are on, at a glance.** In a preset's list of prompts, the ones that are off are faded, with their icons and emoji, so the ones that are on stand out.
+- **Short timestamps stay short.** The full date no longer comes back after you swipe to another version or continue a reply.
 
 ### Phone
 

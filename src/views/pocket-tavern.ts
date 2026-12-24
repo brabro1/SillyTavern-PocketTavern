@@ -25,6 +25,7 @@ export const SWITCH_GROUPS: { title: string; page?: string; switches: Switch[] }
         { key: 'fastChat', id: 'pt_fastchat', label: 'Faster long chats', hint: 'Skips drawing messages far off screen, so long chats scroll smoothly.' },
         { key: 'contextMeter', id: 'pt_meter', label: 'Context ring', hint: 'A ring in the message box shows how full the context is. Tap it for the details.' },
         { key: 'personaButton', id: 'pt_personabtn', label: 'Persona button in message box', hint: 'Shows your active persona in the message box for one-tap switching.' },
+        { key: 'promptsButton', id: 'pt_promptsbtn', label: 'Prompts button in a chat', hint: "At the top of a chat: your preset's prompts, to turn on and off. They are also in +." },
         { key: 'saveDrafts', id: 'pt_drafts', label: 'Keep unsent messages', hint: 'What you type is kept for each chat, even if the browser reloads.' },
         { key: 'draftHelper', id: 'pt_draft', label: 'Draft helper', hint: 'Enhance my draft, Write for me and Continue my draft in +.' },
         { key: 'voiceInput', id: 'pt_voice', label: 'Voice input', hint: 'A microphone button in the message box for context-aware speech-to-text.' },

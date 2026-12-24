@@ -36,6 +36,8 @@ await page.evaluate(async () => {
     window.open = url => { window.__opened = url; return null; };
 });
 await page.waitForTimeout(2500);
+// Memory Books says once, some time after the start, that it can use another extension: closed when it comes, as a person would.
+await page.addLocatorHandler(page.locator('dialog.popup[open]', { hasText: 'Chat Top Bar is either disabled' }), notice => notice.locator('.popup-button-ok').click(), { times: 1 });
 if (!(await page.evaluate(() => !!document.getElementById('gg-action-button-container') && !!document.querySelector('.stih--buttons')))) {
     console.log('Install Guided Generations and Input History in this SillyTavern first.');
     await browser.close();
@@ -454,6 +456,38 @@ if (await page.evaluate(() => !!document.querySelector('#message_template .qvink
         const want = ['Remember', 'Leave out', 'Edit summary', 'Summarize again'];
         if (!sheet.headings.includes('Summary') || want.some(name => !sheet.rows.includes(name)) || sheet.separator) throw new Error(JSON.stringify(sheet));
         return sheet.rows.join(', ');
+    });
+}
+
+// Memory Books (when installed): its two marks are a group in the message sheet, and say when they are on.
+if (await page.evaluate(() => !!document.querySelector('#chat .mes_stmb_start'))) {
+    await check('Memory Books: its scene marks are in the message sheet, and say when the message is marked', async () => {
+        const open = async () => {
+            await page.evaluate(() => [...document.querySelectorAll('#chat .mes')].pop().querySelector('.extraMesButtonsHint').click());
+            await sheetOpen();
+            await page.waitForTimeout(250);
+        };
+        const rows = () => page.evaluate(() => {
+            const heading = [...document.querySelectorAll('#pt-sheet .pt-menu-heading')].find(node => node.textContent === 'Memory Books');
+            return [...heading?.nextElementSibling.querySelectorAll('.pt-row-text') ?? []].map(row => [...row.children].map(part => part.textContent));
+        });
+        const start = () => page.evaluate(() => [...document.querySelectorAll('#pt-sheet .pt-action-row')].find(row => row.textContent.includes('Mark Scene Start')).click());
+        await open();
+        const before = await rows();
+        if (before.map(row => row[0]).join() !== 'Mark Scene Start,Mark Scene End') throw new Error(JSON.stringify(before));
+        await start();
+        await sheetGone();
+        const marked = () => page.evaluate(() => [...document.querySelectorAll('#chat .mes')].pop().querySelector('.mes_stmb_start').classList.contains('on'));
+        await page.waitForTimeout(400);
+        if (!await marked()) throw new Error('the mark was not set');
+        await open();
+        const after = await rows();
+        await page.screenshot({ path: `${OUT}/memory-books.png` });
+        await start();
+        await sheetGone();
+        await page.waitForTimeout(400);
+        if (!after[0][1] || await marked()) throw new Error(JSON.stringify(after));
+        return after[0].join(': ');
     });
 }
 
