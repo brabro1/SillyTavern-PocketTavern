@@ -1,28 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Pocket Tavern</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#F7A94B"/>
-      <stop offset="1" stop-color="#D2552A"/>
-    </linearGradient>
-    <linearGradient id="pocket" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#FFF1E2"/>
-    </linearGradient>
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#7A2A0C" flood-opacity="0.35"/>
-    </filter>
+    <linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC063"/><stop offset="1" stop-color="#EE6C2B"/></linearGradient>
   </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <!-- A chat bubble tucked into a pocket: your chats, in your pocket. -->
-  <g filter="url(#shadow)">
-    <rect x="168" y="84" width="176" height="128" rx="44" fill="#FFE2BF"/>
-    <circle cx="214" cy="140" r="15" fill="#D2552A"/>
-    <circle cx="256" cy="140" r="15" fill="#D2552A"/>
-    <circle cx="298" cy="140" r="15" fill="#D2552A"/>
-  </g>
-  <g filter="url(#shadow)">
-    <path d="M120 196 H392 V352 L256 424 L120 352 Z" fill="url(#pocket)" stroke="url(#pocket)" stroke-width="28" stroke-linejoin="round"/>
-  </g>
-  <path d="M140 236 H372" fill="none" stroke="#E0773A" stroke-width="7" stroke-linecap="round" stroke-dasharray="16 13"/>
-  <path d="M140 262 V340 L256 401 L372 340 V262" fill="none" stroke="#E0773A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="16 13"/>
+  <rect width="512" height="512" rx="116" fill="url(#fire)"/>
+  <!-- One shape, three things: a P, a chat bubble, and a tavern's door. -->
+  <path fill="#FFF6E9" fill-rule="evenodd" d="M212 88H292A128 128 0 0 1 420 216V228A128 128 0 0 1 292 356H262L143 440C131 448 116 440 116 426V184A96 96 0 0 1 212 88ZM214 284V206A54 54 0 0 1 322 206V284A8 8 0 0 1 314 292H222A8 8 0 0 1 214 284Z"/>
 </svg>

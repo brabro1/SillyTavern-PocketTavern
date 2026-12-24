@@ -1,5 +1,38 @@
 # Changelog
 
+## 4.0.0
+
+A new look for every page, an assistant that helps with characters, lorebooks and settings, and tools for the story itself. Your characters, chats and settings stay as they are.
+
+### Both
+
+- **A new look.** Every page is quieter: words and rows instead of boxes, and replies without a card around them. If you used the Cards chat look, it changes to **Quiet** once. **Settings → Messages → Chat look** has Cards and the others. **Picture first**, under **Settings → Appearance → Style**, shows your last chat as one large picture and bigger portraits.
+- **The assistant.** Ask it about a character, a persona, a lorebook, the open chat or the app itself. It says what would help and shows each change as a card you accept, edit or refuse, and **Undo** takes it back. Find it at the top of **Chats** on a phone, or at the bottom of the menu on a computer.
+- **Make with the assistant.** Turn an idea into a character, a persona or a whole lorebook: it plans first, you change what you like, then it writes. Try a character out before you save, and compare every version.
+- **Story.** **⋯** at the top of a chat has a recap of what happened so far, the moments you saved, and a map of every path you branched into.
+- **Memory and Right now.** Keep the people, promises and turning points a long chat must not forget, and where everyone is at this moment. The AI is reminded of both with every reply.
+- **What happens next.** **+** in the message box has ideas for what you could do or say, and for what the story could do to you.
+- **Texts.** Message a character on the phone, beside the story. They know what happened in it, and the story knows what you wrote.
+- **Scene view.** Read a chat as a scene, a few lines at a time, with the character on screen.
+- **Your AI is asked only when you say so.** Nothing new sends a request until you press it or switch it on, and each tool has its own page of settings and an off switch in **Settings → Pocket Tavern**.
+- **Lorebooks, made again.** Each entry is a page that saves by itself, and entries stay open while you work on them (#47). **Try it** shows which entries a text would bring in, and why. **Advanced editing** has every choice in tabs, a table, folders, and one change for many entries. SillyTavern's own editor is still under **⋯**.
+- **Bar themes.** Dress the menu and the top bar with one of 14 ready-made designs, your own picture, or any of thousands of free Firefox themes. It is under **Settings → Appearance**.
+- **First steps.** On a new SillyTavern, three short steps connect your AI, set who you are and find someone to talk to. Open them again in **Settings → About**.
+- **TauriTavern.** Pocket Tavern works in the TauriTavern app too, with its Back button, bars and speed options.
+- **Much faster.** Chats shows while SillyTavern is still starting, and long chats, Search and Extensions no longer freeze the page.
+- **Your chat background shows behind Chats** while no chat is open. **Show on the main screen** in **Settings → Appearance** turns it off.
+- **A new logo,** also for the app on your home screen.
+- **Fixes.** Going back never closes a page by itself or leaves SillyTavern. Sync no longer misses a change or replaces a newer one from your other device. More of the app is translated.
+
+### Desktop
+
+- **Chats is the main screen.** It fills the window while no chat is open, and the other pages open in a panel beside it that slides smoothly.
+- **Search is an icon** at the top of Chats until you use it. <kbd>Ctrl</kbd>+<kbd>K</kbd> still opens it from anywhere.
+
+### Phone
+
+- **More room on narrow phones.** Buttons and choices wrap instead of being cut off.
+
 ## 3.5.5
 
 A small update for people who use Pocket Tavern: it is ready for SillyTavern 1.20, starts from far fewer files, and fixes lost text, sync and character problems.

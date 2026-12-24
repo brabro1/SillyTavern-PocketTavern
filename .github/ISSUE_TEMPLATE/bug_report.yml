@@ -23,8 +23,8 @@ body:
     id: version
     attributes:
       label: Pocket Tavern version
-      description: Shown under More → What's new or More → Update Pocket Tavern.
-      placeholder: "2.26.0"
+      description: Shown beside Settings → About.
+      placeholder: "4.0.0"
     validations:
       required: true
   - type: input
@@ -48,7 +48,7 @@ body:
     id: device
     attributes:
       label: Device and browser
-      placeholder: "Pixel 7, Chrome 142, SillyTavern running in Termux (or: Windows PC, Firefox 145)"
+      placeholder: "Pixel 7, Chrome 142, SillyTavern running in Termux (or: Windows PC, Firefox 145; or the TauriTavern app)"
     validations:
       required: true
   - type: input

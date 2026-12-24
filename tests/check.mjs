@@ -140,6 +140,39 @@ try {
     fail('manifest.json is valid', error);
 }
 
+// The Supporters list (docs/supporters.md): names typed by strangers go into the README as plain text, and only once.
+try {
+    const { changeList, plainName } = await import(new URL('.github/supporters/list.mjs', root));
+    const { default: relay } = await import(new URL('.github/supporters/relay.js', root));
+    const readme = await readFile(new URL('README.md', root), 'utf8');
+    const ada = changeList(readme, 'Ada');
+    const sent = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (url, options) => { sent.push({ url, body: JSON.parse(options.body) }); return new Response(null, { status: 204 }); };
+    const pay = async (payment, token = 'right') => (await relay.fetch(new Request('https://relay.test', { method: 'POST', body: new URLSearchParams({ data: JSON.stringify({ verification_token: token, type: 'Donation', is_public: true, from_name: 'Ada', email: 'ada@example.com', amount: '5.00', ...payment }) }) }), { KOFI_TOKEN: 'right', GITHUB_TOKEN: 'x', REPO: 'a/b' })).status;
+    let cases;
+    try {
+        cases = {
+            'a name is added': ada.includes('\n- Ada\n'),
+            'once': changeList(ada, ' ada ') === ada,
+            'and taken off': changeList(ada, 'ADA', true) === changeList(readme, 'Ada', true),
+            'nothing else changes': ada.split('<!-- supporters:start -->')[0] === readme.split('<!-- supporters:start -->')[0] && ada.split('<!-- supporters:end -->')[1] === readme.split('<!-- supporters:end -->')[1],
+            'no markup': plainName('[x](y)<img src=a>\n# @you') === 'xyimg src=a you',
+            'no links': !plainName('buy at www.spam.example') && !plainName('Ko-fi Supporter'),
+            'a public payment passes its name and nothing else': await pay({}) === 200 && JSON.stringify(sent[0]?.body) === '{"event_type":"supporter","client_payload":{"name":"Ada"}}',
+            'a private one does not': await pay({ is_public: false }) === 200 && sent.length === 1,
+            'a stranger is refused': await pay({}, 'wrong') === 401 && sent.length === 1,
+        };
+    } finally {
+        globalThis.fetch = realFetch;
+    }
+    const wrong = Object.entries(cases).filter(([, right]) => !right).map(([name]) => name);
+    if (wrong.length) fail('The Supporters list', wrong.join('; '));
+    else ok(`The Supporters list takes names safely (${Object.keys(cases).length} cases)`);
+} catch (error) {
+    fail('The Supporters list', error);
+}
+
 // What people read (AGENTS.md → 8.1): the README stays short, What's new stays a short pick, and the newest
 // release's notes speak about the app, not about how it was made.
 try {
@@ -156,7 +189,8 @@ try {
     // Code people never see: a call (`name()`), a path, a file, a class, a variable or an id in backticks.
     const INTERNAL = /(\(\)|\/|\.(js|css|mjs)\b|--pt-|\.pt-|#[a-z_][\w-]*)/i;
     const problems = [];
-    const lines = readme.split('\n').length;
+    // The Supporters list grows by itself, so its names do not count.
+    const lines = readme.replace(/<!-- supporters:start -->[\s\S]*?<!-- supporters:end -->/, '').split('\n').length;
     if (lines > 150) problems.push(`README.md has ${lines} lines (150 at most)`);
     if (HYPE.test(readme)) problems.push(`README.md: "${readme.match(HYPE)[0]}"`);
     if (whatsNew.length < 2 || whatsNew.length > 5) problems.push(`What's new ${CHANGES[0]?.version} has ${whatsNew.length} items (2–5)`);
@@ -164,7 +198,7 @@ try {
         if (item.length > 260) problems.push(`What's new item over 260 characters: "${item.slice(0, 50)}…"`);
         if (/[`*]/.test(item)) problems.push(`What's new item has markdown: "${item.slice(0, 50)}…"`);
     }
-    if (CHANGES.length > 6) problems.push(`changelog.js keeps ${CHANGES.length} releases (6 at most)`);
+    if (CHANGES.length > 6) problems.push(`changelog.ts keeps ${CHANGES.length} releases (6 at most)`);
     for (const [where, text] of [['the newest CHANGELOG.md section', forUsers], ["the newest What's new", whatsNew.join('\n')]]) {
         for (const rule of [HYPE, PROCESS]) {
             const found = text.match(rule);

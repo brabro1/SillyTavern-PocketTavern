@@ -1,9 +1,9 @@
 # Getting around Pocket Tavern
 
 > [!NOTE]
-> This guide describes **Pocket Tavern 3.1**. Coming from 2.x? The table at the end shows where everything went.
+> This guide describes **Pocket Tavern 4.0**. Coming from 2.x? The table at the end shows where everything went.
 
-Pocket Tavern has **five places**. Everything you can do lives in exactly one of them, and they are the same on a phone and on a computer.
+Pocket Tavern has **five places**. On a phone they are the tabs at the bottom. On a computer the menu on the left also has a direct way to Presets, API, Personas, Formatting, Backgrounds and Extensions.
 
 | Place | What you do there |
 |---|---|
@@ -80,23 +80,27 @@ You can open the steps again in **Settings → About → First steps**, or with 
 ## On a computer
 
 ```
-┌──────┬────────────────┬──────────────────────────────────┐
-│Chats │ Chats          │ (◉) Seraphina                 ⋯  │
-│Chars │ [ Search…    ] │                                  │
-│Lore  │ Pinned         │   messages                       │
-│ AI   │ Recent         │                                  │
-│Sett. │                │ [(◉) Message…          +    ➤ ]  │
-└──────┴────────────────┴──────────────────────────────────┘
-  rail     panel               your chat (tools open on the right)
+ No chat open                                  A chat, with a page beside it
+┌──────┬────────────────────────────────┐    ┌──────┬──────────────┬─────────────────────┐
+│Chats │ Chats                       🔍 │    │Chats │ Characters   │ ⌂ (◉) Seraphina   ⋯ │
+│Chars │                                │    │Chars │ [ Search…  ] │                     │
+│Lore  │ Most chatted                   │    │Lore  │              │   messages          │
+│Preset│  (◉)  (◉)  (◉)  (◉)            │    │Preset│  ▢  ▢  ▢     │                     │
+│ …    │ Recent                         │    │ …    │  ▢  ▢  ▢     │                     │
+│Sett. │                                │    │Sett. │              │                     │
+│      │                                │    │      │              │ ┌─────────────────┐ │
+│Assist│                                │    │Assist│              │ │(◉) Message… + ➤ │ │
+└──────┴────────────────────────────────┘    └──────┴──────────────┴─────────────────────┘
 ```
 
-- The **rail** on the left lists the five places. Clicking one opens it in the **panel** beside your chat, so you can browse characters or change settings while the chat stays in view.
-- **Click the place you're on** again to hide the panel and give the chat the whole window. **Drag the panel's edge** to make it wider or narrower.
+- **Chats** is the main screen. While no chat is open it fills the window; the house at the top of a chat brings you back to it.
+- **The menu** on the left opens everything else in a **panel** beside your chat, so you can browse characters or change settings while the chat stays in view. **Assistant** is at the bottom.
+- **Click the page you're on** again to hide the panel and give the chat the whole window. **Drag the panel's edge** to make it wider or narrower, or drag a menu icon over the chat to open that page in a floating window.
 - Author's Note, CFG and token probabilities open in a column on the right.
 - Message buttons stay faint until you point at a message.
 - **On a tablet or a small laptop**, choose the layout yourself under **Settings → Interface → Layout**: Automatic, Phone or Desktop. Desktop needs a window at least 768 pixels wide.
 - **Keyboard:**
-  - <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) searches everything: characters, chats, lorebooks, settings and the five places.
+  - <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) searches everything: characters, chats, lorebooks, settings and pages. The magnifying glass at the top of **Chats** does the same.
   - <kbd>Esc</kbd> closes the top menu or dialog, then goes back in the panel.
   - <kbd>Enter</kbd> sends and <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line, or the other way round if you changed SillyTavern's Send on Enter setting.
 
@@ -155,7 +159,7 @@ Other extensions keep working. Their settings are in **Settings → Extensions**
 
 - **Guided Generations:** one compass button beside Send, with each action explained (hold it to repeat the last one).
 - **Quick Replies** and **Input History:** slim chips and a history button inside the message box.
-- **World Info Drawer** and **WorldInfo Info:** fit beside the rail, or turn off **Settings → Pocket Tavern → Lorebook interface** to use theirs.
+- **World Info Drawer** and **WorldInfo Info:** fit beside the menu, or turn off **Settings → Pocket Tavern → Lorebook interface** to use theirs.
 - **Moonlit Echoes:** keep **Settings → Appearance** on **Your theme** and pick its chat style in SillyTavern's **Look** settings.
 - **ScenePulse** (under **+ → Tools**), **Chat Completion Tabs**, **Chat Top Bar**, **Character Library** and **Message Summarize** fit in without changes.
 
@@ -167,7 +171,7 @@ Pocket Tavern also runs inside **TauriTavern**, the app version of SillyTavern. 
 
 ## Where did it go? (coming from 2.x)
 
-| In 2.x | In 3.0 |
+| In 2.x | Now |
 |---|---|
 | More → API, the "Connected" text in the top bar | **AI** (problems show as a banner in the chat) |
 | Presets tab | **AI** → Preset, Samplers |

@@ -1,6 +1,16 @@
 /** Shown in Settings → About → What's new, and once after each update. Newest first; the last six releases (AGENTS.md → 8.1). */
 export const CHANGES = [
     {
+        version: '4.0.0',
+        items: [
+            "A new, quieter look on every page. Prefer cards around messages? Settings → Messages → Chat look has them. Settings → Appearance → Style has Picture first, with large pictures.",
+            "Meet the assistant: it helps you write characters, personas and lorebooks, fixes replies that go wrong, and finds any setting. Every change is a card you accept, with Undo.",
+            "Tools for your story, in ⋯ at the top of a chat: a recap, a memory, where everyone is right now, texting, and Scene view. Your AI is asked only when you say so.",
+            "Lorebooks are made again: each entry is its own page, and Try it shows which entries a text brings in. Advanced editing has every choice.",
+            "Bar themes for the menu and the top bar, thousands of free Firefox themes among them, and a much faster start.",
+        ],
+    },
+    {
         version: '3.5.5',
         items: [
             "Ready for SillyTavern 1.20, and Pocket Tavern now starts from 7 files instead of more than 200, which helps most on a slow connection.",
@@ -44,15 +54,6 @@ export const CHANGES = [
             "Every API shares one presets card with labelled Save, Save as and Rename, and sliders have a clear track with their value beside them.",
             "Every setting, in Pocket Tavern and in SillyTavern's settings, has a short line saying what it does.",
             "On a phone, scrollbars no longer flash while a reply is written (#41). On a computer, the message editor stays inside the chat (#42).",
-        ],
-    },
-    {
-        version: '3.3.0',
-        items: [
-            "New: Voice input in the message box, with your browser's voice typing or a Whisper service. It spells your characters' names right. Turn it on under Settings → Pocket Tavern → Voice input.",
-            "Long chats scroll more smoothly, and switching chats and opening pages are quicker.",
-            "New XS text size (#38), a switch for SillyTavern's full timestamps (#39), and slash commands no longer leave \"is writing…\" on screen (#40).",
-            "World Info Drawer (#20) and WorldInfo Info (#17) fit in cleanly, and many small fixes across Chats, Characters, Lorebooks and Settings.",
         ],
     },
 ];

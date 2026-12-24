@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="92 64 352 404">
+  <title>Pocket Tavern</title>
+  <defs>
+    <linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC063"/><stop offset="1" stop-color="#EE6C2B"/></linearGradient>
+  </defs>
+  <!-- The mark without its tile. -->
+  <path fill="url(#fire)" fill-rule="evenodd" d="M212 88H292A128 128 0 0 1 420 216V228A128 128 0 0 1 292 356H262L143 440C131 448 116 440 116 426V184A96 96 0 0 1 212 88ZM214 284V206A54 54 0 0 1 322 206V284A8 8 0 0 1 314 292H222A8 8 0 0 1 214 284Z"/>
+</svg>

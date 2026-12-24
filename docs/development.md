@@ -57,7 +57,7 @@ Run from `tests/`. Point them at your test instance with `ST_URL=http://127.0.0.
 | Command | What it checks | When |
 |---|---|---|
 | `npm run check` | Offline: the type check, every module imports, `dist/` matches `src/`, theme contrast, token scales, no `backdrop-filter`, versions agree, locales complete, no regex lookbehind, one icon per Settings row, and the README and newest release notes follow AGENTS.md → 8.1 (length, no process words or code) | Always. Also runs in CI |
-| `node phone.mjs` (3.0: `node e2e/<view>.mjs`) | Walks through the interface on a phone and on desktop; turning Pocket Tavern off leaves nothing behind | Always. Also runs in CI |
+| `node phone.mjs` | Walks through the interface on a phone and on desktop; turning Pocket Tavern off leaves nothing behind | Always. Also runs in CI |
 | `node e2e/components.mjs` | Every component in `src/ui/`: behaviour, touch sizes, focus ring, and screenshots on both layouts, light, dark and right-to-left (`results/components/`) | Any change to a component or `styles/tokens.css`. Also runs in CI |
 | `node e2e/chats.mjs` | The Chats place: the Assistant, chats grouped by character, a row's ⋯, Search everything, opening and leaving a chat, desktop's panel, Chats as the home, start-up without a flash (`results/chats/`). Makes two throwaway chats and deletes them | Any change to the Chats page or chat rows. Also runs in CI |
 | `node e2e/chat.mjs` | The chat: header, messages and their actions, versions, thinking, long messages, code, Jump to latest, the loading placeholders (`results/chat/`). Works in a throwaway chat it deletes afterwards | Any change to the chat or its messages. Also runs in CI |
@@ -84,9 +84,9 @@ Run from `tests/`. Point them at your test instance with `ST_URL=http://127.0.0.
 | `node ios.mjs` / `ENGINE=webkit node ios.mjs` | iPhone and iPad sizes with Safari's keyboard simulated | Anything on phones, fixed layers or the keyboard. Run both |
 | `node compat.mjs` | Guided Generations, Input History and Quick Replies, with AI requests blocked, and the message box tool row at 320, 360 and 412 px | Compatibility work (patches live in `src/compat/` and `styles/compat/`, one file per extension) |
 | `node perf.mjs` | Frame and style timing with Pocket Tavern on and off (`ONLY="scroll,type"` runs some steps, `PROFILE="<step>"` profiles one) | Typing, scrolling, streaming, opening screens |
-| `node audit.mjs results/audit` (3.0: `capture.mjs`) | Screenshots of every screen at phone, small phone, landscape and desktop sizes, with overflow and console errors listed | Any layout change. Look at every picture |
-| `node screenshots.mjs` | Retakes the README screenshots | Releases that change the look |
-| `CHROME_CHANNEL=chrome node brand.mjs` | Redraws the banner and social preview from `docs/brand/banner.html` | When the banner screenshots change |
+| `node audit.mjs results/audit` | Screenshots of every screen at phone, small phone, landscape and desktop sizes, with overflow and console errors listed | Any layout change. Look at every picture |
+| `node screenshots.mjs [name …]` | Retakes the README's pictures. Point it at an **empty** test SillyTavern: `showcase.mjs` fills it with made-up people, drawn by `showcase-art.mjs`. A stand-in answers for the AI | Releases that change the look. Look at every picture |
+| `CHROME_CHANNEL=chrome node brand.mjs` | Draws the banner and social preview from `docs/brand/banner.html`, and the logo and app icons from `docs/brand/logo.svg` | When the logo, or a picture in the banner (`desktop`, `picture-first`), changes |
 
 ### Inside TauriTavern
 
@@ -99,7 +99,7 @@ TauriTavern is always supported (`AGENTS.md` → Rules, 11). It runs the same pa
 
 To recheck a few steps, `ONLY="a–z strip|sheet has a title" node phone.mjs` runs only the steps whose names contain one of the words. Gate on the exit code (`(node phone.mjs > log.txt) || exit 1`). A pipe hides failures. Screenshots go in `tests/results/`, which git ignores.
 
-## Where things go (3.0)
+## Where things go
 
 ```
 manifest.json    names dist/   build.mjs      builds src/ and styles/ into dist/
