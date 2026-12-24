@@ -145,6 +145,8 @@ export const CREATE_FIELDS = {
 } as const;
 /** The character list's row of filter buttons (favourites, groups, folders, tags, clear). */
 export const CHARACTER_FILTERS = '#rm_characters_block .rm_tag_filter';
+/** SillyTavern's Characters panel: the list, a card or a group. */
+export const CHARACTER_PANEL = '#right-nav-panel';
 /** The list itself (a grid of cards, or rows); SillyTavern empties and fills it on every search, sort or page. */
 export const CHARACTER_LIST = '#rm_print_characters_block';
 /** The pictures on its character and group cards (not Pocket Tavern's Favorites row above them). */

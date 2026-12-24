@@ -172,8 +172,8 @@ html.pt-desktop .pt-ab-page.pt-ab-root .pt-ab-who {
     padding-inline-start: var(--pt-space-2);
 }
 
-/* Dragged to the full width, the header is the window's: ‹ and the title at its start, the tools at its end. */
-html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-page .pt-ab-main,
+/* Dragged to the full width, or with a prompt in full screen (styles/st/ai.css), the header is the window's: ‹ and the title at its start, the tools at its end. */
+html.pt-desktop:is(.pt-panel-full, .pt-prompt-full) .pt-appbar.pt-ab-page .pt-ab-main,
 html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
     flex: 1 1 auto;
     width: auto;
@@ -181,7 +181,7 @@ html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-panel-slot {
     border-inline-end: 0;
 }
 
-html.pt-desktop.pt-panel-full .pt-appbar .pt-ab-desk-chat,
+html.pt-desktop.pt-shell:is(.pt-panel-full, .pt-prompt-full) .pt-appbar.pt-ab-page .pt-ab-desk-chat:not([hidden]),
 html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-main {
     display: none;
 }

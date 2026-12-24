@@ -303,8 +303,10 @@ export function characterCardShown() {
 
 /** Leaves the open chat for Chats, the home. */
 export function goHome() {
-    // On a phone the list is the home itself; on desktop it leaves the panel for the main screen.
-    if (deps?.isWide?.() || currentPageId() !== 'pt-chats') closePages();
+    const page = currentPageId() ?? '';
+    // On a phone the list is the home itself. On desktop the list leaves the panel for the main screen and a page about
+    // the chat goes with it; anything else stays beside the main screen as it stood beside the chat.
+    if (deps?.isWide?.() ? page === 'pt-chats' || CHAT_PAGES.includes(page) || document.documentElement.classList.contains('pt-panel-full') : page !== 'pt-chats') closePages();
     // SillyTavern's own "Close chat" (it waits until a reply has finished).
     const close = () => document.getElementById('option_close_chat')?.click();
     // The Chats home is painted first (src/shell/chats-home.ts → showHomeNow), then SillyTavern closes the chat.

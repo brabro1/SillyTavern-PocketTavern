@@ -8,7 +8,7 @@ dialog.pt-sheet {
     inset: var(--pt-vv-top, 0px) 0 auto 0;
     width: 100%;
     max-width: none;
-    height: var(--pt-vv-height, 100dvh);
+    height: var(--pt-vv-height, 100%);
     max-height: none;
     margin: 0;
     padding: 0;

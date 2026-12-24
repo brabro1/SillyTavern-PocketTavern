@@ -701,7 +701,7 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await waitFor(page, 'the group chat', id => String(SillyTavern.getContext().groupId) === String(id), group, 10000);
             await page.waitForTimeout(1200);
             // The group's page: its name in the header.
-            await page.evaluate(() => document.querySelector('.pt-ab-desk-who, .pt-ab-who')?.click());
+            await page.evaluate(() => [...document.querySelectorAll('.pt-ab-desk-who, .pt-ab-who')].find(button => button.checkVisibility() && !button.disabled)?.click());
             await waitFor(page, "the group's page", () => {
                 const tools = document.getElementById('GroupFavDelOkBack');
                 return !!tools && tools.getBoundingClientRect().height > 0;

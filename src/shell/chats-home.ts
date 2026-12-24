@@ -80,23 +80,32 @@ async function openGroup(groupId: string | number, chatId?: string): Promise<boo
 export async function openChatFile(chat: RecentChat) {
     const file = String(chat.file_name ?? '').replace(/\.jsonl$/, '');
     if (isOpenChat(chat)) {
-        if (!deps.isWide() || !keepChatsPanel()) closePages();
+        if (!panelStays()) closePages();
         return true;
     }
     return makingWay(() => openRecentChat(chat, file));
 }
 
+/** On a computer what is open beside the chat stays there, whichever chat opens; dragged over the whole window it would hide the chat. */
+const panelStays = () => deps.isWide() && (currentPageId() === 'pt-chats' || !document.documentElement.classList.contains('pt-panel-full'));
+
 /**
- * Opens a chat and lets the page make way for it: before, when a chat is open behind it; after, when there is none,
- * so the home never flashes in between. The Chats page itself stays: beside the chat on desktop, and on a phone until
- * the chat is there (syncChatsHome).
+ * Opens a chat and, on a phone, lets the page make way for it: before, when a chat is open behind it; after, when there
+ * is none, so the home never flashes in between. The Chats page itself stays until the chat is there (syncChatsHome).
  */
 async function makingWay<T>(open: () => Promise<T>): Promise<T> {
     const page = currentPageId();
     const wait = noChatOpen();
-    if (page !== 'pt-chats' && !wait) closePages();
-    const result = await open();
-    if (page && page !== 'pt-chats' && wait && currentPageId() === page && !noChatOpen()) closePages();
+    const stays = panelStays();
+    if (page !== 'pt-chats' && !wait && !stays) closePages();
+    chatsHome.opening += 1;
+    let result: T;
+    try {
+        result = await open();
+    } finally {
+        chatsHome.opening -= 1;
+    }
+    if (page && page !== 'pt-chats' && wait && !stays && currentPageId() === page && !noChatOpen()) closePages();
     if (!deps.isWide() && currentPageId() === 'pt-chats' && !noChatOpen()) closePages();
     return result;
 }
@@ -118,6 +127,8 @@ async function openRecentChat(chat: RecentChat, file: string) {
 }
 
 export const chatsHome = {
+    /** How many chats are being opened from Chats right now (src/shell/app-shell.ts → keepList). */
+    opening: 0,
     observer: null as MutationObserver | null,
     timer: 0,
     pinned: null as RecentChat[] | null,
@@ -320,14 +331,6 @@ function chatFileId(chat: RecentChat) {
 export function isOpenChat(chat: RecentChat) {
     const { openOwner, openFile } = rowFacts();
     return openFile === chatFileId(chat) && openOwner === ownerKey(chat);
-}
-
-/**
- * Opening a chat from the Chats page keeps the page: on desktop it stays in the panel beside the chat;
- * on a phone it makes way once the chat has opened (syncChatsHome), so nothing flashes in between.
- */
-function keepChatsPanel() {
-    return currentPageId() === 'pt-chats';
 }
 
 /** SillyTavern's own start-screen row for a chat, when its start screen is drawn (no chat open). */

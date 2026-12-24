@@ -678,6 +678,64 @@ const home = document.getElementById('pt-home');
             }
         });
 
+        if (!phone) await step('what is open beside the chat stays: a chat opening, a new chat, a press in the chat and Home change nothing, and the characters stay a list', async () => {
+            const now = () => page.evaluate(() => `${document.documentElement.dataset.ptPage ?? ''} ${document.querySelector('#rm_characters_block').checkVisibility() ? 'list' : ''}`.trim());
+            const chatIs = open => waitFor(page, open ? 'the chat' : 'Chats', open => !!SillyTavern.getContext().getCurrentChatId?.() === open && !!document.getElementById('pt-home') !== open, open, 10000);
+            if (await page.evaluate(() => !document.getElementById('pt-home'))) await page.locator('#pt-appbar :is(.pt-ab-home, .pt-ab-desk-home):visible').first().click();
+            await chatIs(false);
+            for (const [tab, want] of [['rightNavHolder', 'rightNavHolder list'], ['pt-settings', 'pt-settings']]) {
+                await page.locator(`.pt-tab[data-tab="${tab}"]`).click();
+                await waitFor(page, 'the panel', tab => document.documentElement.dataset.ptPage === tab, tab);
+                await page.waitForTimeout(500);
+                const stays = async what => {
+                    await page.waitForTimeout(700);
+                    if (await now() !== want) throw new Error(`${what}: "${await now()}" instead of "${want}"`);
+                };
+                // The card of whoever you open is never drawn over the list on the way either.
+                await page.evaluate(() => {
+                    window.__cards = 0;
+                    const look = () => { if (document.querySelector('#rm_ch_create_block').checkVisibility()) window.__cards += 1; window.__look = requestAnimationFrame(look); };
+                    look();
+                });
+                await page.evaluate(openRow, 'Seraphina');
+                await chatIs(true);
+                await stays('a chat opened');
+                const cards = await page.evaluate(() => { cancelAnimationFrame(window.__look); return window.__cards; });
+                if (cards) throw new Error(`the list gave way to a card for ${cards} frames`);
+                await page.mouse.click(1250, 300);
+                await stays('a press in the chat');
+                await page.locator('#pt-appbar .pt-ab-desk-home').click();
+                await chatIs(false);
+                await stays('Home');
+                await page.locator(`.pt-tab[data-tab="${tab}"]`).click();
+                await waitFor(page, 'closed by its tab', () => !document.documentElement.dataset.ptPage);
+            }
+        });
+
+        if (phone) await step('with a browser bar that takes part of the screen, every page still ends above the tabs', async () => {
+            // Some browsers count 100dvh without their own bar at the bottom: the box the tabs stand in is then shorter than it.
+            await page.evaluate(() => document.documentElement.style.setProperty('height', `${innerHeight - 56}px`, 'important'));
+            try {
+                for (const tab of ['chat', 'rightNavHolder', 'pt-lorebooks', 'pt-ai', 'pt-settings', 'ai-config-button']) {
+                    await page.evaluate(async tab => {
+                        const t = await import('/scripts/extensions/third-party/SillyTavern-PocketTavern/dist/testing.js');
+                        t.pages.openPage(tab === 'chat' ? 'pt-chats' : tab);
+                    }, tab);
+                    await page.waitForTimeout(500);
+                    const ends = await page.evaluate(() => ({
+                        page: Math.round((document.getElementById('pt-page') ?? document.querySelector('#top-settings-holder .openDrawer')).getBoundingClientRect().bottom),
+                        tabs: Math.round(document.getElementById('pt-tabbar').getBoundingClientRect().top),
+                    }));
+                    if (Math.abs(ends.page - ends.tabs) > 1) throw new Error(`${tab} ends at ${ends.page}, the tabs start at ${ends.tabs}`);
+                }
+            } finally {
+                await page.evaluate(() => {
+                    document.documentElement.style.removeProperty('height');
+                    document.querySelector('.pt-tab[data-tab="chat"]').click();
+                });
+            }
+        });
+
         await step('Quick picks in Chats can be hidden via Pocket Tavern setting or SillyTavern Hotswap (issue #27)', async () => {
             const prev = await page.evaluate(() => ({
                 quickPicks: SillyTavern.getContext().extensionSettings.mobileUI.quickPicks,

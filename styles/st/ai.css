@@ -175,8 +175,8 @@ html.pt-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_
     color: var(--pt-on-accent) !important;
 }
 
-html.pt-touch #completion_prompt_manager_popup_entry_form_save::after {
-    content: 'Save';
+html.pt-touch #completion_prompt_manager_popup_entry_form_save[data-pt-save]::after {
+    content: attr(data-pt-save);
     font-family: var(--pt-font-ui);
     font-size: 16px;
     font-weight: 650;
@@ -213,8 +213,15 @@ html.pt-prompt-full #completion_prompt_manager_popup_edit .completion_prompt_man
     min-height: 0;
 }
 
+/* The header has the prompt's name, so the word "Prompt" over its text says nothing more; Forbid Overrides waits with the
+   other choices. (!important beats the display SillyTavern writes on it.) */
+html.pt-prompt-full #completion_prompt_manager_popup_edit .completion_prompt_manager_popup_entry_form_control > .flex-container > :is(#completion_prompt_manager_forbid_overrides_block, :has(> label[for="completion_prompt_manager_popup_entry_form_prompt"])) {
+    display: none !important;
+}
+
 html.pt-prompt-full #completion_prompt_manager_popup #completion_prompt_manager_popup_entry_form_prompt {
     flex: 1 1 auto;
+    padding: var(--pt-space-3) var(--pt-space-4) !important;
     min-height: 0 !important;
     height: auto !important;
     max-height: none !important;
@@ -844,13 +851,24 @@ html.pt-desktop.pt-prompt-full #completion_prompt_manager_popup {
     border-right: 0 !important;
 }
 
-html.pt-desktop.pt-prompt-full #completion_prompt_manager_popup_edit {
-    padding-inline: 24px;
+/* A column to write in, as wide as the other full-screen editor's (styles/views/fullscreen-editor.css), its buttons under it. */
+html.pt-desktop.pt-prompt-full #completion_prompt_manager_popup {
+    --pt-write-edge: max(var(--pt-space-6), calc((100vw - var(--pt-rail-w) - 860px) / 2));
+}
+
+html.pt-desktop.pt-prompt-full #completion_prompt_manager_popup #completion_prompt_manager_popup_edit {
+    padding-inline: var(--pt-write-edge);
 }
 
 html.pt-desktop.pt-prompt-full #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_footer {
-    margin-inline: -24px;
-    padding-inline: 24px;
+    margin-inline: calc(-1 * var(--pt-write-edge));
+    padding-inline: var(--pt-write-edge);
+}
+
+html.pt-desktop.pt-prompt-full #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_footer > #completion_prompt_manager_popup_entry_form_save {
+    flex: 0 0 auto;
+    min-width: 160px;
+    margin-inline-start: auto !important;
 }
 
 /* Issue #10: the AI settings panel lock means nothing in Pocket Tavern. */

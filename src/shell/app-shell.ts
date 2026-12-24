@@ -28,7 +28,7 @@ import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import { composer } from '../views/message-box.ts';
 import { atBottom } from '../views/messages.ts';
 import { filledIcon } from '../ui/icons.ts';
-import { BULK_MODE_CLASS, CHARACTER_LIST, CHAT_SHELL, GROUP_CHATS_BLOCK, openPageContent, PAGE_DRAWERS, SELECTED_CHAR_BUTTON, TOP_DRAWERS, TOP_SETTINGS_HOLDER } from '../st/selectors.ts';
+import { BULK_MODE_CLASS, CHARACTER_LIST, CHARACTER_PANEL, CHAT_SHELL, GROUP_CHATS_BLOCK, openPageContent, PAGE_DRAWERS, SELECTED_CHAR_BUTTON, TOP_DRAWERS, TOP_SETTINGS_HOLDER } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
 
 import type { AppDeps } from '../core/deps.ts';
@@ -131,6 +131,10 @@ class Shell {
     declare onFullscreenChange: () => void;
     declare onPanelClick: (event: MouseEvent) => void;
     declare jumpAt: number;
+    /** SillyTavern put a card in place of the list of characters, and the last press was inside that panel (keepList). */
+    declare listTaken: boolean;
+    declare pressedPanel: boolean;
+    declare onPress: (event: PointerEvent) => void;
     declare tabCount: number;
     declare tabbar: HTMLElement;
     declare tabs: Map<string, HTMLButtonElement>;
@@ -429,9 +433,23 @@ class Shell {
             this.after(80, () => this.update());
         });
         document.getElementById('right-nav-panel')?.addEventListener('click', this.onPanelClick);
+        // Whether the last press was in that panel: a sheet or dialog opened from it does not change the answer.
+        this.listTaken = false;
+        this.pressedPanel = false;
+        this.onPress = safe(SOURCE, event => {
+            const target = event.target as Element;
+            if (target.closest?.('dialog')) return;
+            this.pressedPanel = !!target.closest?.(CHARACTER_PANEL);
+            if (this.pressedPanel) this.listTaken = false;
+        });
+        window.addEventListener('pointerdown', this.onPress, true);
         // SillyTavern shows a card, a group or the list by their style alone: the header and the move follow in the same frame.
         this.cardObserver = new MutationObserver(safe(SOURCE, () => {
-            if (this.lastScene?.page === 'rightNavHolder' && (this.lastScene.part === 'card') !== characterCardShown()) this.update();
+            if (this.lastScene?.page !== 'rightNavHolder' || (this.lastScene.part === 'card') === characterCardShown()) return;
+            this.listTaken = characterCardShown();
+            // Before it is drawn: the list stays the list while a chat opens from Chats.
+            if (deps.chatsHome().opening) this.keepList();
+            this.update();
         }));
         for (const id of ['rm_ch_create_block', 'rm_group_chats_block', 'rm_characters_block']) {
             const block = document.getElementById(id);
@@ -613,6 +631,7 @@ class Shell {
         for (const id of this.timers) window.clearTimeout(id);
         this.timers.clear();
         document.getElementById('right-nav-panel')?.removeEventListener('click', this.onPanelClick);
+        window.removeEventListener('pointerdown', this.onPress, true);
         this.drawerObserver?.disconnect();
         this.cardObserver?.disconnect();
         this.watchedDrawers = new WeakSet();
@@ -1003,8 +1022,19 @@ class Shell {
         this.search.setAttribute('aria-label', label);
     }
 
+    /**
+     * Desktop: SillyTavern shows the card of whoever you chat with in place of its list each time a chat opens. The
+     * list you had open beside the chat stays, unless you picked them in it.
+     */
+    keepList() {
+        if (!this.listTaken || this.pressedPanel || !deps.isWide() || currentPageId() !== 'rightNavHolder') return;
+        this.listTaken = false;
+        showCharacterList();
+    }
+
     /** Called when SillyTavern switches chats. */
     onChatChanged() {
+        this.keepList();
         if (this.jumpAt && Date.now() - this.jumpAt < 4000 && currentPageId() === 'rightNavHolder') closePages();
         this.jumpAt = 0;
         this.tabsOut = false;
@@ -1233,8 +1263,8 @@ class Shell {
             root.classList.toggle('pt-prompt-editor', !!editorMode);
             if (editorMode === 'edit') {
                 const name = document.getElementById<HTMLInputElement>('completion_prompt_manager_popup_entry_form_name')?.value?.trim();
-                this.titleEl.textContent = t('Edit prompt');
-                this.subEl.textContent = name || t('New prompt');
+                this.titleEl.textContent = promptFull() ? name || t('New prompt') : t('Edit prompt');
+                this.subEl.textContent = promptFull() ? t('Edit prompt') : name || t('New prompt');
             } else if (editorMode === 'inspect') {
                 this.titleEl.textContent = t('Prompt list');
                 this.subEl.textContent = t('Prompts linked to this marker');

@@ -218,6 +218,7 @@ export function syncExtras() {
     // Capture phase: runs before SillyTavern's own delegated handlers.
     document.addEventListener('pointerdown', safe(SOURCE, onSendPointerDown), true);
     window.addEventListener('mousedown', safe(SOURCE, onChatMouseDown), true);
+    window.addEventListener('touchstart', safe(SOURCE, onChatMouseDown), { capture: true, passive: true });
     // The mark comes off at the end of the mousedown, or, when something stopped it on the way
     // (the rail's tabs do), before the mouseup and click that follow can act on it.
     window.addEventListener('mousedown', safe(SOURCE, releaseKeptOpen));
@@ -390,14 +391,14 @@ export function onStrayScroll() {
 const keptOpen: HTMLElement[] = [];
 
 /**
- * SillyTavern closes every open panel that is not pinned on any mousedown that
+ * SillyTavern closes every open panel that is not pinned on any mousedown or touchstart that
  * reaches <html>. On the desktop layout a page stays open beside the chat, so it
  * is marked pinned only while this one event runs (the class has no styling).
  * The event itself still reaches document listeners: menus, pickers and other
  * extensions that close on an outside click. Back, the tab again, or Escape
  * still close the page.
  */
-function onChatMouseDown(event: MouseEvent) {
+function onChatMouseDown(event: MouseEvent | TouchEvent) {
     const root = document.documentElement;
     if (!active || !root.classList.contains('pt-desktop') || !root.classList.contains('pt-page-open')) return;
     if ((event.target as Element).closest?.('.drawer-content')) return;

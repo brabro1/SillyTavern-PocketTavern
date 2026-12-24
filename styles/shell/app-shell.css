@@ -23,7 +23,10 @@ html.pt-shell {
    chat's messages), which held up opening and closing pages by tens of milliseconds on a phone. Browsers
    without @property get the same values, inherited. The lists name each element by an id, a class or an
    attribute: an entry ending in a bare tag (#movingDivs > div) made every change re-check every element of
-   that tag, so the desktop's tool panels are only in the rules that rarely change. */
+   that tag, so the desktop's tool panels are only in the rules that rarely change.
+   The height is a share of the box the tab bar stands in (100%), never 100dvh: some browsers with their own bar at
+   the bottom (Firefox on Android) count dvh without that bar, so pages ran on under the tabs and their last row
+   (the page arrows in Characters) could not be reached. Every element here is fixed, or stands in <body>. */
 @property --pt-bottom {
     syntax: '*';
     inherits: false;
@@ -50,7 +53,7 @@ html.pt-shell :is(
     #extensionsMenu
 ) {
     --pt-bottom: calc(var(--pt-tabbar-h) + var(--pt-safe-bottom));
-    --pt-page-h: calc(100dvh - var(--topBarBlockSize) - var(--pt-bottom));
+    --pt-page-h: calc(100% - var(--topBarBlockSize) - var(--pt-bottom));
 }
 
 /* In a chat the tabs tuck away (styles/shell/tucked-tabs.css). */
@@ -106,7 +109,7 @@ html.pt-desktop :is(
     #extensionsMenu
 ) {
     --pt-bottom: 0px;
-    --pt-page-h: calc(100dvh - var(--topBarBlockSize));
+    --pt-page-h: calc(100% - var(--topBarBlockSize));
 }
 
 /* Safari's keyboard does not shrink the page: pages end at the visible height (styles/shell/ios.css). */
@@ -135,7 +138,9 @@ html.pt-shell {
     height: 100%;
 }
 
+/* The page itself too: the chat's height is a share of it (--pt-page-h, above). */
 html.pt-shell body {
+    height: 100%;
     overflow-x: hidden;
 }
 
@@ -181,8 +186,8 @@ html.pt-phone.pt-focus-mode .pt-appbar {
 
 html.pt-phone.pt-focus-mode #sheld {
     top: var(--pt-safe-top) !important;
-    height: calc(100dvh - var(--pt-safe-top) - var(--pt-bottom)) !important;
-    max-height: calc(100dvh - var(--pt-safe-top) - var(--pt-bottom)) !important;
+    height: calc(100% - var(--pt-safe-top) - var(--pt-bottom)) !important;
+    max-height: calc(100% - var(--pt-safe-top) - var(--pt-bottom)) !important;
 }
 
 html.pt-phone.pt-focus-mode .pt-focus-exit {
@@ -510,8 +515,8 @@ html.pt-shell #top-settings-holder .drawer-content {
 
 html.pt-shell #sheld {
     top: var(--topBarBlockSize) !important;
-    height: calc(100dvh - var(--topBarBlockSize) - var(--pt-bottom)) !important;
-    max-height: calc(100dvh - var(--topBarBlockSize) - var(--pt-bottom)) !important;
+    height: calc(100% - var(--topBarBlockSize) - var(--pt-bottom)) !important;
+    max-height: calc(100% - var(--topBarBlockSize) - var(--pt-bottom)) !important;
     padding-left: var(--pt-safe-left);
     padding-right: var(--pt-safe-right);
 }

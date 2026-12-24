@@ -6,7 +6,7 @@ dialog.pt-start {
     box-sizing: border-box;
     width: 100%;
     max-width: none;
-    height: var(--pt-vv-height, 100dvh);
+    height: var(--pt-vv-height, 100%);
     max-height: none;
     margin: 0;
     padding: 0;

@@ -100,6 +100,37 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             if (left) throw new Error(`${left} steps left in the history`);
         });
 
+        await step('a prompt in full screen: its name is the title of one header, nothing lies over the text, and it is a column to write in', async () => {
+            await plus();
+            await chip().click();
+            await at('ai-config-button');
+            await wait(700);
+            await page.evaluate(() => document.querySelector('#completion_prompt_manager_list .prompt-manager-edit-action').click());
+            await wait(600);
+            await page.locator('#pt_prompt_full').click();
+            await wait(500);
+            await shot('full');
+            const seen = await page.evaluate(() => {
+                const field = document.getElementById('completion_prompt_manager_popup_entry_form_prompt');
+                const box = field.getBoundingClientRect();
+                const over = [[box.right - 40, box.top + 8], [box.left + 40, box.top + 8], [box.left + 40, box.bottom - 8]].map(([x, y]) => document.elementFromPoint(x, y)).find(one => one !== field);
+                return {
+                    title: document.querySelector('#pt-appbar .pt-ab-title').textContent, name: document.getElementById('completion_prompt_manager_popup_entry_form_name').value.trim(),
+                    chat: !!document.querySelector('#pt-appbar .pt-ab-desk-chat')?.checkVisibility(), over: over?.className, wide: box.width,
+                    save: document.getElementById('completion_prompt_manager_popup_entry_form_save').getBoundingClientRect().bottom <= document.getElementById('completion_prompt_manager_popup').getBoundingClientRect().bottom,
+                };
+            });
+            if (seen.title !== seen.name || seen.chat || seen.over || !seen.save || seen.wide > 861) throw new Error(JSON.stringify(seen));
+            await page.locator('#pt_prompt_full').click();
+            await wait(300);
+            if (await page.evaluate(() => document.querySelector('#pt-appbar .pt-ab-title').textContent) !== 'Edit prompt') throw new Error('the title did not come back');
+            await page.evaluate(() => document.getElementById('completion_prompt_manager_popup_entry_form_close').click());
+            await wait(500);
+            await page.evaluate(async () => (await import('/scripts/extensions/third-party/SillyTavern-PocketTavern/dist/testing.js')).pages.closePages());
+            await at('');
+            await wait(500);
+        });
+
         await step('the browser\'s Back does the same in one step, and Presets opened from its own place still goes back there', async () => {
             await plus();
             await chip().click();

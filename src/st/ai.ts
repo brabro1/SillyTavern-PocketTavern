@@ -144,6 +144,8 @@ export function setPromptFull(on: boolean | undefined) {
     if (promptFull() === on) return;
     document.documentElement.classList.toggle('pt-prompt-full', on);
     syncPromptFullButton();
+    // Its name is the title then: the field it is in steps aside.
+    deps.shell()?.update();
     // A mouse goes straight to the text; on a phone the keyboard waits for a tap.
     if (on && matchMedia('(hover: hover) and (pointer: fine)').matches) {
         document.getElementById('completion_prompt_manager_popup_entry_form_prompt')?.focus({ preventScroll: true });
@@ -204,6 +206,10 @@ export function syncPromptNameBox() {
     if (!input) return;
     let box = document.getElementById<HTMLTextAreaElement>('pt_prompt_name');
     const want = deps.active() && deps.settings().touchSizing;
+    // Pocket Tavern writes the word on SillyTavern's Save (styles/st/ai.css), in the app's language.
+    const save = document.getElementById('completion_prompt_manager_popup_entry_form_save');
+    if (want) save?.setAttribute('data-pt-save', t('Save'));
+    else save?.removeAttribute('data-pt-save');
     if (!want) {
         box?.remove();
         input.classList.remove('pt-native-hidden');

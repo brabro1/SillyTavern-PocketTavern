@@ -110,9 +110,9 @@ html.pt-desktop .pt-banners {
 }
 
 /* The "Not connected to an AI" banner belongs to the chat; on a phone, hide it while a full-screen page
-   or tool panel is open, and while a message is edited, so it never covers what you work on (the AI tab already shows the warning dot). */
+   or tool panel is open, and while a message is edited or a prompt fills the screen, so it never covers what you work on (the AI tab already shows the warning dot). */
 html.pt-phone:is(.pt-page-open, .pt-tools-open) .pt-banners > [data-pt-banner="connection"],
-html.pt-editing .pt-banners > [data-pt-banner="connection"] {
+html:is(.pt-editing, .pt-prompt-full) .pt-banners > [data-pt-banner="connection"] {
     display: none;
 }
 

@@ -3,8 +3,8 @@ export const CHANGES = [
     {
         version: '4.0.1',
         items: [
-            "Arabic has new, clear letters, and every page now runs right to left, SillyTavern's own pages too.",
-            "Arabic and English can share a chat: each paragraph runs its own way, in any app language.",
+            "On a computer, the panel beside the chat stays open when you open a chat. On a phone, the last row of a page is never behind the tabs.",
+            "Arabic has new, clear letters and runs right to left on every page. Arabic and English can share a chat, each paragraph its own way.",
             "In TauriTavern, its Agent and Formatting each have a page: on a phone both are under AI, and on a computer both are in the menu.",
             "Prompts is in + in the message box: turn your preset's prompts on and off, then go back to the chat. Settings → Pocket Tavern can put a button for it at the top of every chat.",
             "A message's ⋯ has Memory Books' scene marks, and the buttons on a message stay in one tidy row.",
