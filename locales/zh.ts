@@ -2712,4 +2712,6 @@ export default {
     "Parchment": "羊皮纸",
     "Clear sky": "晴空",
     "Your themes, bar themes and CSS, and the Messages and Interface choices, as one file": "你的主题、栏主题和 CSS，以及消息和界面选项，合为一个文件",
+    "Show on the main screen": "在主屏幕显示",
+    "Your chat background behind Chats too, while no chat is open.": "没有打开聊天时，聊天背景也显示在“聊天”页面后面。",
 };

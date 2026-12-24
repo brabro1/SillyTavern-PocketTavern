@@ -57,6 +57,8 @@ const DEFAULTS = Object.freeze({
     adaptiveAccent: false,
     /** Dimmer over chat background images (0-80, percent). */
     bgDim: 0,
+    /** The chat background behind Chats too, while no chat is open. */
+    bgOnHome: true,
     modernFont: true,
     /** 'system' | 'serif' | 'mono' | 'st' */
     readingFont: 'system',

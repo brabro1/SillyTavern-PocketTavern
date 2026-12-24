@@ -182,6 +182,7 @@ Each one fills every colour role above, is flat (no gradients, no glows), and pa
 - **SillyTavern UI themes** are offered in the same picker, converted into these roles, with contrast enforced. A converted theme keeps its own User and AI message colours, even when they are equal. They are only darkened or lightened until text passes (issue #5). Themes without message tints get Pocket's faint cards.
 - **A Pocket Tavern theme draws the messages.** When one is chosen, SillyTavern's Chat Style goes to Flat once and the old style is remembered. Choosing a SillyTavern theme or turning Pocket Tavern off restores it.
 - **Chat backgrounds** (`html.pt-glass`): bars (which may carry a bar theme's picture), pages, sheets, dialogs and the message box stay **opaque**. Only message cards become translucent, so the picture shows through and between them, with an optional **Background dim** slider (0–80%) over `#bg1`/`#bg_custom`. Card text is checked over mid-grey and over a bright picture, and lifted until it passes. SillyTavern's own blur is switched off while Pocket Tavern is on.
+  - **On the main screen** (the owner, 2026-12-24): while no chat is open the picture is behind Chats too, in the same place and fitted the same way, a quarter of the page's colour and the dim over it. Its lists are sheets of the page's colour at 80%, so small words read on any picture; the header line stays solid. Chats as a panel beside a chat and every other page stay solid. **Show on the main screen** turns it off.
 
 ### Bar themes
 
@@ -310,7 +311,7 @@ Pocket Tavern's look is four pages, each with one job, so nothing is set in two 
 
 - **Appearance** (`pt-appearance`, colours and pictures):
   - **Style** (Quiet, Picture first), first, because it changes every page
-  - Chat background (opens Backgrounds), Theme background (switch), and Background dim (0–80% slider)
+  - Chat background (opens Backgrounds), Theme background (switch), Show on the main screen (switch, on), and Background dim (0–80% slider)
   - **Bar themes** (opens `pt-bars`; its row says which is on): Edit {name} while one of yours is on, Find themes, Make your own (from a picture, from colours, from the one in use, from a ready-made one), Open a file; **Yours**, **Ready made** (with None first) and **Where they show** (On the menu, On the top bar, Moving pictures)
   - Accent colour (curated swatch row + Theme default) and Match character colour (switch)
   - **Your themes** first, as preview cards like the others (your names kept; a note when there are none), then **Edit {name}** while one of yours is in use (opens the theme editor `pt-theme-edit`, whose ⋯ has Duplicate, Export as a file, Copy as text, and Delete on its own), **New theme** (from the theme in use, from a built-in theme, from one colour) and **Import** (a theme or a look file, from a file or pasted text)

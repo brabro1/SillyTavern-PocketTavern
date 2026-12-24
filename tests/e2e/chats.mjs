@@ -622,6 +622,38 @@ const home = document.getElementById('pt-home');
             });
         }
 
+        await step('a chat background shows behind Chats while no chat is open, in the same place; its switch and the theme background take it off', async () => {
+            const prev = await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.mobileUI; return { theme: s.theme, themeBackdrop: s.themeBackdrop, bgOnHome: s.bgOnHome, bgDim: s.bgDim, bg: document.getElementById('bg1').style.backgroundImage }; });
+            const set = patch => page.evaluate(async patch => {
+                const { appearance } = await import(new URL('testing.js', [...document.querySelectorAll('link[href*="dist/style.css"]')].at(-1).href).href);
+                const { bg, ...rest } = patch;
+                if (bg !== undefined) document.getElementById('bg1').style.backgroundImage = bg;
+                Object.assign(SillyTavern.getContext().extensionSettings.mobileUI, rest);
+                appearance.applyAppearance();
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }, patch);
+            const look = () => page.evaluate(() => {
+                const home = document.querySelector('#pt-home, #pt-page[data-page="pt-chats"]');
+                const style = getComputedStyle(home, '::before');
+                const box = home.getBoundingClientRect();
+                return { image: /backgrounds\/bedroom/.test(style.backgroundImage), dim: /0\.4/.test(style.backgroundImage), left: Math.round(box.left + parseFloat(style.left)), top: Math.round(box.top + parseFloat(style.top)), width: parseFloat(style.width), window: innerWidth, sheet: getComputedStyle(home.querySelector('.pt-chats-section')).backgroundColor, css: !!document.getElementById('pt-home-css') };
+            });
+            try {
+                await set({ theme: 'pocket', themeBackdrop: false, bgOnHome: true, bgDim: 40, bg: 'url("backgrounds/bedroom%20clean.jpg")' });
+                const on = await look();
+                if (!on.image || !on.dim || on.left || on.top || Math.abs(on.width - on.window) > 1 || /rgba\(0, 0, 0, 0\)/.test(on.sheet)) throw new Error(`on: ${JSON.stringify(on)}`);
+                await page.screenshot({ path: `${OUT}/${layout}-home-picture.png` });
+                await set({ bgOnHome: false });
+                const off = await look();
+                if (off.image || off.css || !await page.evaluate(() => document.documentElement.classList.contains('pt-glass'))) throw new Error(`off: ${JSON.stringify(off)}`);
+                await set({ bgOnHome: true, themeBackdrop: true });
+                const own = await look();
+                if (own.image || own.css) throw new Error(`the theme's own: ${JSON.stringify(own)}`);
+            } finally {
+                await set(prev);
+            }
+        });
+
         await step('Quick picks in Chats can be hidden via Pocket Tavern setting or SillyTavern Hotswap (issue #27)', async () => {
             const prev = await page.evaluate(() => ({
                 quickPicks: SillyTavern.getContext().extensionSettings.mobileUI.quickPicks,

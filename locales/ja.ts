@@ -2712,4 +2712,6 @@ export default {
     "Parchment": "羊皮紙",
     "Clear sky": "晴れた空",
     "Your themes, bar themes and CSS, and the Messages and Interface choices, as one file": "テーマ、バーのテーマ、CSS、メッセージとインターフェイスの設定を 1 つのファイルに",
+    "Show on the main screen": "メイン画面に表示",
+    "Your chat background behind Chats too, while no chat is open.": "チャットを開いていないとき、チャット一覧の後ろにも背景を表示します。",
 };

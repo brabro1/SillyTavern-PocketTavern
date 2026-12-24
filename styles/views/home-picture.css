@@ -1,0 +1,74 @@
+/* Your chat background behind Chats while no chat is open (html.pt-home-picture; DESIGN.md → Themes → Chat backgrounds).
+   The picture is drawn on the page itself, never seen through it: SillyTavern's own welcome screen is behind the page. It lies
+   where it lies behind a chat, in the window's own coordinates, so opening a chat does not move it. #pt-home-css has the
+   picture and how SillyTavern fits it. */
+
+html.pt-home-picture .pt-home,
+html.pt-phone.pt-home-picture .pt-page[data-page="pt-chats"] {
+    /* What is on the picture: solid enough for small words to read on any of it. */
+    --pt-over-picture: color-mix(in srgb, var(--pt-bg) 80%, transparent);
+
+    overflow: hidden;
+    isolation: isolate;
+}
+
+html.pt-home-picture .pt-home::before,
+html.pt-phone.pt-home-picture .pt-page[data-page="pt-chats"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+}
+
+html.pt-home-picture .pt-home::before {
+    --pt-room-left: inherit;
+
+    top: 0;
+    left: calc(-1 * (var(--pt-left) + var(--pt-room-left, 0px)));
+}
+
+html.pt-phone.pt-home-picture .pt-page[data-page="pt-chats"]::before {
+    top: calc(-1 * var(--topBarBlockSize));
+    left: 0;
+}
+
+/* The lists are sheets of the page's colour on it, reaching past their words as a pressed row does. */
+html.pt-home-picture :is(.pt-home, .pt-page[data-page="pt-chats"]) .pt-chats-results {
+    gap: var(--pt-space-4);
+}
+
+html.pt-home-picture :is(.pt-home, .pt-page[data-page="pt-chats"]) .pt-chats-results > :not(.pt-chats-more) {
+    margin-inline: calc(-1 * var(--pt-space-3));
+}
+
+html.pt-home-picture :is(.pt-home, .pt-page[data-page="pt-chats"]) .pt-chats-results > .pt-hero-card,
+html.pt-phone.pt-home-picture .pt-page[data-page="pt-chats"] .pt-chats-mode {
+    width: calc(100% + 2 * var(--pt-space-3));
+}
+
+html.pt-home-picture .pt-home .pt-chats-results > :is(.pt-chats-section, .pt-list-section, .pt-chats-note, .pt-empty-state),
+html.pt-phone.pt-home-picture .pt-page[data-page="pt-chats"] .pt-chats-results > :is(.pt-chats-section, .pt-list-section, .pt-chats-note, .pt-empty-state) {
+    /* The quietest words (dates) are as strong as the others here. */
+    --pt-text-muted: var(--pt-text-secondary);
+
+    padding: var(--pt-space-3);
+    border-radius: var(--pt-radius);
+    background: var(--pt-over-picture);
+}
+
+html.pt-home-picture .pt-home .pt-chats-section > .pt-chats-rows > :is(.pt-chat-row, .pt-chat-group-card) {
+    margin-inline: calc(-1 * var(--pt-space-2));
+}
+
+html.pt-home-picture :is(.pt-home, .pt-page[data-page="pt-chats"]) :is(.pt-chats-mode, .pt-chats-more) {
+    background: var(--pt-surface);
+}
+
+/* The strip ends at the sheet's edge, not at the window's. */
+html.pt-phone.pt-home-picture .pt-page[data-page="pt-chats"] .pt-quick-picks {
+    margin-inline: calc(-1 * var(--pt-space-3));
+    padding-inline: var(--pt-space-3);
+    scroll-padding-inline: var(--pt-space-3);
+}

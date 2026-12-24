@@ -89,15 +89,36 @@ export function ownThemeOn() {
     return !!findTheme(deps.settings().theme);
 }
 
-/** True when a chat background picture is set (not SillyTavern's empty "transparent" one). */
-function chatBackgroundSet() {
+/** The chat background SillyTavern shows, as CSS, or '' (its empty "transparent" one is none). */
+function chatBackground() {
     for (const id of ['bg_custom', 'bg1']) {
         const element = document.getElementById(id);
         // The picture SillyTavern set on it: its computed value still shows the old one while it fades over.
         const image = element ? element.style.backgroundImage || getComputedStyle(element).backgroundImage : 'none';
-        if (/url\(/.test(image) && !/__transparent/.test(image)) return true;
+        if (/url\(/.test(image) && !/__transparent/.test(image)) return image;
     }
-    return false;
+    return '';
+}
+
+/** How SillyTavern fits its background (a class on #bg1), as size and position. */
+const FITTING: Record<string, [size: string, position: string]> = { contain: ['contain', 'center'], stretch: ['100% 100%', '0 0'], center: ['auto', 'center'], cover: ['cover', 'center'] };
+
+/** The chat background behind Chats while no chat is open (styles/views/home-picture.css), a little of the page's colour and the dim over it. */
+function syncHomePicture(image: string, dim: number) {
+    document.documentElement.classList.toggle('pt-home-picture', !!image);
+    if (!image) {
+        document.getElementById('pt-home-css')?.remove();
+        return;
+    }
+    const fit = Object.keys(FITTING).find(name => document.getElementById('bg1')?.classList.contains(name));
+    const [size, position] = fit ? FITTING[fit] : ['cover', '0 0'];
+    const over = (color: string) => `linear-gradient(${color}, ${color})`;
+    const css = `html.pt-home-picture .pt-home::before,
+html.pt-home-picture .pt-page[data-page="pt-chats"]::before {
+    background: ${over('color-mix(in srgb, var(--pt-bg) 25%, transparent)')}, ${over(`rgb(0 0 0 / ${dim / 100})`)}, ${image} ${position} / ${size} no-repeat;
+}`;
+    const style = ensureStyle('pt-home-css');
+    if (style.textContent !== css) style.textContent = css;
 }
 
 /**
@@ -108,9 +129,11 @@ function chatBackgroundSet() {
 function syncGlass() {
     const root = document.documentElement;
     const own = deps.active() && ownThemeOn() && deps.settings().themeBackdrop;
-    const glassOn = deps.active() && !own && chatBackgroundSet();
+    const picture = deps.active() && !own ? chatBackground() : '';
+    const glassOn = !!picture;
     root.classList.toggle('pt-glass', glassOn);
     const dim = Math.max(0, Math.min(80, Number(deps.settings().bgDim) || 0));
+    syncHomePicture(deps.settings().bgOnHome ? picture : '', dim);
     let scrim = document.getElementById('pt-bg-dim');
     if (glassOn && dim > 0) {
         if (!scrim) {

@@ -19,6 +19,7 @@ export * as feedback from './ui/feedback.ts';
 export * as avatar from './ui/avatar.ts';
 export * as fold from './ui/fold.ts';
 export * as themes from './themes/themes.ts';
+export * as appearance from './themes/appearance.ts';
 export * as customize from './themes/customize.ts';
 export * as choiceSheet from './shell/choice-sheet.ts';
 export * as contextRing from './features/context-ring.ts';

@@ -162,6 +162,7 @@ export function appearancePage(actions: AppearanceActions): PageSpec {
             body.append(listGroup({ rows: [
                 listRow({ title: 'Chat background', subtitle: 'Pictures behind the chat', icon: 'image', onClick: actions.openBackgrounds }),
                 listRow({ title: 'Theme background', subtitle: "Use the theme's backdrop instead of your chat background.", end: 'toggle', checked: !!actions.get('themeBackdrop'), onToggle: on => actions.set('themeBackdrop', on) }),
+                listRow({ title: 'Show on the main screen', subtitle: 'Your chat background behind Chats too, while no chat is open.', end: 'toggle', checked: !!actions.get('bgOnHome'), onToggle: on => actions.set('bgOnHome', on) }),
             ] }));
             body.append(bgDimSetting(Number(actions.get('bgDim')) || 0, value => actions.set('bgDim', value)));
             body.append(listGroup({ rows: [

@@ -2712,4 +2712,6 @@ export default {
     "Parchment": "Пергамент",
     "Clear sky": "Ясное небо",
     "Your themes, bar themes and CSS, and the Messages and Interface choices, as one file": "Ваши темы, темы панелей и CSS, а также настройки сообщений и интерфейса — одним файлом",
+    "Show on the main screen": "Показывать на главном экране",
+    "Your chat background behind Chats too, while no chat is open.": "Фон чата виден и за списком чатов, пока ни один чат не открыт.",
 };

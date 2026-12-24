@@ -2712,4 +2712,6 @@ export default {
     "Parchment": "Pergaminho",
     "Clear sky": "Céu limpo",
     "Your themes, bar themes and CSS, and the Messages and Interface choices, as one file": "Seus temas, temas das barras e CSS, e as opções de Mensagens e Interface, em um arquivo",
+    "Show on the main screen": "Mostrar na tela principal",
+    "Your chat background behind Chats too, while no chat is open.": "Seu fundo de chat também atrás de Chats, enquanto nenhum chat está aberto.",
 };

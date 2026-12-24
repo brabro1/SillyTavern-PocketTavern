@@ -2712,4 +2712,6 @@ export default {
     "Parchment": "رَقّ",
     "Clear sky": "سماء صافية",
     "Your themes, bar themes and CSS, and the Messages and Interface choices, as one file": "سماتك وسمات الأشرطة وCSS، وخيارات الرسائل والواجهة، في ملف واحد",
+    "Show on the main screen": "العرض على الشاشة الرئيسية",
+    "Your chat background behind Chats too, while no chat is open.": "خلفية المحادثة خلف صفحة الدردشات أيضًا، ما دامت لا توجد محادثة مفتوحة.",
 };
