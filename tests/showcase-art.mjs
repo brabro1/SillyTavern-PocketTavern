@@ -55,7 +55,6 @@ const HAIR = {
     bob: 'M300 292 C372 290 404 344 402 418 C402 474 408 520 396 548 C366 568 234 568 204 548 C192 520 198 474 198 418 C196 344 228 290 300 292Z',
     long: 'M300 290 C374 288 408 344 408 424 C410 524 442 620 424 744 C404 790 344 770 300 786 C256 770 196 790 176 744 C158 620 190 524 192 424 C192 344 226 288 300 290Z',
     bun: 'M300 226 C334 226 354 250 352 276 C350 290 344 300 336 306 C376 320 394 358 390 410 C386 450 372 476 352 498 C336 510 264 510 248 498 C228 476 214 450 210 410 C206 358 224 320 264 306 C256 300 250 290 248 276 C246 250 266 226 300 226Z',
-    braid: 'M300 294 C370 292 398 342 394 410 C390 452 370 486 340 506 C352 536 332 552 338 580 C344 610 322 628 328 656 C332 690 314 712 300 744 C286 712 268 690 272 656 C278 628 256 610 262 580 C268 552 248 536 260 506 C230 486 210 452 206 410 C202 342 230 292 300 294Z',
     hood: 'M300 262 C372 270 420 352 420 444 C422 520 446 574 486 622 C430 676 170 676 114 622 C154 574 178 520 180 444 C180 352 228 270 300 262Z',
     hat: 'M300 262 C350 262 372 296 378 356 C446 364 486 380 486 396 C486 420 402 434 300 434 C198 434 114 420 114 396 C114 380 154 364 222 356 C228 296 250 262 300 262Z',
 };
@@ -76,11 +75,6 @@ const picture = ({ sky, defs = '', back, who, front = '' }) => `<svg xmlns="http
 const house = (x, y, w, h, wall, roof, lit) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${wall}"/><path d="M${x - 22} ${y + 4} L${x + w / 2} ${y - w * 0.5} L${x + w + 22} ${y + 4}Z" fill="${roof}"/>${lit.map(([wx, wy]) => `${light(x + wx + 13, y + wy + 18, 62)}<path d="M${x + wx} ${y + wy + 36} V${y + wy + 13} a13 13 0 0 1 26 0 V${y + wy + 36}Z" fill="#ffd27a"/>`).join('')}`;
 
 export const PICTURES = {
-    maren: picture({
-        sky: [[0, '#141d3f'], [0.55, '#3b4579'], [1, '#c97b5a']], defs: glow('lamp', '#ffb347') + glow('moon', '#dfe6ff'),
-        back: `${stars(7, 70, 420)}${light(452, 150, 150, 'moon')}<circle cx="452" cy="150" r="44" fill="#eef1ff"/>${pines(3, 560, 11, 210, '#1c2549')}${house(36, 380, 190, 420, '#2a2338', '#171527', [[34, 60], [120, 60], [34, 170], [120, 170]])}${house(410, 430, 160, 400, '#33293f', '#1b172b', [[26, 50], [104, 50], [26, 160], [104, 160]])}<path d="M0 700 Q300 650 600 700 V900 H0Z" fill="#161226"/>`,
-        who: { hair: 'braid', coat: ['#7a3b2c', '#3a1c1f', '#3d1a14', '#a4502e'], rim: '#ffbf7a' },
-    }),
     marrick: picture({
         sky: [[0, '#0e2f3d'], [0.5, '#2f7078'], [1, '#e7b27c']], defs: glow('lamp', '#ffe2a0'),
         back: `${clouds(11, 90, 5, '#bfe3df', 0.13)}<path d="M470 210 L-40 90 V340Z" fill="#ffe9b0" opacity=".2"/>${light(470, 212, 130)}<path d="M446 240 H494 L512 720 H428Z" fill="#e9dfcf"/><path d="M442 330 H498 L501 410 H439Z M436 500 H504 L507 580 H433Z" fill="#b8493a"/><rect x="450" y="190" width="40" height="52" fill="#ffe7a8"/><path d="M438 192 L470 156 L502 192Z" fill="#7d2f28"/>${hills(5, 700, 26, '#174753')}${hills(9, 760, 18, '#0c2f3a')}${many(6, i => `<path d="M${i * 110 - 20} ${640 + (i % 3) * 18} h90" stroke="#d9f2ea" stroke-width="3" opacity=".22" stroke-linecap="round"/>`)}`,
@@ -130,12 +124,3 @@ export const PICTURES = {
         who: { hair: 'short', coat: ['#33406b', '#1a2140', '#1f1a22', '#4b3a3c'], tone: '#d19a78', rim: '#fff0d0' },
     }),
 };
-
-/** An inn's room at night, for behind a chat: wide, dark and quiet, so words stay readable on it. */
-export const ROOM = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000"><defs>
-    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">${stops([[0, '#1b1424'], [0.7, '#3a2228'], [1, '#1c1014']])}</linearGradient>
-    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">${stops([[0, '#16234f'], [1, '#5a5f9a']])}</linearGradient>${glow('lamp', '#ffb04d')}</defs>
-    <rect width="1600" height="1000" fill="url(#wall)"/>${many(5, i => `<rect x="${i * 380 - 20}" width="46" height="1000" fill="#160d14"/>`)}<rect y="90" width="1600" height="44" fill="#160d14"/>
-    ${[190, 950].map(x => `<path d="M${x - 90} 640 V360 a90 90 0 0 1 180 0 V640Z" fill="url(#night)" stroke="#120a10" stroke-width="18"/><path d="M${x} 270 V640 M${x - 90} 460 H${x + 90}" stroke="#120a10" stroke-width="10"/>${light(x + 30, 380, 60, 'lamp')}`).join('')}
-    ${[570, 1330].map(x => `<path d="M${x} 134 V300" stroke="#120a10" stroke-width="7"/>${light(x, 350, 330)}<path d="M${x - 34} 310 h68 l-10 84 h-48Z" fill="#ffd58a"/><path d="M${x - 42} 310 L${x} 276 L${x + 42} 310Z" fill="#120a10"/>`).join('')}
-    <path d="M0 800 H1600 V1000 H0Z" fill="#1a0f12"/><path d="M0 800 H1600 V824 H0Z" fill="#54302a"/></svg>`;

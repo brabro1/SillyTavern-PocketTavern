@@ -230,7 +230,7 @@ Repeat fix, screenshot, inspect until clean. Delete scratch scripts before commi
   11. Credits
 
   Adding or reordering a section needs the owner's yes. The whole file, the supporters' names aside, stays under 150 lines (`npm run check`).
-- **Retake pictures that changed.** Use `node screenshots.mjs` against an empty test SillyTavern, which fills it with made-up people (redraw the banner with `node brand.mjs` if `desktop` or `picture-first` changed), and look at each one before committing.
+- **Retake pictures that changed.** Use `node screenshots.mjs` against an empty test SillyTavern, which fills it with made-up people (redraw the banner with `node brand.mjs` if `scene` or `desktop-chat` changed), and look at each one before committing.
 
 **CHANGELOG.md: the full history, one section per release, newest first.**
 - **Shape:**

@@ -6,11 +6,11 @@
 
 **SillyTavern, as one calm and fast app on your phone and your computer.**
 
-[![Release](https://img.shields.io/github/v/release/brabro1/SillyTavern-PocketTavern?label=release&color=EE6C2B&style=flat-square)](CHANGELOG.md)
-[![Status](https://img.shields.io/badge/status-alpha-FFB347?style=flat-square)](#still-in-alpha)
-[![SillyTavern](https://img.shields.io/badge/SillyTavern-1.19%2B-6c4bd8?style=flat-square)](https://github.com/SillyTavern/SillyTavern)
-[![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
-[![Ko-fi](https://img.shields.io/badge/support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white&style=flat-square)](https://ko-fi.com/brabro)
+[![Release](https://img.shields.io/github/v/release/brabro1/SillyTavern-PocketTavern?label=release&color=26262A&style=flat-square)](CHANGELOG.md)
+[![Status](https://img.shields.io/badge/status-alpha-26262A?style=flat-square)](#still-in-alpha)
+[![SillyTavern](https://img.shields.io/badge/SillyTavern-1.19%2B-26262A?style=flat-square)](https://github.com/SillyTavern/SillyTavern)
+[![License](https://img.shields.io/badge/license-MIT-26262A?style=flat-square)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/support-Ko--fi-26262A?logo=ko-fi&logoColor=white&style=flat-square)](https://ko-fi.com/brabro)
 
 [Install](#install) · [What you get](#what-you-get) · [User guide](docs/guide.md) · [What's new](CHANGELOG.md)
 
@@ -32,18 +32,18 @@ Pocket Tavern is a SillyTavern extension that replaces its crowded screens with 
 </tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/desktop.jpg" alt="On a computer: the menu, Characters and the chat side by side"></p>
+<p align="center"><img src="docs/screenshots/desktop.jpg" alt="On a computer: the story so far beside a chat shown as a scene"></p>
 
 ## What you get
 
 | | |
 | :-- | :-- |
-| 📱 **Phone and computer** | Five tabs and full-screen pages on a phone. On a computer, a side menu with pages beside the chat, windows you can pop out, and <kbd>Ctrl</kbd>+<kbd>K</kbd> to search everything. |
-| 🤖 **An assistant** | Helps you write characters, personas and lorebooks, fixes replies that go wrong, and finds any setting. Every change is a card you accept or refuse, with Undo. |
-| 📖 **Tools for your story** | A recap, a memory of what matters, where everyone is right now, ideas for what happens next, texting with a character, and chats shown as scenes. |
-| 🗂️ **Clearer screens** | Lorebook entries as pages you can try out, characters as picture cards, and a line under every setting saying what it does. |
-| 🎨 **Your look** | Two styles, 17 themes or your own, five chat looks, and pictures for the menu and top bar, with thousands of free Firefox themes to choose from. |
-| 🛟 **Safe by design** | Your AI is asked only when you press something or turn it on. It steps aside on any error with your chats untouched, and it speaks 7 languages. |
+| **Phone and computer** | Five tabs and full-screen pages on a phone. On a computer, a side menu with pages beside the chat, windows you can pop out, and <kbd>Ctrl</kbd>+<kbd>K</kbd> to search everything. |
+| **An assistant** | Helps you write characters, personas and lorebooks, fixes replies that go wrong, and finds any setting. Every change is a card you accept or refuse, with Undo. |
+| **Tools for your story** | A recap, a memory of what matters, where everyone is right now, ideas for what happens next, texting with a character, and chats shown as scenes. |
+| **Clearer screens** | Lorebook entries as pages you can try out, characters as picture cards, and a line under every setting saying what it does. |
+| **Your look** | Two styles, 17 themes or your own, five chat looks, and pictures for the menu and top bar, with thousands of free Firefox themes to choose from. |
+| **Safe by design** | Your AI is asked only when you press something or turn it on. It steps aside on any error with your chats untouched, and it speaks 7 languages. |
 
 ## Install
 
@@ -127,4 +127,4 @@ Pocket Tavern is free and always will be. If it makes your evenings with SillyTa
 
 ## Credits
 
-Built for [SillyTavern](https://github.com/SillyTavern/SillyTavern) (AGPL-3.0). Icons follow [Lucide](https://lucide.dev)'s style (ISC), and the assistant builds on [WorldInfo Workspace](https://github.com/Alamion/SillyTavern-WorldInfo-Workspace) by Alamion (MIT), see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Made with AI coding tools and tested on Android, iPhone and desktop before every release. Released under the [MIT](LICENSE) license.
+Built for [SillyTavern](https://github.com/SillyTavern/SillyTavern) (AGPL-3.0); Seraphina and the forest in the pictures come with it. Icons follow [Lucide](https://lucide.dev)'s style (ISC), and the assistant builds on [WorldInfo Workspace](https://github.com/Alamion/SillyTavern-WorldInfo-Workspace) by Alamion (MIT), see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Made with AI coding tools and tested on Android, iPhone and desktop before every release. Released under the [MIT](LICENSE) license.

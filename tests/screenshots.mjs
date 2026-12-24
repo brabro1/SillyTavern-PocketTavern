@@ -11,11 +11,11 @@ const OUT = fileURLToPath(new URL('../docs/screenshots/', import.meta.url));
 const only = process.argv.slice(2);
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
 
-/** What the stand-in AI says to the assistant about Maren. */
-const ANSWER = `Maren is easy to like, but **nothing in her card pushes back**. Two changes would help most:
+/** What the stand-in AI says to the assistant about Seraphina. */
+const ANSWER = `Seraphina is easy to like, but **she is kind to everyone in the same way**, so her kindness is never a choice. Two changes would help most:
 
-<op type="change" part="personality"><content>Dry and watchful. Gives you a meal before she asks your name, and changes the subject when you thank her. Lies badly, and only about how tired she is.</content></op>
-<op type="new" part="opening"><content>*The inn is dark except for one lamp upstairs.* "Don't touch the key," someone says from behind the bar. "Not until you tell me which room you think it opens."</content></op>`;
+<op type="change" part="personality"><content>Gentle and watchful. Asks your name before anything else, and remembers it. When she is worried she makes tea. Lies badly, and only about how tired she is.</content></op>
+<op type="new" part="opening"><content>*The glade is dark for the first time in years.* "Stay where you are," someone says beside you. "Before I light this lantern, tell me what followed you here."</content></op>`;
 
 // It is always evening in the pictures, whenever they are taken.
 const behind = (new Date().getUTCHours() - 21 + 24) % 24;
@@ -36,15 +36,15 @@ async function open(size, look = {}) {
         all.main_api = 'openai';
         all.oai_settings = { ...all.oai_settings, chat_completion_source: 'mistralai', mistralai_model: 'mistral-large-latest' };
         Object.assign(all, { username: 'Sam', user_avatar: 'sam.png', tags: [], tag_map: {} });
-        all.power_user = { ...all.power_user, charListGrid: true };
+        all.power_user = { ...all.power_user, charListGrid: true, sort_field: 'date_last_chat', sort_order: 'desc' };
         all.extension_settings.mobileUI = { ...all.extension_settings.mobileUI, theme: 'pocket', whatsNewSeen: true, ...look };
         body.settings = JSON.stringify(all);
         await route.fulfill({ response, json: body });
     });
-    // SillyTavern's own example character stays out of the pictures.
+    // Seraphina leads the pictures, so she is a favourite in them.
     await page.route('**/api/characters/all', async route => {
         const response = await route.fetch();
-        await route.fulfill({ response, json: (await response.json()).filter(one => one.name !== 'Seraphina') });
+        await route.fulfill({ response, json: (await response.json()).map(one => (one.name === 'Seraphina' ? { ...one, fav: true, data: { ...one.data, extensions: { ...one.data?.extensions, fav: true } } } : one)) });
     });
     await page.route('**/api/settings/save', route => route.fulfill({ json: { result: 'ok' } }));
     await page.route(/\/api\/chats\/(group\/)?save/, route => route.fulfill({ json: { ok: true } }));
@@ -83,20 +83,20 @@ const chatMenu = async (page, row) => {
     await settle(page);
 };
 const row = async (page, name) => { await page.locator('#pt-page .pt-list-row', { hasText: name }).first().click(); await settle(page); };
-const room = page => page.evaluate(() => {
-    document.querySelector('#bg_menu_content .bg_example[bgfile="The Last Lantern.jpg"]')?.click();
+const forest = page => page.evaluate(() => {
+    document.querySelector('#bg_menu_content .bg_example[bgfile^="forest treehouse"]')?.click();
 });
 
-const maren = async (size, look) => { const page = await open(size, look); await chatWith(page, 'Maren Holt'); return page; };
+const seraphina = async (size, look) => { const page = await open(size, look); await chatWith(page, 'Seraphina'); return page; };
 const PICTURES = {
     recent: () => open(PHONE),
-    chat: () => maren(PHONE),
+    chat: () => seraphina(PHONE),
     characters: async () => { const page = await open(PHONE); await page.locator('.pt-tab[data-tab="rightNavHolder"]').click(); return page; },
     assistant: async () => {
         const page = await open(PHONE);
         await page.locator('.pt-tab[data-tab="rightNavHolder"]').click();
         await settle(page);
-        await page.evaluate(() => [...document.querySelectorAll('#rm_print_characters_block .character_select')].find(one => one.textContent.includes('Maren Holt')).click());
+        await page.evaluate(() => [...document.querySelectorAll('#rm_print_characters_block .character_select')].find(one => one.textContent.includes('Seraphina')).click());
         await settle(page);
         await page.locator('#pt-page .pt-icon-button[aria-label="More actions"]').first().click();
         await page.locator('#pt-sheet .pt-list-row', { hasText: 'Ask the assistant' }).click();
@@ -110,26 +110,27 @@ const PICTURES = {
         const page = await open(PHONE);
         await page.locator('.pt-tab[data-tab="rightNavHolder"]').click();
         await settle(page);
-        await page.evaluate(() => [...document.querySelectorAll('#rm_print_characters_block .character_select')].find(one => one.textContent.includes('Maren Holt')).click());
+        await page.evaluate(() => [...document.querySelectorAll('#rm_print_characters_block .character_select')].find(one => one.textContent.includes('Seraphina')).click());
         return page;
     },
-    scene: async () => { const page = await maren(PHONE); await chatMenu(page, 'Scene view'); return page; },
-    story: async () => { const page = await maren(PHONE); await go(page, 'pt-story'); return page; },
-    texts: async () => { const page = await maren(PHONE); await chatMenu(page, 'Text'); return page; },
-    'lorebook-entries': async () => { const page = await open(PHONE); await page.locator('.pt-tab[data-tab="pt-lorebooks"]').click(); await settle(page); await row(page, 'The north road'); return page; },
+    scene: async () => { const page = await seraphina(PHONE); await forest(page); await chatMenu(page, 'Scene view'); return page; },
+    story: async () => { const page = await seraphina(PHONE); await go(page, 'pt-story'); return page; },
+    texts: async () => { const page = await seraphina(PHONE); await chatMenu(page, 'Text'); return page; },
+    'lorebook-entries': async () => { const page = await open(PHONE); await page.locator('.pt-tab[data-tab="pt-lorebooks"]').click(); await settle(page); await row(page, 'Eldoria'); return page; },
     'picture-first': async () => open(PHONE, { uiStyle: 'pictures', adaptiveAccent: true }),
     'bar-themes': async () => { const page = await open(PHONE, { bars: 'mountains' }); await go(page, 'pt-bars'); return page; },
-    light: () => maren(PHONE, { theme: 'paper' }),
-    before: async () => { const page = await maren(PHONE, { enabled: false }); return page; },
-    desktop: async () => { const page = await maren(DESK); await page.locator('.pt-tab[data-tab="rightNavHolder"]').click(); return page; },
-    'desktop-bars': async () => { const page = await maren(DESK, { bars: 'aurora' }); await room(page); return page; },
+    light: () => seraphina(PHONE, { theme: 'paper' }),
+    before: async () => { const page = await seraphina(PHONE, { enabled: false }); return page; },
+    desktop: async () => { const page = await seraphina(DESK); await forest(page); await chatMenu(page, 'Scene view'); await go(page, 'pt-story'); return page; },
+    'desktop-chat': async () => { const page = await seraphina(DESK); await go(page, 'pt-lorebooks'); await row(page, 'Eldoria'); return page; },
+    'desktop-bars': async () => { const page = await seraphina(DESK, { bars: 'aurora' }); await forest(page); return page; },
 };
 
 const first = await browser.newPage();
 await skipFirstSteps(first);
 await first.goto(ST_URL);
 await first.waitForFunction(() => globalThis.SillyTavern?.getContext?.().characters.length, null, { timeout: 90000 });
-if (!await first.evaluate(() => SillyTavern.getContext().characters.some(one => one.name === 'Maren Holt'))) await seed(first);
+if (!await first.evaluate(() => SillyTavern.getContext().characters.length > 1)) await seed(first);
 await first.close();
 
 const jobs = Object.entries(PICTURES).map(([name, take]) => [name, take, `${OUT}${name}.jpg`]).filter(([name]) => !only.length || only.includes(name));

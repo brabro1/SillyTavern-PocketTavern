@@ -1,25 +1,22 @@
-// Fills an EMPTY test SillyTavern with made-up people, chats and a lorebook, for the README's screenshots. The pictures
-// are drawn in showcase-art.mjs. It stops if it finds characters it did not make (SillyTavern's own Seraphina aside).
+// Fills an EMPTY test SillyTavern for the README's screenshots: chats with Seraphina, SillyTavern's own example character,
+// who leads every picture, and a few made-up people around her, drawn in showcase-art.mjs. It stops if it finds others.
 //   ST_URL=http://127.0.0.1:8131 CHROME_CHANNEL=chrome node showcase.mjs
 // screenshots.mjs runs it by itself when the people are missing.
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
-import { PICTURES, ROOM } from './showcase-art.mjs';
+import { PICTURES } from './showcase-art.mjs';
 
 const DAY = 86400000;
 
 const PEOPLE = [
     {
-        id: 'maren', title: 'The seventh room', name: 'Maren Holt', tags: 'Fantasy, Mystery, Inn', fav: true, days: 0,
-        about: 'Maren Holt, 34, keeps the Last Lantern, the only inn on the north road. She remembers every guest and every debt.\n\nShe talks little, listens to everything, and never asks the question she wants answered. She lost a brother to the pass five winters ago and has lit a lamp in his window every night since.',
-        personality: 'Dry, watchful, generous when nobody is looking. Changes the subject when someone thanks her.',
-        scenario: 'A storm has closed the pass. {{user}} is the only guest, and somebody has left a brass key on the bar.',
-        first: '*The door slams behind you and the storm goes quiet. A woman looks up from the bar, a cloth over one shoulder.* "You\'re the first in three days. Sit by the fire before you fall down."',
+        id: 'seraphina', title: 'The glade at night', name: 'Seraphina', days: 0,
+        first: '*The first thing you notice is the light: lanterns, dozens of them, hung in the dark between the trees. A woman with long pink hair is sitting beside you.* "You\'re awake. Slowly, now. You\'re safe here."',
         lines: [
-            ['me', '"Is the pass still closed?" *I pull off my gloves and hold my hands to the fire.*'],
-            ['them', '"Closed since Tuesday." *She sets a bowl of stew in front of you and does not ask for money.* "Snow took the bridge. You\'ll be here a while, so you may as well tell me your name."'],
-            ['me', '"Sam. And that key on the bar, is it yours?"'],
-            ['them', '*Her hand stops halfway to the key.* "No. It was there when I came down this morning. The door was locked, and there\'s no snow on the floor."\n\n*She turns it over. The number on it is worn, but you can read it: seven.* "We only have six rooms."'],
+            ['me', '"Where am I?" *I try to sit up.* "There was something on the path behind me."'],
+            ['them', '"In my glade. It can\'t follow you past the lanterns." *Seraphina puts a warm cup in your hands and waits until you hold it.* "I closed the worst of the cuts. The rest needs sleep, not magic."'],
+            ['me', '"You did all that for a stranger?"'],
+            ['them', '*She laughs, quietly, as if it surprises her.* "You told me your name before you fainted, Sam. That makes you a guest."\n\n*Far off, one of the lanterns goes out. Her smile stays, but she turns to look.* "Drink your tea. I\'ll be right back."'],
         ],
     },
     {
@@ -72,36 +69,36 @@ const PEOPLE = [
     },
 ];
 
-/** What the chat with Maren already knows: its recap, what is remembered, the scene, and a few texts. */
+/** What the chat with Seraphina already knows: its recap, what is remembered, the scene, and a few texts. */
 const KEPT = {
-    recap: { upTo: 5, text: 'Sam reached the Last Lantern in a storm, on foot and half frozen. Maren Holt, who keeps the inn, gave them stew and asked for nothing.\n\nThe pass has been closed since Tuesday, when the snow took the bridge. Nobody has come or gone for three days. This morning a brass key lay on the bar. It is marked with a seven, and the inn has six rooms.' },
+    recap: { upTo: 5, text: 'Sam was chased through the forest of Eldoria and woke in Seraphina\'s glade, a clearing ringed with lanterns that keeps the beasts out. She had closed the worst of the cuts and sat up all night.\n\nShe calls Sam a guest and will hear nothing about owing her. Just now one of the lanterns went out, and she has gone to see why.' },
     memory: {
         from: 0, upTo: 5, waiting: [],
         items: [
-            { id: 'm1', kind: 'people', name: 'Maren Holt', text: 'keeps the inn; lights a lamp for her brother every night', at: 1 },
-            { id: 'm2', kind: 'people', name: 'Sam', text: 'came over the north road on foot, alone', at: 2 },
-            { id: 'm3', kind: 'promises', name: '', text: 'Sam owes Maren for the stew. She will not name a price.', at: 3 },
-            { id: 'm4', kind: 'events', name: '', text: 'The snow took the bridge on Tuesday, so nobody can leave.', at: 3 },
-            { id: 'm5', kind: 'events', name: '', text: 'A key marked seven appeared in a locked inn with six rooms.', at: 5 },
+            { id: 'm1', kind: 'people', name: 'Seraphina', text: 'guards the forest and heals with magic, but it tires her', at: 3 },
+            { id: 'm2', kind: 'people', name: 'Sam', text: 'came through the forest alone, still weak from the cuts', at: 3 },
+            { id: 'm3', kind: 'promises', name: '', text: 'She promised to come right back.', at: 5 },
+            { id: 'm4', kind: 'events', name: '', text: 'Something followed Sam to the edge of the glade.', at: 2 },
+            { id: 'm5', kind: 'events', name: '', text: 'One of the lanterns has gone out.', at: 5 },
         ],
     },
-    now: { where: 'The Last Lantern, by the fire', when: 'Thursday, after dark', people: [{ name: 'Maren', doing: 'holding the brass key' }], you: 'thawing out, still in a wet coat', carry: '', between: 'careful, but curious', at: 5 },
+    now: { where: 'The glade, under the lanterns', when: 'Late at night', people: [{ name: 'Seraphina', doing: 'at the edge of the trees' }], you: 'resting, a warm cup in your hands', carry: '', between: 'a guest, not a stranger', at: 5 },
 };
 const TEXTS = [
-    [false, 'are you awake'], [false, 'I heard something on the stairs'], [true, 'I thought that was you'],
-    [false, 'I am in the kitchen'], [false, 'with the door shut'], [true, 'Stay there. I\'m bringing the key.'],
-    [false, 'bring the lamp too'], [false, 'and Sam'], [false, 'count the doors on your way down'],
+    [false, 'are you still awake?'], [false, 'you should be asleep'], [true, 'I was. Then a lantern went out'],
+    [false, 'only the wind'], [false, 'I lit it again'], [true, 'You\'re a terrible liar'],
+    [false, 'I know'], [false, 'stay inside the light tonight'], [false, 'I\'m bringing more tea'],
 ];
 
 const LORE = [
-    ['The Last Lantern', 'last lantern, inn, bar', 'The only inn on the north road. Six rooms, one kitchen, and a cellar Maren keeps locked. A lamp burns in the attic window every night.'],
-    ['The brass key', 'key, seven', 'An old brass key marked with a seven. It is always a little warm. It fits no lock in the inn, as far as Maren knows.'],
-    ['The north road', 'road, pass, bridge', 'Closed from the first snow to the thaw. Travellers say the road is longer going home.'],
-    ['Maren\'s brother', 'brother, tobias', 'Tobias Holt walked into the pass five winters ago to fetch a doctor. Maren speaks of him in the present tense.'],
-    ['Room seven', 'room seven, seventh', 'There is no room seven. The stairs creak outside it at night.'],
-    ['The storm', 'storm, snow', 'It has not moved for three days. It has a middle, and the inn is in it.'],
-    ['Old coins', 'coin, pay, price', 'Maren takes old coins, news, or work. She refuses silver and does not say why.'],
-    ['The ferryman', 'ferry, river', 'He crosses only when the river is loud. He knew Tobias.'],
+    ['Eldoria', 'eldoria, forest, wood', 'An old forest that was peaceful until the Shadowfangs came. Its trees remember everyone who walked under them.'],
+    ['The glade', 'glade, refuge, safe', 'Seraphina\'s home: a clearing ringed with lanterns. Nothing that means harm can cross the light.'],
+    ['Shadowfangs', 'shadowfang, beast, monster', 'Beasts that hunt at the edge of the glade. They were deer once, and Seraphina has not given up on them.'],
+    ['The lanterns', 'lantern, light', 'Forty of them. Each holds a little of Seraphina\'s strength, so she feels it when one goes out.'],
+    ['Healing', 'heal, magic, power', 'Her magic closes wounds but cannot replace sleep. Every healing costs her a night\'s rest.'],
+    ['The tea', 'tea, cup', 'Moonpetal and honey. It tastes like the last place you felt at home.'],
+    ['The north path', 'path, road', 'The only way out. It is shorter by day.'],
+    ['Visitors', 'guest, stranger', 'She counts anyone who gives a name as a guest, and guests are under her protection.'],
 ];
 
 /** Skips SillyTavern's and Pocket Tavern's first steps, which wait for someone to answer. Call it before opening the page. */
@@ -117,19 +114,19 @@ export async function seed(page) {
     const drawn = {};
     const studio = await page.context().browser().newContext();
     const artist = await studio.newPage();
-    for (const [id, svg] of Object.entries({ ...PICTURES, room: ROOM })) {
-        const [width, height] = id === 'room' ? [1600, 1000] : [600, 900];
+    for (const [id, svg] of Object.entries(PICTURES)) {
+        const [width, height] = [600, 900];
         await artist.setViewportSize({ width, height });
         await artist.setContent(`<body style="margin:0"><img style="display:block;width:${width}px" src="data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}">`);
         await artist.waitForFunction(() => document.images[0].complete);
-        drawn[id] = (await artist.screenshot({ type: id === 'room' ? 'jpeg' : 'png', scale: 'css' })).toString('base64');
+        drawn[id] = (await artist.screenshot({ scale: 'css' })).toString('base64');
     }
     await studio.close();
     await page.evaluate(async ({ people, kept, texts, lore, drawn, day }) => {
         const context = SillyTavern.getContext();
-        const strangers = context.characters.filter(one => one.name !== 'Seraphina' && !people.some(mine => mine.name === one.name));
+        const strangers = context.characters.filter(one => !people.some(mine => mine.name === one.name));
         if (strangers.length) throw new Error(`This SillyTavern has characters of its own (${strangers.length}). Use an empty test copy.`);
-        const file = (id, name, type = 'image/png') => new File([Uint8Array.from(atob(drawn[id]), letter => letter.charCodeAt(0))], name, { type });
+        const file = (id, name) => new File([Uint8Array.from(atob(drawn[id]), letter => letter.charCodeAt(0))], name, { type: 'image/png' });
         const post = async (url, body) => {
             const form = body instanceof FormData;
             const response = await fetch(url, { method: 'POST', headers: context.getRequestHeaders({ omitContentType: form }), body: form ? body : JSON.stringify(body) });
@@ -138,26 +135,26 @@ export async function seed(page) {
         };
         const now = Date.now();
         for (const one of [...people].reverse()) {
+            // Seraphina is already here; the others are made.
+            const lead = context.characters.find(other => other.name === 'Seraphina');
+            if (one.id === 'seraphina' && !lead) throw new Error('Seraphina, SillyTavern\'s example character, is missing.');
             const form = new FormData();
-            const fields = { ch_name: one.name, file_name: one.id, description: one.about, personality: one.personality ?? '', scenario: one.scenario ?? '', first_mes: one.first, tags: one.tags, fav: String(one.fav), world: one.id === 'maren' ? 'The north road' : '', creator: 'Pocket Tavern' };
-            for (const [name, value] of Object.entries(fields)) form.append(name, value);
-            form.append('avatar', file(one.id, 'avatar.png'));
-            const avatar = await (await post('/api/characters/create', form)).text();
+            const fields = { ch_name: one.name, file_name: one.id, description: one.about, first_mes: one.first, tags: one.tags, fav: String(one.fav), creator: 'Pocket Tavern' };
+            for (const [name, value] of Object.entries(fields)) form.append(name, value ?? '');
+            if (one.id !== 'seraphina') form.append('avatar', file(one.id, 'avatar.png'));
+            const avatar = one.id === 'seraphina' ? lead.avatar : await (await post('/api/characters/create', form)).text();
             const end = now - one.days * day;
             const all = [['them', one.first], ...one.lines];
             const chat = all.map(([who, mes], i) => ({
                 name: who === 'me' ? 'Sam' : one.name, is_user: who === 'me', is_system: false, mes, send_date: new Date(end - (all.length - i) * 140000).toISOString(),
                 extra: who === 'me' ? {} : { api: 'openai', model: 'Mistral Large' },
             }));
-            const keep = one.id === 'maren' ? { pocket_tavern: { ...kept, texts: { [avatar]: texts.map(([me, text], i) => ({ me, text, at: end - (texts.length - i) * 60000, story: 5 })) } } } : {};
+            const keep = one.id === 'seraphina' ? { pocket_tavern: { ...kept, texts: { [avatar]: texts.map(([me, text], i) => ({ me, text, at: end - (texts.length - i) * 60000, story: 5 })) } } } : {};
             await post('/api/chats/save', { ch_name: one.name, avatar_url: avatar, file_name: one.title, force: true, chat: [{ user_name: 'Sam', character_name: one.name, chat_metadata: keep }, ...chat] });
             await post('/api/characters/edit-attribute', { avatar_url: avatar, ch_name: one.name, field: 'chat', value: one.title });
         }
-        await post('/api/worldinfo/edit', { name: 'The north road', data: { entries: Object.fromEntries(lore.map(([comment, key, content], uid) => [uid, { uid, key: key.split(', '), keysecondary: [], comment, content, constant: uid === 0, selective: true, order: 100 - uid, position: 0, disable: uid === 7, displayIndex: uid, probability: 100, useProbability: true, depth: 4, addMemo: true }])) } });
+        await post('/api/worldinfo/edit', { name: 'Eldoria', data: { entries: Object.fromEntries(lore.map(([comment, key, content], uid) => [uid, { uid, key: key.split(', '), keysecondary: [], comment, content, constant: uid === 0, selective: true, order: 100 - uid, position: 0, disable: uid === 6, displayIndex: uid, probability: 100, useProbability: true, depth: 4, addMemo: true }])) } });
         await post('/api/worldinfo/edit', { name: 'Harbour town', data: { entries: { 0: { uid: 0, key: ['fog'], keysecondary: [], comment: 'The fog', content: 'It comes in at six and pays no toll.', order: 100, position: 0 } } } });
-        const room = new FormData();
-        room.append('avatar', file('room', 'The Last Lantern.jpg', 'image/jpeg'));
-        await post('/api/backgrounds/upload', room);
         const face = new FormData();
         face.append('avatar', file('sam', 'sam.png'));
         face.append('overwrite_name', 'sam.png');
@@ -178,5 +175,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     await page.waitForFunction(() => globalThis.SillyTavern?.getContext?.().characters.length, null, { timeout: 60000 });
     await seed(page);
     await browser.close();
-    console.log('The showcase people are in.');
+    console.log('The showcase are in.');
 }

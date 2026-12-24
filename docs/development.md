@@ -85,8 +85,8 @@ Run from `tests/`. Point them at your test instance with `ST_URL=http://127.0.0.
 | `node compat.mjs` | Guided Generations, Input History and Quick Replies, with AI requests blocked, and the message box tool row at 320, 360 and 412 px | Compatibility work (patches live in `src/compat/` and `styles/compat/`, one file per extension) |
 | `node perf.mjs` | Frame and style timing with Pocket Tavern on and off (`ONLY="scroll,type"` runs some steps, `PROFILE="<step>"` profiles one) | Typing, scrolling, streaming, opening screens |
 | `node audit.mjs results/audit` | Screenshots of every screen at phone, small phone, landscape and desktop sizes, with overflow and console errors listed | Any layout change. Look at every picture |
-| `node screenshots.mjs [name …]` | Retakes the README's pictures. Point it at an **empty** test SillyTavern: `showcase.mjs` fills it with made-up people, drawn by `showcase-art.mjs`. A stand-in answers for the AI | Releases that change the look. Look at every picture |
-| `CHROME_CHANNEL=chrome node brand.mjs` | Draws the banner and social preview from `docs/brand/banner.html`, and the logo and app icons from `docs/brand/logo.svg` | When the logo, or a picture in the banner (`desktop`, `picture-first`), changes |
+| `node screenshots.mjs [name …]` | Retakes the README's pictures. Point it at an **empty** test SillyTavern: `showcase.mjs` fills it with chats with Seraphina, who leads every picture, and a few made-up people drawn by `showcase-art.mjs`. A stand-in answers for the AI | Releases that change the look. Look at every picture |
+| `CHROME_CHANNEL=chrome node brand.mjs` | Draws the banner and social preview from `docs/brand/banner.html` (its devices are 3D: `devices.js`), and the logo and app icons from `docs/brand/logo.svg` | When the logo, or a picture in the banner (`scene`, `desktop-chat`), changes |
 
 ### Inside TauriTavern
 
