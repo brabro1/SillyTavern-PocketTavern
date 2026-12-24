@@ -59,7 +59,13 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
         });
         // The grid is what these steps check; SillyTavern's own default is the list (put back afterwards).
         wasList = await page.evaluate(() => !document.body.classList.contains('charListGrid'));
-        if (wasList) await page.evaluate(() => document.getElementById('charListGridToggle')?.click());
+        if (wasList) {
+            // People switch with Characters open; here it is closed, so the list is drawn again as it would be at start-up.
+            await page.evaluate(async () => {
+                document.getElementById('charListGridToggle')?.click();
+                await (await import('/script.js')).printCharacters(true);
+            });
+        }
         // Start in a chat with someone other than Seraphina, so a chat switch would show.
         await page.evaluate(async () => {
             const context = SillyTavern.getContext();

@@ -6,7 +6,7 @@
 
 **SillyTavern, as one calm and fast app on your phone and your computer.**
 
-[![Alpha, latest version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbrabro1%2FSillyTavern-PocketTavern%2Fmain%2Fmanifest.json&query=%24.version&label=alpha&labelColor=000000&color=51A0DE&style=for-the-badge)](CHANGELOG.md)
+[![Beta, latest version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbrabro1%2FSillyTavern-PocketTavern%2Fmain%2Fmanifest.json&query=%24.version&label=beta&labelColor=000000&color=51A0DE&style=for-the-badge)](CHANGELOG.md)
 [![Required SillyTavern version: 1.19 or newer](https://img.shields.io/badge/required_ST_version-1.19.0%2B-8B0000?labelColor=000000&style=for-the-badge&logo=data%3Aimage%2Fpng%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAACoAAAAqCAMAAADyHTlpAAAASFBMVEUAAACfFBSjFRWpFhaeFRWtFxeeFBTBaGjQlJTWoaHVlpazPj7qvLz%2F%2Fv7Eamq0S0v69vb%2F%2F%2F%2BySUn08fHOior05%2Bfz4%2BPhhIQWwpmLAAAAAXRSTlMAQObYZgAAAdBJREFUOMutVIty4jAMtGRZJaFuQuld%2F%2F9Pq5dNEkymN3OCCWCvjbS7Ukr%2FEAC%2FQaGgICNS0tc4yAIxQ0IEeUsUHiG56B4oKFEukUEZXEy5ncDdenlGPi%2B9wr5E2iXkaZASUyidYIENhEAEZ8jE4E8wEHdO%2Bhkujagos6mCfb%2FJlIW3SDD24iRwKAXBWYKSrVTIRyjaQunUyxZJPSD66uXgULAESG8k2gtphStbD2ixtAc0QFTEDmWvjUa%2B00vf0mWaL%2Bkqn%2FN0SfPUWdiLCPBePT5qiw%2FYaduVXGpdbxrLfLuttcq3KzhhLjcUExASfNb6IOvuP8CSpWImFAGkEbAIZbXej1BOupldBMx%2BqzwiwfWtQSkooJDW8yAg%2FFoDTA4lQIaDYTYeWdKt1k%2BFrlvnDCSQjwat2%2BVdSIl%2F%2Ft6n92ntCWyM%2BAg2HzbiZ4GKHEs4kDcw1v7Q44tgvr6VLLjGnyNZcS5EQWsCxTojCqXIE70N0AgVq3q%2FybQ5WJtjoUO6%2BZ96q69vIH2JwznesWfNLU6UTNHMT1DOkDYwwpR0OnmPe%2FgSy0%2FK5EO2XHJQMsjdacwxvkob2%2BM6dWZjjBc1uc77cVa6I9gD47%2Bv9z%2FGD4tIDENZf6XnAAAAAElFTkSuQmCC)](https://github.com/SillyTavern/SillyTavern)
 [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-brabro-E5676B?labelColor=000000&style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/brabro)
 
@@ -18,7 +18,7 @@ Pocket Tavern is a SillyTavern extension that replaces its crowded screens with 
 
 
 > [!WARNING]
-> **Still in alpha.** Pocket Tavern is under active development, so expect rough edges and changes between updates. Keep backups of your SillyTavern data. If Pocket Tavern ever hits an error, it steps aside by itself and gives you plain SillyTavern back, with a button to return.
+> **In beta.** Pocket Tavern is ready for daily use, but expect a few bugs and changes between updates, and keep backups of your SillyTavern data. If Pocket Tavern ever hits an error, it steps aside by itself and gives you plain SillyTavern back, with a button to return.
 
 <table>
 <tr>

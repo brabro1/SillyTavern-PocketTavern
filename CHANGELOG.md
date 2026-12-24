@@ -2,7 +2,7 @@
 
 ## 4.0.0
 
-A new look for every page, an assistant that helps with characters, lorebooks and settings, and tools for the story itself. Your characters, chats and settings stay as they are.
+A new look for every page, an assistant that helps with characters, lorebooks and settings, and tools for the story itself. Your characters, chats and settings stay as they are. Pocket Tavern is now in beta.
 
 ### Both
 
@@ -22,7 +22,7 @@ A new look for every page, an assistant that helps with characters, lorebooks an
 - **Much faster.** Chats shows while SillyTavern is still starting, and long chats, Search and Extensions no longer freeze the page.
 - **Your chat background shows behind Chats** while no chat is open. **Show on the main screen** in **Settings → Appearance** turns it off.
 - **A new logo,** also for the app on your home screen.
-- **Fixes.** Going back never closes a page by itself or leaves SillyTavern. Sync no longer misses a change or replaces a newer one from your other device. More of the app is translated.
+- **Fixes.** Going back never closes a page by itself or leaves SillyTavern. Sync no longer misses a change or replaces a newer one from your other device. More of the app is translated. Favorites in the character list have names you can read on light themes.
 
 ### Desktop
 

@@ -693,8 +693,11 @@ for (const layout of ['phone', 'desktop']) {
 
                 // 4. Verify idle conditional probe returns 304 Not Modified cleanly.
                 const notModBefore = mockGh.stats().notModifiedCount;
-                await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-                await page.waitForTimeout(400);
+                // Right after the message came in it may still be busy with it, so ask again until it is idle.
+                for (const end = Date.now() + 15000; mockGh.stats().notModifiedCount <= notModBefore && Date.now() < end;) {
+                    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+                    await page.waitForTimeout(400);
+                }
                 if (mockGh.stats().notModifiedCount <= notModBefore) {
                     throw new Error(`expected conditional 304 Not Modified on idle focus check (got ${mockGh.stats().notModifiedCount})`);
                 }

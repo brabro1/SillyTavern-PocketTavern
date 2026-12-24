@@ -140,7 +140,11 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                 const drawn = await page.evaluate(() => document.querySelectorAll('#chat > .mes').length);
                 if (drawn > 1 && !await page.evaluate(() => '__TAURITAVERN__' in window)) throw new Error(`${drawn} messages are drawn, so this shows nothing`);
                 const back = page.locator('.pt-scene-foot > .pt-icon-button');
-                for (let i = 0; i < 12 && await back.isVisible(); i++) { await back.click(); await page.waitForTimeout(250); }
+                for (let i = 0; i < 12 && await back.isVisible(); i++) {
+                    // Back leaves at the first message, which can be between looking and pressing.
+                    await back.click({ timeout: 2000 }).catch(() => {});
+                    await page.waitForTimeout(250);
+                }
                 await says(page, 'the first message', 'An old greeting.');
                 if (await back.isVisible()) throw new Error('back is offered before the first message');
                 await page.locator('.pt-scene-text').click();

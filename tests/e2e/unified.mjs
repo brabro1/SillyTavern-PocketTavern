@@ -186,7 +186,8 @@ async function walk(layout) {
         await step('Lorebooks', () => root('pt-lorebooks'));
         const lore = options => page.evaluate(options => { SillyTavern.getContext().extensionSettings.mobileUI.lore = options; }, options);
         await step('A lorebook', () => row('Eldoria'));
-        await step('An entry', () => page.locator('#pt-page .pt-lore-row-main').first().click());
+        // The second one: the first may be an entry that is always on, which has no keywords part.
+        await step('An entry', () => page.locator('#pt-page .pt-lore-row-main').nth(1).click());
         await step('An entry, a part', () => page.locator('#pt-page [data-part="keys"]').click());
         await step('The assistant', async () => {
             // A talk as it is kept: one change of each kind, open, accepted and refused.

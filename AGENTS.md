@@ -209,7 +209,7 @@ Repeat fix, screenshot, inspect until clean. Delete scratch scripts before commi
 
 **README.md: the front door, not a manual.**
 - **Update it only when it is wrong or missing something a newcomer needs:**
-  - what Pocket Tavern is or its status (alpha)
+  - what Pocket Tavern is or its status (beta)
   - the install steps or requirements
   - a row in **What you get**, when a headline feature is added or removed
   - a row in **Find your way**, when a place in the app is renamed or moved
@@ -218,7 +218,7 @@ Repeat fix, screenshot, inspect until clean. Delete scratch scripts before commi
 - **Edit in place.** Change the word, row or picture that is wrong. Never add a section, a "What's new" block, release notes or issue numbers. New detail goes in `docs/guide.md`, and the README links to the guide.
 - **Its shape is fixed:**
   1. banner, tagline and badges
-  2. one paragraph and the alpha note
+  2. one paragraph and the beta note
   3. screenshots
   4. What you get (6 rows at most)
   5. Install
@@ -243,7 +243,7 @@ Repeat fix, screenshot, inspect until clean. Delete scratch scripts before commi
 - **Wording:** each item is one idea, in the words people see in the app, starting "On a phone, …" or "On a computer, …" when it is not both. It is a short pick from `CHANGELOG.md`, never more than it says.
 - **Keep the last six releases.** Drop older ones; `CHANGELOG.md` keeps them.
 
-**GitHub release notes** are the version's `CHANGELOG.md` section, below the alpha warning while Pocket Tavern is in alpha. Add nothing else.
+**GitHub release notes** are the version's `CHANGELOG.md` section, below the beta note while Pocket Tavern is in beta. Add nothing else.
 
 **Issue replies:**
 - **Content:** thank the reporter, then say in their terms what was wrong, what changed, and which version has it. Then say how to update (**Settings → About → Update Pocket Tavern**, then reload).

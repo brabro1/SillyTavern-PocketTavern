@@ -1112,6 +1112,12 @@ html.pt-charpage body:not(.charListGrid) #rm_print_characters_block .ch_name {
     font-weight: 650;
 }
 
+/* The gold ring marks a favourite. SillyTavern's gold name cannot be read on a light theme. */
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block .is_fav .ch_name,
+html.pt-charpage .group_member.is_fav .ch_name {
+    color: var(--pt-text);
+}
+
 /* A tidy row: name, two lines of description, one line of small tags. */
 html.pt-charpage body:not(.charListGrid) #rm_print_characters_block :is(.character_select_container, .group_select_container) {
     min-width: 0;

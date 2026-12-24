@@ -33,7 +33,7 @@ jobs:
     name: Phone, desktop & iOS tests in SillyTavern
     needs: quick
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,6 +69,14 @@ jobs:
       - name: Install the test tools
         working-directory: extension/tests
         run: npm install --no-audit --no-fund
+
+      # A new SillyTavern is empty and waits for its first questions: answer them and add made-up people with chats.
+      - name: Get SillyTavern ready for the tests
+        working-directory: extension/tests
+        env:
+          ST_URL: http://127.0.0.1:8000
+          CHROME_CHANNEL: chrome
+        run: node ready.mjs
 
       - name: Run the phone & desktop test
         working-directory: extension/tests

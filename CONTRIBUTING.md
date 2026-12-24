@@ -1,6 +1,6 @@
 # Contributing to Pocket Tavern
 
-Thanks for wanting to help! Pocket Tavern is in alpha, so bug reports, ideas and pull requests are all welcome.
+Thanks for wanting to help! Pocket Tavern is in beta, so bug reports, ideas and pull requests are all welcome.
 
 ## Bugs and ideas
 
