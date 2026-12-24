@@ -10,7 +10,7 @@ import type { Theme } from './themes.ts';
 /** Settings as Customize reads them: Pocket Tavern's settings, or a Customize file's `look`. */
 type LookSettings = Record<string, unknown>;
 /** One of your CSS snippets. */
-export type Snippet = { id: string; name: string; on: boolean; css: string };
+type Snippet = { id: string; name: string; on: boolean; css: string };
 
 /** Customize's own settings and their defaults (also in src/core/state.ts). */
 export const LOOK_DEFAULTS = Object.freeze({
@@ -36,8 +36,8 @@ const CHOICES: Record<string, unknown[]> = {
     msgSpacing: ['tight', 'normal', 'roomy'],
     tabLabels: ['always', 'selected', 'never'],
 };
-export const CORNERS_MIN = 4;
-export const CORNERS_MAX = 24;
+const CORNERS_MIN = 4;
+const CORNERS_MAX = 24;
 const SNIPPET_MAX = 100000;
 
 const SYSTEM_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif';
@@ -82,7 +82,7 @@ function shadows(depth: unknown, light: boolean) {
 }
 
 /** The look's variables: corners, depth and the interface font. */
-export function lookCss(settings: LookSettings, light: boolean) {
+function lookCss(settings: LookSettings, light: boolean) {
     const corners = lookValue(settings, 'corners') as number;
     const small = Math.max(4, Math.round(corners * 0.85));
     const inner = Math.max(3, Math.round(corners * 0.65));
@@ -122,7 +122,7 @@ export function themesOf(settings: LookSettings) {
 }
 
 /** Whether this visit started with `?pt-safe` (or #pt-safe): your CSS stays off. */
-export function safeMode() {
+function safeMode() {
     try {
         return new URLSearchParams(location.search).has('pt-safe') || /pt-safe/.test(location.hash);
     } catch {

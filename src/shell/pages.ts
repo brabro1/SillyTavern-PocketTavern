@@ -4,7 +4,7 @@ import { CHARACTER_LIBRARY_BUTTON, closeCharacterLibrary } from '../compat/chara
 import { characterTarget, endCardPeek, openCharacterPage } from '../st/characters.ts';
 import { closePromptEditor } from '../st/ai.ts';
 import { closeLoreEntry, editedLorebook, nativeLorebookOverPage, openLorebook } from '../st/lorebooks.ts';
-import { CHARACTER_LIST, OPEN_PAGE, TOP_DRAWERS } from '../st/selectors.ts';
+import { CHARACTER_LIST, OPEN_PAGE, openPageContent, TOP_DRAWERS } from '../st/selectors.ts';
 import { closeOwnPage, currentOwnPage, homeScreenOpen, isOwnPage, openOwnPage, refreshOwnPage } from './page.ts';
 import { focusFloatingWindow, handlePageOpenInWindow, isFloatingWindowOpen } from './windows.ts';
 import { isShown, scheduleHistorySync } from './history.ts';
@@ -45,10 +45,10 @@ export const TABS = [
 ];
 
 /** Optional sixth place for Extensions and third-party extension menus on phones (issue #18). */
-export const EXTENSIONS_TAB = { id: 'pt-extensions', label: 'Extensions', icon: 'puzzle' };
+const EXTENSIONS_TAB = { id: 'pt-extensions', label: 'Extensions', icon: 'puzzle' };
 
 /** Direct desktop rail: every primary SillyTavern tool one click away, with no mobile hub detours. */
-export const DESKTOP_TABS = [
+const DESKTOP_TABS = [
     { id: 'chat', label: 'Chats', icon: 'chats' },
     { id: 'rightNavHolder', label: 'Characters', icon: 'users' },
     { id: 'pt-lorebooks', label: 'Lorebooks', icon: 'book' },
@@ -113,7 +113,7 @@ export function drawerById(id: string | null | undefined) {
 export function currentPageId() {
     const own = currentOwnPage();
     if (own) return own;
-    const content = document.querySelector(OPEN_PAGE);
+    const content = openPageContent();
     return content?.closest('.drawer')?.id || null;
 }
 

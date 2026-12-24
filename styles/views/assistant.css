@@ -17,6 +17,17 @@
     margin-block: calc(-1 * var(--pt-space-2));
 }
 
+/* Nothing to name, and a heading below: one line for both. */
+.pt-assist-top--first {
+    margin-block-end: calc(-1 * var(--pt-space-6) - 32px);
+    pointer-events: none;
+}
+
+.pt-assist-top--first > button {
+    z-index: 1;
+    pointer-events: auto;
+}
+
 .pt-assist-book {
     flex: 1 1 auto;
     overflow: hidden;

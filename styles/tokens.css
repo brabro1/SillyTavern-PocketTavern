@@ -95,11 +95,9 @@
        open in the browser top layer (<dialog>) above all of these. */
     --pt-z-chat: 30;
     --pt-z-page: 3005;
-    --pt-z-panel: 3050;
     --pt-z-finder: 3150;
     --pt-z-edge: 3250;
     --pt-z-editor: 3300;
-    --pt-z-drag: 3500;
     --pt-z-bars: 4010;
     --pt-z-banner: 4030;
     --pt-z-overlay: 5000;

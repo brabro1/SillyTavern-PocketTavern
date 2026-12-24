@@ -7,7 +7,7 @@ import { t } from '../core/i18n.ts';
 const softHyphens = (text: string) => String(text).replace(/(\p{Ll})(\p{Lu})/gu, '$1­$2');
 
 /** One choice: Pocket Tavern's own `label` (translated), or a `rawLabel` shown as it is. */
-export type SegmentOption = { value: string; ariaLabel?: string; title?: string } & ({ label: string; rawLabel?: undefined } | { rawLabel: string; label?: string });
+type SegmentOption = { value: string; ariaLabel?: string; title?: string } & ({ label: string; rawLabel?: undefined } | { rawLabel: string; label?: string });
 
 /**
  * @param options.label what it chooses, for screen readers (translated)

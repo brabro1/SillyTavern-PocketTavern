@@ -5,7 +5,7 @@ import { h } from '../core/dom.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 
-export type PlusItem = {
+type PlusItem = {
     /** Pocket Tavern's own words (translated). */
     title?: string;
     /** A label SillyTavern or another extension wrote, shown as it is. */
@@ -19,7 +19,7 @@ export type PlusItem = {
     run: () => void;
 };
 
-export type QuickSwitchItem = {
+type QuickSwitchItem = {
     icon: string;
     /** Pocket Tavern's own words (translated). */
     label: string;

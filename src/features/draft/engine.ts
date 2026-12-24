@@ -82,7 +82,7 @@ export type DraftSelection = { before: string; after: string; lead: string; trai
 /** One run of the Draft helper, as Regenerate and Discard need it. */
 export type DraftRun = { kind: string; text: string; subject: string; original: string; selection: DraftSelection | null; instruction?: string };
 
-export const SUBJECTS = [
+const SUBJECTS = [
     ['user', 'You (your persona)'],
     ['char', 'The character (their point of view and actions, never yours)'],
     ['narrator', 'Narrator (the scene, you and the character, or just the story)'],
@@ -232,7 +232,7 @@ export function parseSubject(value: string | undefined) {
 }
 
 /** The group member who spoke last (the one the player answers), or the first member. */
-export function lastSpeaker() {
+function lastSpeaker() {
     const members = groupMembers();
     if (!members.length) return null;
     for (const m of [...storyMessages()].reverse()) {
@@ -1007,7 +1007,7 @@ export function trimUnfinished(value: string) {
  * Joins the player's draft and the part the model added. When the model wrote the whole message again, draft
  * included (often with its own formatting, such as *asterisks*), its version is used as it is.
  */
-export function joinContinuation(draft: string, added: string) {
+function joinContinuation(draft: string, added: string) {
     const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
     if (letters(draft) && letters(added).startsWith(letters(draft))) return added;
     const rest = added.replace(/^[ \t]+/, '');

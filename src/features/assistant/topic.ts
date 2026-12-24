@@ -50,7 +50,7 @@ export type Change = {
 export type Turn = { you: boolean; text: string; about?: number[]; changes?: Change[]; reading?: Reading; broken?: boolean; cut?: boolean };
 
 /** One question about a topic, from what is there when it is sent. */
-export type Session = {
+type Session = {
     /** Every {{macro}} in it, so the ones in an answer can be told from words. */
     macros: string;
     /** `last`: it has asked for more often enough and answers now. */

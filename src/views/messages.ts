@@ -70,7 +70,7 @@ function syncTimestamps(on: boolean, chatEl?: HTMLElement) {
  * "openrouter/anthropic/claude-sonnet-4-5-20250929" → "claude-sonnet-4-5": the model's own name, without the
  * provider's path, a date stamp or a file ending. The full name stays in the label's title.
  */
-export function shortModelName(model: string) {
+function shortModelName(model: string) {
     let name = String(model ?? '').trim();
     if (!name) return '';
     name = name.split(/[\\/]/).filter(Boolean).pop() ?? name;

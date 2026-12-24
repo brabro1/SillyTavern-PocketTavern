@@ -17,7 +17,7 @@ export type Look = {
 };
 
 /** How long a text is in words; writing without spaces counts about two letters for one. */
-export function lengthOf(text: string) {
+function lengthOf(text: string) {
     const letters = text.match(/[\u3040-\u30ff\u3400-\u9fff]/g)?.length ?? 0;
     return Math.round(letters / 1.8) + (text.replace(/[\u3040-\u30ff\u3400-\u9fff]/g, ' ').match(/[\p{L}\p{N}][^\s]*/gu)?.length ?? 0);
 }
@@ -25,7 +25,7 @@ export function lengthOf(text: string) {
 const pattern = (phrase: string) => new RegExp(`(?:^|[^\\p{L}])(${phrase.trim().split('*').map(piece => piece.replace(/[.?+^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]")).join('[^.!?\\n]{0,24}?')})(?=[^\\p{L}]|$)`, 'iu');
 
 /** The avoided words that are in the text, as they stand there. */
-export function wornIn(text: string, avoid: string[], name = '') {
+function wornIn(text: string, avoid: string[], name = '') {
     const own = name.toLowerCase();
     return avoid.filter(phrase => phrase.replace(/[*\s]/g, '') && !(own && own.includes(phrase.toLowerCase())))
         .map(phrase => pattern(phrase).exec(text)?.[1]).filter(found => found !== undefined);

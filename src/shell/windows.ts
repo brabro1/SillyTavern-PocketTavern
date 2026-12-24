@@ -98,7 +98,7 @@ export function wasRecentWindowDrag() {
 }
 
 /** Resolves a rail tab id (e.g. 'chat', 'pt-lorebooks', 'pt-extensions') to the real page/drawer id. */
-export function resolveWindowPageId(id: string) {
+function resolveWindowPageId(id: string) {
     if (!id) return null;
     if (id === 'chat') return 'pt-chats';
     if (id === 'pt-lorebooks' && deps && !deps.lorebookUiOn()) return LOREBOOK_PAGE;
@@ -532,7 +532,7 @@ export function isFloatingWindowOpen(id: string | null | undefined) {
     return false;
 }
 
-export function floatingWindowByTab(tabId: string | null | undefined) {
+function floatingWindowByTab(tabId: string | null | undefined) {
     for (const win of wins.values()) {
         if (win.tabId === tabId || win.id === tabId || win.currentPageId === tabId) return win;
     }
@@ -804,7 +804,7 @@ export function closeTopFloatingWindow() {
 }
 
 /** Snaps a floating window back into the docked left sidebar. */
-export function dockFloatingWindow(id: string) {
+function dockFloatingWindow(id: string) {
     const win = wins.get(id);
     if (!win) return false;
     const targetPage = win.currentPageId;

@@ -82,7 +82,7 @@ const ownSetting = (page: Page, one: PageSetting): AppSetting => {
 };
 
 /** Pocket Tavern's own settings, and its settings pages. */
-export async function ownSettings(): Promise<AppSetting[]> {
+async function ownSettings(): Promise<AppSetting[]> {
     const found: AppSetting[] = [];
     for (const page of PAGES) {
         if (!pageSpec(page.id)) continue;
@@ -136,7 +136,7 @@ const find = async (key: string) => (await settingsLike(key)).find(one => one.ke
 const WAIT = 1500;
 
 /** Sets one, and says what else on its page changed with it. Null when it is gone or did not take. */
-export async function setSetting(key: string, value: string): Promise<Side[] | null> {
+async function setSetting(key: string, value: string): Promise<Side[] | null> {
     const page = await settingsLike(key);
     const one = page.find(item => item.key === key);
     if (!one?.set) return null;
@@ -151,7 +151,7 @@ export async function setSetting(key: string, value: string): Promise<Side[] | n
         await new Promise(resolve => setTimeout(resolve, 100));
     }
 }
-export const settingNow = async (key: string) => (await find(key))?.value() ?? null;
+const settingNow = async (key: string) => (await find(key))?.value() ?? null;
 
 export async function showSetting(key: string) {
     const all = [...await ownSettings(), ...await theirs()];

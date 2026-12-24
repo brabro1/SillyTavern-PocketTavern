@@ -47,7 +47,7 @@ export function showNow(lines: [string, string] | null, onOpen: () => void) {
     if (chat && read > 0) chat.scrollTop = read + chat.scrollHeight - before;
 }
 
-export type NowActions = {
+type NowActions = {
     scene: () => (Scene & { at: number }) | null;
     /** The player's name, and the others in the chat. */
     you: string;

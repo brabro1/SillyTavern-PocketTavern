@@ -5,6 +5,7 @@
 // - Auto-syncs when idle, on tab resume, and immediately when internet returns ('online' event).
 // - Conflict-safe: never auto-deletes user data; saves a conflict copy if the same chat diverged offline.
 // - Also supports 1-tap full offline bundle export/import (.ptsync).
+import { t } from '../../core/i18n.ts';
 import { safe } from '../../core/lifecycle.ts';
 import { applyRemoteItem, scanLocalItems, scanTargetedItems } from './adapters.ts';
 import {
@@ -183,7 +184,7 @@ async function restoreDeviceSnapshot(ctx: SillyTavernContext, slot: string, curr
         await runPool(parallelizable, 6, async (item: SnapshotItem) => {
             const res = await applyRemoteItem(ctx, item.payload, { deviceId, allowConflictCopy: false });
             done++;
-            onProgress?.(`Restoring ${done}/${total}…`);
+            onProgress?.(t('Restoring {done} of {total}…', { done, total }));
             if (res.applied) {
                 restored++;
                 if (res.needsReload) needsReload = true;
@@ -193,7 +194,7 @@ async function restoreDeviceSnapshot(ctx: SillyTavernContext, slot: string, curr
     for (const item of sequential) {
         const res = await applyRemoteItem(ctx, item.payload, { deviceId, allowConflictCopy: false });
         done++;
-        onProgress?.(`Restoring ${done}/${total}…`);
+        onProgress?.(t('Restoring {done} of {total}…', { done, total }));
         if (res.applied) {
             restored++;
             if (res.needsReload) needsReload = true;
@@ -349,13 +350,13 @@ export async function switchToLocalCopy() {
     try {
         // Never interrupt or lose an active upload — wait for it to commit cleanly first.
         if (runtime.syncing && runtime.activeSyncPromise) {
-            runtime.progress = 'Finishing current upload…';
+            runtime.progress = t('Finishing current upload…');
             emitStatus();
             await runtime.activeSyncPromise.catch(() => {});
         }
 
         // 1. Preserve current synced state into 'synced' snapshot so offline/pending synced work is never lost.
-        runtime.progress = 'Saving synced copy…';
+        runtime.progress = t('Saving synced copy…');
         emitStatus();
         const syncedSnap = await captureDeviceSnapshot(ctx, 'synced', (label: string) => {
             runtime.progress = label;
@@ -371,7 +372,7 @@ export async function switchToLocalCopy() {
             const cur = loadSyncState();
             saveSyncState({ ...cur, localSnapshotAt: Date.now() });
         } else {
-            runtime.progress = 'Restoring normal local copy…';
+            runtime.progress = t('Restoring normal local copy…');
             emitStatus();
             const res = await restoreDeviceSnapshot(ctx, 'local', syncedSnap.byKey, (label: string) => {
                 runtime.progress = label;
@@ -388,7 +389,7 @@ export async function switchToLocalCopy() {
         if (restored > 0) runtime.suppressUntil = Date.now() + 1200;
         return { ok: true, restored, needsReload };
     } catch (error) {
-        const message = String((error as Error | null)?.message ?? error ?? 'Could not switch to normal local copy');
+        const message = String((error as Error | null)?.message ?? error ?? t('Could not switch to normal local copy'));
         console.warn('[Pocket Tavern] Switch to local copy failed:', error);
         return { ok: false, reason: 'error', error: message };
     } finally {
@@ -416,7 +417,7 @@ export async function switchToSyncedCopy() {
     runtime.switching = true;
     try {
         // 1. Save any edits made while using the normal local copy.
-        runtime.progress = 'Saving normal local copy…';
+        runtime.progress = t('Saving normal local copy…');
         emitStatus();
         const localSnap = await captureDeviceSnapshot(ctx, 'local', (label: string) => {
             runtime.progress = label;
@@ -424,7 +425,7 @@ export async function switchToSyncedCopy() {
         });
 
         // 2. Restore the saved synced snapshot before contacting the vault so local copy never overwrites synced data.
-        runtime.progress = 'Restoring synced copy…';
+        runtime.progress = t('Restoring synced copy…');
         emitStatus();
         const { restored, needsReload } = await restoreDeviceSnapshot(ctx, 'synced', localSnap.byKey, (label: string) => {
             runtime.progress = label;
@@ -446,7 +447,7 @@ export async function switchToSyncedCopy() {
         const syncResult = runtime.online ? await syncNow({ full: false, silent: false }) : { ok: false, reason: 'offline' };
         return { ok: true, restored, needsReload, syncResult };
     } catch (error) {
-        const message = String((error as Error | null)?.message ?? error ?? 'Could not switch back to Sync');
+        const message = String((error as Error | null)?.message ?? error ?? t('Could not switch back to Sync'));
         console.warn('[Pocket Tavern] Switch to synced copy failed:', error);
         return { ok: false, reason: 'error', error: message };
     } finally {
@@ -537,7 +538,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
     if (!ctx) return { ok: false, reason: 'no-context' };
 
     runtime.syncing = true;
-    runtime.progress = 'Connecting to vault…';
+    runtime.progress = t('Connecting to vault…');
     emitStatus();
 
     const round = (async (): Promise<SyncResult> => {
@@ -662,13 +663,13 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
 
             // Auto-preserve this device's normal local copy BEFORE any remote data overwrites it!
             if (!state.localSnapshotAt && localItems.size) {
-                runtime.progress = 'Saving local backup snapshot…';
+                runtime.progress = t('Saving local backup snapshot…');
                 emitStatus();
                 await saveSnapshotFromScanned(localItems, 'local').catch(() => {});
             }
 
             let dlDone = 0;
-            runtime.progress = `Downloading 0/${allDownloads.length}…`;
+            runtime.progress = t('Downloading {done} of {total}…', { done: 0, total: allDownloads.length });
             emitStatus();
             const downloaded = await runPool(allDownloads, 6, async entry => {
                 // By its path, never by the manifest's `sha`: that is written before the upload has one, so it can
@@ -676,7 +677,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
                 const enc = await provider.getFile(entry.remote.path);
                 const payload = enc?.text ? await decryptText(enc.text, vault.key) : null;
                 dlDone++;
-                runtime.progress = `Downloading ${dlDone}/${allDownloads.length}…`;
+                runtime.progress = t('Downloading {done} of {total}…', { done: dlDone, total: allDownloads.length });
                 emitStatus();
                 return { ...entry, payload };
             });
@@ -687,7 +688,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
                 for (let i = 0; i < downloaded.length; i++) {
                     const entry = downloaded[i];
                     if (!entry.payload) continue;
-                    runtime.progress = `Applying ${i + 1}/${downloaded.length}…`;
+                    runtime.progress = t('Applying {done} of {total}…', { done: i + 1, total: downloaded.length });
                     emitStatus();
                     // Always keep conflict-copy protection on chats during remoteOnly pulls too so local edits never get overwritten!
                     const allowConflict = entry.merge || (useRemoteOnly && (entry.key.startsWith('chat:') || entry.key.startsWith('gchat:')));
@@ -718,14 +719,14 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
             const now = Date.now();
             if (toPush.length) {
                 let prepDone = 0;
-                runtime.progress = `Encrypting 0/${toPush.length}…`;
+                runtime.progress = t('Encrypting {done} of {total}…', { done: 0, total: toPush.length });
                 emitStatus();
                 const prepared = await runPool(toPush, 6, async entry => {
                     const payload = await entry.local.loadPayload();
                     const encrypted = await encryptData(payload, vault.key);
                     const path = entry.remote?.path || await vaultItemPath(entry.local.folder, entry.key);
                     prepDone++;
-                    runtime.progress = `Encrypting ${prepDone}/${toPush.length}…`;
+                    runtime.progress = t('Encrypting {done} of {total}…', { done: prepDone, total: toPush.length });
                     emitStatus();
                     return { ...entry, path, encrypted };
                 });
@@ -766,9 +767,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
                     const encManifest = await encryptData(JSON.stringify(updatedManifest), vault.key);
                     uploadFiles.push({ path: MANIFEST_PATH, text: encManifest });
 
-                    runtime.progress = chunks.length > 1
-                        ? `Uploading batch ${ci + 1}/${chunks.length} (${uploadedCount}/${prepared.length})…`
-                        : `Uploading ${prepared.length} item${prepared.length === 1 ? '' : 's'}…`;
+                    runtime.progress = t('Uploading {done} of {total}…', { done: uploadedCount, total: prepared.length });
                     emitStatus();
 
                     const label = chunks.length > 1
@@ -793,7 +792,7 @@ export async function syncNow({ full = false, silent = false, preferRemote = fal
                 }
             } else {
                 // Vault had no manifest yet and nothing to push -> write empty initial manifest.
-                runtime.progress = 'Initializing vault…';
+                runtime.progress = t('Initializing vault…');
                 emitStatus();
                 const updatedManifest = { version: 1, updatedAt: now, lastDevice: deviceId, items: nextManifestItems };
                 const encManifest = await encryptData(JSON.stringify(updatedManifest), vault.key);
@@ -890,7 +889,7 @@ export async function exportFullBundle(onProgress?: (label: string) => void) {
     let count = 0;
     for (const [key, entry] of localItems.entries()) {
         count++;
-        onProgress?.(`Packing ${count}/${localItems.size}…`);
+        onProgress?.(t('Packing {done} of {total}…', { done: count, total: localItems.size }));
         const payload = await entry.loadPayload();
         items.push({ key, kind: entry.kind, payload: JSON.parse(payload) });
     }
@@ -913,7 +912,7 @@ export async function importFullBundle(rawText: string, onProgress?: (label: str
     const stats = { imported: 0, conflicts: 0, needsReload: false };
     runtime.suppressUntil = Date.now() + 5000;
     for (let i = 0; i < ordered.length; i++) {
-        onProgress?.(`Restoring ${i + 1}/${ordered.length}…`);
+        onProgress?.(t('Restoring {done} of {total}…', { done: i + 1, total: ordered.length }));
         const res = await applyRemoteItem(ctx, ordered[i].payload, { deviceId, allowConflictCopy: true });
         if (res.applied) stats.imported++;
         if (res.conflict) stats.conflicts++;
@@ -967,7 +966,7 @@ export function markLocalChange(kind: string, id = 'all', explicitMeta: Record<s
  * - If idle -> sends ONE conditional HEAD check (`304 Not Modified` = 0 GitHub rate-limit cost, ~60ms).
  * - If the other device pushed anything -> pulls ONLY the changed items and live-updates the open chat!
  */
-export async function checkAndSync() {
+async function checkAndSync() {
     const vault = loadVaultConfig();
     const state = loadSyncState();
     if (!deps?.active?.() || !vault || isSyncPaused(state) || !state.autoSync) return { ok: false, reason: 'idle' };

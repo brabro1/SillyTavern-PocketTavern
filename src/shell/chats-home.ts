@@ -58,7 +58,7 @@ async function allSettingItems() {
  * @param [chatId] a chat of that group; without one, the group's current chat
  * @returns whether the group is open now
  */
-export async function openGroup(groupId: string | number, chatId?: string): Promise<boolean> {
+async function openGroup(groupId: string | number, chatId?: string): Promise<boolean> {
     const context = deps.context();
     const group = context.groups?.find(item => String(item.id) === String(groupId));
     if (!group) return false;
@@ -134,6 +134,8 @@ export const chatsHome = {
     leaveTimer: 0,
     startUntil: Date.now() + 20000,
     welcome: null as typeof import('/scripts/welcome-screen.js') | null,
+    /** Chats was drawn before the Assistant was known, so it is drawn once more with it. */
+    withoutAssistant: false,
 };
 
 /**
@@ -150,13 +152,14 @@ export function endStartWindow() {
 export function loadStartModules() {
     import('/scripts/welcome-screen.js').then(module => {
         chatsHome.welcome = module;
-        refreshChatsHome();
+        if (chatsHome.withoutAssistant) refreshChatsHome();
     }).catch(() => {});
 }
 
 /** The Assistant row: SillyTavern's own permanent Assistant chat (it creates the Assistant if needed). */
 export function assistantEntry() {
     const module = chatsHome.welcome;
+    if (!module) chatsHome.withoutAssistant = true;
     if (typeof module?.openPermanentAssistantChat !== 'function') return null;
     const avatarFile = module.getPermanentAssistantAvatar?.();
     const exists = avatarFile && deps.context().characters?.some(character => character.avatar === avatarFile);
@@ -322,7 +325,7 @@ export function isOpenChat(chat: RecentChat) {
  * Opening a chat from the Chats page keeps the page: on desktop it stays in the panel beside the chat;
  * on a phone it makes way once the chat has opened (syncChatsHome), so nothing flashes in between.
  */
-export function keepChatsPanel() {
+function keepChatsPanel() {
     return currentPageId() === 'pt-chats';
 }
 
@@ -562,8 +565,9 @@ export function focusChatsSearch() {
 /**
  * With no chat open: the Chats page is what you see, and SillyTavern's start screen and the message box
  * step aside. SillyTavern still draws its start screen underneath; its buttons do the pinning and renaming.
+ * `draw` false: only what is on screen is put right, the list itself has not changed.
  */
-export function syncChatsHome() {
+export function syncChatsHome(draw = true) {
     const root = document.documentElement;
     const on = deps.active() && deps.settings().appShell;
     const chat = document.querySelector(CHAT);
@@ -597,11 +601,11 @@ export function syncChatsHome() {
         if (starting && currentPageId() === 'rightNavHolder' && !characterLibraryOpen()) closePages();
         const shown = homeScreenOpen() || currentPageId() === 'pt-chats';
         ensureHome();
-        if (shown) refreshChatsHome();
+        if (shown && draw) refreshChatsHome();
         return;
     }
     syncHomeScreen(null);
     // On a phone a chat that opens (from anywhere) takes the screen; desktop keeps the list beside it.
     if (!deps.isWide() && currentPageId() === 'pt-chats') closePages();
-    else refreshChatsHome();
+    else if (draw) refreshChatsHome();
 }

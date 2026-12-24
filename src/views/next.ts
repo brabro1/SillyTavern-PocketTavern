@@ -12,7 +12,7 @@ type Side = 'you' | 'story';
 /** What the sheet shows: kept while it is drawn again, and the side for the next time. */
 const view: { side: Side; wish: string } = { side: 'you', wish: '' };
 
-export type NextActions = {
+type NextActions = {
     ideas: () => Ideas | null;
     busy: () => '' | 'ideas' | 'words';
     count: number;

@@ -35,7 +35,7 @@ export type SyncState = {
     baseline: Record<string, BaselineEntry>;
 };
 
-export const DEFAULT_SYNC_STATE: Readonly<SyncState> = Object.freeze({
+const DEFAULT_SYNC_STATE: Readonly<SyncState> = Object.freeze({
     autoSync: true,
     /** 'sync' = live vault copy active; 'local' = this device's normal local copy active (sync paused, vault untouched). */
     mode: 'sync',
@@ -125,7 +125,7 @@ export function loadOfflineQueue(): Record<string, QueueEntry> {
     return q && typeof q === 'object' && !Array.isArray(q) ? q : {};
 }
 
-export function saveOfflineQueue(queue: Record<string, QueueEntry>) {
+function saveOfflineQueue(queue: Record<string, QueueEntry>) {
     writeJson(QUEUE_KEY, queue);
 }
 

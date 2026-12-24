@@ -38,10 +38,6 @@ export function setupVoice(supplied: typeof deps) {
     deps = supplied;
 }
 
-export function isVoiceActive() {
-    return state.listening || state.busy;
-}
-
 function getBox() {
     return document.querySelector(MESSAGE_BOX);
 }
@@ -196,7 +192,7 @@ async function handleBarAction(action: string) {
     }
 }
 
-export async function startVoice() {
+async function startVoice() {
     if (!deps?.active() || !deps.settings().voiceInput) return;
     if (state.listening || state.busy) return;
     if (deps.isDrafting?.()) {
@@ -289,7 +285,7 @@ export async function startVoice() {
     }
 }
 
-export function stopVoice() {
+function stopVoice() {
     if (!state.listening) return;
     if (!state.session) {
         // Released before the lazy-loaded engine finished initializing: abort cleanly.
@@ -304,7 +300,7 @@ export function stopVoice() {
     state.session.stop();
 }
 
-export function cancelVoice() {
+function cancelVoice() {
     const wasPolishing = state.polishing;
     state.listening = false;
     state.busy = false;

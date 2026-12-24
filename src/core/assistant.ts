@@ -110,7 +110,7 @@ async function load(topic: Topic) {
     return true;
 }
 
-export type AssistantOpening = { uids?: number[]; words?: string; home?: boolean };
+type AssistantOpening = { uids?: number[]; words?: string; home?: boolean };
 
 /** Opens the assistant about something people have, or its first page. `home`: Back returns to its first page. */
 export const openAssistant = safe(SOURCE, async (topic: Topic, { uids, words, home = false }: AssistantOpening = {}) => {

@@ -57,7 +57,7 @@ export function bestOf<T>(all: T[], query: string, fields: (one: T) => [string, 
     const words = [...new Set(wordsIn(query))];
     return all.map(one => ({ one, worth: score(words, fields(one)) })).filter(({ worth }) => worth > 0).sort((a, b) => b.worth - a.worth).slice(0, most).map(({ one }) => one);
 }
-export const bestSettings = (all: AppSetting[], query: string, most: number) => bestOf(all, query, one => [[one.label, 3], [one.path, 1.5], [one.hint, 1]], most);
+const bestSettings = (all: AppSetting[], query: string, most: number) => bestOf(all, query, one => [[one.label, 3], [one.path, 1.5], [one.hint, 1]], most);
 
 /**
  * The settings that match while someone types, without the AI. A few words are a search: all of them have to be there. A longer

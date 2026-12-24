@@ -6,7 +6,7 @@ import { copyToChange, isOpening, partTitle, shown, written } from '../create.ts
 import { weigh } from '../story-text.ts';
 import { MAKE, MARKS, PROPOSE_CARD, TALK } from './answer.ts';
 import { latest } from './ask-book.ts';
-import { CHANGED, deps, GONE, isHeavy } from './topic.ts';
+import { CHANGED, GONE, isHeavy } from './topic.ts';
 import type { Found, Making, Part } from '../create.ts';
 import type { Asked, Change, Handler, Topic } from './topic.ts';
 

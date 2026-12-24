@@ -11,7 +11,7 @@ import type { PageSpec } from '../shell/page.ts';
 /** Which SillyTavern pages belong to the AI place: Back from them returns here, and the AI tab stays lit. */
 export const AI_PAGES = ['sys-settings-button', 'ai-config-button', 'advanced-formatting-button'];
 
-export type AiStatus = {
+type AiStatus = {
     connected: boolean;
     /** The API's name as SillyTavern shows it (e.g. "Chat Completion · OpenRouter"). */
     api: string;
@@ -21,7 +21,7 @@ export type AiStatus = {
     connect: (() => void) | null;
 };
 
-export type QuickRow = {
+type QuickRow = {
     /** Pocket Tavern's own words. */
     title: string;
     /** The current choice (SillyTavern's or the user's text, shown as it is). */

@@ -33,7 +33,7 @@ export function base64ToBytes(b64: string) {
     return out;
 }
 
-export function bytesToBase64Url(bytes: Uint8Array) {
+function bytesToBase64Url(bytes: Uint8Array) {
     return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
@@ -112,7 +112,7 @@ export async function encryptData(input: string | Uint8Array<ArrayBuffer>, keyB6
 }
 
 /** Decrypts (and gunzips if compressed) an envelope JSON string back to Uint8Array. */
-export async function decryptBytes(envelopeJson: string, keyB64: string) {
+async function decryptBytes(envelopeJson: string, keyB64: string) {
     const key = await importAesKey(keyB64);
     const env = typeof envelopeJson === 'string' ? JSON.parse(envelopeJson) : envelopeJson;
     if (!env || env.v !== 1 || !env.iv || !env.ct) throw new Error('Invalid encrypted vault payload.');

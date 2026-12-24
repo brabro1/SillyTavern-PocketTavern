@@ -64,7 +64,7 @@ const SIZES = [{ value: 'small', label: 'Small' }, { value: 'medium', label: 'Me
 const SPACINGS = [{ value: 'tight', label: 'Tight' }, { value: 'normal', label: 'Normal' }, { value: 'roomy', label: 'Roomy' }];
 
 /** The colours a theme card previews. */
-export type ThemeColors = { bg: string; raised: string; text: string; accent: string; user: string; backdrop: string };
+type ThemeColors = { bg: string; raised: string; text: string; accent: string; user: string; backdrop: string };
 
 function previewColors(theme: ThemeColors): ThemeColors {
     return { bg: theme.bg, raised: theme.raised, text: theme.text, accent: theme.accent, user: theme.user, backdrop: theme.backdrop };
@@ -99,7 +99,7 @@ function themeCard({ id, colors, name, note, selected, onPick }: { id: string; c
 }
 
 /** What the Appearance and Messages pages read and do; supplied by the shell. */
-export type AppearanceActions = {
+type AppearanceActions = {
     /** A Pocket Tavern setting. */
     get: (key: string) => unknown;
     /** Saves and applies it. */

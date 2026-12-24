@@ -2,7 +2,7 @@
 // their keys look like. Plain data and functions, tested by tests/check.mjs.
 
 /** `id` is SillyTavern's name for it; `site` is where its keys are made. */
-export type Provider = { id: string; name: string; site: string; keys?: RegExp };
+type Provider = { id: string; name: string; site: string; keys?: RegExp };
 
 export const PROVIDERS: Provider[] = [
     { id: 'openrouter', name: 'OpenRouter', site: 'https://openrouter.ai/keys', keys: /^sk-or-/ },

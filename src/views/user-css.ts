@@ -9,7 +9,7 @@ import { toggle } from '../ui/toggle.ts';
 import type { PageSpec } from '../shell/page.ts';
 
 /** Ready-made pieces to learn from: each is added (on) and opened, to change or delete. */
-export const CSS_EXAMPLES = [
+const CSS_EXAMPLES = [
     {
         name: 'Names in the accent colour',
         note: "Each message's name in your accent",
@@ -38,7 +38,7 @@ export const CSS_EXAMPLES = [
 ];
 
 /** The design tokens, by group, in the order of styles/tokens.css. */
-export const TOKEN_GROUPS: [string, string[]][] = [
+const TOKEN_GROUPS: [string, string[]][] = [
     ['Colours', ['--pt-bg', '--pt-surface', '--pt-surface-elevated', '--pt-field', '--pt-text-primary', '--pt-text-secondary', '--pt-text-muted', '--pt-accent', '--pt-accent-soft', '--pt-on-accent', '--pt-danger', '--pt-warn', '--pt-ok', '--pt-info', '--pt-card-user', '--pt-card-bot', '--pt-backdrop', '--pt-line', '--pt-border', '--pt-divider']],
     ['Type', ['--pt-font-ui', '--pt-text-xs', '--pt-text-sm', '--pt-text-body', '--pt-text-md', '--pt-text-lg', '--pt-text-xl', '--pt-text-chat']],
     ['Shape and space', ['--pt-radius-sm', '--pt-radius', '--pt-radius-full', '--pt-space-1', '--pt-space-2', '--pt-space-3', '--pt-space-4', '--pt-space-6', '--pt-space-8']],

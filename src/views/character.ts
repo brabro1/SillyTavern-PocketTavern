@@ -21,7 +21,7 @@ const FILTER_FROM = 8;
 const normalize = (text: string) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** What the character page shows. Names, notes and tags are user data. */
-export type CharacterInfo = {
+type CharacterInfo = {
     name: string;
     /** The avatar's URL. */
     picture: string;

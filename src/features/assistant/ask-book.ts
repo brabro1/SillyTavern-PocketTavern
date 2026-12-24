@@ -21,7 +21,7 @@ Write in the language of the lorebook, and talk in the language you are spoken t
 export type Why = 'about' | 'said' | 'chat' | 'asked' | 'all';
 export type Reading = { whole: { uid: number; why: Why }[]; listed: number[]; left: number };
 
-export type Question = {
+type Question = {
     entries: LoreEntry[]; name: string;
     /** The entries it is about, those it asked to read, and those of the changes it proposed before. */
     about: number[]; asked: number[];

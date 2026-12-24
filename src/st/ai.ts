@@ -283,7 +283,7 @@ function markPresetHost(node: HTMLElement) {
     presetTabs.marked.push(node);
 }
 
-export function teardownPresetToolbars() {
+function teardownPresetToolbars() {
     for (const node of document.querySelectorAll('.pt-preset-more, .pt-preset-actions, .pt-preset-link-badge')) node.remove();
     for (const block of document.querySelectorAll('.pt-preset-managed')) block.classList.remove('pt-preset-managed');
 }
@@ -391,7 +391,7 @@ function syncPresetToolbars() {
     }
 }
 
-export function teardownPresetTabs() {
+function teardownPresetTabs() {
     presetTabs.bar?.remove();
     presetTabs.bar = null;
     presetTabs.api = '';

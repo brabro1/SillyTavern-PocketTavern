@@ -4,7 +4,7 @@ import { t } from '../core/i18n.ts';
 import { choicesOf } from './list.ts';
 
 /** `switch` is 'on' or 'off', a choice goes by its label, a number is written out; `shown` can only be looked at. */
-export type SettingKind = 'switch' | 'choice' | 'number' | 'shown';
+type SettingKind = 'switch' | 'choice' | 'number' | 'shown';
 export type PageSetting = {
     el: HTMLElement; kind: SettingKind;
     label: string; section: string; hint: string;

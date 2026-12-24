@@ -169,7 +169,7 @@ function init() {
         void offerFirstStart().then(shown => { if (!shown && !maybeShowDesktopNotice()) maybeShowWhatsNew(); });
         // SillyTavern reopens a locked panel shortly after it is ready; look again while it does.
         chatsHome.startUntil = Date.now() + 4000;
-        for (const delay of [400, 1000, 2000, 3500]) setTimeout(safe(SOURCE, syncChatsHome), delay);
+        for (const delay of [400, 1000, 2000, 3500]) setTimeout(safe(SOURCE, () => syncChatsHome(false)), delay);
         setTimeout(safe(SOURCE, endStartWindow), 4000);
         endEarly();
     }));
@@ -195,7 +195,7 @@ function init() {
         if (ctx().getCurrentChatId?.() === undefined) {
             chatClosed();
         }
-        setTimeout(safe(SOURCE, syncChatsHome), 0);
+        setTimeout(safe(SOURCE, () => syncChatsHome()), 0);
         const context = ctx();
         // A group chat has no CHAT_LOADED: SillyTavern says it changed once its messages are in, even when there are none.
         if (context.groupId) chatLoading?.loaded();

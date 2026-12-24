@@ -289,7 +289,7 @@ function openGuidedSettings() {
 /** Guided Generations' own popups (Edit Guides, Stat Tracker, Fun, Edit Intros, Corrections), when it is installed. */
 export function openGuidedPopups() {
     if (!deps?.active()) return [];
-    return [...document.querySelectorAll('body > .gg-popup')].filter(popup => popup.style.display !== 'none' && getComputedStyle(popup).display !== 'none');
+    return guidedPopups().filter(popup => popup.style.display !== 'none' && getComputedStyle(popup).display !== 'none');
 }
 
 /** Closes one the way its own × does. */
@@ -306,5 +306,5 @@ export function isGuidedPopup(node: Node) {
 
 /** Its popups already on the page. */
 export function guidedPopups() {
-    return [...document.querySelectorAll('body > .gg-popup')];
+    return ([...document.body.children] as HTMLElement[]).filter(isGuidedPopup);
 }

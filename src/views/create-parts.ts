@@ -7,7 +7,7 @@ import { safe } from '../core/lifecycle.ts';
 import { avatar } from '../ui/avatar.ts';
 import { button, iconButton, setBusy } from '../ui/button.ts';
 import { notice } from '../ui/feedback.ts';
-import { formField, textField } from '../ui/field.ts';
+import { textField } from '../ui/field.ts';
 import { fold } from '../ui/fold.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { listGroup, listRow } from '../ui/list.ts';

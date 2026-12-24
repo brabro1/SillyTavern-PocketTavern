@@ -22,7 +22,7 @@ type LiveRefs = {
     reloadBox: HTMLElement; reloadDescEl: HTMLElement;
 };
 
-export type SyncActions = {
+type SyncActions = {
     origin: () => string;
     isLocalhost: () => boolean;
     snapshot: typeof SyncEngine.getSyncSnapshot;

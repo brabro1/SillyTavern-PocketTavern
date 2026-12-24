@@ -65,10 +65,6 @@ export function hideBanner(key: string) {
     }
 }
 
-export function isBannerShown(key: string) {
-    return shown.has(key);
-}
-
 /** Every banner goes, with its timer (Pocket Tavern turning off). */
 export function clearBanners() {
     for (const key of [...shown.keys()]) hideBanner(key);

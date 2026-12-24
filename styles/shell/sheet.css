@@ -169,14 +169,6 @@ html.pt-edges-lines .pt-menu-list {
     pointer-events: none;
 }
 
-.pt-menu-row.pt-menu-row-info {
-    cursor: default;
-}
-
-.pt-menu-row.pt-menu-row-info:active {
-    background: transparent;
-}
-
 .pt-menu-row span {
     flex: 1 1 auto;
 }

@@ -19,7 +19,7 @@ const COMMON_WORDS = new Set([
 ]);
 
 /** Lightweight phonetic signature (simplified Metaphone-inspired) for fuzzy name matching. */
-export function phoneticKey(word: string) {
+function phoneticKey(word: string) {
     let s = String(word || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
     if (!s) return '';
     s = s
@@ -43,7 +43,7 @@ export function phoneticKey(word: string) {
 }
 
 /** Normalized Levenshtein similarity in [0, 1]. */
-export function similarity(a: string, b: string) {
+function similarity(a: string, b: string) {
     const x = String(a || '').toLowerCase();
     const y = String(b || '').toLowerCase();
     if (!x || !y) return 0;

@@ -85,7 +85,7 @@ function toastIconCss() {
 }
 
 /** A Pocket Tavern theme (not a SillyTavern one): only these have a background of their own. */
-export function ownThemeOn() {
+function ownThemeOn() {
     return !!findTheme(deps.settings().theme);
 }
 
@@ -306,7 +306,7 @@ export function pickChatLook(look: unknown) {
  * old style is remembered; picking a SillyTavern theme again, or turning Pocket Tavern (or its
  * chat cards) off, puts it back. Only on those changes: a Chat Style you pick afterwards stays.
  */
-export function syncChatStyleForTheme() {
+function syncChatStyleForTheme() {
     syncStCustomCss();
     const select = document.getElementById<HTMLSelectElement>('chat_display');
     if (!select) return;
@@ -365,7 +365,7 @@ const THEME_SETTLE_CHECKS = [400, 1000, 1800];
  * A SillyTavern theme picked in SillyTavern's own settings: Pocket Tavern's theme stays in charge. Its Chat Style
  * goes back to Flat and the avatar shape you chose comes back (a theme brings its own).
  */
-export function watchStThemePicks() {
+function watchStThemePicks() {
     const $ = deps.$j();
     $(document).off('.ptStTheme');
     if (!deps.active()) return;
@@ -417,7 +417,7 @@ export function stChatStyleName() {
 }
 
 /** Puts SillyTavern's Chat Style on Flat (it saves it); true when it changed. */
-export function useFlatChatStyle() {
+function useFlatChatStyle() {
     const select = document.getElementById<HTMLSelectElement>('chat_display');
     if (!select || select.value === '0') return false;
     deps.$j()(select).val('0').trigger('change');

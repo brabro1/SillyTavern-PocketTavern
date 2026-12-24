@@ -146,7 +146,7 @@ export function rewindMemory(left: number) {
 export const memoryLine = (item: Pick<Memory, 'name' | 'text'>) => (item.name ? `${item.name}: ${item.text}` : item.text);
 
 /** What fits, the most useful first: about what was just said, then promises and people, then the newest. */
-export function memoriesFor(room: number): Memory[] {
+function memoriesFor(room: number): Memory[] {
     const chat = deps.context().chat ?? [];
     const recent = chat.slice(-6).map(message => `${message.name} ${plainWords(message)}`).join(' ');
     const { items } = memoryOf();

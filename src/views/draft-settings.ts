@@ -2,7 +2,6 @@
 // groups (General, Writing, Model compatibility, Instructions, Clean-up), then Preview the note and Reset. The
 // fields come from the engine's schema (src/features/draft/engine.ts); every change is saved at once.
 import { h } from '../core/dom.ts';
-import { t } from '../core/i18n.ts';
 import { button } from '../ui/button.ts';
 import { filterField } from '../ui/filter.ts';
 import { listGroup, listRow } from '../ui/list.ts';

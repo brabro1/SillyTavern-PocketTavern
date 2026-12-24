@@ -452,7 +452,7 @@ Every component exists once in `src/ui/` and `styles/components/` and is used ev
 | Avatars | `avatar.js` | `.pt-avatar` |
 | The "Advanced" fold | `fold.js` | `.pt-fold` |
 
-Shared behaviour is in `styles/base.css`: `.pt-focus` (the focus ring), `.pt-press` (press scale), `.pt-sr-only`. A new class name must not be one the styles from 2.x already use (`.pt-switch`, `.pt-chip`, `.pt-banner`, `.pt-row`, `.pt-field`, `.pt-help` and others).
+Shared behaviour is in `styles/base.css`: `.pt-focus` (the focus ring), `.pt-press` (press scale). A new class name must not be one the styles from 2.x already use (`.pt-switch`, `.pt-chip`, `.pt-banner`, `.pt-row`, `.pt-field`, `.pt-help` and others).
 
 ### Tab bar and rail
 - **Tab bar:** five equal tabs, 24px icon over a `caption` label. The active tab's icon is **filled in** and drawn in the accent, its label in `--pt-text-primary`; there is no pill behind it. The filled drawing (`filledIcon` in `src/ui/icons.ts`) has the same shape as the outlined one and fades in over it. Every tab's icon needs both. Inactive tabs are `--pt-text-secondary`. A dot (6px, `--pt-danger`) marks AI when the connection has a problem.
@@ -509,7 +509,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 
 ### Switch, segmented control, chips, tabs
 - **Switch:** one size everywhere, a 44 × 26 track with a 20px knob (`--pt-switch-*`), accent when on, a light knob on a grey track when off. SillyTavern's settings checkboxes render as switches. Real checkboxes are used only in multi-select lists. Radio buttons and multi-select lists are drawn in the theme's colours, never the browser's. SillyTavern's toggle glyphs (a lorebook entry's on/off, a prompt's on/off in the prompt manager) are drawn as the same switch in a 44px hit area, never as a Font Awesome toggle. An extension's settings checkbox becomes a switch row too when its label holds just the checkbox and its words; one that shares a row with a button or a field (Summarize's Pause) stays a checkbox, in the theme's colours.
-- **Segmented control:** 2–4 options that change a view or a mode, full width on a phone. Track `--pt-surface` and `--pt-radius-sm` with 4px padding; the choice is a neutral raised segment (`--pt-surface-elevated`, white on a light theme) with `--pt-radius-xs`, never the accent.
+- **Segmented control:** 2–4 options that change a view or a mode, full width on a phone. Four or more on a narrow phone are as wide as their words, and what does not fit goes to a second line. Track `--pt-surface` and `--pt-radius-sm` with 4px padding; the choice is a neutral raised segment (`--pt-surface-elevated`, white on a light theme) with `--pt-radius-xs`, never the accent.
 - **Chips** (filters, tags, quick replies, keywords): `--pt-radius-xs`, 32px tall with a 44px hit area, `small` label. Removable chips have a ✕ with its own 44px hit area.
 - **Tabs inside a screen** are the same segmented control, whoever drew them (a lorebook entry with Advanced editing, the presets, Backgrounds, an extension). More sections than fit make the track scroll sideways; many more become rows that open pages.
 - **Tabs are words only.** No icon beside the word and no count in it, and a row of tabs is as wide as the page's column.
@@ -748,6 +748,7 @@ One helper for everything people do with the AI: characters, personas and lorebo
   - **The Author's Note is a card** like any text: the new marked, the old crossed out. Accept writes it in SillyTavern's own note, and turns the note on when its frequency was 0; Undo puts both back. When the character's own note is used in place of the chat's, the card says so and cannot be accepted.
   - It never writes, changes or sends a message. When another chat is opened beside it, the talk goes along to that chat's own.
 - **On the AI's pages** (API, Presets, Formatting) the robot in the header, beside the search, opens a talk about how the AI answers. It is told the API, the model, whether it is connected and the settings of the page it came from, never a key or an address. Its settings are cards like all others, and **Read the chat** lets it see what is wrong with the replies.
+- The first page has no name to show, so **Start over** and **Assistant settings** share the line of its first heading.
 - **On its first page, in a chat and on the AI's pages it also knows the app** (the guide): how something works, where it is, and every setting.
   - **It looks before it answers.** It never answers from memory about names and places: it looks up the settings and the guide (`docs/guide.md`) by words, and gets only what matches.
   - **A setting is a card:** its name, where it is, how it is now and how it would be, with **Accept**, **No** and **Show it**. Accept presses the same control people press; **Undo** puts it back, with anything that changed along with it, unless you changed it since. **Show it** opens its page with the setting marked for a moment, and Back returns to the talk.

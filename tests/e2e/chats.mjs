@@ -216,6 +216,19 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             if (start.page !== (phone ? 'pt-chats' : '') || start.home === phone || start.flash || start.rows < 1) throw new Error(JSON.stringify(start));
             if (Math.abs(start.width - start.room) > 1 || start.chat || start.edge || start.popout) throw new Error(`Chats does not have the window to itself: ${JSON.stringify(start)}`);
         });
+        await step('once SillyTavern is ready the list stays as it is: nothing is drawn again under a finger', async () => {
+            const fresh = await page.context().newPage();
+            try {
+                await fresh.goto(ST_URL, { waitUntil: 'domcontentloaded' });
+                await waitFor(fresh, 'ready', () => !document.querySelector('.splash-screen') && !!document.querySelector(':is(#pt-home, #pt-page) .pt-chat-row') && !document.documentElement.classList.contains('pt-early'), null, 60000);
+                await fresh.waitForTimeout(700);
+                const row = await fresh.evaluateHandle(() => document.querySelector(':is(#pt-home, #pt-page) .pt-chat-row'));
+                await fresh.waitForTimeout(3500);
+                if (!await row.evaluate(el => el.isConnected)) throw new Error('Chats was drawn again after the start');
+            } finally {
+                await fresh.close();
+            }
+        });
         await waitFor(page, 'Chats list loaded', () => !!document.querySelector(':is(#pt-home, #pt-page) .pt-quick-picks') && !!document.querySelector(':is(#pt-home, #pt-page) .pt-chat-row'));
         await page.waitForTimeout(250);
         await page.screenshot({ path: `${OUT}/${layout}-home.png` });

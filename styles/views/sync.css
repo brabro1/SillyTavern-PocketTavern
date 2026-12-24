@@ -340,8 +340,3 @@ html.pt-on .pt-sync-code {
         animation: none;
     }
 }
-
-html.pt-reduce-motion .pt-sync-dot--syncing,
-html.pt-reduce-motion .pt-sync-progress-bar {
-    animation: none;
-}

@@ -138,7 +138,7 @@ export function glides() {
 }
 
 /** Ends a move that is still running, so the element can be measured where it belongs. */
-export function stopMoves(element: Element) {
+function stopMoves(element: Element) {
     moving.get(element)?.cancel();
     moving.delete(element);
 }

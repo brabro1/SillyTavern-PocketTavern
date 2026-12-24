@@ -8,7 +8,7 @@ import { MESSAGE_FORM, SEND_FORM } from '../st/selectors.ts';
 import { svgIcon } from '../ui/icons.ts';
 
 /** What a press on the bar asks for. */
-export type DraftAction = 'prev' | 'next' | 'keep' | 'regenerate' | 'refine' | 'discard' | 'cancel';
+type DraftAction = 'prev' | 'next' | 'keep' | 'regenerate' | 'refine' | 'discard' | 'cancel';
 
 /** The Draft helper's result bar. */
 export function draftBar({ onAction }: { onAction: (action: DraftAction) => void }): {

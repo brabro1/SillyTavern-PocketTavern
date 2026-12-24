@@ -88,7 +88,7 @@ import { inTauriTavern, tauriTavernSettings } from '../compat/tauritavern.ts';
 const SOURCE = 'own-pages';
 
 /** A character's page opened from Chats (a quick pick, a chat's picture): Back returns to Chats. */
-export const characterFromChats: { chid: string | null } = { chid: null };
+const characterFromChats: { chid: string | null } = { chid: null };
 
 /** Draws the Story page again, in the panel or in its own window, unless someone is writing in it. */
 export function refreshStory() {

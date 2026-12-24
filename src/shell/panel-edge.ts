@@ -2,7 +2,7 @@
 // between a minimum and what leaves the chat room; a double click puts it back.
 import { h } from '../core/dom.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
-import { OPEN_PAGE } from '../st/selectors.ts';
+import { openPageContent } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
 
 import type { AppDeps } from '../core/deps.ts';
@@ -65,7 +65,7 @@ function storePanelWidth(width: number) {
 
 /** The panel's current width as drawn (the stylesheet clamps the saved one). */
 function panelWidthNow() {
-    const panel = document.getElementById('pt-page') || document.querySelector(OPEN_PAGE);
+    const panel = document.getElementById('pt-page') || openPageContent();
     return panel ? panel.getBoundingClientRect().width : 0;
 }
 

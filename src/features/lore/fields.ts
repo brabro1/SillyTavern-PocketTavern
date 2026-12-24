@@ -31,9 +31,9 @@ export const PLACES: [string, string][] = [
     ['4-them', 'Inside the chat, as the character'],
     ['7', 'Where you put its macro'],
 ];
-export const placeOfEntry = (entry: LoreEntry) => (Number(entry.position) === 4 ? `4-${ROLES[Number(entry.role) || 0]}` : String(entry.position));
+const placeOfEntry = (entry: LoreEntry) => (Number(entry.position) === 4 ? `4-${ROLES[Number(entry.role) || 0]}` : String(entry.position));
 
-export const USES: [string, string][] = [['keys', 'Keywords'], ['always', 'Always'], ['meaning', 'By meaning']];
+const USES: [string, string][] = [['keys', 'Keywords'], ['always', 'Always'], ['meaning', 'By meaning']];
 
 export const valuesOf = (entry: LoreEntry): LoreValues => ({
     on: !entry.disable,

@@ -377,7 +377,7 @@ class Sheet implements SheetLike {
         this.tools = h('div', { class: 'pt-tools' });
         this.list = h('ul', { class: 'pt-list', role: 'listbox', 'aria-multiselectable': picker.multi ? 'true' : 'false' });
         this.status = h('p', { class: 'pt-status', role: 'status', 'aria-live': 'polite' });
-        this.hint = h('p', { class: 'pt-hint', text: picker.multi ? 'Changes apply as you tap.' : `Tap to choose${picker.config.noun ? '' : ' a lorebook'}.` });
+        this.hint = h('p', { class: 'pt-hint', text: picker.multi ? 'Each choice is saved right away.' : picker.config.noun ? 'Choose one.' : 'Choose a lorebook.' });
 
         this.controls = h('div', { class: 'pt-controls' }, [this.searchBox, this.tools]);
         this.panel.append(this.head, this.controls, this.list, h('div', { class: 'pt-foot' }, [this.status, this.hint]));
@@ -441,7 +441,7 @@ class Sheet implements SheetLike {
                 this.renderTools();
                 this.renderList(true);
             },
-        }, [label, h('span', { class: 'pt-seg-count', raw: String(count) })]);
+        }, [t(label), h('span', { class: 'pt-seg-count', raw: String(count) })]);
         this.tools.append(
             h('div', { class: 'pt-segments pt-pick-filter', role: 'group' }, [
                 seg('all', 'All', real.length),
@@ -454,7 +454,7 @@ class Sheet implements SheetLike {
                 onclick: () => {
                     picker.clearAll();
                 },
-            }, [icon('fa-eraser'), 'Clear all']),
+            }, [icon('fa-eraser'), t('Clear all')]),
         );
     }
 

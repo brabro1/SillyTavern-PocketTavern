@@ -43,7 +43,7 @@ export interface Theme {
 }
 
 /** How message cards look over a chat background. */
-export interface Glass {
+interface Glass {
     card: number;
     shadow: number;
     shadowColor: string;

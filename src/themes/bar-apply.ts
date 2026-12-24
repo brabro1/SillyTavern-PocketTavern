@@ -10,7 +10,7 @@ type BarSettings = { bars: string; customBars: unknown; barsMenu: boolean; barsT
 export const findBars = (id: string, yours: unknown): BarTheme | null => (id ? (id.startsWith('bars:') ? barsOf(yours) : readyBars()).find(theme => theme.id === id) ?? null : null);
 
 /** Whether pictures may move: the switch, Animations, and the system's Reduce motion. */
-export const barsMoving = (settings: BarSettings) => settings.barsMove && settings.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const barsMoving = (settings: BarSettings) => settings.barsMove && settings.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** @returns the colour at the top of the window, or '' when no bar theme colours it */
 export function applyBars(active: boolean, settings: BarSettings): string {

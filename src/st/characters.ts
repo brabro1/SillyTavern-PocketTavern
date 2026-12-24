@@ -308,7 +308,7 @@ export async function editCharacter(chid: string | number | null, { fromPage = f
 }
 
 /** The character whose card is open without their chat, or null. Checked live, never trusted. */
-export function peekedChid() {
+function peekedChid() {
     const peek = chars.peek;
     if (!peek) return null;
     const context = ctx();
@@ -755,7 +755,7 @@ export function openCharacterMenu(anchor: HTMLElement) {
  * A card's menu in the list (a long press or right click; DESIGN.md → Characters list): the same things as
  * the character's page and its ⋯, so the list leads straight to chats, the editor and lorebooks.
  */
-export function openCardMenu(chid: string | number | null, anchor: HTMLElement | null = null) {
+function openCardMenu(chid: string | number | null, anchor: HTMLElement | null = null) {
     const character = ctx().characters?.[chid as number];
     if (!character) return;
     const favorite = character.fav === true || character.fav === 'true';

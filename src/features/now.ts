@@ -16,7 +16,7 @@ export function setupNow(supplied: typeof deps) {
 /** `at`: how many messages the chat had when it was written. */
 export type Now = Scene & { at: number };
 
-export const isEmptyScene = (scene: Scene) => !scene.where && !scene.when && !scene.people.length && !scene.you && !scene.carry && !scene.between;
+const isEmptyScene = (scene: Scene) => !scene.where && !scene.when && !scene.people.length && !scene.you && !scene.carry && !scene.between;
 
 export function nowOf(): Now | null {
     const saved = readFromChat('now') as Partial<Now> | undefined;

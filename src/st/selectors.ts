@@ -25,6 +25,14 @@ export const TOP_DRAWERS = '#top-settings-holder > .drawer';
 export const PAGE_DRAWERS = '#top-settings-holder > .drawer > .drawer-content';
 /** The top-bar drawer that is open as a page. */
 export const OPEN_PAGE = '#top-settings-holder > .drawer > .drawer-content.openDrawer';
+/** The same page, found without searching the rest of SillyTavern's page: this is asked for all the time. */
+export function openPageContent(): HTMLElement | null {
+    for (const drawer of document.getElementById('top-settings-holder')?.children ?? []) {
+        if (!drawer.classList.contains('drawer')) continue;
+        for (const content of drawer.children) if (content.classList.contains('drawer-content') && content.classList.contains('openDrawer')) return content as HTMLElement;
+    }
+    return null;
+}
 
 // ---- Popups SillyTavern draws as plain boxes (Back closes them) ---------------------------------
 
@@ -53,8 +61,6 @@ export const LAST_MESSAGE_BRANCH = '#chat > .last_mes .mes_create_branch';
 export const MESSAGE_EDITOR = '#curEditTextarea' as Selector<HTMLTextAreaElement>;
 /** SillyTavern's Delete messages confirmation bar and its buttons inside #form_sheld. */
 export const DELETE_MES_BAR = '#dialogue_del_mes';
-export const DELETE_MES_OK = '#dialogue_del_mes_ok';
-export const DELETE_MES_CANCEL = '#dialogue_del_mes_cancel';
 /** SillyTavern's Characters Hotswap toggle in User Settings (issue #27). */
 export const HOTSWAP_ENABLED = '#hotswapEnabled' as Selector<HTMLInputElement>;
 

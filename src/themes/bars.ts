@@ -229,7 +229,6 @@ const CORNER_VEIL = 0.62;
 
 /** The stylesheet of the bar theme in use. `html` carries its colours by name; styles/shell/bars.css hands them to the bars. */
 export function barsCss(theme: BarTheme, moving: boolean) {
-    const color = solid(theme.color)!;
     const accent = solid(theme.accent)!;
     const all = [...MENU, ...TOP];
     let css = block(['html.pt-bars'], {

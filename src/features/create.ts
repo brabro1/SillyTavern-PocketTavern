@@ -21,10 +21,10 @@ export const PLAN: Record<Exclude<Kind, 'lore'>, PlanField[]> = {
     persona: ['concept', 'looks', 'noticed', 'known', 'good', 'bad'],
 };
 /** One entry of a new lorebook: what it is about comes from the plan; `always` is the one every message has. */
-export type Planned = { name: string; about: string; keys: string[]; always: boolean };
+type Planned = { name: string; about: string; keys: string[]; always: boolean };
 
 /** What of one you already have can be put back: how it was when it was opened here. */
-export type Original = { title: string; texts: Partial<Record<Part, string>>; openings: Part[] };
+type Original = { title: string; texts: Partial<Record<Part, string>>; openings: Part[] };
 
 /** Something being made or improved. `{{char}}` and `{{user}}` stand in its texts; people see the names (shown() and written()). */
 export type Making = {

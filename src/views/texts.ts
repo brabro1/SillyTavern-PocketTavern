@@ -13,7 +13,7 @@ import type { PageSpec } from '../shell/page.ts';
 import type { Text } from '../features/play-prompts.ts';
 
 export type Friend = { avatar: string; name: string; picture: string };
-export type TextsActions = {
+type TextsActions = {
     chat: () => string;
     /** Who can be written to. */
     friends: () => Friend[];

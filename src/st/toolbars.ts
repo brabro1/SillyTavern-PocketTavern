@@ -2,7 +2,7 @@
 // the main action or two as labelled buttons, everything else named in a ⋯ menu. Used for the Connection
 // Profile row on the API page, a lorebook's page, the prompt list, Formatting's four template pickers and Quick Reply's set editor. Every button presses
 // SillyTavern's own hidden button; nothing of SillyTavern's is moved. SillyTavern's buttons are hidden by CSS
-// keyed on `.pt-tb-managed` (styles/st/ai.css, styles/st/lorebooks.css, styles/st/formatting.css), so turning off
+// keyed on `.pt-tb-managed` (styles/st/ai.css, styles/st/lorebooks.css), so turning off
 // removes our row and shows them again.
 import { h, mark } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
@@ -180,7 +180,7 @@ function watchRedrawn() {
     }
 }
 
-export function teardownToolbars() {
+function teardownToolbars() {
     for (const watch of REDRAWN) {
         window.clearTimeout(watch.timer);
         watch.observer?.disconnect();

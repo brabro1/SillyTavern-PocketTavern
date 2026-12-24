@@ -29,7 +29,7 @@ const actionGroup = (button: Element) => {
 function messageActionLabel(button: Element) {
     const title = (button.getAttribute('title') || '').split('\n')[0].trim();
     if (title) return title;
-    if (button.classList.contains('mes_bookmark')) return 'Open checkpoint';
+    if (button.classList.contains('mes_bookmark')) return t('Open checkpoint');
     return 'Action';
 }
 
@@ -188,7 +188,7 @@ export function unpatchClipboard() {
     }
 }
 
-export function openMessageMenu(message: HTMLElement) {
+function openMessageMenu(message: HTMLElement) {
     const name = message.getAttribute('ch_name') || t('Message');
     const preview = (message.querySelector('.mes_text')?.textContent ?? '').replace(/\s+/g, ' ').trim();
     const run = (button: HTMLElement) => {
@@ -341,7 +341,7 @@ export function onMessagePressStart(event: PointerEvent) {
     }), 520);
 }
 
-export function onMessagePressMove(event: PointerEvent) {
+function onMessagePressMove(event: PointerEvent) {
     if (press.timer && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) {
         window.clearTimeout(press.timer);
         press.timer = 0;
@@ -349,7 +349,7 @@ export function onMessagePressMove(event: PointerEvent) {
     }
 }
 
-export function onMessagePressEnd() {
+function onMessagePressEnd() {
     if (!press.timer) return;
     window.clearTimeout(press.timer);
     press.timer = 0;

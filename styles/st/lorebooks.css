@@ -257,6 +257,13 @@ input[type='search'].pt-search-input::-webkit-search-cancel-button {
     margin: 8px 16px 4px;
 }
 
+/* A narrow phone: longer words in other languages go to a second line instead of being cut. */
+@media (max-width: 379px) {
+    .pt-tools {
+        flex-wrap: wrap;
+    }
+}
+
 .pt-tools:empty {
     display: none;
 }

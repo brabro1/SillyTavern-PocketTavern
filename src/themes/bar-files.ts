@@ -19,7 +19,7 @@ export class BarFileError extends Error {}
 // -- The zip -----------------------------------------------------------------------------------------------------------
 
 /** The files in a zip, by name, unpacked when asked for. */
-export function readZip(buffer: ArrayBuffer): Map<string, () => Promise<Uint8Array<ArrayBuffer>>> {
+function readZip(buffer: ArrayBuffer): Map<string, () => Promise<Uint8Array<ArrayBuffer>>> {
     const view = new DataView(buffer);
     const files = new Map<string, () => Promise<Uint8Array<ArrayBuffer>>>();
     let end = buffer.byteLength - 22;
@@ -69,7 +69,7 @@ function firefoxColor(value: unknown, css: (value: string) => string): Rgba | nu
 }
 
 /** What a Firefox theme says, before its pictures are read: each layer's file name stands in `src`. */
-export function readFirefoxTheme(manifest: unknown, css: (value: string) => string = value => value) {
+function readFirefoxTheme(manifest: unknown, css: (value: string) => string = value => value) {
     const theme = record(record(manifest).theme);
     if (!Object.keys(theme).length) throw new BarFileError("This is a Firefox add-on, but not a theme.");
     const [colors, images, properties] = [record(theme.colors), record(theme.images), record(theme.properties)];
@@ -186,7 +186,7 @@ export async function readPicture(file: Blob, name = ''): Promise<Picture> {
     }
 }
 
-export const dataUrl = (blob: Blob) => new Promise<string>((done, stop) => {
+const dataUrl = (blob: Blob) => new Promise<string>((done, stop) => {
     const reader = new FileReader();
     reader.onload = () => done(String(reader.result));
     reader.onerror = () => stop(reader.error);
@@ -219,7 +219,7 @@ const browserColor = (value: string) => {
 };
 
 /** What is known of a theme besides its file (Mozilla's page). */
-export type Credit = { name?: string; author?: string; link?: string; license?: string };
+type Credit = { name?: string; author?: string; link?: string; license?: string };
 
 export async function barsFromFirefox(buffer: ArrayBuffer, save: Save, credit: Credit = {}): Promise<BarTheme> {
     const files = readZip(buffer);
@@ -246,7 +246,7 @@ export async function barsFromFirefox(buffer: ArrayBuffer, save: Save, credit: C
 }
 
 /** A theme from a picture of yours: it fills the window, and the colours are made from it. */
-export async function barsFromPicture(file: Blob, name: string, save: Save): Promise<BarTheme> {
+async function barsFromPicture(file: Blob, name: string, save: Save): Promise<BarTheme> {
     const picture = await readPicture(file, name);
     const layer = await layerFrom(picture, looksLikeTile(picture) ? { tile: 'both' } : { fill: true }, save);
     return coloursFrom(completeBars({ name: name.replace(/\.[^.]+$/, ''), layers: [layer] })!, picture.colors);

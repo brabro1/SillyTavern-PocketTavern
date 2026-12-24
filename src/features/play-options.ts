@@ -13,12 +13,12 @@ export function setupPlayOptions(supplied: typeof deps) {
 
 /** When the AI reads along: only when asked, every few messages, or after every reply. */
 type When = { when: 'ask' | 'few' | 'reply'; every: number; profile: string };
-export type MemoryOptions = When & { keep: 'ask' | 'auto'; people: boolean; promises: boolean; events: boolean; notes: string; language: string; tell: boolean; room: 'small' | 'normal' | 'large' };
-export type NowOptions = When & { line: 'both' | 'place' | 'none'; people: boolean; carry: boolean; between: boolean; tell: boolean; fresh: number };
+type MemoryOptions = When & { keep: 'ask' | 'auto'; people: boolean; promises: boolean; events: boolean; notes: string; language: string; tell: boolean; room: 'small' | 'normal' | 'large' };
+type NowOptions = When & { line: 'both' | 'place' | 'none'; people: boolean; carry: boolean; between: boolean; tell: boolean; fresh: number };
 export type NextOptions = { count: number; auto: boolean; length: 'short' | 'normal' | 'long'; notes: string; choice: 'box' | 'send'; profile: string };
 export type TextsOptions = { length: 'short' | 'normal'; emoji: 'own' | 'never' | 'often'; notes: string; profile: string; story: number; known: boolean };
-export type PlayOptions = { memory: MemoryOptions; now: NowOptions; next: NextOptions; texts: TextsOptions };
-export type PlayPart = keyof PlayOptions;
+type PlayOptions = { memory: MemoryOptions; now: NowOptions; next: NextOptions; texts: TextsOptions };
+type PlayPart = keyof PlayOptions;
 
 const reads = <S extends When>(every: number): SettingField<S>[] => [
     { key: 'when', type: 'select', def: 'ask', label: 'When the AI reads along', options: [['ask', 'Only when I ask'], ['few', 'Every few messages'], ['reply', 'After every reply']], hint: 'Each time is one more request to your AI.' },

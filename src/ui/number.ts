@@ -8,7 +8,7 @@ import { h } from '../core/dom.ts';
 let next = 0;
 
 /** A number row, which can show a value that changed elsewhere. */
-export type NumberRow = HTMLDivElement & { setValue(value: number): void };
+type NumberRow = HTMLDivElement & { setValue(value: number): void };
 
 const decimals = (step: number) => (String(step).split('.')[1] ?? '').length;
 

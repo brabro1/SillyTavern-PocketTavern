@@ -14,7 +14,7 @@ const words = (value: unknown): string => {
 const from = (value: unknown, host = HOME) => (typeof value === 'string' && value.startsWith(`${host}/`) ? value : '');
 
 /** Mozilla's answer as a list; anything that is not a theme with a file is left out. */
-export function readFound(answer: unknown): Found[] {
+function readFound(answer: unknown): Found[] {
     const results = (answer as { results?: unknown[] } | null)?.results;
     return (Array.isArray(results) ? results : []).map(raw => {
         const one = raw as Record<string, any>; // reason: Mozilla's own shape, each part checked below

@@ -51,7 +51,7 @@ export function primeChatSizes(delay = 0) {
  */
 export const newest = { until: 0, started: null as (() => boolean) | null, timers: new Set<number>() };
 
-export function keepAtNewest() {
+function keepAtNewest() {
     if (!deps.active()) return;
     const chat = document.querySelector(CHAT);
     if (newest.started?.()) newest.until = 0;

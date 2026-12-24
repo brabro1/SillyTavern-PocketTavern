@@ -29,7 +29,7 @@ export type OpenChat = {
 };
 export type ChatActions = { open: () => OpenChat | null; setNote: (text: string, every?: number) => boolean };
 
-export const NOTE_PART = 'note';
+const NOTE_PART = 'note';
 const NOTE_NAME = "Author's Note";
 const EVERY = 'every';
 

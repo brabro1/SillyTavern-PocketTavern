@@ -23,6 +23,18 @@ html.pt-phone .pt-choice-setting .pt-segments--many .pt-segment {
     font-size: var(--pt-text-sm);
 }
 
+/* A narrow phone: each choice is as wide as its word, and what does not fit goes to a second line. */
+@media (max-width: 379px) {
+    html.pt-phone .pt-choice-setting .pt-segments--many {
+        flex-wrap: wrap;
+    }
+
+    html.pt-phone .pt-choice-setting .pt-segments--many .pt-segment {
+        flex: 1 0 auto;
+        max-width: 100%;
+    }
+}
+
 .pt-choice-note {
     margin: 0;
     padding: 0;

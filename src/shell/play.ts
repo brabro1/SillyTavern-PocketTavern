@@ -4,7 +4,7 @@ import { h } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { changeBox } from '../features/draft/draft.ts';
 import { look, lookRun, othersHere, stopLook } from '../features/look.ts';
-import { dropWaiting, keepWaiting, memoryOf } from '../features/memory.ts';
+import { keepWaiting, memoryOf } from '../features/memory.ts';
 import { copyText } from '../features/message-menu.ts';
 import { ideasHere, nextRun, stopThinking, thinkOfIdeas, writeWish } from '../features/next.ts';
 import { isFresh, nowAge, nowOf, saveNow } from '../features/now.ts';
@@ -125,7 +125,7 @@ export function refreshNowSheet() {
     if (nowOpen && currentSheet() === nowOpen && !(document.activeElement instanceof HTMLInputElement && nowOpen.body.contains(document.activeElement))) nowOpen.refresh();
 }
 
-export function openMemory() {
+function openMemory() {
     showStoryTab('memory');
     openPage('pt-story');
 }

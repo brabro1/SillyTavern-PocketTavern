@@ -2,6 +2,7 @@
 // Reads and writes characters, chats, groups, lorebooks, presets, themes, quick replies, personas,
 // settings, and backgrounds ONLY through SillyTavern's own local /api/* endpoints with its CSRF headers.
 // Never touches files directly, never touches secrets.json, and never auto-deletes user data.
+import { t } from '../../core/i18n.ts';
 import { base64ToBytes, bytesToBase64, contentHash } from './crypto.ts';
 import type { ApiJson, QueueEntry, SyncCategories, SyncItem } from './types.ts';
 
@@ -95,7 +96,7 @@ export async function scanLocalItems(ctx: SillyTavernContext, categories: SyncCa
     // 1. Settings + Presets/Themes/Quick Replies (single /api/settings/get call!)
     let settingsBundle = null;
     if (categories.settings || categories.presets) {
-        step('Scanning settings & presets…');
+        step(t('Scanning settings & presets…'));
         settingsBundle = await postJson(ctx, '/api/settings/get', {});
     }
 
@@ -160,7 +161,7 @@ export async function scanLocalItems(ctx: SillyTavernContext, categories: SyncCa
 
     // 2. Lorebooks (World Info) — fetched in parallel (6x faster)
     if (categories.lorebooks) {
-        step('Scanning lorebooks…');
+        step(t('Scanning lorebooks…'));
         const list = await postJson(ctx, '/api/worldinfo/list', {}).catch(() => []);
         const entries = Array.isArray(list) ? list : [];
         await runPool(entries, 6, async entry => {
@@ -184,7 +185,7 @@ export async function scanLocalItems(ctx: SillyTavernContext, categories: SyncCa
     // 3. Characters & their Chats
     let characters = [];
     if (categories.characters || categories.chats) {
-        step('Scanning characters…');
+        step(t('Scanning characters…'));
         const allChars = await postJson(ctx, '/api/characters/all', {}).catch(() => []);
         characters = Array.isArray(allChars) ? allChars : [];
     }
@@ -216,7 +217,7 @@ export async function scanLocalItems(ctx: SillyTavernContext, categories: SyncCa
     }
 
     if (categories.chats) {
-        step('Scanning chats…');
+        step(t('Scanning chats…'));
         await runPool(characters, 6, async ch => {
             const avatar = String(ch?.avatar ?? '').trim();
             if (!avatar) return;
@@ -243,7 +244,7 @@ export async function scanLocalItems(ctx: SillyTavernContext, categories: SyncCa
         });
 
         // Groups & Group Chats
-        step('Scanning group chats…');
+        step(t('Scanning group chats…'));
         const groups = await postJson(ctx, '/api/groups/all', {}).catch(() => []);
         if (Array.isArray(groups)) {
             await runPool(groups, 4, async group => {
@@ -282,7 +283,7 @@ export async function scanLocalItems(ctx: SillyTavernContext, categories: SyncCa
 
     // 4. Persona Avatars (parallel)
     if (categories.personas) {
-        step('Scanning personas…');
+        step(t('Scanning personas…'));
         const avatars = await postJson(ctx, '/api/avatars/get', {}).catch(() => []);
         if (Array.isArray(avatars)) {
             await runPool(avatars, 6, async file => {
@@ -306,7 +307,7 @@ export async function scanLocalItems(ctx: SillyTavernContext, categories: SyncCa
 
     // 5. Backgrounds (optional, capped at 6 MB/image)
     if (categories.backgrounds) {
-        step('Scanning backgrounds…');
+        step(t('Scanning backgrounds…'));
         const bgData = await postJson(ctx, '/api/backgrounds/all', {}).catch(() => null);
         const files = Array.isArray(bgData?.images) ? bgData.images : [];
         await runPool(files, 4, async file => {
@@ -380,7 +381,7 @@ export async function scanTargetedItems(ctx: SillyTavernContext, categories: Syn
 
     // 2. Scan specific dirty character chats (1 single /api/chats/get per chat!).
     if (!fullCats.chats && chatTargets.size) {
-        onProgress?.('Scanning updated chat…');
+        onProgress?.(t('Scanning updated chat…'));
         await runPool([...chatTargets.values()], 4, async target => {
             const chat = await postJson(ctx, '/api/chats/get', { avatar_url: target.avatar, file_name: target.fileName }).catch(() => null);
             if (!Array.isArray(chat) || !chat.length) return;
@@ -399,7 +400,7 @@ export async function scanTargetedItems(ctx: SillyTavernContext, categories: Syn
 
     // 3. Scan specific dirty groups & their active group chats.
     if (!fullCats.chats && groupTargets.size) {
-        onProgress?.('Scanning updated group chat…');
+        onProgress?.(t('Scanning updated group chat…'));
         const groups = await postJson(ctx, '/api/groups/all', {}).catch(() => []);
         if (Array.isArray(groups)) {
             for (const group of groups) {
@@ -438,7 +439,7 @@ export async function scanTargetedItems(ctx: SillyTavernContext, categories: Syn
 
     // 4. Scan specific dirty characters.
     if (!fullCats.characters && charTargets.size) {
-        onProgress?.('Scanning updated character…');
+        onProgress?.(t('Scanning updated character…'));
         const allChars = await postJson(ctx, '/api/characters/all', {}).catch(() => []);
         if (Array.isArray(allChars)) {
             for (const ch of allChars) {

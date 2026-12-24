@@ -614,7 +614,7 @@ const afnav = new PageSections({
  * still go through SillyTavern's own fold-out, so its state stays right.
  */
 /** What the header, Back and the page list need from a page's list of sections (PageSections or extnav). */
-export interface SectionNav {
+interface SectionNav {
     pageId: string;
     pageTitle: string;
     rootClass: string;

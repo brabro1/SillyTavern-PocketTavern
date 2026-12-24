@@ -482,7 +482,8 @@ html.pt-chat #chat .mes .mes_text pre > .pt-code-copy.pt-code-copy--done {
    Skip Moonlit Echoes chat styles whose themes draw their own .mes::before banner (issue #22).
    ========================================================================== */
 
-html.pt-chat body:not(.echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat > .mes[data-pt-day] {
+/* Named more closely than the looks' own margins (Quiet sets them to 0), so the label has its room in every look. */
+html.pt-on.pt-chat body:not(.echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat > .mes[mesid][data-pt-day] {
     position: relative;
     margin-top: 40px;
 }

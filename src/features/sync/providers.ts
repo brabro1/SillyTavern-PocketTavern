@@ -3,6 +3,7 @@
 //  1. GitHub Private Repo — uses Git Data API (`git/trees` inline content + `git/commits` + `git/refs`)
 //     to upload up to 150 files / 4 MB per single atomic commit (50x faster, zero rate limits!).
 //  2. WebDAV (Nextcloud, Koofr, Synology, self-hosted — parallel Basic auth GET/PUT/MKCOL).
+import { t } from '../../core/i18n.ts';
 import { base64ToBytes, bytesToBase64 } from './crypto.ts';
 import type { VaultConfig, VaultProvider } from './types.ts';
 
@@ -16,7 +17,7 @@ const MAX_TREE_CHUNK_FILES = 100;
 /** Another device wrote to the vault since this round read it: nothing was written, and the round starts over from what is there now. */
 export class VaultMovedError extends Error {
     constructor() {
-        super('Vault was updated by another device at the same time. Please tap Sync now again.');
+        super(t('Another device changed the vault at the same time. Press Sync now again.'));
         this.name = 'VaultMovedError';
     }
 }
@@ -43,7 +44,7 @@ async function mapPool<T, R>(items: T[], concurrency: number, worker: (item: T, 
  * GitHub Private Repository Vault: stores gzipped AES-256-GCM `.enc` blobs + `manifest.enc` in a private repo.
  * Uses Git Data API inline trees so an entire initial sync commits in 1-3 HTTP calls (~2 seconds total!).
  */
-export class GitHubVault implements VaultProvider {
+class GitHubVault implements VaultProvider {
     declare lastHeadEtag: string;
     declare lastHeadRef: string;
     declare treeShas: Map<string, string>;

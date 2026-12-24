@@ -410,11 +410,19 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
                         const bBg = bot ? getComputedStyle(bot).backgroundColor : 'rgb(24, 48, 36)';
                         root.style.removeProperty('--pt-card-user');
                         root.style.removeProperty('--pt-card-bot');
-                        return { mode, uBg, bBg };
+                        // The label of a new day has its room above the message in every look (it once lay on the message before it).
+                        const first = document.querySelector('#chat > .mes');
+                        const had = first.dataset.ptDay;
+                        first.dataset.ptDay = 'Today';
+                        const dayRoom = parseFloat(getComputedStyle(first).marginTop);
+                        if (had === undefined) delete first.dataset.ptDay;
+                        else first.dataset.ptDay = had;
+                        return { mode, uBg, bBg, dayRoom };
                     }, look);
                     if (ok.uBg !== 'rgb(18, 52, 86)' || ok.bBg !== (look === 'quiet' ? 'rgba(0, 0, 0, 0)' : 'rgb(24, 48, 36)')) {
                         throw new Error(`theme tint ignored in ${look}: ${JSON.stringify(ok)}`);
                     }
+                    if (ok.dayRoom < 32) throw new Error(`the day label has no room in ${look}: ${ok.dayRoom}px`);
                 }
                 // Issue #22: Whisper style (Moonlit Echoes) does not get day-divider ::before override.
                 const whisperBefore = await page.evaluate(() => {

@@ -30,7 +30,7 @@ const chatTime = (chat: RecentChat) => parseChatTime(chat?.last_mes) || 0;
 
 
 /** One thing Search everything finds. */
-export type SearchItem = {
+type SearchItem = {
     kind: string;
     /** Pocket Tavern's own words (translated). */
     title?: string;

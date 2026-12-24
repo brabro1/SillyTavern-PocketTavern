@@ -6,16 +6,16 @@ import { isGuarded, safe } from './lifecycle.ts';
 /**
  * An event as h()'s `on…` listeners get it: it happened on this element or inside it, so its target is an element.
  */
-export type ElementEvent<E extends Event = Event> = E & { target: Element; currentTarget: HTMLElement };
+type ElementEvent<E extends Event = Event> = E & { target: Element; currentTarget: HTMLElement };
 
 /** `on<event>` listeners, typed by event name (`onclick` gets a MouseEvent). */
 type Listeners = { [K in keyof HTMLElementEventMap as `on${K}`]?: ((event: ElementEvent<HTMLElementEventMap[K]>) => unknown) | null | false };
 
 /** What h() takes besides listeners: attribute values; false, null and undefined leave one out. */
-export type Attrs = Listeners & { [name: string]: unknown };
+type Attrs = Listeners & { [name: string]: unknown };
 
 /** A child: a node, a label (translated), or nothing. */
-export type Child = Node | string | null | false | undefined;
+type Child = Node | string | null | false | undefined;
 
 /**
  * Builds an element.

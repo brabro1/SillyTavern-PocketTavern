@@ -21,7 +21,7 @@ export function setupChatHistory(supplied: typeof deps) {
  * come last, in their own group. On desktop it opens beside its ⋯.
  */
 /** One item of a chat row's ⋯ menu; `danger` puts it last, in red. */
-export type ChatRowItem = { icon: string; label: string; run: () => unknown; danger?: boolean };
+type ChatRowItem = { icon: string; label: string; run: () => unknown; danger?: boolean };
 
 export function openChatRowMenu(fileName: string, items: (ChatRowItem | null | false)[], anchor: HTMLElement | null = null) {
     const rows = items.filter(Boolean);

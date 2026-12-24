@@ -27,7 +27,7 @@ import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import { composer } from '../views/message-box.ts';
 import { atBottom } from '../views/messages.ts';
 import { filledIcon } from '../ui/icons.ts';
-import { BULK_MODE_CLASS, CHARACTER_LIST, CHAT_SHELL, GROUP_CHATS_BLOCK, OPEN_PAGE, PAGE_DRAWERS, SELECTED_CHAR_BUTTON, TOP_DRAWERS, TOP_SETTINGS_HOLDER } from '../st/selectors.ts';
+import { BULK_MODE_CLASS, CHARACTER_LIST, CHAT_SHELL, GROUP_CHATS_BLOCK, openPageContent, PAGE_DRAWERS, SELECTED_CHAR_BUTTON, TOP_DRAWERS, TOP_SETTINGS_HOLDER } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
 
 import type { AppDeps } from '../core/deps.ts';
@@ -1075,7 +1075,7 @@ class Shell {
                 if (body) body.scrollTop = own!.top;
                 return true;
             }
-            const panel = document.getElementById('pt-page') ?? document.querySelector(OPEN_PAGE);
+            const panel = document.getElementById('pt-page') ?? openPageContent();
             const width = panel?.getBoundingClientRect().width ?? 0;
             for (const element of [panel, document.getElementById('pt-panel-edge'), ...own]) glide(element, -width);
             return true;
@@ -1102,12 +1102,13 @@ class Shell {
         if (isOwnPage(scene.page)) return [document.querySelector('#pt-page > .pt-page-body')];
         // An entry and a prompt lie over their list: they stay solid, and what is on them moves.
         if (scene.part.startsWith('entry')) return [...openLoreEntry()?.children ?? []];
-        if (scene.part === 'prompt') return [...promptEditor()?.children ?? []].filter(child => getComputedStyle(child).display !== 'none');
+        if (scene.part === 'prompt') return [...promptEditor()?.children ?? []];
         const content = drawerById(scene.page)?.querySelector(':scope > .drawer-content');
         if (!content) return [];
-        // Between two sections of one page their tabs stay still.
+        // Between two sections of one page their tabs stay still. (Hidden parts are moved too: asking which ones are
+        // hidden would make the browser work out the whole page's styles in the middle of opening it.)
         const sections = scene.page === last.page && scene.depth === last.depth;
-        return [...content.children].filter(child => !(sections && child.classList.contains('pt-sec-pills')) && getComputedStyle(child).display !== 'none');
+        return [...content.children].filter(child => !(sections && child.classList.contains('pt-sec-pills')));
     }
 
     /** Pages with sections go back to their list of sections, but for the open one and the one still sliding away. */

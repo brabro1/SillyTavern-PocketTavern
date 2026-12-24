@@ -6,7 +6,7 @@ import { applyLocalContextCorrection, buildWhisperPrompt, extractChatContext, po
 import { safe } from '../../core/lifecycle.ts';
 import type { ChatContext } from './context.ts';
 
-export const VOICE_API_KEY_STORAGE = 'pt_voice_api_key';
+const VOICE_API_KEY_STORAGE = 'pt_voice_api_key';
 
 /** Voice input's settings (`settings.voice`). */
 export type VoiceConfig = {
@@ -71,7 +71,7 @@ export function setVoiceApiKey(key: string) {
     } catch { /* ignore storage errors */ }
 }
 
-export function getSpeechRecognitionCtor() {
+function getSpeechRecognitionCtor() {
     return globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition || null;
 }
 
@@ -111,7 +111,7 @@ function extForMime(mime: string | string[]) {
  * Guarantees every MediaStream track, AudioContext, timer and AbortController is cleaned up.
  */
 /** What a voice session reports while it runs. */
-export type VoiceSessionOptions = {
+type VoiceSessionOptions = {
     config: VoiceConfig;
     context: SillyTavernContext | null | undefined;
     currentDraft: string;

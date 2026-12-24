@@ -11,8 +11,8 @@ export function setupStoryOptions(supplied: typeof deps) {
     deps = supplied;
 }
 
-export type StoryOptions = { recapLength: 'short' | 'medium' | 'long'; recapLanguage: string; recapNotes: string; moments: boolean; map: boolean; numbers: boolean };
-export type SceneOptions = { button: boolean; every: boolean; lines: 'few' | 'normal' | 'many'; size: 'small' | 'normal' | 'large'; back: 'chat' | 'picture' | 'plain'; others: boolean };
+type StoryOptions = { recapLength: 'short' | 'medium' | 'long'; recapLanguage: string; recapNotes: string; moments: boolean; map: boolean; numbers: boolean };
+type SceneOptions = { button: boolean; every: boolean; lines: 'few' | 'normal' | 'many'; size: 'small' | 'normal' | 'large'; back: 'chat' | 'picture' | 'plain'; others: boolean };
 
 export const STORY_SECTIONS: SettingSection<StoryOptions>[] = [
     ['The recap', [

@@ -9,7 +9,7 @@ export type Changed = { known: number; text: string; at: number };
 export type Scene = { where: string; when: string; people: { name: string; doing: string }[]; you: string; carry: string; between: string };
 export const NO_SCENE: Scene = { where: '', when: '', people: [], you: '', carry: '', between: '' };
 
-export type LookAsk = {
+type LookAsk = {
     you: string;
     /** Who else is in the chat. */
     others: string[];
@@ -28,7 +28,7 @@ const FORMS: Record<MemoryKind, (you: string) => string> = {
 };
 
 /** Right now as lines the AI reads, or gives back. */
-export function sceneLines(scene: Scene, you: string) {
+function sceneLines(scene: Scene, you: string) {
     return [
         scene.where && `PLACE: ${scene.where}`,
         scene.when && `TIME: ${scene.when}`,

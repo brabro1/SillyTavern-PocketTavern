@@ -11,7 +11,7 @@ import { svgIcon } from './icons.ts';
  * @param track the scrolling row
  * @returns the row with its ‹ › buttons
  */
-export function scrollRow(track: HTMLElement): HTMLElement {
+function scrollRow(track: HTMLElement): HTMLElement {
     const step = () => Math.max(160, track.clientWidth * 0.8);
     const forward = () => getComputedStyle(track).direction !== 'rtl';
     const arrow = (dir: string, icon: string, label: string) => h('button', {

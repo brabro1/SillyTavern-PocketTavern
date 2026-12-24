@@ -17,7 +17,7 @@ type Tab = 'recap' | 'memory' | 'moments' | 'map';
 /** Moments shown under the recap; the rest are on their own tab. */
 const LATEST = 3;
 
-export type StoryActions = {
+type StoryActions = {
     /** The open chat's id, or '' when none is open. */
     chat: () => string;
     /** How many messages it has. */

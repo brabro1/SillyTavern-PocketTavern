@@ -153,7 +153,7 @@ export function backFromStart() {
     else closeFirstStart();
 }
 
-export function closeFirstStart() {
+function closeFirstStart() {
     if (!dialog) return;
     dropFirstStart();
     deps.settings().firstStartSeen = true;

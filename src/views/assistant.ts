@@ -24,8 +24,8 @@ import type { PageSpec } from '../shell/page.ts';
 const SOURCE = 'assistant';
 
 /** Something started and not saved yet: a new one, or one they have with changes. */
-export type Unfinished = { kind: Kind; name: string; isNew: boolean; picture: string; open: () => void };
-export type AssistantActions = CardActions & {
+type Unfinished = { kind: Kind; name: string; isNew: boolean; picture: string; open: () => void };
+type AssistantActions = CardActions & {
     /** What the page is about: which kind, its name, and what its talk is kept under. */
     about: () => { kind: Topic['kind']; name: string; key: string; onPage: boolean };
     ready: () => boolean;
@@ -325,7 +325,8 @@ export function assistantPage(actions: AssistantActions): PageSpec {
                 else body.scrollTop = top;
             };
             bar.append(hits, chips, h('div', { class: 'pt-assist-write' }, [field, act]));
-            body.append(h('div', { class: 'pt-assist-top' }, [
+            // The first page has no name to show and starts with a heading: the buttons share its line.
+            body.append(h('div', { class: `pt-assist-top${about.kind === 'home' ? ' pt-assist-top--first' : ''}` }, [
                 h('span', { class: 'pt-assist-book' }, [h('bdi', { raw: about.name })]),
                 home ? iconButton({ icon: 'home', label: 'First page', onClick: home }) : null,
                 iconButton({ icon: 'square-pen', label: 'Start over', onClick: actions.startOver }),

@@ -6,10 +6,6 @@ import type { Rgba, Theme } from './themes.ts';
 
 const { parseColor, mixRgb, luminance, contrast, hex, rgba, readable, BLACK, WHITE } = colorMath;
 
-/** The solid colours the theme editor shows, in its order. */
-export const SOLID_ROLES = ['bg', 'raised', 'elevated', 'text', 'muted', 'quote', 'accent', 'backdrop'];
-/** The message colours: a colour and a strength (see-through amount). */
-export const TINT_ROLES = ['user', 'bot'];
 /** Longest name, and the most CSS a theme may carry. */
 const NAME_MAX = 40;
 const CSS_MAX = 100000;

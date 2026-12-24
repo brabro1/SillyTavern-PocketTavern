@@ -1,39 +1,5 @@
-/* Settings → Customize, the theme editor, Your CSS and the code editor (src/views/customize.js, theme-editor.js,
-   user-css.js). DESIGN.md → Settings inventory → Customize. */
-
-/* A theme's three colours as overlapping dots: page, card, accent. */
-.pt-theme-swatch {
-    position: relative;
-    flex: 0 0 auto;
-    width: 32px;
-    height: 32px;
-}
-
-.pt-theme-swatch > span {
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    border-radius: var(--pt-radius-full);
-    box-shadow: 0 0 0 2px var(--pt-surface), var(--pt-shadow-raise);
-}
-
-.pt-theme-swatch-bg {
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    background: var(--p-bg);
-}
-
-.pt-theme-swatch-card {
-    inset-block-start: 0;
-    inset-inline-end: 0;
-    background: var(--p-raised);
-}
-
-.pt-theme-swatch-accent {
-    inset-block-end: 0;
-    inset-inline-start: 6px;
-    background: var(--p-accent);
-}
+/* Settings → Customize, the theme editor, Your CSS and the code editor (src/core/customize-pages.ts, src/views/theme-editor.ts,
+   user-css.ts). DESIGN.md → Settings inventory → Customize. */
 
 /* -- A colour role: its name, how well it reads, its hex value and its swatch ------------------------------------- */
 

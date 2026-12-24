@@ -16,7 +16,7 @@ function formatElapsed(sec: number) {
 }
 
 /** What a press on the voice bar asks for. */
-export type VoiceAction = 'stop' | 'cancel' | 'polish' | 'undo' | 'keep' | 'settings';
+type VoiceAction = 'stop' | 'cancel' | 'polish' | 'undo' | 'keep' | 'settings';
 
 /** The voice input bar above the message box. */
 export function voiceBar({ onAction }: { onAction: (action: VoiceAction) => void }) {
