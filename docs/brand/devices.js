@@ -83,7 +83,7 @@ async function device(name, { w, ratio, r, depth, border, edge }) {
 }
 
 const b = 0.13;
-const phone = await device('scene', { w: 3.5, ratio: (844 / 390 * (3.5 - b * 2) + b * 2) / 3.5, r: 0.56, depth: 0.38, border: b, edge: 0.05 });
+const phone = await device('picture-first', { w: 3.5, ratio: (844 / 390 * (3.5 - b * 2) + b * 2) / 3.5, r: 0.56, depth: 0.38, border: b, edge: 0.05 });
 for (const [side, y, long] of [[1, 1.2, 0.9], [-1, 1.6, 0.5], [-1, 0.9, 0.5]]) {
     const button = new THREE.Mesh(new RoundedBoxGeometry(0.08, long, 0.13, 4, 0.03), metal);
     button.position.set(side * 1.76, y, 0);
@@ -95,8 +95,8 @@ const turn = new THREE.Euler(-0.30, -0.42, 0.13);
 computer.rotation.copy(turn);
 computer.position.set(8.6, 1.5, -3.6);
 phone.rotation.copy(turn);
-phone.scale.setScalar(1.24);
-phone.position.set(2.85, -1.5, 2.6);
+phone.scale.setScalar(1.13);
+phone.position.set(2.75, -0.3, 2.6);
 scene.add(computer, phone);
 renderer.render(scene, camera);
 document.body.dataset.ready = '1';

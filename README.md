@@ -117,13 +117,7 @@ The [user guide](docs/guide.md) covers the rest, including syncing a phone and a
 
 Found a bug or have an idea? [Open an issue](https://github.com/brabro1/SillyTavern-PocketTavern/issues/new/choose) with a screenshot, your device and your SillyTavern version. Pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/development.md](docs/development.md).
 
-## Supporters
-
-Pocket Tavern is free and always will be. If it makes your evenings with SillyTavern nicer, you can [buy me a coffee on Ko-fi](https://ko-fi.com/brabro). Thank you to everyone who has:
-
-<!-- supporters:start -->
-- *Your name could be the first one here.*
-<!-- supporters:end -->
+Pocket Tavern is free and always will be. If it makes your evenings with SillyTavern nicer, you can [buy me a coffee on Ko-fi](https://ko-fi.com/brabro).
 
 ## Credits
 
