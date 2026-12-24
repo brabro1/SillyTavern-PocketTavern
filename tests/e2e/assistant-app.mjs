@@ -96,6 +96,7 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
     };
     const KEYS = ['textSize', 'accentColor', 'adaptiveAccent', 'theme', 'create', 'corners', 'memoryOptions'];
     let api = null;
+    let room = null;
     let kept = null;
     try {
         await page.goto(ST_URL, { waitUntil: 'domcontentloaded' });
@@ -117,6 +118,13 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
             return was;
         });
         await page.waitForFunction(() => SillyTavern.getContext().mainApi === 'openai');
+        // A new SillyTavern gives the AI 4095 tokens, too few for what it looks up here.
+        room = await page.evaluate(() => {
+            const chat = SillyTavern.getContext().chatCompletionSettings;
+            const was = chat.openai_max_context;
+            chat.openai_max_context = 32768;
+            return was;
+        });
         await page.evaluate(async () => { (await import('/script.js')).setOnlineStatus('PT test model'); });
 
         const field = page.locator('#pt-page .pt-setting-search input');
@@ -287,6 +295,7 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
             if (errors.length) throw new Error(errors.join(' | '));
         });
     } finally {
+        if (room) await page.evaluate(room => { SillyTavern.getContext().chatCompletionSettings.openai_max_context = room; }, room).catch(() => {});
         await page.evaluate(async ({ api, kept }) => {
             const c = SillyTavern.getContext();
             if (api) { const select = document.getElementById('main_api'); select.value = api; jQuery(select).trigger('change'); }

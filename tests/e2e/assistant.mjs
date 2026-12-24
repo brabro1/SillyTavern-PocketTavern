@@ -125,6 +125,8 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
         select.value = 'openai';
         jQuery(select).trigger('change');
         await new Promise(resolve => setTimeout(resolve, 800));
+        // A new SillyTavern gives the AI 4095 tokens, too few for what it looks up here.
+        SillyTavern.getContext().chatCompletionSettings.openai_max_context = 32768;
         (await import('/script.js')).setOnlineStatus('Connected');
     });
     const ready = async () => {
@@ -135,12 +137,14 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
         await connect();
     };
     let api = null;
+    let room = null;
 
     try {
         await page.goto(ST_URL, { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => globalThis.SillyTavern?.getContext?.().characters?.length, null, { timeout: 60000 });
         await page.waitForTimeout(1500);
         api = await page.evaluate(() => document.getElementById('main_api').value);
+        room = await page.evaluate(() => SillyTavern.getContext().chatCompletionSettings.openai_max_context);
         await ready();
         await page.evaluate(async ([book, long]) => {
             const wi = await import('/scripts/world-info.js');
@@ -369,6 +373,7 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
             if (errors.length) throw new Error(errors.join(' | '));
         });
     } finally {
+        if (room) await page.evaluate(room => { SillyTavern.getContext().chatCompletionSettings.openai_max_context = room; }, room).catch(() => {});
         if (api) await page.evaluate(api => { const select = document.getElementById('main_api'); select.value = api; jQuery(select).trigger('change'); }, api).catch(() => {});
         await page.evaluate(async list => {
             const wi = await import('/scripts/world-info.js');

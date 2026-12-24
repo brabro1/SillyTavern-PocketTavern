@@ -123,6 +123,9 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
             const c = SillyTavern.getContext();
             await c.selectCharacterById(String(c.characters.findIndex(one => one.name === 'Seraphina')));
             await new Promise(done => setTimeout(done, 800));
+            const { avatar } = c.characters.find(one => one.name === 'Seraphina');
+            const chats = async () => Object.values(await (await fetch('/api/characters/chats', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ avatar_url: avatar, simple: true }) })).json()).map(chat => chat.file_name);
+            window.__ptBefore = { avatar, open: c.getCurrentChatId(), there: await chats(), chats };
             await script.doNewChat();
         });
         await page.waitForTimeout(1200);
@@ -364,6 +367,16 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
             if (errors.length) throw new Error(errors.join(' | '));
         });
     } finally {
+        // Back to the chat that was open, and this test's own chats away: the next test finds the character as they were.
+        await page.evaluate(async () => {
+            const { avatar, open, there, chats } = window.__ptBefore ?? {};
+            const c = SillyTavern.getContext();
+            if (!open) return;
+            await c.selectCharacterById(String(c.characters.findIndex(one => one.avatar === avatar)));
+            await new Promise(done => setTimeout(done, 800));
+            await c.openCharacterChat(open);
+            for (const chatfile of (await chats()).filter(name => !there.includes(name) && name !== `${open}.jsonl`)) await fetch('/api/chats/delete', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ chatfile, avatar_url: avatar }) });
+        }).catch(error => console.log(`  could not tidy up: ${error.message.split('\n')[0]}`));
         await page.evaluate(async ({ api, kept }) => {
             const c = SillyTavern.getContext();
             if (api) { const select = document.getElementById('main_api'); select.value = api; jQuery(select).trigger('change'); }
