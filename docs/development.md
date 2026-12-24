@@ -57,7 +57,8 @@ Run from `tests/`. Point them at your test instance with `ST_URL=http://127.0.0.
 | Command | What it checks | When |
 |---|---|---|
 | `npm run check` | Offline: the type check, every module imports, `dist/` matches `src/`, theme contrast, token scales, no `backdrop-filter`, versions agree, locales complete, no regex lookbehind, one icon per Settings row, and the README and newest release notes follow AGENTS.md → 8.1 (length, no process words or code) | Always. Also runs in CI |
-| `node ready.mjs` | Gets an **empty** test SillyTavern ready for the tests below: its first questions answered, made-up people with chats, Chat Completion chosen | Once, on a new test copy. Also runs in CI |
+| `node ready.mjs` | Gets an **empty** test SillyTavern ready for the tests below: its first questions answered, made-up people with chats, Chat Completion chosen | Once, on a new test copy |
+| `ST=<SillyTavern's folder> bash ci.sh ready`, then `… bash ci.sh e2e/chats` | What CI does: one test on a SillyTavern of its own, started from a copy of the data `ready` made. `DATA` and `PORT` choose others | To repeat a failure from CI |
 | `node phone.mjs` | Walks through the interface on a phone and on desktop; turning Pocket Tavern off leaves nothing behind | Always. Also runs in CI |
 | `node e2e/components.mjs` | Every component in `src/ui/`: behaviour, touch sizes, focus ring, and screenshots on both layouts, light, dark and right-to-left (`results/components/`) | Any change to a component or `styles/tokens.css`. Also runs in CI |
 | `node e2e/chats.mjs` | The Chats place: the Assistant, chats grouped by character, a row's ⋯, Search everything, opening and leaving a chat, desktop's panel, Chats as the home, start-up without a flash (`results/chats/`). Makes two throwaway chats and deletes them | Any change to the Chats page or chat rows. Also runs in CI |
