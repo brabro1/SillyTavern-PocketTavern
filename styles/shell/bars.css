@@ -68,6 +68,7 @@ html.pt-bars-top .pt-leaving-title {
     text-shadow: 0 0 2px var(--pt-bars-halo), 0 0 3px var(--pt-bars-halo), 0 0 6px var(--pt-bars-halo);
 }
 
+html.pt-bars-top .pt-home .pt-chats-search .pt-search-box-icon,
 html.pt-bars-menu .pt-tab-icon {
     filter: drop-shadow(0 0 2px var(--pt-bars-halo)) drop-shadow(0 0 3px var(--pt-bars-halo));
 }
@@ -95,19 +96,18 @@ html.pt-bars-top .pt-leaving-title::before {
 
 /* -- Chats as the main screen: its title's line is the top bar, from edge to edge ---------------------------------- */
 
-@container pt-home (min-width: 860px) {
-    html.pt-desktop.pt-bars-top .pt-home-title {
-        position: absolute;
-        inset-inline-end: 0;
-        z-index: 2;
-    }
+html.pt-desktop.pt-bars-top .pt-home-title {
+    position: absolute;
+    inset-inline-end: 0;
+    z-index: 2;
+}
 
-    html.pt-desktop.pt-bars-top .pt-home .pt-chats-search {
-        --pt-surface: color-mix(in srgb, var(--pt-bars-text) 10%, var(--pt-bars-color));
-        --pt-field: color-mix(in srgb, var(--pt-bars-text) 10%, var(--pt-bars-color));
-        --pt-text-primary: var(--pt-bars-text);
-        --pt-text-secondary: var(--pt-bars-icons);
+html.pt-desktop.pt-bars-top .pt-home .pt-chats-search {
+    --pt-surface-elevated: color-mix(in srgb, var(--pt-bars-text) 17%, var(--pt-bars-color));
+    --pt-field: color-mix(in srgb, var(--pt-bars-text) 10%, var(--pt-bars-color));
+    --pt-text-primary: var(--pt-bars-text);
+    --pt-text-secondary: var(--pt-bars-icons);
+    --pt-text-muted: var(--pt-bars-icons);
 
-        background: transparent;
-    }
+    background: transparent;
 }

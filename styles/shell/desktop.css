@@ -208,14 +208,62 @@ html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-main {
     --pt-edge: max(var(--pt-space-6), calc((100cqi - var(--pt-page-col)) / 2));
 }
 
+/* One header: the title at the start, search at the end. */
 .pt-home-title {
-    flex: 0 0 var(--topBarBlockSize);
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    z-index: 4;
+    height: var(--topBarBlockSize);
     padding-inline: var(--pt-edge);
     font-family: var(--pt-font-ui);
     font-size: var(--pt-text-2xl);
     font-weight: 700;
     line-height: var(--topBarBlockSize);
     letter-spacing: -0.02em;
+    pointer-events: none;
+}
+
+.pt-home .pt-chats-search {
+    box-sizing: border-box;
+    justify-content: flex-end;
+    height: var(--topBarBlockSize);
+    padding-block: 0;
+}
+
+.pt-home .pt-chats-search > .pt-search-box {
+    flex: 0 1 min(400px, 50%);
+}
+
+/* With a mouse the field is 36px, so it keeps clear of the window's top edge. */
+@media (pointer: fine) {
+    .pt-home .pt-chats-search .pt-search-box-input {
+        height: 36px;
+        min-height: 36px;
+        padding-block: 0;
+        font-size: var(--pt-text-body);
+    }
+}
+
+/* Only its icon until it is used, so it covers nothing of the bar. The field itself is there, unseen: a click, Tab or
+   Ctrl/⌘ K puts you in it, and it stays open while there are words in it. */
+.pt-home .pt-chats-search > .pt-search-box:not(:focus-within):not(:has(.pt-search-box-input:not(:placeholder-shown))) {
+    flex: 0 0 44px;
+    margin-inline-end: calc(-1 * var(--pt-space-3));
+    border-radius: var(--pt-radius-sm);
+
+    .pt-search-box-input {
+        min-height: 44px;
+        padding: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+}
+
+@media (hover: hover) {
+    .pt-home .pt-chats-search > .pt-search-box:not(:focus-within):not(:has(.pt-search-box-input:not(:placeholder-shown))):hover {
+        background: var(--pt-surface-elevated);
+    }
 }
 
 .pt-home .pt-chats-mode {
@@ -224,37 +272,6 @@ html.pt-desktop.pt-panel-full .pt-appbar.pt-ab-chats-panel .pt-ab-main {
 }
 
 @container pt-home (min-width: 860px) {
-    /* One header: the title at the start, search at the end. */
-    .pt-home-title {
-        position: absolute;
-        inset-block-start: 0;
-        inset-inline-start: 0;
-        z-index: 4;
-        height: var(--topBarBlockSize);
-        pointer-events: none;
-    }
-
-    .pt-home .pt-chats-search {
-        box-sizing: border-box;
-        justify-content: flex-end;
-        height: var(--topBarBlockSize);
-        padding-block: 0;
-    }
-
-    .pt-home .pt-chats-search > .pt-search-box {
-        flex: 0 1 min(400px, 50%);
-    }
-
-    /* With a mouse the field is 36px, so it keeps clear of the window's top edge. */
-    @media (pointer: fine) {
-        .pt-home .pt-chats-search .pt-search-box-input {
-            height: 36px;
-            min-height: 36px;
-            padding-block: 0;
-            font-size: var(--pt-text-body);
-        }
-    }
-
     .pt-home .pt-quick-pick {
         width: 104px;
     }

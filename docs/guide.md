@@ -177,7 +177,7 @@ Pocket Tavern also runs inside **TauriTavern**, the app version of SillyTavern. 
 | More → Themes → Size, Message box, Chat look, Animations; Text size | **Settings → Messages** and **Settings → Interface** |
 | More → Extensions | **Settings → Extensions** |
 | More → Phone features / Features, More → Pocket Tavern settings | **Settings → Pocket Tavern** |
-| More → Search everything | The search at the top of **Chats** (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd> on a computer) |
+| More → Search everything | The search at the top of **Chats**, a magnifying glass on a computer (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd> on a computer) |
 | More → Recent chats | **Chats** |
 | More → Chat history, the top-bar history button | Tap the name in a chat → **Chats** |
 | More → Start a new chat, the top-bar new chat button | Tap the name in a chat → **New chat** |

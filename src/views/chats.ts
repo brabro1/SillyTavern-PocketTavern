@@ -119,6 +119,8 @@ export function chatsPage(actions: {
                 }
                 results.querySelector('.pt-list-row, .pt-chat-row-main')?.click();
             });
+            // On a computer it is only an icon until it is used (styles/shell/desktop.css), so it says what it is.
+            search.title = t('Search everything');
             body.append(h('div', { class: 'pt-chats-search' }, [search]), results);
 
             /** What there is to find is gathered when the search field is tapped, so it is there with the first letter. */

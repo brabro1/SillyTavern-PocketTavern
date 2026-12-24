@@ -595,6 +595,25 @@ const home = document.getElementById('pt-home');
             if (!card.met || card.over) throw new Error(`large card: ${JSON.stringify(card)}`);
         });
 
+        if (!phone) await step('search is only an icon at the end of the title until it is used, and stays open while there are words in it', async () => {
+            const box = page.locator('#pt-home .pt-search-box');
+            const width = async () => Math.round((await box.boundingBox()).width);
+            const input = box.locator('input');
+            await page.evaluate(() => document.activeElement?.blur?.());
+            const icon = await width();
+            const line = await page.evaluate(() => { const [title, search] = ['.pt-home-title', '.pt-chats-search'].map(one => document.querySelector(`#pt-home ${one}`).getBoundingClientRect()); return Math.abs(title.top + title.height / 2 - search.top - search.height / 2); });
+            await box.click();
+            const open = await width();
+            await input.fill('sera');
+            await page.evaluate(() => document.activeElement?.blur?.());
+            const words = await width();
+            await input.fill('');
+            await page.evaluate(() => document.activeElement?.blur?.());
+            await page.waitForTimeout(300);
+            const after = await width();
+            if (icon !== 44 || open < 200 || words !== open || after !== 44 || line > 2) throw new Error(JSON.stringify({ icon, open, words, after, line }));
+        });
+
         if (!phone) {
             await step('Ctrl+K focuses Search everything', async () => {
                 await page.evaluate(() => document.activeElement?.blur?.());
