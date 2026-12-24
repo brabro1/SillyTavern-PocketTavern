@@ -520,11 +520,14 @@ const home = document.getElementById('pt-home');
                         const panel = document.querySelector('.pt-leaving');
                         if (!panel) continue;
                         const content = document.querySelector('[data-pt-leaving]') ?? panel.querySelector('.pt-page');
+                        // A slide the browser draws on its own runs ahead of Chats, and the background showed between them.
+                        if ([panel, content].some(one => one?.getAnimations().some(move => move.effect.getKeyframes().some(frame => frame.transform && frame.transform !== 'none')))) out.alone = true;
                         const box = content?.getBoundingClientRect();
                         const edge = panel.getBoundingClientRect().right;
                         const full = !!content && box.height > 300 && getComputedStyle(content).opacity === '1' && getComputedStyle(content).visibility === 'visible';
                         out.push({ edge: Math.round(edge), gap: Math.round(document.getElementById('pt-home').getBoundingClientRect().left - edge), apart: Math.round((box?.right ?? 0) - edge), full });
                     }
+                    if (out.alone) throw new Error('the panel slides on its own clock');
                     return out;
                 }, tab);
                 const edges = seen.map(frame => frame.edge);

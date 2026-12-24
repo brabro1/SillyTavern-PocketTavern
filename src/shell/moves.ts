@@ -67,7 +67,7 @@ export const roomOf = (element: Element): Room => {
     return { left, width };
 };
 
-/** The browser can animate --pt-room-left and --pt-room-width (styles/shell/desktop.css). */
+/** The browser can animate --pt-room-left, --pt-room-width and --pt-slide (styles/shell/desktop.css). */
 const roomy = () => typeof CSS !== 'undefined' && 'registerProperty' in CSS;
 
 /**
@@ -98,6 +98,8 @@ let leaving: { panel: HTMLElement; drawer: HTMLElement | null; after: () => void
 /**
  * Slides a closed panel away with what was on it: nothing in it can be used, and it is gone when the move ends.
  * SillyTavern's drawer stays where it is in the page and is only kept in sight (styles/shell/desktop.css).
+ * It moves by --pt-slide, not by `transform` itself: the browser draws a plain slide on its own, a frame or more ahead of what
+ * changeRoom lays out beside it, and the chat background showed in the gap between the two.
  */
 export function leave(panel: HTMLElement, drawer: HTMLElement | null, after: () => void) {
     endLeaving();
@@ -109,8 +111,9 @@ export function leave(panel: HTMLElement, drawer: HTMLElement | null, after: () 
     document.body.append(panel);
     drawer?.setAttribute('data-pt-leaving', '');
     const width = Math.round(panel.getBoundingClientRect().width);
+    const frames: Keyframe[] = roomy() ? [{ '--pt-slide': '0px' }, { '--pt-slide': `${-width}px` }] : [{ transform: 'none' }, { transform: `translate3d(${-width}px, 0, 0)` }];
     for (const element of [panel, drawer]) {
-        const move = element && run(element, [{ transform: 'none' }, { transform: `translate3d(${-width}px, 0, 0)` }], { duration: TIME.push, easing: deps.EASE(), id: ID, fill: 'forwards' });
+        const move = element && run(element, frames, { duration: TIME.push, easing: deps.EASE(), id: ID, fill: 'forwards' });
         if (move && element === panel) move.onfinish = move.oncancel = safe('moves', () => {
             if (leaving === mine) endLeaving();
         });

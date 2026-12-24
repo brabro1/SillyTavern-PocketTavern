@@ -22,6 +22,13 @@
     initial-value: 0px;
 }
 
+/* How far a closing panel has slid back under the rail (src/shell/moves.ts → leave), in step with the two above. */
+@property --pt-slide {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
 html.pt-desktop {
     --pt-rail-w: 88px;
     --pt-rail-item: 60px;
@@ -494,6 +501,12 @@ html.pt-desktop #top-settings-holder .drawer-content[data-pt-leaving] {
     overflow-y: auto;
     transition: none !important;
     pointer-events: none !important;
+}
+
+.pt-leaving,
+html.pt-desktop #top-settings-holder .drawer-content[data-pt-leaving] {
+    transform: translate3d(var(--pt-slide), 0, 0);
+    will-change: transform;
 }
 
 html.pt-desktop #top-settings-holder .drawer-content[data-pt-leaving]:is(.fillLeft, .fillRight, .bg-drawer-layout) {
