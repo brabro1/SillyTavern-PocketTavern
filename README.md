@@ -6,11 +6,9 @@
 
 **SillyTavern, as one calm and fast app on your phone and your computer.**
 
-[![Release](https://img.shields.io/github/v/release/brabro1/SillyTavern-PocketTavern?label=release&color=26262A&style=flat-square)](CHANGELOG.md)
-[![Status](https://img.shields.io/badge/status-alpha-26262A?style=flat-square)](#still-in-alpha)
-[![SillyTavern](https://img.shields.io/badge/SillyTavern-1.19%2B-26262A?style=flat-square)](https://github.com/SillyTavern/SillyTavern)
-[![License](https://img.shields.io/badge/license-MIT-26262A?style=flat-square)](LICENSE)
-[![Ko-fi](https://img.shields.io/badge/support-Ko--fi-26262A?logo=ko-fi&logoColor=white&style=flat-square)](https://ko-fi.com/brabro)
+[![Alpha, latest version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbrabro1%2FSillyTavern-PocketTavern%2Fmain%2Fmanifest.json&query=%24.version&label=alpha&labelColor=000000&color=51A0DE&style=for-the-badge)](CHANGELOG.md)
+[![Required SillyTavern version: 1.19 or newer](https://img.shields.io/badge/required_ST_version-1.19.0%2B-8B0000?labelColor=000000&style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNSIgZmlsbD0iIzhiMDAwMCIvPjxwYXRoIGQ9Ik0xMC41IDguNUMxMCA3LjQgOSA3IDcuNzAwIDcgNiA3IDQuODAwIDcuOTAwIDQuODAwIDkuMzAwIDQuODAwIDEyLjYwMCAxMC43MDAgMTEuMjAwIDEwLjcwMCAxNC42MDAgMTAuNzAwIDE2LjEwMCA5LjQwMCAxNyA3LjcwMCAxNyA2LjIwMCAxNyA1IDE2LjQwMCA0LjUwMCAxNS4yMDBNMTIuNzAwIDcuMjAwSDE5LjcwME0xNi4yMDAgNy4yMDBWMTciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjIwMCIvPjwvc3ZnPg%3D%3D)](https://github.com/SillyTavern/SillyTavern)
+[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-brabro-5865F2?labelColor=000000&style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/brabro)
 
 [Install](#install) · [What you get](#what-you-get) · [User guide](docs/guide.md) · [What's new](CHANGELOG.md)
 
@@ -18,7 +16,6 @@
 
 Pocket Tavern is a SillyTavern extension that replaces its crowded screens with a clean app: bottom tabs on a phone, a side menu on a computer, and every setting explained in plain words. It only changes how SillyTavern looks and works. Your characters, chats, presets and lorebooks stay exactly where they are, and turning it off brings SillyTavern back as it was.
 
-<a id="still-in-alpha"></a>
 
 > [!WARNING]
 > **Still in alpha.** Pocket Tavern is under active development, so expect rough edges and changes between updates. Keep backups of your SillyTavern data. If Pocket Tavern ever hits an error, it steps aside by itself and gives you plain SillyTavern back, with a button to return.
