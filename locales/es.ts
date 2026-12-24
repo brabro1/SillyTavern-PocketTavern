@@ -2584,7 +2584,6 @@ export default {
     "The preset and the settings behind it": "El preset y los ajustes que lo determinan",
     "Better replies": "Mejores respuestas",
     "This chat": "Este chat",
-    "Ask how things work, or say what you want": "Pregunta cómo funcionan las cosas o di lo que quieres",
     "Say what bothers you in the replies, or ask why one came out like this. It writes nothing in the chat.": "Di qué te molesta de las respuestas o pregunta por qué una salió así. No escribe nada en el chat.",
     "Ask what a setting does, or say what is wrong with the replies. Nothing changes until you accept it.": "Pregunta qué hace un ajuste o di qué falla en las respuestas. Nada cambia hasta que lo aceptes.",
     "Ask about this chat": "Pregunta sobre este chat",
@@ -2611,4 +2610,7 @@ export default {
     "It forgets things": "Se olvida de cosas",
     "The AI forgets what happened earlier. How much of the chat does it get now, and what would help?": "La IA olvida lo que pasó antes. ¿Cuánto del chat recibe ahora y qué ayudaría?",
     "Makes and improves characters, personas and lorebooks with you, and helps with your chats and the app.": "Crea y mejora personajes, personas y lorebooks contigo, y ayuda con tus chats y la aplicación.",
+    "On the main screen": "En la pantalla principal",
+    "The robot at the top of Chats on a phone, and in the menu at the side on a computer.": "El robot arriba en Chats en el teléfono, y en el menú lateral en la computadora.",
+    "Explains the settings, and helps when the replies are not right": "Explica los ajustes y ayuda cuando las respuestas no convencen",
 };

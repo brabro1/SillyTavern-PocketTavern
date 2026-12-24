@@ -402,6 +402,15 @@ html.pt-desktop .pt-tab-icon {
     height: 28px;
 }
 
+/* The assistant is no place: apart from them, at the foot. */
+.pt-tab-assist {
+    margin-block-start: auto;
+}
+
+.pt-tab-assist[hidden] {
+    display: none;
+}
+
 @media (max-height: 760px) {
     html.pt-desktop {
         --pt-rail-item: 52px;

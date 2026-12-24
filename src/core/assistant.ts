@@ -1,6 +1,6 @@
 // The assistant's page: what its buttons do, and opening it about something (DESIGN.md → The assistant).
 import { wordDiff } from '../features/word-diff.ts';
-import { createOptions, inChats, onAiPages, setCreateOption } from '../features/create-options.ts';
+import { createOptions, inChats, onAiPages, onMainScreen, setCreateOption } from '../features/create-options.ts';
 import { keepMaking, making, shown, started, startOver as makeAnew, unsaved, written } from '../features/create.ts';
 import { cardOf, partNow, partShown, partWritten, readCard } from '../features/assistant/cards.ts';
 import { HOME, keyOf, REPLIES } from '../features/assistant/topic.ts';
@@ -8,7 +8,7 @@ import { askAgain, assistantBusy, assistantDepth, assistantRun, saved, sendToAss
 import { allEntries, entryOf, loadBook, loreWorld, openBook } from '../features/lore/book.ts';
 import { nameOf } from '../features/lore/order.ts';
 import { openCreate, openCreateSettings, openImprove, pickOne } from '../shell/create-page.ts';
-import { drawerById, cameFrom, currentPageId, pageInfo } from '../shell/pages.ts';
+import { cameFrom, closePages, currentPageId, drawerById, pageInfo } from '../shell/pages.ts';
 import { chatNote, setChatNote } from '../st/authors-note.ts';
 import { AI_PAGES } from '../views/ai.ts';
 import { scheduleHistorySync } from '../shell/history.ts';
@@ -23,7 +23,7 @@ import { aiSetup, latestLines, openChat, openChatName } from './open-chat.ts';
 import { appSearch, appToKnow, showSetting } from './setting-map.ts';
 import { t } from './i18n.ts';
 import { safe } from './lifecycle.ts';
-import { ctx } from './state.ts';
+import { ctx, isWide } from './state.ts';
 import type { Why } from '../features/assistant/ask-book.ts';
 import type { Change, Topic, Turn } from '../features/assistant/topic.ts';
 import type { Kind } from '../features/create.ts';
@@ -93,6 +93,11 @@ export const askAboutChat = () => {
     const topic = inChats() ? thisChat() : null;
     return topic && (() => void openAssistant(topic));
 };
+/** Its first page, from the main screen; once more closes it where it is beside something. */
+export const askAnything = () => (onMainScreen() ? () => {
+    if (isWide() && currentPageId() === ASSISTANT && topicNow().kind === 'home') return closePages();
+    void openAssistant(HOME);
+} : null);
 export const askAboutReplies = () => (onAiPages() ? () => void openAssistant(REPLIES) : null);
 
 /** Reads what it is about. False when that is gone. */

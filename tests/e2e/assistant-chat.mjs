@@ -1,4 +1,4 @@
-// The assistant with the open chat and on the AI's pages (DESIGN.md → The assistant), with a stand-in for the AI: what it is told,
+// The assistant on the main screen, with the open chat and on the AI's pages (DESIGN.md → The assistant), with a stand-in for the AI: what it is told,
 // the Author's Note as a card, what it never does to the chat, settings of the page it came from, its switches. It puts back every
 // setting it changes. Test SillyTavern only.
 //   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/assistant-chat.mjs   (ENGINE=webkit for Safari)
@@ -92,6 +92,7 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
         (await import(url)).pages.openPage(id);
     }, id);
     const robot = page.locator('.pt-ab-main .pt-ab-assist');
+    const rail = page.locator('.pt-tab-assist');
     const messages = () => page.evaluate(() => JSON.stringify(SillyTavern.getContext().chat.map(message => [message.mes, message.swipes?.length])));
     let api = null;
     let kept = null;
@@ -275,6 +276,76 @@ for (const layout of ['phone', 'desktop'].filter(one => !process.env.LAYOUT || p
             await page.goBack();
             await row('This chat').click();
             await top('Seraphina');
+        });
+
+        await step('its button on the main screen opens its first page', async () => {
+            await closeAll();
+            await page.waitForTimeout(500);
+            const asked = sent.length;
+            if (phone) {
+                if (await robot.isVisible()) throw new Error('the robot is in the header of a chat');
+                await openPage('pt-chats');
+                await robot.click();
+                await at('pt-assistant');
+                await row('Lorebook').waitFor();
+                await shot('main');
+                await waitFor('its entry for Back', () => history.state?.pt > 0);
+                await page.goBack();
+                await at('pt-chats');
+                await robot.waitFor();
+            } else {
+                await rail.click();
+                await at('pt-assistant');
+                await row('Lorebook').waitFor();
+                const lit = await page.evaluate(() => [...document.querySelectorAll('.pt-tab-on, .pt-tab[aria-current]')].map(tab => tab.className.includes('pt-tab-assist')).join());
+                if (lit !== 'true') throw new Error(`lit on the rail: ${lit}`);
+                const low = await page.evaluate(() => {
+                    const bar = document.getElementById('pt-tabbar');
+                    return bar.scrollHeight <= bar.clientHeight + 2 && bar.getBoundingClientRect().bottom - document.querySelector('.pt-tab-assist').getBoundingClientRect().bottom < 24;
+                });
+                if (!low) throw new Error('not at the foot of the rail');
+                await shot('main');
+                await rail.click();
+                await waitFor('closed', () => !document.documentElement.dataset.ptPage && !document.querySelector('.pt-tab-assist.pt-tab-on'));
+            }
+            if (sent.length !== asked) throw new Error('it asked by itself');
+        });
+
+        await step('Back from a talk opened in a chat returns to the chat', async () => {
+            await openChatTalk();
+            await page.locator('#pt-appbar .pt-ab-back').click();
+            await waitFor('the chat', () => !document.documentElement.dataset.ptPage && SillyTavern.getContext().chat.length);
+            await openChatTalk();
+            await waitFor('its entry for Back', () => history.state?.pt > 0);
+            await page.goBack();
+            await waitFor('the chat, with the browser', () => !document.documentElement.dataset.ptPage && SillyTavern.getContext().chat.length);
+        });
+
+        if (phone) await step('its row on the AI page is about how the AI answers', async () => {
+            await openPage('pt-ai');
+            await row('Ask the assistant').click();
+            await top('How the AI answers');
+            await waitFor('its entry for Back', () => history.state?.pt > 1);
+            await page.goBack();
+            await at('pt-ai');
+        });
+
+        await step('turned off, it leaves the main screen at once', async () => {
+            const gone = async () => {
+                if (phone) { await openPage('pt-chats'); await at('pt-chats'); await page.waitForTimeout(400); }
+                return !(await (phone ? robot : rail).isVisible());
+            };
+            if (await gone()) throw new Error('it was not there');
+            await openPage('pt-create-settings');
+            const main = page.locator('#pt-page .pt-switch-row, #pt-page .pt-list-row, #pt-page label').filter({ hasText: 'On the main screen' }).first();
+            await main.click();
+            await waitFor('the setting', () => SillyTavern.getContext().extensionSettings.mobileUI.create?.main === false);
+            await page.waitForTimeout(400);
+            if (!await gone()) throw new Error('still on the main screen');
+            await openPage('pt-create-settings');
+            await main.click();
+            await waitFor('the setting back', () => SillyTavern.getContext().extensionSettings.mobileUI.create?.main !== false);
+            if (await gone()) throw new Error('it did not come back');
         });
 
         await step('each place can be turned off', async () => {

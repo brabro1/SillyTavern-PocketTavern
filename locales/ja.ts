@@ -2584,7 +2584,6 @@ export default {
     "The preset and the settings behind it": "その元になるプリセットと設定",
     "Better replies": "より良い返信",
     "This chat": "このチャット",
-    "Ask how things work, or say what you want": "使い方を聞くか、したいことを伝えてください",
     "Say what bothers you in the replies, or ask why one came out like this. It writes nothing in the chat.": "返信で気になることを伝えるか、なぜそうなったのかを聞いてください。チャットには何も書きません。",
     "Ask what a setting does, or say what is wrong with the replies. Nothing changes until you accept it.": "設定の意味を聞くか、返信のどこが悪いかを伝えてください。承認するまで何も変わりません。",
     "Ask about this chat": "このチャットについて聞く",
@@ -2611,4 +2610,7 @@ export default {
     "It forgets things": "忘れてしまう",
     "The AI forgets what happened earlier. How much of the chat does it get now, and what would help?": "AIが前の出来事を忘れます。今どれだけチャットが渡っていて、何が役立つ？",
     "Makes and improves characters, personas and lorebooks with you, and helps with your chats and the app.": "キャラクター・ペルソナ・ロアブックを一緒に作り、良くし、チャットとアプリのことも手伝います。",
+    "On the main screen": "メイン画面で",
+    "The robot at the top of Chats on a phone, and in the menu at the side on a computer.": "スマホではチャットの上のロボット、パソコンでは横のメニューに。",
+    "Explains the settings, and helps when the replies are not right": "設定を説明し、返信がしっくりこないときに手伝います",
 };

@@ -33,7 +33,7 @@ import { safe } from '../core/lifecycle.ts';
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'app shell';
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'EASE' | 'active' | 'askAboutReplies' | 'buzz' | 'context' | 'isConnected' | 'isWide' | 'lorebookUiOn' | 'motionAllowed' | 'settings' | 'ui' | 'chatsHome' | 'endStartWindow' | 'ensureHomeSoon' | 'openChatMenu' | 'syncThemeNotes'> = null!;
+let deps: Pick<AppDeps, 'EASE' | 'active' | 'askAboutReplies' | 'askAnything' | 'buzz' | 'context' | 'isConnected' | 'isWide' | 'lorebookUiOn' | 'motionAllowed' | 'settings' | 'ui' | 'chatsHome' | 'endStartWindow' | 'ensureHomeSoon' | 'openChatMenu' | 'syncThemeNotes'> = null!;
 
 export function setupAppShell(supplied: typeof deps) {
     deps = supplied;
@@ -154,6 +154,7 @@ class Shell {
     declare home: HTMLElement;
     declare search: HTMLElement;
     declare assist: HTMLElement;
+    declare railAssist: HTMLElement;
     declare who: HTMLButtonElement;
     declare subEl: HTMLElement;
     declare titleEl: HTMLElement;
@@ -276,8 +277,8 @@ class Shell {
             title: t('Find a setting'),
             onclick: () => openSettingSearch(),
         }, [deps.ui('search')]);
-        // The assistant, about how the AI answers: on the AI's pages (DESIGN.md → The assistant).
-        this.assist = h('button', { type: 'button', class: 'pt-ab-btn pt-ab-assist', hidden: true, 'aria-label': t('Ask the assistant'), title: t('Ask the assistant'), onclick: () => deps.askAboutReplies()?.() }, [deps.ui('bot')]);
+        // The assistant: its first page from Chats on a phone, how the AI answers on the AI's pages (DESIGN.md → The assistant).
+        this.assist = h('button', { type: 'button', class: 'pt-ab-btn pt-ab-assist', hidden: true, 'aria-label': t('Assistant'), title: t('Assistant'), onclick: () => (AI_PAGES.includes(currentPageId() ?? '') ? deps.askAboutReplies : deps.askAnything)()?.() }, [deps.ui('bot')]);
         // Back to the Chats home: closes the chat (SillyTavern's own Close chat). Desktop; a phone has ‹.
         this.home = h('button', {
             type: 'button',
@@ -753,7 +754,12 @@ class Shell {
             this.tabs.set(tab.id, button);
             return button;
         });
-        this.tabbar.replaceChildren(...buttons);
+        // On the rail it is no place: a button apart from them, at the foot (DESIGN.md → Desktop navigation).
+        this.railAssist = h('button', { type: 'button', class: 'pt-tab pt-tab-assist', hidden: true, 'aria-label': t('Assistant'), title: t('Assistant'), onclick: () => this.onAssist() }, [
+            h('span', { class: 'pt-tab-icon' }, [deps.ui('bot'), filledIcon('bot')]),
+            h('span', { class: 'pt-tab-label', text: t('Assistant') }),
+        ]);
+        this.tabbar.replaceChildren(...buttons, ...(deps.isWide() ? [this.railAssist] : []));
         document.documentElement.classList.toggle('pt-tabs-6', !deps.isWide() && list.length > 5);
         this.syncFloatedTabBadges();
     }
@@ -840,6 +846,19 @@ class Shell {
         sheld?.style.removeProperty('max-height');
         this.glideLand?.();
         this.glideLand = null;
+    }
+
+    onAssist() {
+        if (wasRecentWindowDrag()) return;
+        const open = () => {
+            deps.endStartWindow();
+            if (currentSheet()) closeSheet(true);
+            closeCharacterLibrary();
+            deps.askAnything()?.();
+        };
+        deps.buzz(6);
+        if (promptEditorOpen()) leavePromptEditor(open);
+        else open();
     }
 
     onTab(id: string) {
@@ -1128,9 +1147,16 @@ class Shell {
             || (pageId === 'extensions-settings-button' && (wide || deps.settings().extensionsTab) && !extensionDrawers().length));
         this.appbar.classList.toggle('pt-ab-root', !!pageId && !card && isRoot);
         root.classList.toggle('pt-page-wide', (pageId === 'rightNavHolder' && !card) || pageId === 'backgrounds-button' || pageId === 'persona-management-button' || (pageId === 'pt-lorebook' && loreOptions().advanced));
+        // The assistant has a button of its own on the rail, so no place is lit for it there.
+        const assistOnRail = wide && !!deps.askAnything();
+        const assisting = assistOnRail && pageId === 'pt-assistant';
+        this.railAssist.hidden = !assistOnRail;
+        this.railAssist.classList.toggle('pt-tab-on', assisting);
+        if (assisting) this.railAssist.setAttribute('aria-current', 'page');
+        else this.railAssist.removeAttribute('aria-current');
         for (const [id, button] of this.tabs) {
             // On desktop a chat with nothing (or its own story) beside it is no place on the rail: Chats lights up while the list shows.
-            const on = id === tabId && !(wide && (!pageId || CHAT_PAGES.includes(pageId)) && this.chatHeaderInfo().hasChat);
+            const on = id === tabId && !assisting && !(wide && (!pageId || CHAT_PAGES.includes(pageId)) && this.chatHeaderInfo().hasChat);
             button.classList.toggle('pt-tab-on', on);
             if (on) button.setAttribute('aria-current', 'page');
             else button.removeAttribute('aria-current');
@@ -1215,7 +1241,7 @@ class Shell {
                 headIcon = section.icon;
             }
             this.search.hidden = !SEARCH_PAGES.includes(pageId) || !!editorMode;
-            this.assist.hidden = !!editorMode || !AI_PAGES.includes(pageId) || !deps.askAboutReplies();
+            this.assist.hidden = !!editorMode || !(AI_PAGES.includes(pageId) ? deps.askAboutReplies() : pageId === 'pt-chats' && deps.askAnything());
             this.setSearchLabel(t('Find a setting'));
             this.popoutBtn.hidden = !wide || !!editorMode || !!openEntry;
             this.menu.hidden = true;
@@ -1291,7 +1317,7 @@ class Shell {
         this.focusBtn.hidden = !chat.hasChat;
         this.popoutBtn.hidden = true;
         this.search.hidden = true;
-        this.assist.hidden = true;
+        this.assist.hidden = wide || chat.hasChat || !deps.askAnything();
         this.appbar.classList.toggle('pt-ab-chat', chat.hasChat);
         this.inChat = chat.hasChat;
         if (!chat.hasChat && isFocusMode()) root.classList.remove('pt-focus-mode');

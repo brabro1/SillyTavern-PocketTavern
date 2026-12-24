@@ -126,10 +126,10 @@ export function pageInfo(drawer: HTMLElement): { title: string; long: string; ic
     return { title, long: '', icon: faClass ?? 'fa-puzzle-piece' };
 }
 
-/** Remembers where Back from a page returns: the page it was opened from, unless that would lead round in a circle. */
+/** Remembers where Back from a page returns: the page it was opened from ('' for the chat, with none open), unless that would lead round in a circle. */
 export function cameFrom(id: string, from: string | null) {
-    for (let page: string | undefined = from ?? 'pt-chats'; page; page = SUB_PAGES[page]) if (page === id) return;
-    SUB_PAGES[id] = from ?? 'pt-chats';
+    for (let page: string | null | undefined = from; page; page = SUB_PAGES[page]) if (page === id) return;
+    SUB_PAGES[id] = from ?? '';
 }
 
 /** A page someone was shown from elsewhere: Back returns there, once. */

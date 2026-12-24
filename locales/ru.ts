@@ -2584,7 +2584,6 @@ export default {
     "The preset and the settings behind it": "Пресет и настройки, от которых это зависит",
     "Better replies": "Ответы получше",
     "This chat": "Этот чат",
-    "Ask how things work, or say what you want": "Спросите, как всё устроено, или скажите, чего хотите",
     "Say what bothers you in the replies, or ask why one came out like this. It writes nothing in the chat.": "Скажите, что мешает в ответах, или спросите, почему один вышел таким. В чат он ничего не пишет.",
     "Ask what a setting does, or say what is wrong with the replies. Nothing changes until you accept it.": "Спросите, что делает настройка, или скажите, что не так с ответами. Без вашего согласия ничего не изменится.",
     "Ask about this chat": "Спросите об этом чате",
@@ -2611,4 +2610,7 @@ export default {
     "It forgets things": "Забывает",
     "The AI forgets what happened earlier. How much of the chat does it get now, and what would help?": "ИИ забывает, что было раньше. Сколько из чата он получает сейчас и что поможет?",
     "Makes and improves characters, personas and lorebooks with you, and helps with your chats and the app.": "Создаёт и улучшает с вами персонажей, персоны и лорбуки, помогает с чатами и приложением.",
+    "On the main screen": "На главном экране",
+    "The robot at the top of Chats on a phone, and in the menu at the side on a computer.": "Робот вверху «Чатов» на телефоне и в боковом меню на компьютере.",
+    "Explains the settings, and helps when the replies are not right": "Объясняет настройки и помогает, когда ответы не те",
 };

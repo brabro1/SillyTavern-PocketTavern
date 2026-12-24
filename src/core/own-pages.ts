@@ -47,9 +47,9 @@ import { onVoiceChatReset } from '../features/voice/voice.ts';
 import { chatsPage } from '../views/chats.ts';
 import { editingRecap, storyPage } from '../views/story.ts';
 import { currentRecap, recapRun, saveRecap, stopRecap, storyMap, storyNumbers, writeRecap } from '../features/story.ts';
-import { createOffered, inBooks, knowsApp } from '../features/create-options.ts';
+import { inBooks, knowsApp } from '../features/create-options.ts';
 import { HOME } from '../features/assistant/topic.ts';
-import { openAssistant } from './assistant.ts';
+import { askAboutReplies, openAssistant } from './assistant.ts';
 import { ownSettingItems } from './setting-map.ts';
 import { storyOptions } from '../features/story-options.ts';
 import { createPage } from '../views/create.ts';
@@ -212,7 +212,7 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         help: openFirstStart,
         openSamplers: () => openPresetsOn('params'),
         openPrompts: () => openPresetsOn('prompts'),
-        assistant: () => (createOffered() ? () => void openAssistant(HOME) : null),
+        assistant: askAboutReplies,
     }));
     const drawerIcon = (name: string) => {
         if (!name) return undefined;

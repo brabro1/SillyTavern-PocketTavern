@@ -2584,7 +2584,6 @@ export default {
     "The preset and the settings behind it": "الإعداد المسبق والإعدادات وراء ذلك",
     "Better replies": "ردود أفضل",
     "This chat": "هذه الدردشة",
-    "Ask how things work, or say what you want": "اسأل كيف تعمل الأشياء، أو قل ما تريد",
     "Say what bothers you in the replies, or ask why one came out like this. It writes nothing in the chat.": "قل ما يزعجك في الردود، أو اسأل لماذا جاء أحدها هكذا. لا يكتب شيئًا في الدردشة.",
     "Ask what a setting does, or say what is wrong with the replies. Nothing changes until you accept it.": "اسأل ماذا يفعل إعداد ما، أو قل ما الخطأ في الردود. لا يتغير شيء حتى تقبله.",
     "Ask about this chat": "اسأل عن هذه الدردشة",
@@ -2611,4 +2610,7 @@ export default {
     "It forgets things": "ينسى أشياء",
     "The AI forgets what happened earlier. How much of the chat does it get now, and what would help?": "ينسى الذكاء الاصطناعي ما حدث سابقًا. كم يصله من الدردشة الآن، وما الذي يساعد؟",
     "Makes and improves characters, personas and lorebooks with you, and helps with your chats and the app.": "ينشئ ويحسّن معك الشخصيات والهويات وكتب المعلومات، ويساعد في دردشاتك والتطبيق.",
+    "On the main screen": "على الشاشة الرئيسية",
+    "The robot at the top of Chats on a phone, and in the menu at the side on a computer.": "الروبوت أعلى الدردشات على الهاتف، وفي القائمة الجانبية على الحاسوب.",
+    "Explains the settings, and helps when the replies are not right": "يشرح الإعدادات ويساعد عندما لا تكون الردود جيدة",
 };

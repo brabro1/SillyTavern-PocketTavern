@@ -47,7 +47,7 @@ export function aiPage({ openPage, help, status, quick, sliders = () => [], chat
     openSamplers: () => void;
     /** SillyTavern's prompt list (on the Samplers page, for Chat Completion). */
     openPrompts: () => void;
-    /** The assistant, or null when it is off. */
+    /** The assistant about how the AI answers, or null when it is off here. */
     assistant: () => (() => void) | null;
 }): PageSpec {
     return {
@@ -85,7 +85,7 @@ export function aiPage({ openPage, help, status, quick, sliders = () => [], chat
             }
 
             const ask = assistant();
-            if (ask) body.append(listGroup({ rows: [listRow({ title: 'Assistant', subtitle: 'Ask how things work, or say what you want', icon: 'bot', onClick: ask })] }));
+            if (ask) body.append(listGroup({ rows: [listRow({ title: 'Ask the assistant', subtitle: 'Explains the settings, and helps when the replies are not right', icon: 'bot', onClick: ask })] }));
             body.append(listGroup({ rows: [
                 listRow({ title: 'Connection settings', subtitle: 'API, address and keys', icon: 'plug', onClick: () => openPage('sys-settings-button') }),
                 listRow({ title: 'Presets & samplers', subtitle: 'Presets, samplers and parameters', icon: 'sliders', onClick: openSamplers }),

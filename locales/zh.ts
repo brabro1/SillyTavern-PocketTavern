@@ -2584,7 +2584,6 @@ export default {
     "The preset and the settings behind it": "背后的预设和设置",
     "Better replies": "更好的回复",
     "This chat": "当前聊天",
-    "Ask how things work, or say what you want": "询问如何使用，或说出你想要什么",
     "Say what bothers you in the replies, or ask why one came out like this. It writes nothing in the chat.": "说说回复哪里让你不满意，或询问某条回复为什么会这样。它不会在聊天中写任何内容。",
     "Ask what a setting does, or say what is wrong with the replies. Nothing changes until you accept it.": "询问某项设置的作用，或说出回复有什么问题。你接受之前不会有任何更改。",
     "Ask about this chat": "询问这段聊天",
@@ -2611,4 +2610,7 @@ export default {
     "It forgets things": "它会忘事",
     "The AI forgets what happened earlier. How much of the chat does it get now, and what would help?": "AI 会忘记之前发生的事。它现在能读到多少聊天内容，怎样会有帮助？",
     "Makes and improves characters, personas and lorebooks with you, and helps with your chats and the app.": "和你一起创建并改进角色、人设和世界书，并在聊天和应用方面提供帮助。",
+    "On the main screen": "在主屏幕上",
+    "The robot at the top of Chats on a phone, and in the menu at the side on a computer.": "手机上在“聊天”页面顶部的机器人，电脑上在侧边菜单中。",
+    "Explains the settings, and helps when the replies are not right": "解释设置，并在回复不理想时提供帮助",
 };

@@ -48,7 +48,7 @@ import { setupCreate } from '../features/create.ts';
 import { setupCreateAi } from '../features/create-ai.ts';
 import { setupCreatePrompts } from '../features/create-prompts.ts';
 import { setupCreateSave } from '../features/create-save.ts';
-import { askAboutChat, askAboutReplies, openAssistant } from './assistant.ts';
+import { askAboutChat, askAboutReplies, askAnything, openAssistant } from './assistant.ts';
 import { openCreate, setupCreatePage } from '../shell/create-page.ts';
 import { setupMessagePins } from '../features/message-pins.ts';
 import { setupKeepAwake } from '../features/keep-awake.ts';
@@ -84,7 +84,7 @@ export function setupFeatures() {
     setupChatsHome({ active: () => active, settings: () => settings, context: ctx, isWide, openAssistant, ownSettingItems, renameCurrentChat });
     setupAppearance({ active: () => active, settings: () => settings, EASE: () => EASE, MOTION_LABELS: () => MOTION_LABELS, applyState, syncExtras, saveSettings, $j, isWide });
     setupStThemes({ active: () => active, settings: () => settings, context: ctx, applyAppearance, saveSettings });
-    setupAppShell({ active: () => active, settings: () => settings, askAboutReplies, context: ctx, chatsHome: () => chatsHome, EASE: () => EASE, buzz, endStartWindow, ensureHomeSoon, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncThemeNotes, ui });
+    setupAppShell({ active: () => active, settings: () => settings, askAboutReplies, askAnything, context: ctx, chatsHome: () => chatsHome, EASE: () => EASE, buzz, endStartWindow, ensureHomeSoon, isConnected, isWide, lorebookUiOn, motionAllowed, openChatMenu, syncThemeNotes, ui });
     setupMoves({ active: () => active, settings: () => settings, EASE: () => EASE, motionAllowed });
     setupPages({ settings: () => settings, isWide, lorebookUiOn, showHomeNow, refreshShell: now => currentShell()?.update(now) });
     setupHistory({

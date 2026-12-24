@@ -35,9 +35,10 @@ export type CreateOptions = {
     check: boolean;
     tryOut: boolean;
     picture: boolean;
-    /** Where it is: with characters and personas, in lorebooks, in chats, on the AI's pages, and with the app and its settings. */
+    /** Where it is: with characters and personas, in lorebooks, on the main screen, in chats, on the AI's pages, and with the app and its settings. */
     people: boolean;
     books: boolean;
+    main: boolean;
     chats: boolean;
     ai: boolean;
     app: boolean;
@@ -54,6 +55,7 @@ export type CreateOptions = {
 
 export const CREATE_SECTIONS: SettingSection<CreateOptions>[] = [
     ['Where it is', [
+        { key: 'main', type: 'bool', def: true, label: 'On the main screen', hint: 'The robot at the top of Chats on a phone, and in the menu at the side on a computer.' },
         { key: 'people', type: 'bool', def: true, label: 'With characters and personas', hint: 'In their menus.' },
         { key: 'books', type: 'bool', def: true, label: 'In lorebooks', hint: 'Beside New entry, and in the menu of an entry.' },
         { key: 'chats', type: 'bool', def: true, label: 'In chats', hint: 'In the + menu: why the AI answers like this, and what would help.' },
@@ -119,6 +121,7 @@ export const resetCreateOptions = () => keep({});
 export const createOffered = () => deps?.settings()?.createHelp !== false;
 export const withPeople = () => createOffered() && createOptions().people;
 export const inBooks = () => createOffered() && createOptions().books;
+export const onMainScreen = () => createOffered() && createOptions().main;
 export const inChats = () => createOffered() && createOptions().chats;
 export const onAiPages = () => knowsApp() && createOptions().ai;
 export const knowsApp = () => createOffered() && createOptions().app;

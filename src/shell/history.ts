@@ -111,7 +111,7 @@ function pageDepth(id: string | null): number {
     if (CHAT_PAGES.includes(id)) return 1;
     const back = backToOf(id);
     if (back && back !== id) return pageDepth(back) + 1;
-    if (SUB_PAGES[id]) return pageDepth(SUB_PAGES[id]) + 1 + (id === 'pt-assistant' ? assistantDepth() : 0);
+    if (SUB_PAGES[id] !== undefined) return pageDepth(SUB_PAGES[id]) + 1 + (id === 'pt-assistant' ? assistantDepth() : 0);
     if (id === 'rightNavHolder' && deps.characterCardShown?.()) return 2;
     if ((id === LOREBOOK_PAGE && nativeLorebookOverPage())) return 3;
     const place = deps.placeOf?.(id);

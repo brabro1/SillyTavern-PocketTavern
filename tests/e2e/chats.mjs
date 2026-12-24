@@ -501,7 +501,7 @@ const home = document.getElementById('pt-home');
             if (closed.page || !closed.moves || closed.right.length !== 1 || closed.left !== closed.rail) throw new Error(`the panel's room was not given back smoothly: ${JSON.stringify(closed)}`);
             // The tab you are on is the filled one.
             await page.waitForTimeout(400);
-            const filled = await page.evaluate(() => [...document.querySelectorAll('.pt-tab')].filter(tab => Number(getComputedStyle(tab.querySelector('.pt-svg-filled') ?? tab.querySelector('.pt-svg')).opacity) === 1).map(tab => tab.dataset.tab));
+            const filled = await page.evaluate(() => [...document.querySelectorAll('.pt-tab[data-tab]')].filter(tab => Number(getComputedStyle(tab.querySelector('.pt-svg-filled') ?? tab.querySelector('.pt-svg')).opacity) === 1).map(tab => tab.dataset.tab));
             if (filled.join() !== 'chat') throw new Error(`filled tabs: ${filled.join(', ')}`);
         });
 

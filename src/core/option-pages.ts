@@ -32,6 +32,7 @@ export function defineOptionPages(flip: (key: 'createHelp' | (typeof SWITCH_OF)[
         settings: createOptions,
         set: (key: string, value: unknown) => {
             setCreateOption(key, value);
+            currentShell()?.update();
             startAsSet();
         },
         pick: openChoiceSheet,
@@ -47,6 +48,7 @@ export function defineOptionPages(flip: (key: 'createHelp' | (typeof SWITCH_OF)[
         refresh: refreshOwnPage,
         reset: () => {
             resetCreateOptions();
+            currentShell()?.update();
             startAsSet();
             refreshOwnPage();
             said('Assistant');

@@ -120,7 +120,7 @@ for (const layout of ['phone', 'desktop']) {
         } else {
             await step('desktop rail shows 10 direct icons (no AI/More hubs) with zero clipping', async () => {
                 const rail = await page.evaluate(() => {
-                    const tabs = [...document.querySelectorAll('.pt-tab')];
+                    const tabs = [...document.querySelectorAll('.pt-tab[data-tab]')];
                     const bar = document.getElementById('pt-tabbar');
                     return {
                         ids: tabs.map(t => t.dataset.tab),

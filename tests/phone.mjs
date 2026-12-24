@@ -1770,7 +1770,7 @@ await step('desktop layout: a rail with every page, a panel that stays open and 
         if (side.top < side.bar) throw new Error(`ScenePulse's panel starts at ${side.top}px, under the top bar (${side.bar}px)`);
         if (side.arrow !== 'none') throw new Error(`the tabs arrow shows in the desktop layout (${side.arrow})`);
         // The desktop rail shows all ten direct icons, and the place a page belongs to is marked.
-        const railTabs = await tab.locator('.pt-tab:visible').count();
+        const railTabs = await tab.locator('.pt-tab[data-tab]:visible').count();
         if (railTabs !== 10) throw new Error(`the rail shows ${railTabs} tabs`);
         await openStPage(tab, 'user-settings-button');
         await tab.waitForTimeout(800);
