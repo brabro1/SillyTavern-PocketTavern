@@ -2,6 +2,7 @@
 // in the order they are written): storage keys moved to their new names, and the translations loaded.
 import { loadLocale } from './i18n.ts';
 import { migrateStorageKeys } from './settings.ts';
+import { findOlderVersion } from '../features/older-versions.ts';
 
 // Pocket Tavern reads its storage keys and draws labels as soon as it starts.
 migrateStorageKeys();
@@ -16,4 +17,12 @@ try {
     await loadLocale(locale);
 } catch (error) {
     console.warn('[Pocket Tavern]', 'Translations did not load; labels stay in English.', error);
+}
+// Whether an older version was chosen: this one then steps aside before it draws anything (src/core/start.ts).
+if (globalThis.SillyTavern) {
+    try {
+        await findOlderVersion();
+    } catch (error) {
+        console.warn('[Pocket Tavern]', 'Could not look for an older version.', error);
+    }
 }

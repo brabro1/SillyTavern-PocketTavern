@@ -13,7 +13,7 @@ const REPO = 'https://github.com/brabro1/SillyTavern-PocketTavern';
  * @param actions.installApp null once it is installed, and where it is an app already
  * @param actions.openLink opens a page in a new tab
  */
-export function aboutPage(actions: { version: string; openFirstStart: () => void; openWhatsNew: () => void; updatePocketTavern: (row: HTMLElement) => void; sillyTavernUpdates: () => ((() => void) | null); installApp: () => ((() => void) | null); openLink: (url: string) => void; }): PageSpec {
+export function aboutPage(actions: { version: string; openFirstStart: () => void; openWhatsNew: () => void; updatePocketTavern: (row: HTMLElement) => void; olderVersions: () => void; sillyTavernUpdates: () => ((() => void) | null); installApp: () => ((() => void) | null); openLink: (url: string) => void; }): PageSpec {
     return {
         title: 'About',
         long: 'Version, updates and help',
@@ -29,6 +29,7 @@ export function aboutPage(actions: { version: string; openFirstStart: () => void
             body.append(listGroup({ header: 'Updates', rows: [
                 listRow({ title: "What's new", subtitle: 'Recent changes and new features', icon: 'star', onClick: actions.openWhatsNew }),
                 update,
+                listRow({ title: 'Older versions', subtitle: 'Use Pocket Tavern as it was', icon: 'history', onClick: actions.olderVersions }),
                 updates ? listRow({ title: 'SillyTavern updates', subtitle: 'Check your SillyTavern version and how to update', icon: 'update', onClick: updates }) : null,
                 install ? listRow({ title: 'Install as an app', subtitle: 'Opens full screen from your home screen.', icon: 'app-install', onClick: install }) : null,
             ].filter(Boolean) }));

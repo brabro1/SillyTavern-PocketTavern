@@ -21,6 +21,7 @@ Pocket Tavern 3.0.0 shipped on 2026-11-27: the 2.x app was carved into the struc
 manifest.json         names dist/index.js and dist/style.css
 dist/                 the build: what SillyTavern loads. Committed, never edited by hand
 build.mjs             builds src/ and styles/ into dist/ (npm run build, npm run watch)
+versions.mjs          makes the repository of older versions (Settings → About → Older versions)
 build-css.mjs         writes `:is(a, b)` selectors out one by one, which browsers match much faster
 tsconfig.json         the type check: strict, erasable syntax only (npm run typecheck)
 index.js              forwards to dist/index.js, for installs whose manifest named index.js
@@ -191,7 +192,7 @@ Repeat fix, screenshot, inspect until clean. Delete scratch scripts before commi
 - Commit as `brabro1 <155927020+brabro1@users.noreply.github.com>`. Never use anyone's real email. End with the `Co-Authored-By` line your tool asks for.
 - **Never commit** credentials, personal SillyTavern data, chats, the owner's character or lorebook names, `tests/results/`, or scratch scripts.
 - **Ask the owner before** pushing, publishing a release, or anything public. Never post on Reddit, Discord or similar: draft the text for the owner to post.
-- **A release** bumps `manifest.json` (patch for fixes, minor for features, major for 3.0), writes `CHANGELOG.md` and `changelog.ts`, and updates the README, `docs/guide.md` and screenshots only where they are now wrong (all by section 8.1). It is done when CI is green. Then reply on and close the issues it fixes, and publish the GitHub release (`gh release create vX.Y.Z`).
+- **A release** bumps `manifest.json` (patch for fixes, minor for features, major for 3.0), writes `CHANGELOG.md` and `changelog.ts`, and updates the README, `docs/guide.md` and screenshots only where they are now wrong (all by section 8.1). It also adds the version before it to `src/core/versions.ts`; after the release, `node versions.mjs <clone of PocketTavern-Versions>` makes that version's branch, which is pushed with the owner's yes. It is done when CI is green. Then reply on and close the issues it fixes, and publish the GitHub release (`gh release create vX.Y.Z`).
 
 ### 8.1 What people read: README, changelogs, release notes, issue replies
 
@@ -259,6 +260,7 @@ Each of these broke a release once, ours or another SillyTavern interface's.
 
 - **Containing blocks:** `transform`, `filter`, `backdrop-filter`, `contain` or `will-change: transform` on an ancestor makes it the containing block of `position: fixed` children. Full-screen editors were then drawn thousands of pixels off screen. Never put these on ancestors of fixed layers, and test with SillyTavern's blur **on** (remove `body.no-blur`).
 - **`history.go()` answers later,** seconds later on a busy phone. Count from `history.state`, never from what you asked for, and add or remove no entry before it has answered. Getting this wrong closed pages by themselves and could leave SillyTavern (`tests/e2e/back.mjs`).
+- **A step back in the history cancels a reload** that has just begun, and closing a question steps back a moment later. Reload with `reloadPage()` (`src/shell/history.ts`) after anything closes; `location.reload()` there worked most of the time and silently did nothing the rest.
 - **Safari's keyboard** does not shrink the layout viewport. Fixed and input-bearing layers follow `--pt-ios-top` / `--pt-ios-h` while `html.pt-ios-kb` is on. Never rely on `100dvh` alone.
 - **Android's keyboard** shrinks the window. The chat and the message box must move as one piece. SillyTavern already keeps the chat's bottom in place when `#chat` resizes, so do not adjust `scrollTop` as well. Trace movement frame by frame (`requestAnimationFrame` samples), not from screenshots.
 - **The root page never scrolls.** Anything hidden must leave layout (`display: none`). A tucked bar below the screen once made the page scroll when a field was focused.

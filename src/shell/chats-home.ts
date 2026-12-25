@@ -117,13 +117,47 @@ async function openRecentChat(chat: RecentChat, file: string) {
     if (id === -1) return false;
     // Skip selectCharacterById when this character is already open (avoids double-loading their default chat).
     const sameChar = !context.groupId && String(context.characterId) === String(id);
+    if (!(await stillThere(chat, file))) return false;
     if (sameChar) {
         await context.openCharacterChat?.(file);
         return true;
     }
-    await context.selectCharacterById(id);
+    // Selecting a character loads its last chat. When another one is wanted it becomes the last one first, as opening it
+    // would make it, so SillyTavern does not load, draw and throw away a whole chat on the way.
+    if (context.characters[id].chat !== file) {
+        const script = await import('/script.js');
+        await script.unshallowCharacter(id);
+        void script.updateRemoteChatName(id, file).catch(() => {});
+    }
+    await deps.context().selectCharacterById(id);
+    // SillyTavern is busy (saving, or a reply is coming) and said so.
+    if (deps.context().groupId || String(deps.context().characterId) !== String(id)) return false;
     if (deps.context().getCurrentChatId?.() !== file) await deps.context().openCharacterChat?.(file);
     return true;
+}
+
+/**
+ * Whether the chat's file is still there: the list is kept from before, and opening a chat that was deleted on another
+ * device would make a new one with its name. Asks for the names only, which reads no chat.
+ */
+async function stillThere(chat: RecentChat, file: string) {
+    let gone = false;
+    try {
+        const response = await fetch('/api/characters/chats', {
+            method: 'POST',
+            headers: deps.context().getRequestHeaders?.() ?? { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ avatar_url: chat.avatar, simple: true }),
+        });
+        const list: unknown = response.ok ? await response.json() : null;
+        gone = Array.isArray(list) && list.length > 0 && !list.some(item => chatFileId(item as RecentChat) === file);
+    } catch {
+        // Not an answer: SillyTavern opens it and says what is wrong.
+    }
+    if (!gone) return true;
+    forgetChat(file);
+    globalThis.toastr?.info(t('That chat is no longer here.'));
+    refreshChatsHome();
+    return false;
 }
 
 export const chatsHome = {
@@ -138,6 +172,10 @@ export const chatsHome = {
     /** When it was asked for, and which pins it was asked with. */
     allAt: 0,
     allPins: '',
+    /** The list may miss something only the whole list shows (a rename, a sync): the next question asks for all of it. */
+    askAll: false,
+    /** When the whole list was last asked for. */
+    wholeAt: 0,
     /** The last time a chat changed (markChatsChanged). */
     changedAt: 0,
     request: null as Promise<void> | null,
@@ -233,31 +271,99 @@ export function isPinnedChat(chat: RecentChat) {
     return rowFacts().pins.has(chatKey(chat));
 }
 
-/** The server reads every chat file to answer, so its answer is kept this long while no chat changes here. */
+/** How many chats Chats knows, and how many it asks for when it only wants to hear what changed. */
+const ALL = 200;
+const NEWEST = 10;
+/** The whole list is asked for again after this long: chat files may have been put there by hand. */
+const WHOLE = 24 * 60 * 60 * 1000;
+/** The server reads every chat it answers with from start to end, so an answer is kept this long while no chat changes here. */
 const FRESH = 15000;
 /** SillyTavern saves a chat a moment after it changed: an answer from right after may still be the old one. */
 const SAVING = 3000;
 
-/** A chat was written to, made, renamed or deleted: the next Chats asks the server again. */
-export function markChatsChanged() {
+/** A chat was written to or made: the next Chats asks the server what is new. `all`: anything may have changed. */
+export function markChatsChanged(all = false) {
     chatsHome.changedAt = Date.now();
+    if (all) chatsHome.askAll = true;
+}
+
+/** A chat was deleted or got another name: it leaves the list that is kept. */
+export function forgetChat(file: string | undefined) {
+    markChatsChanged();
+    const same = (chatsHome.all ?? []).filter(chat => chatFileId(chat) === String(file ?? '').replace(/\.jsonl$/, ''));
+    // Two characters may have a chat of the same name.
+    if (same.length === 1) chatsHome.all = chatsHome.all!.filter(chat => chat !== same[0]);
+    else chatsHome.askAll = true;
 }
 
 const isFresh = (pins: string) => !!chatsHome.all && Date.now() - chatsHome.allAt < FRESH && chatsHome.allAt - chatsHome.changedAt > SAVING && chatsHome.allPins === pins;
 
 async function askForChats(pinned: RecentChat[], pins: string) {
     const at = Date.now();
-    const response = await fetch('/api/chats/recent', {
-        method: 'POST',
-        headers: deps.context().getRequestHeaders?.() ?? { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ max: 200, pinned }),
-        cache: 'no-cache',
-    });
-    if (!response.ok) return;
-    const list = await response.json();
-    chatsHome.all = Array.isArray(list) ? list : [];
+    const ask = async (max: number): Promise<RecentChat[] | null> => {
+        const response = await fetch('/api/chats/recent', {
+            method: 'POST',
+            headers: deps.context().getRequestHeaders?.() ?? { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ max, pinned }),
+            cache: 'no-cache',
+        });
+        if (!response.ok) return null;
+        const list: unknown = await response.json();
+        return Array.isArray(list) ? list as RecentChat[] : [];
+    };
+    // With hundreds of long chats the whole list takes a phone many seconds, and everything else waits meanwhile. The
+    // chats come newest first, so the newest few tell what changed: as soon as one of them is as it was, all older ones are.
+    const kept = chatsHome.all ?? keptChats();
+    if (kept?.length && !chatsHome.askAll && at - chatsHome.wholeAt < WHOLE) {
+        const list = await ask(NEWEST);
+        if (!list) return;
+        const before = new Map(kept.map(chat => [chatKey(chat), chat]));
+        const pinnedKeys = new Set(pinned.map(chatKey));
+        const oldest = list.filter(chat => !pinnedKeys.has(chatKey(chat))).at(-1);
+        if (oldest && String(before.get(chatKey(oldest))?.last_mes) === String(oldest.last_mes)) {
+            for (const chat of list) before.delete(chatKey(chat));
+            keepChats([...list, ...before.values()], at, pins);
+            return;
+        }
+    }
+    chatsHome.askAll = false;
+    const list = await ask(ALL);
+    if (!list) {
+        chatsHome.askAll = true;
+        return;
+    }
+    chatsHome.wholeAt = at;
+    keepChats(list, at, pins);
+}
+
+const CHATS_KEY = 'pt_chats';
+/** The letters of the last message a row can show. */
+const PREVIEW = 240;
+
+/** The list for this visit, and on this device for the next one: only what a row shows. */
+function keepChats(list: RecentChat[], at: number, pins: string) {
+    chatsHome.all = list;
     chatsHome.allAt = at;
     chatsHome.allPins = pins;
+    const chats = list.slice(0, ALL * 2).map(({ file_name, avatar, group, mes, chat_items, last_mes }) => ({ file_name, avatar, group, mes: mes?.slice(0, PREVIEW), chat_items, last_mes }));
+    try {
+        localStorage.setItem(CHATS_KEY, JSON.stringify({ whole: chatsHome.wholeAt, chats }));
+    } catch {
+        // Full or blocked storage: the next visit asks for the whole list.
+        localStorage.removeItem(CHATS_KEY);
+    }
+}
+
+/** The list from the last visit. It shows only once the server's newest chats match it (another account may use this device). */
+function keptChats(): RecentChat[] | null {
+    try {
+        const saved = JSON.parse(localStorage.getItem(CHATS_KEY) ?? 'null') as { whole?: number; chats?: RecentChat[] } | null;
+        if (!Array.isArray(saved?.chats)) return null;
+        chatsHome.wholeAt = Number(saved.whole) || 0;
+        return saved.chats;
+    } catch {
+        return null;
+    }
 }
 
 /** Recent chats, pinned first (SillyTavern's own endpoint, as its start screen asks for them). */

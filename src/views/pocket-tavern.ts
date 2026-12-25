@@ -22,7 +22,7 @@ export const SWITCH_GROUPS: { title: string; page?: string; switches: Switch[] }
         { key: 'longPress', id: 'pt_longpress', label: 'Long-press for message menu', hint: 'Hold a message for its menu. Turn off if you prefer long-press to select text.' },
         { key: 'dragSwipe', id: 'pt_dragswipe', label: 'Drag to swipe', hint: 'Drag the last reply left for another version, right for the previous one.' },
         { key: 'jumpButton', id: 'pt_jump', label: 'Jump to latest', hint: 'A button that takes you back to the newest message.' },
-        { key: 'fastChat', id: 'pt_fastchat', label: 'Faster long chats', hint: 'Skips drawing messages far off screen, so long chats scroll smoothly.' },
+        { key: 'fastChat', id: 'pt_fastchat', label: 'Faster long chats', hint: 'Opens a chat with its newest messages first and draws the others as you scroll.' },
         { key: 'contextMeter', id: 'pt_meter', label: 'Context ring', hint: 'A ring in the message box shows how full the context is. Tap it for the details.' },
         { key: 'personaButton', id: 'pt_personabtn', label: 'Persona button in message box', hint: 'Shows your active persona in the message box for one-tap switching.' },
         { key: 'promptsButton', id: 'pt_promptsbtn', label: 'Prompts button in a chat', hint: "At the top of a chat: your preset's prompts, to turn on and off. They are also in +." },

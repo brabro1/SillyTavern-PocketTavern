@@ -188,8 +188,32 @@ function browserDepth(state: { pt?: number } | null = history.state) {
     return Math.max(0, (state?.pt ?? 0) - nav.floor);
 }
 
+/** Reloading: the browser's history is left alone until the page is gone. */
+let reloading = false;
+
+/**
+ * Loads the page again. Stepping back in the browser's history cancels a reload that has just begun, and closing a question
+ * steps back a moment later: so a step under way is waited for, and none is made after.
+ */
+export function reloadPage() {
+    if (reloading) return;
+    reloading = true;
+    const since = performance.now();
+    const go = safe(SOURCE, () => {
+        if (nav.suppress && performance.now() - since < 5000) {
+            window.setTimeout(go, 50);
+            return;
+        }
+        // Another question on the way out (a page may ask before it goes) can keep the page here.
+        window.setTimeout(safe(SOURCE, () => { reloading = false; scheduleHistorySync(); }), 10000);
+        location.reload();
+    });
+    go();
+}
+
 function syncHistory() {
     nav.timer = 0;
+    if (reloading) return;
     if (!deps.active() || !deps.settings().backGesture) return;
     if (nav.suppress) {
         scheduleHistorySync();

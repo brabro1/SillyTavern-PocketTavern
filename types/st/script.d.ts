@@ -13,6 +13,8 @@ export function processDroppedFiles(files: File[] | FileList, data?: Map<File, s
 export function unshallowCharacter(chid?: number | string): Promise<void>;
 export function renameGroupOrCharacterChat(options: { characterId?: number | string; groupId?: string; oldFileName: string; newFileName: string; loader?: boolean }): Promise<void>;
 export function updateRemoteChatName(characterId: number | string, newName: string): Promise<void>;
+/** Draws older messages above the ones there: this many, or as many as SillyTavern's setting says. */
+export function showMoreMessages(messagesToLoad?: number | null): Promise<void>;
 export function setActiveGroup(group: string | null): void;
 /** The character SillyTavern remembers as active (its avatar file name), for the next start. */
 export let active_character: string;

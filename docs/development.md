@@ -99,9 +99,14 @@ TauriTavern is always supported (`AGENTS.md` → Rules, 11). It runs the same pa
 ### What measuring taught us
 
 - **"Faster long chats"** (`content-visibility: auto` on messages) halves the work of a streamed reply and cuts resizing by two thirds, but scrolling costs about 2 ms more per frame at 4× CPU slowdown (messages are drawn as they come on screen). Keep it on by default; measure both before changing it.
+- **Opening a chat** took 3 of its 4.6 s (long chats, a preset with 60 regex scripts, 4× CPU slowdown) in drawing 100 messages before showing any. `src/features/newest-first.ts` draws the few that fill the screen, and the rest later: 1.6 to 2 s. SillyTavern also reads whole chat files to list recent chats, so Chats asks for the newest ten and keeps the rest (`src/shell/chats-home.ts`).
 - **`history.pushState` costs about 9 ms** on SillyTavern's page (0.1 ms on a plain page): Chromium saves the state of every form control, and SillyTavern has thousands. Push only when a layer really opens, after its animation (`src/shell/history.ts` waits 220 ms), never per frame or keystroke.
 
 To recheck a few steps, `ONLY="a–z strip|sheet has a title" node phone.mjs` runs only the steps whose names contain one of the words. Gate on the exit code (`(node phone.mjs > log.txt) || exit 1`). A pipe hides failures. Screenshots go in `tests/results/`, which git ignores.
+
+### Older versions
+
+`src/core/versions.ts` lists every released version. `node versions.mjs <folder>` makes the repository they are installed from, `PocketTavern-Versions`: one branch per version, with only what SillyTavern runs. It never pushes. The tests play SillyTavern's answers about extensions; inside TauriTavern try one by hand.
 
 ## Where things go
 

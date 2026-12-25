@@ -304,7 +304,7 @@ Phone                                  Desktop
 | SillyTavern's own settings | **Settings → SillyTavern** → its section |
 | Extensions | **Settings → Extensions** |
 | Where Pocket Tavern runs, its switches, "Use SillyTavern for now" | **Settings → Pocket Tavern** |
-| Version, What's new, update Pocket Tavern, SillyTavern updates, install as app, Guide, GitHub, Report a problem | **Settings → About** |
+| Version, What's new, update Pocket Tavern, older versions, SillyTavern updates, install as app, Guide, GitHub, Report a problem | **Settings → About** |
 
 ### Settings inventory
 
@@ -345,7 +345,8 @@ Pocket Tavern's look is four pages, each with one job, so nothing is set in two 
   - **Voice input** (a row to its own page; DESIGN.md → The chat → Message box)
   - **Assistant**, **Story tools** and **Lorebook pages** (a row each to their own page). Story tools lists Story, Memory, Right now, What happens next, Texts and Scene view, each with On or Off at its end; a row opens its page: the switch, its choices, **Reset to defaults**. Each feature's own switch is among the switches here too
   - Behaviour: every switch Pocket Tavern has (except the ones about how messages look, which are on Messages), grouped under short headers (Chat tools, Characters and lorebooks, Pictures, Navigation, Notifications and device, Updates), each with one line saying what it does. **Lorebook interface** (under Characters and lorebooks: Phone and desktop, Phone only, Desktop only, Off) switches between Pocket Tavern's lorebooks interface and SillyTavern's own World Info screen (for lorebook extensions). **Extensions button** (under Navigation) gives Extensions and third-party extension menus their own button in the tab bar and rail. A switch that only applies to one layout or to an installed extension shows only there
-- **About:** the version, What's new, Update Pocket Tavern, SillyTavern updates (not inside TauriTavern, which updates itself), Install as an app (until installed; not inside TauriTavern), First steps, Guide, GitHub, Report a problem
+- **About:** the version, What's new, Update Pocket Tavern, Older versions (below), SillyTavern updates (not inside TauriTavern, which updates itself), Install as an app (until installed; not inside TauriTavern), First steps, Guide, GitHub, Report a problem
+- **Older versions** (`pt-versions`, from About): every version ever released, newest first, in a group per first number, each with its date. Picking one asks first and says what happens: it is downloaded, the page reloads, older versions get no fixes, and how to come back. The older version then runs in place of this one, which draws nothing. The way back is in SillyTavern's own look, because this version's styles are off: **Extensions → Pocket Tavern version → Back to the newest version**, the first block there, and a note says so once. This version's settings are kept as they were for the way back; the older one changes only its own copy.
 - **Switches are kept.** Pocket Tavern is meant to be customizable: a 2.x switch is never removed, only made clearer, grouped or given a better default. A new feature gets a switch when someone could reasonably want it off. When the remake changes how a feature works, its switch keeps meaning "this feature on or off".
 
 ### Phone navigation
@@ -595,7 +596,9 @@ A list SillyTavern shows a page at a time (characters, personas, lorebook entrie
 ### Avatars and pictures
 - Avatars follow SillyTavern's avatar shape setting (circle, square, rounded, rectangle). Sizes: 24 inline, 32 in rows and Compact messages, 40 in messages, 96 on the character page.
 - A missing picture shows the name's initial on a colour derived from the name.
-- Full-quality pictures are used where shown large. Animated GIF or WebP pictures move everywhere.
+- Full-quality pictures are used where shown large, cut to the same 2:3 as SillyTavern's thumbnail, so nothing moves or zooms in its frame when one takes the other's place.
+- A picture made once is kept for the visit: wherever the same one shows again (a page that opens, a list drawn again, the chat) it is there in the first frame. A picture never goes empty or changes size while a page opens, closes or scrolls.
+- Animated GIF or WebP pictures move everywhere. Small places play a small copy with the same cut, made once and kept on the device; large views (the character page, the picture viewer, Scene view) play the original. Where the browser cannot make copies (Safari, or a plain http address) the original plays. The still picture stays until the moving one can play.
 - A picture never turns sharp while you watch if it can be helped: the first cards of the Characters grid get their full-quality picture in idle time while Characters is closed, so it opens sharp; further down, a picture is decoded before it is put in, and swaps wait until a list stops scrolling.
 
 ---
@@ -638,6 +641,8 @@ SillyTavern takes seconds to start, longer with many characters and extensions. 
   - An empty chat (nothing in it yet, or every message deleted) never shows them.
   - Only the latest switch counts: opening another chat first cancels the earlier one's layer.
   - The chat opens at the latest message.
+  - **The newest messages first** (part of **Faster long chats**): a chat opens with its last two or three screens of messages, and the ones above come a few at a time, before the reader reaches them. The text being read never moves. SillyTavern's own **# Messages to Load** still says how many come by themselves; past it, its **Show more messages** waits as always.
+  - A chat that was deleted on another device is not made again: a short note says it is no longer here, and its row goes.
 - **Messages:**
   - Chat look is Quiet (default), Cards, Bubbles, Flat or Editorial (book-column reading measure). In **Quiet** a reply is plain text on the page under its picture and name, and your own message is a neutral bubble at the end side without your picture or name, its time and buttons under it. Over a chat background a reply gets a faint tint, and your bubble holds its time and buttons too, so nothing sits on the picture itself. User and character messages are told apart by `--pt-card-user` and `--pt-card-bot` (or a subtle accent bar in Editorial).
   - Quiet calendar **Day dividers** (`Today`, `Yesterday`, `Nov 18`) render via CSS on the first message of each calendar day (zero extra DOM children inside `#chat`), optional via Settings → Pocket Tavern → Day dividers.

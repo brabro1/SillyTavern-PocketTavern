@@ -164,6 +164,14 @@ Other extensions keep working. Their settings are in **Settings → Extensions**
 - **Moonlit Echoes:** keep **Settings → Appearance** on **Your theme** and pick its chat style in SillyTavern's **Look** settings.
 - **ScenePulse** (under **+ → Tools**), **Chat Completion Tabs**, **Chat Top Bar**, **Character Library** and **Message Summarize** fit in without changes.
 
+### Going back to an older version
+
+**Settings → About → Older versions** has every version of Pocket Tavern, back to the first one. Pick one and confirm: it is downloaded from GitHub, the page reloads, and it takes the place of the newest. Your chats, characters and presets are SillyTavern's, so they stay as they are. Pocket Tavern's own settings are kept for when you come back.
+
+To come back, open SillyTavern's **Extensions** page and choose **Pocket Tavern version → Back to the newest version**. Turning the older one off, or deleting it, in **Manage extensions** does the same.
+
+Older versions get no fixes, and some were made for an older SillyTavern.
+
 ### TauriTavern
 
 Pocket Tavern also runs inside **TauriTavern**, the app version of SillyTavern. Install it there the same way, under **Extensions → Install extension**. TauriTavern's own settings are in **Settings → TauriTavern**, and it updates itself, so **SillyTavern updates** and **Install as an app** are not in **Settings → About** there. On Android, Back closes one thing at a time, as in the browser: a menu, then a page, then the chat. TauriTavern's speed options (**Panel Runtime** and **Chat DOM Virtualization**) can be on or off. While Pocket Tavern is on, Panel Runtime saves less memory, because Pocket Tavern uses those pages. TauriTavern has no NovelAI or KoboldAI Classic, so they are not offered there. TauriTavern's own **Agent**, an assistant that can use the app for you, has its own row on the **AI** page on a phone and its own place in the menu on a computer.

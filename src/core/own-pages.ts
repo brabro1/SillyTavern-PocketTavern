@@ -26,6 +26,9 @@ import { barsName } from './bar-store.ts';
 import { defineCustomizePages, lookActions } from './customize-pages.ts';
 import { LOOK_DEFAULTS, lookValue } from '../themes/customize.ts';
 import { fullPicture } from '../features/pictures.ts';
+import { goToVersion } from '../features/older-versions.ts';
+import { versionsPage } from '../views/versions.ts';
+import { VERSIONS } from './versions.ts';
 import {
     connectGitHubVault,
     connectWebDavVault,
@@ -70,7 +73,7 @@ import { currentShell } from '../shell/app-shell.ts';
 import { closePages, currentPageId, extensionDrawers, openPage, showCharacterList } from '../shell/pages.ts';
 import { isFloatingWindowOpen } from '../shell/windows.ts';
 import type { RecentChat } from '../ui/chat-row.ts';
-import { scheduleHistorySync } from '../shell/history.ts';
+import { reloadPage, scheduleHistorySync } from '../shell/history.ts';
 import { openChoiceSheet } from '../shell/choice-sheet.ts';
 import { openFirstStart } from '../shell/first-start.ts';
 import { LAST_MESSAGE_BRANCH } from '../st/selectors.ts';
@@ -102,6 +105,27 @@ function showCharacterFromChats(chat: { avatar?: string }) {
     if (chid < 0) return;
     characterFromChats.chid = String(chid);
     openCharacterPage(chid, { from: 'chats' });
+}
+
+/** Asks, then puts an older version in the place of this one. */
+async function pickVersion(version: string, row: HTMLElement) {
+    const context = ctx();
+    const answer = await context.callGenericPopup(h('div', {}, [
+        h('p', { raw: t('Use Pocket Tavern {version}?', { version }) }),
+        h('p', { text: 'It is downloaded from GitHub and the page reloads. Older versions get no fixes, and some may not work well with your SillyTavern.' }),
+        h('p', { text: 'To come back: Extensions → Pocket Tavern version.' }),
+    ]), context.POPUP_TYPE.CONFIRM);
+    if (answer !== context.POPUP_RESULT.AFFIRMATIVE && answer !== true) return;
+    const value = row.querySelector('.pt-list-row-value');
+    const before = value?.textContent ?? '';
+    if (value) value.textContent = t('Downloading…');
+    try {
+        await goToVersion(version, reloadPage);
+    } catch (error) {
+        console.warn('[Pocket Tavern]', 'Could not install an older version', error);
+        globalThis.toastr?.error(String((error as Error | null)?.message ?? error).slice(0, 200), t('That did not work'));
+        if (value) value.textContent = before;
+    }
 }
 
 /** Defines every page. `useSillyTavernForNow` comes from start.js (Settings → Pocket Tavern offers it). */
@@ -441,9 +465,15 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         openFirstStart,
         openWhatsNew: () => openWhatsNew(),
         updatePocketTavern: row => updatePocketTavern(row as HTMLButtonElement),
+        olderVersions: () => openPage('pt-versions'),
         sillyTavernUpdates: () => inTauriTavern() ? null : () => openSillyTavernUpdates(),
         installApp: () => isStandalone() || inTauriTavern() ? null : () => installApp(),
         openLink: url => window.open(url, '_blank', 'noopener'),
+    }));
+    definePage('pt-versions', versionsPage({
+        version: VERSION,
+        versions: VERSIONS,
+        pick: (version, row) => void pickVersion(version, row),
     }));
     onPageChange(() => {
         currentShell()?.update();

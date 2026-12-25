@@ -11,6 +11,7 @@ import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { readFromChat, saveWithChat } from './chat-store.ts';
 import { chatIsWindowed } from '../compat/tauritavern.ts';
 import { bringMessage } from './chat-scroll.ts';
+import { characterPicture } from './pictures.ts';
 import { beatsOf } from './scene-beats.ts';
 import { sceneOffered, sceneOptions } from './story-options.ts';
 import type { AppDeps } from '../core/deps.ts';
@@ -332,7 +333,7 @@ function moodNow(avatar: string) {
 /** Who a picture is of, and which picture: one of their expressions, or their own. */
 async function pictureOf(avatar: string, message: StMessage | undefined): Promise<{ src: string; sprite: boolean }> {
     const list = await spritesOf(avatar);
-    if (!list.length) return { src: `/characters/${encodeURIComponent(avatar)}`, sprite: false };
+    if (!list.length) return { src: characterPicture(avatar), sprite: false };
     const context = deps.context();
     // SillyTavern only says the mood of the newest reply; older ones keep what they had while you were here.
     const newest = message && context.chat.findLast(item => !item.is_user && !item.is_system && avatarOf(item) === avatar) === message;

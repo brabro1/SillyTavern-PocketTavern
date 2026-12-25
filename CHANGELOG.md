@@ -2,10 +2,14 @@
 
 ## 4.0.1
 
-Arabic reads as it should, on every page, TauriTavern's Agent has a place of its own, and your preset's prompts are two steps from the chat.
+Chats open much faster, character pictures hold still, animated ones play smoothly, Arabic reads as it should, and you can go back to any older version.
 
 ### Both
 
+- **Chats open much faster.** A long chat, or one with a preset full of regex scripts, shows its newest messages first, and the older ones come before you reach them as you scroll up. Going back to **Chats** no longer waits for every chat to be read again. It is part of **Settings → Pocket Tavern → Faster long chats**.
+- **Older versions.** **Settings → About → Older versions** has every version of Pocket Tavern, back to the first one. Pick one and it takes the place of this one, with your chats, characters and settings as they are. To come back: **Extensions → Pocket Tavern version → Back to the newest version**.
+- **Character pictures hold still.** They no longer change their size or crop for a moment when a page opens, closes, reloads or scrolls.
+- **Animated character pictures play smoothly** in Chats, in Characters and beside messages. A new one is set when you save the character, so it no longer gets lost while you place it.
 - **Arabic has new letters.** They are clear, even and joined in every weight, in place of the thin, broken ones the device picked. They are downloaded only when Arabic is on the screen.
 - **Arabic runs right to left everywhere.** SillyTavern's own pages, chats, popups and messages now start on the right: labels, switches, arrows, pictures and lists are on the side they belong. English names and sentences inside them keep their order.
 - **Arabic and English in one chat.** Each paragraph runs its own way, in any app language, with its full stop at its end.

@@ -6,6 +6,7 @@ import { safe } from '../core/lifecycle.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { syncToasts } from '../shell/overlay.ts';
 import { CHAT } from '../st/selectors.ts';
+import { fullPicture } from './pictures.ts';
 
 import type { AppDeps } from '../core/deps.ts';
 const SOURCE = 'picture viewer';
@@ -26,22 +27,6 @@ export function viewerOpen() {
 
 let viewer: Viewer | null = null;
 
-/** The full-size picture behind a chat thumbnail, where SillyTavern serves one. */
-function fullImageUrl(thumb: string) {
-    try {
-        const url = new URL(thumb, location.href);
-        if (url.pathname.endsWith('/thumbnail')) {
-            const file = url.searchParams.get('file');
-            const type = url.searchParams.get('type');
-            if (file && type === 'avatar') return `/characters/${encodeURIComponent(file)}`;
-            if (file && type === 'persona') return `/User Avatars/${encodeURIComponent(file)}`;
-        }
-    } catch {
-        // Not a URL we understand; use it as is.
-    }
-    return thumb;
-}
-
 export function onAvatarClick(event: MouseEvent) {
     if (!deps.active() || !deps.settings().imageViewer) return;
     const avatar = (event.target as Element).closest?.(`${CHAT} .mes .avatar`);
@@ -58,7 +43,7 @@ export function onAvatarClick(event: MouseEvent) {
     const source = shown.startsWith('blob:') && img.dataset.ptThumb ? img.dataset.ptThumb : shown;
     openViewer({
         thumb: shown,
-        full: fullImageUrl(source),
+        full: fullPicture(source) ?? source,
         title: message?.getAttribute('ch_name') || 'Picture',
     });
 }

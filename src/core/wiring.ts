@@ -216,7 +216,7 @@ export function setupFeatures() {
         editorOpen,
         onDataChanged: () => {
             clearCharacterChatsCache();
-            markChatsChanged();
+            markChatsChanged(true);
             syncChatsHome();
         },
         onSettingsRestored: (incoming: unknown) => {

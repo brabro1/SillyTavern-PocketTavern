@@ -4,6 +4,8 @@
 // safe() (AGENTS.md → Rules, 10).
 import { t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
+import { dropMovingPictures, movingOriginal, movingPicture, movingPictureNow } from './moving-pictures.ts';
+import { forgetLoaded } from '../ui/avatar.ts';
 import { CHARACTER_CARD_PICTURES, CHARACTER_LIST, CHAT, FAVORITES_ROW } from '../st/selectors.ts';
 
 import type { AppDeps } from '../core/deps.ts';
@@ -27,7 +29,8 @@ const GIF_KEY = 'pt_animated_avatar';
 const pictures = {
     observer: null as MutationObserver | null,
     seen: null as IntersectionObserver | null,
-    cache: new Map<string, string>(),
+    /** Sharp pictures by file and size; the loaded <img> is kept, so putting it in again shows it in the same frame. */
+    cache: new Map<string, HTMLImageElement>(),
     pending: new Map<string, Promise<string>>(),
     queue: [] as (() => Promise<void>)[],
     running: 0,
@@ -41,8 +44,8 @@ const pictures = {
     // Elements added since the last frame, scanned together.
     added: new Set<Element>(),
     addedFrame: 0,
-    // The picture last shown in each kind of spot ("grid|avatar|Aria.png" → url).
-    last: new Map<string, string>(),
+    // The sharpest picture made of each file so far ("avatar|Aria.png" → url and width).
+    last: new Map<string, { url: string; width: number }>(),
     // Animated picture links that failed to load (the file was deleted, or the
     // card came from someone else's SillyTavern), and characters whose sharp
     // picture failed. Those show SillyTavern's thumbnail instead.
@@ -50,47 +53,48 @@ const pictures = {
     noSharp: new Set<string>(),
     // The size a Characters card's picture was last made at, and the start-up preparation's timer and idle callback.
     gridWidth: 0,
+    // Ends waiting for a new picture to be saved.
+    waiting: new Set<() => void>(),
     // When a list last scrolled (picture swaps wait for it to rest).
     lastScroll: 0,
     prewarmTimer: 0,
     prewarmIdle: 0,
 };
 
-/** Which kind of spot a picture sits in; pictures in the same kind of spot have the same size. */
 /** Which picture SillyTavern's thumbnail URL asks for: a character's ('avatar') or a persona's, and its file. */
 type ThumbInfo = { type: string; file: string };
 
-function pictureSpot(img: Element) {
-    if (img.closest(CHARACTER_LIST)) return document.body.classList.contains('charListGrid') ? 'grid' : 'list';
-    if (img.closest(FAVORITES_ROW)) return 'fav';
-    if (img.closest(CHAT)) return 'chat';
-    return null;
-}
+const PICTURE_CACHE_LIMIT = 160;
+/** SillyTavern cuts every thumbnail to 2:3 around the middle of the picture (its `thumbnails.dimensions`). */
+const THUMB_RATIO = 2 / 3;
 
-function rememberPicture(img: HTMLImageElement, url: string) {
-    const spot = pictureSpot(img);
-    const info = img.dataset.ptThumb ? thumbInfo(img.dataset.ptThumb) : null;
-    if (spot && info) pictures.last.set(`${spot}|${info.type}|${info.file}`, url);
+const fileKey = (info: ThumbInfo) => `${info.type}|${info.file}`;
+const isGridCard = (img: Element) => !!img.closest(CHARACTER_LIST) && document.body.classList.contains('charListGrid');
+
+/** Puts a loaded picture in so that it is there in the very next frame. */
+function putIn(img: HTMLImageElement, url: string) {
+    img.loading = 'eager';
+    img.decoding = 'sync';
+    if (img.getAttribute('src') !== url) img.setAttribute('src', url);
 }
 
 /**
- * SillyTavern redraws its lists from scratch, with thumbnails. When this spot
- * already showed a sharp picture, put it straight back (this runs before the
- * page is drawn), so nothing flashes from blurry to sharp.
+ * SillyTavern redraws its lists from scratch, with thumbnails, and Pocket Tavern's pages start with them too. When a
+ * better picture of the same file is there already, wherever it was shown, it goes straight in (this runs before the page
+ * is drawn), so nothing changes in front of your eyes.
+ * @returns whether that is all there is to do; if not, a larger or a moving one may follow
  */
-const PICTURE_CACHE_LIMIT = 160;
-
 function restoreKnownPicture(img: HTMLImageElement) {
     const src = img.getAttribute('src') ?? '';
     const info = thumbInfo(src);
-    const spot = info && pictureSpot(img);
-    const url = spot && pictures.last.get(`${spot}|${info.type}|${info.file}`);
+    if (!info) return false;
+    const animated = animatedPictureFor(info);
+    const moving = animated ? movingPictureNow(animated, 0) : null;
+    const url = moving ?? (deps.settings().sharpPictures ? pictures.last.get(fileKey(info))?.url : null);
     if (!url) return false;
-    if (url.startsWith('blob:') && !deps.settings().sharpPictures) return false;
-    if (!url.startsWith('blob:') && !deps.settings().animatedPictures) return false;
     img.dataset.ptThumb = src;
-    img.setAttribute('src', url);
-    return true;
+    putIn(img, url);
+    return !!img.closest(CHAT) && (!animated || !!moving);
 }
 
 /**
@@ -104,7 +108,7 @@ function restoreKnownPicture(img: HTMLImageElement) {
 const SCROLL_REST = 150;
 
 function swapPicture(img: HTMLImageElement, url: string) {
-    if (!deps.active() || !deps.settings().sharpPictures) return;
+    if (!deps.active()) return;
     pictures.swaps.set(img, url);
     if (pictures.swapFrame || pictures.swapTimer) return;
     armSwap(100);
@@ -120,17 +124,11 @@ function armSwap(delay: number) {
         }
         pictures.swapFrame = requestAnimationFrame(safe(SOURCE, () => {
             pictures.swapFrame = 0;
-            if (!deps.active() || !deps.settings().sharpPictures || !pictures.swaps.size) {
-                pictures.swaps.clear();
-                return;
-            }
             const swaps = [...pictures.swaps];
             pictures.swaps.clear();
+            if (!deps.active()) return;
             for (const [image, src] of swaps) {
-                if (image.isConnected && (image.getAttribute('src') === image.dataset.ptThumb || thumbInfo(image.getAttribute('src') ?? ''))) {
-                    image.setAttribute('src', src);
-                    rememberPicture(image, src);
-                }
+                if (image.isConnected && image.dataset.ptThumb) putIn(image, src);
             }
         }));
     }), delay);
@@ -151,7 +149,9 @@ function thumbInfo(src: string): ThumbInfo | null {
 
 const animatedIndex = { ref: null as StCharacter[] | null, len: -1, map: new Map<string, string>() };
 
-function animatedPictureFor(file: string) {
+/** The animated picture of a character, when there is one and Animated pictures is on. */
+function animatedPictureFor({ type, file }: ThumbInfo) {
+    if (type !== 'avatar' || !deps.settings().animatedPictures) return null;
     const characters = deps.context().characters ?? [];
     if (animatedIndex.ref !== characters || animatedIndex.len !== characters.length) {
         animatedIndex.ref = characters;
@@ -178,25 +178,39 @@ function fullPictureUrl({ type, file }: ThumbInfo) {
     return type === 'persona' ? `/User Avatars/${encodeURIComponent(file)}` : `/characters/${encodeURIComponent(file)}`;
 }
 
-/** The original picture behind one of SillyTavern's thumbnails; any other address comes back as it is. */
+/** The original picture behind one of SillyTavern's thumbnails (the animated one, if there is one); any other address comes back as it is. */
 export function fullPicture(src: string | undefined) {
     const info = src ? thumbInfo(src) : null;
-    return info ? fullPictureUrl(info) : src;
+    return info ? animatedPictureFor(info) ?? fullPictureUrl(info) : src;
 }
 
-/** The original picture scaled to `width` pixels, as an object URL (made once per size, LRU-capped). */
+/** A character's picture at its full size, from its file. */
+export const characterPicture = (file: string) => animatedPictureFor({ type: 'avatar', file }) ?? fullPictureUrl({ type: 'avatar', file });
+
+/** The width and height written at the start of a PNG (every character card is one), without decoding it. */
+async function pngSize(blob: Blob) {
+    const view = new DataView(await blob.slice(0, 24).arrayBuffer());
+    return view.byteLength === 24 && view.getUint32(0) === 0x89504e47 ? { width: view.getUint32(16), height: view.getUint32(20) } : null;
+}
+
+/**
+ * The original picture `width` pixels wide, as an object URL (made once per size, the longest unused dropped). It is cut to the
+ * same shape as SillyTavern's thumbnail: made from the whole picture it was cropped differently in its frame, and seemed to
+ * jump or zoom each time it took the thumbnail's place.
+ */
 function sharpPicture(info: ThumbInfo, width: number): Promise<string> {
-    const key = `${info.type}|${info.file}|${width}`;
-    if (pictures.cache.has(key)) {
-        const hit = pictures.cache.get(key)!;
+    const key = `${fileKey(info)}|${width}`;
+    const hit = pictures.cache.get(key);
+    if (hit) {
         pictures.cache.delete(key);
         pictures.cache.set(key, hit);
-        return Promise.resolve(hit);
+        return Promise.resolve(hit.src);
     }
     if (pictures.pending.has(key)) return pictures.pending.get(key)!;
     const job = new Promise<string>((resolve, reject) => {
         pictures.queue.push(async () => {
             if (!deps.active() || !deps.settings().sharpPictures) {
+                pictures.pending.delete(key);
                 reject(new Error('cancelled'));
                 return;
             }
@@ -206,39 +220,36 @@ function sharpPicture(info: ThumbInfo, width: number): Promise<string> {
                 if (!response.ok) throw new Error(String(response.status));
                 const blob = await response.blob();
                 if (!deps.active() || !deps.settings().sharpPictures) throw new Error('cancelled');
+                const height = width / THUMB_RATIO;
+                const size = await pngSize(blob);
                 // Decoded straight at the size needed (the browser does it off the main thread); browsers without
                 // the option decode at full size and the canvas below scales it down.
+                const fill = size ? Math.max(width / size.width, height / size.height) : 1;
                 try {
-                    bitmap = await createImageBitmap(blob, { resizeWidth: width, resizeQuality: 'high' });
+                    bitmap = fill < 1 ? await createImageBitmap(blob, { resizeWidth: Math.ceil(size!.width * fill), resizeHeight: Math.ceil(size!.height * fill), resizeQuality: 'high' }) : await createImageBitmap(blob);
                 } catch {
                     bitmap = await createImageBitmap(blob);
                 }
-                const scale = Math.min(1, width / bitmap.width);
+                const cutW = Math.min(bitmap.width, bitmap.height * THUMB_RATIO);
+                const cutH = Math.min(bitmap.height, bitmap.width / THUMB_RATIO);
+                const scale = Math.min(1, width / cutW);
                 const canvas = document.createElement('canvas');
-                canvas.width = Math.round(bitmap.width * scale);
-                canvas.height = Math.round(bitmap.height * scale);
+                canvas.width = Math.round(cutW * scale);
+                canvas.height = Math.round(cutH * scale);
                 const context = canvas.getContext('2d');
                 if (!context) throw new Error('no 2d context');
                 context.imageSmoothingQuality = 'high';
-                context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                context.drawImage(bitmap, (bitmap.width - cutW) / 2, (bitmap.height - cutH) / 2, cutW, cutH, 0, 0, canvas.width, canvas.height);
                 const out = await new Promise<Blob | null>(done => canvas.toBlob(done, 'image/webp', 0.92));
-                if (!deps.active() || !deps.settings().sharpPictures) throw new Error('cancelled');
-                const url = URL.createObjectURL(out ?? blob);
+                if (!out || !deps.active() || !deps.settings().sharpPictures) throw new Error('cancelled');
+                const image = new Image();
+                image.src = URL.createObjectURL(out);
                 // Decoded now, off the main thread, so putting it in never holds up a frame.
-                try {
-                    const probe = new Image();
-                    probe.src = url;
-                    await probe.decode();
-                } catch {
-                    // Drawn as it is.
-                }
-                pictures.cache.set(key, url);
-                while (pictures.cache.size > PICTURE_CACHE_LIMIT) {
-                    const [oldKey, oldUrl] = pictures.cache.entries().next().value!;
-                    pictures.cache.delete(oldKey);
-                    URL.revokeObjectURL(oldUrl);
-                }
-                resolve(url);
+                await image.decode().catch(() => {});
+                pictures.cache.set(key, image);
+                if ((pictures.last.get(fileKey(info))?.width ?? 0) < width) pictures.last.set(fileKey(info), { url: image.src, width });
+                while (pictures.cache.size > PICTURE_CACHE_LIMIT) dropSharp(pictures.cache.keys().next().value!);
+                resolve(image.src);
             } catch (error) {
                 reject(error);
             } finally {
@@ -250,6 +261,16 @@ function sharpPicture(info: ThumbInfo, width: number): Promise<string> {
     });
     pictures.pending.set(key, job);
     return job;
+}
+
+/** One sharp picture less; nothing is offered it any more. */
+function dropSharp(key: string) {
+    const image = pictures.cache.get(key);
+    if (!image) return;
+    pictures.cache.delete(key);
+    const file = key.slice(0, key.lastIndexOf('|'));
+    if (pictures.last.get(file)?.url === image.src) pictures.last.delete(file);
+    URL.revokeObjectURL(image.src);
 }
 
 function pumpPictures() {
@@ -275,10 +296,18 @@ function upgradePicture(img: HTMLImageElement) {
         return;
     }
     if (thumbInfo(current)) img.dataset.ptThumb = current;
-    const animated = info.type === 'avatar' && deps.settings().animatedPictures ? animatedPictureFor(info.file) : null;
+    const animated = animatedPictureFor(info);
     if (animated) {
-        if (current !== animated) img.setAttribute('src', animated);
-        rememberPicture(img, animated);
+        const shown = (img.getBoundingClientRect().width || img.clientWidth) * (window.devicePixelRatio || 1);
+        if (!shown) return;
+        // A plain copy for the small round pictures, a larger one for cards.
+        movingPicture(animated, shown <= 200 ? 200 : 480, THUMB_RATIO).then(url => {
+            if (animatedPictureFor(info) === animated) swapPicture(img, url);
+        }).catch(() => {
+            // The file is gone, or the card came from someone else's SillyTavern: the still picture.
+            pictures.broken.add(animated);
+            upgradePicture(img);
+        });
         unwatchPicture(img);
         return;
     }
@@ -303,9 +332,9 @@ function upgradePicture(img: HTMLImageElement) {
         return;
     }
     const width = needed <= 200 ? 200 : needed <= 400 ? 400 : 640;
-    if (pictureSpot(img) === 'grid') pictures.gridWidth = width;
+    if (isGridCard(img)) pictures.gridWidth = width;
     sharpPicture(info, width).then(url => {
-        swapPicture(img, url);
+        if (img.getAttribute('src') !== url) swapPicture(img, url);
         unwatchPicture(img);
     }).catch(() => {});
 }
@@ -322,11 +351,11 @@ function onPictureError(event: Event) {
     const info = thumbInfo(img.dataset.ptThumb);
     if (!src || !info || src === img.dataset.ptThumb) return;
     event.stopImmediatePropagation();
-    if (src.startsWith('blob:')) pictures.noSharp.add(info.file);
+    const moving = movingOriginal(src);
+    if (moving) pictures.broken.add(moving);
+    else if (src.startsWith('blob:')) pictures.noSharp.add(info.file);
     else pictures.broken.add(src);
-    for (const map of [pictures.cache, pictures.last]) {
-        for (const [key, url] of map) if (url === src) map.delete(key);
-    }
+    for (const [key, image] of [...pictures.cache]) if (image.src === src) dropSharp(key);
     img.setAttribute('src', img.dataset.ptThumb);
 }
 
@@ -386,12 +415,11 @@ function prewarmGrid() {
     for (const img of [...document.querySelectorAll(CHARACTER_CARD_PICTURES)].slice(0, PREWARM_CARDS)) {
         const info = thumbInfo(img.getAttribute('src') ?? '');
         if (!info || pictures.noSharp.has(info.file)) continue;
-        if (info.type === 'avatar' && deps.settings().animatedPictures && animatedPictureFor(info.file)) continue;
+        if (animatedPictureFor(info)) continue;
         sharpPicture(info, width).then((url: string) => {
             if (!img.isConnected || !thumbInfo(img.getAttribute('src') ?? '') || img.getClientRects().length) return;
             img.dataset.ptThumb = img.getAttribute('src')!;
-            img.setAttribute('src', url);
-            rememberPicture(img, url);
+            putIn(img, url);
         }).catch(() => {});
     }
 }
@@ -423,7 +451,7 @@ function scanPictures(root: Document | Element = document) {
         if (info) {
             if (restoreKnownPicture(img)) continue;
             // Fast path: 40px chat avatars without an animated replacement need no IntersectionObserver at <= 2.65x DPR.
-            if (dpr <= 2.65 && img.closest(CHAT) && !(info.type === 'avatar' && deps.settings().animatedPictures && animatedPictureFor(info.file))) continue;
+            if (dpr <= 2.65 && img.closest(CHAT) && !animatedPictureFor(info)) continue;
             watchPicture(img);
         } else if (img.dataset.ptThumb) {
             watchPicture(img);
@@ -440,6 +468,7 @@ export function syncPictures() {
         document.removeEventListener('error', guarded.error, { capture: true });
         pictures.observer = null;
         pictures.seen = null;
+        if (!deps.active()) for (const stop of [...pictures.waiting]) stop();
         cancelPrewarm();
         pictures.gridWidth = 0;
         window.clearTimeout(pictures.timer);
@@ -454,7 +483,6 @@ export function syncPictures() {
         pictures.added.clear();
         pictures.near.clear();
         pictures.swaps.clear();
-        pictures.last.clear();
         // Put SillyTavern's own thumbnails back.
         for (const img of document.querySelectorAll('img[data-pt-thumb]')) {
             img.setAttribute('src', img.dataset.ptThumb!);
@@ -462,25 +490,23 @@ export function syncPictures() {
             delete img.dataset.ptWatched;
         }
         document.querySelectorAll('img[data-pt-watched]').forEach(img => delete img.dataset.ptWatched);
-        for (const url of pictures.cache.values()) URL.revokeObjectURL(url);
-        pictures.cache.clear();
+        for (const key of [...pictures.cache.keys()]) dropSharp(key);
+        dropMovingPictures();
         return;
     }
     if (!deps.settings().sharpPictures && pictures.cache.size) {
         pictures.queue.length = 0;
         for (const img of document.querySelectorAll('img[data-pt-thumb]')) {
-            if ((img.getAttribute('src') ?? '').startsWith('blob:')) img.setAttribute('src', img.dataset.ptThumb!);
+            const src = img.getAttribute('src') ?? '';
+            if (src.startsWith('blob:') && !movingOriginal(src)) img.setAttribute('src', img.dataset.ptThumb!);
         }
-        for (const [key, url] of pictures.last) if (url.startsWith('blob:')) pictures.last.delete(key);
-        for (const url of pictures.cache.values()) URL.revokeObjectURL(url);
-        pictures.cache.clear();
+        for (const key of [...pictures.cache.keys()]) dropSharp(key);
     }
     if (!deps.settings().animatedPictures) {
-        for (const [key, url] of pictures.last) if (!url.startsWith('blob:')) pictures.last.delete(key);
         for (const img of document.querySelectorAll('img[data-pt-thumb]')) {
-            const src = img.getAttribute('src') ?? '';
-            if (src && !src.startsWith('blob:') && src !== img.dataset.ptThumb) img.setAttribute('src', img.dataset.ptThumb!);
+            if (movingOriginal(img.getAttribute('src') ?? '')) img.setAttribute('src', img.dataset.ptThumb!);
         }
+        dropMovingPictures();
     }
     if (!pictures.seen) {
         // Only pictures that are (nearly) on screen are upgraded, so long lists stay light.
@@ -551,7 +577,7 @@ function refreshPicturesFor(file: string) {
     for (const img of document.querySelectorAll('img')) {
         const info = thumbInfo(img.getAttribute('src') ?? '') ?? (img.dataset.ptThumb ? thumbInfo(img.dataset.ptThumb) : null);
         if (info?.file !== file) continue;
-        if (!animatedPictureFor(file) && img.dataset.ptThumb) img.setAttribute('src', img.dataset.ptThumb);
+        if (!animatedPictureFor(info) && img.dataset.ptThumb) img.setAttribute('src', img.dataset.ptThumb);
         upgradePicture(img);
     }
     deps.shell()?.update();
@@ -615,30 +641,46 @@ async function uploadAnimatedFile(file: File, baseName: string | undefined) {
 /** A picture waiting for its new character to be created. */
 let pendingAnimated: { url: string; avatars: Set<string>; at: number; } | null = null;
 
-/**
- * SillyTavern's own picture picker (tap the character's picture). If the file
- * is animated, Pocket Tavern keeps the moving version next to the still card
- * picture SillyTavern saves; a still picture replaces any earlier animation.
- */
 function invalidateAvatarCache(avatar: string) {
     if (!avatar) return;
-    const needle = `|${avatar}|`;
-    const suffix = `|${avatar}`;
-    for (const [key, url] of pictures.cache) {
-        if (key.includes(needle)) {
-            pictures.cache.delete(key);
-            if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
-        }
-    }
-    for (const [key] of pictures.last) {
-        if (key.endsWith(suffix)) pictures.last.delete(key);
-    }
+    pictures.noSharp.delete(avatar);
+    for (const key of [...pictures.cache.keys()]) if (key.startsWith(`avatar|${avatar}|`)) dropSharp(key);
+    forgetLoaded(src => thumbInfo(src)?.file === avatar);
 }
 
+/** SillyTavern saved this character, after you placed its new picture. False when you did not, for ten minutes. */
+function savedCharacter(avatar: string): Promise<boolean> {
+    const { eventSource, eventTypes } = deps.context();
+    return new Promise(resolve => {
+        const done = (saved: boolean) => {
+            window.clearTimeout(timer);
+            pictures.waiting.delete(stop);
+            eventSource.removeListener(eventTypes.CHARACTER_EDITED, onSaved);
+            resolve(saved);
+        };
+        const stop = () => done(false);
+        const onSaved = safe(SOURCE, (event?: { detail?: { character?: StCharacter } }) => {
+            if (event?.detail?.character?.avatar === avatar) done(true);
+        });
+        const timer = window.setTimeout(safe(SOURCE, () => done(false)), 10 * 60 * 1000);
+        pictures.waiting.add(stop);
+        eventSource.on(eventTypes.CHARACTER_EDITED, onSaved);
+    });
+}
+
+/** Counts picks: only the last picture picked counts. */
+let picked = 0;
+
+/**
+ * SillyTavern's own picture picker (tap the character's picture). If the file is animated, Pocket Tavern keeps the moving
+ * version next to the still card picture SillyTavern saves; a still picture replaces any earlier animation. Both wait until
+ * SillyTavern has saved the still one: before that you are still placing it, or change your mind.
+ */
 export async function onAvatarPicked(event: Event) {
     if (!deps.active() || (event.target as HTMLInputElement | null)?.id !== 'add_avatar_button') return;
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
+    const pick = ++picked;
     const context = deps.context();
     const creating = deps.isShown(document.getElementById('name_div'));
     // Resolve the character currently shown in #form_create (works even when editing a card without opening its chat!).
@@ -647,60 +689,55 @@ export async function onAvatarPicked(event: Event) {
         ? null
         : ((shownAvatar && (context.characters ?? []).find(c => c?.avatar === shownAvatar))
             || (context.characterId !== undefined ? context.characters?.[context.characterId as number] : null));
-    if (character?.avatar) {
-        const avatar = character.avatar;
-        setTimeout(safe(SOURCE, () => {
+    const saved = character ? savedCharacter(character.avatar) : null;
+    if (character) {
+        const { avatar } = character;
+        const refresh = safe(SOURCE, () => {
+            if (!deps.active()) return;
             invalidateAvatarCache(avatar);
             refreshPicturesFor(avatar);
-        }), 1200);
+        });
+        // SillyTavern reads the new picture again right after it saved it.
+        void saved!.then(yes => { if (yes) window.setTimeout(refresh, 700); });
     }
     if (!deps.settings().animatedPictures) return;
-    let animated = false;
-    try {
-        animated = await isAnimatedImage(file);
-    } catch {
-        animated = false;
-    }
-    if (!animated) {
-        pendingAnimated = null;
-        // A still picture replaces the old animation (once SillyTavern has saved the new one).
-        if (character && animatedPictureFor(character.avatar)) {
-            const avatar = character.avatar;
-            setTimeout(safe(SOURCE, () => {
-                const idx = (deps.context().characters ?? []).findIndex(item => item.avatar === avatar);
-                if (idx !== -1) setAnimatedPicture(idx, '').catch(() => {});
-            }), 2500);
-        }
-        return;
-    }
-    if (file.size > 15 * 1024 * 1024) {
+    const animated = await isAnimatedImage(file).catch(() => false);
+    if (pick !== picked) return;
+    pendingAnimated = null;
+    if (animated && file.size > 15 * 1024 * 1024) {
         globalThis.toastr?.warning(t('That picture is too big to animate (over 15 MB); the still picture is used.'));
         return;
     }
-    try {
-        const url = await uploadAnimatedFile(file, character?.avatar ?? document.getElementById<HTMLInputElement>('character_name_pole')?.value);
-        if (character) {
-            const avatar = character.avatar;
-            const charName = character.name;
-            // Let SillyTavern finish saving the still picture first, so the two saves don't collide.
-            setTimeout(safe(SOURCE, async () => {
-                try {
-                    const idx = (deps.context().characters ?? []).findIndex(item => item.avatar === avatar);
-                    if (idx === -1) return;
-                    await setAnimatedPicture(idx, url);
-                    globalThis.toastr?.success(t('Animated picture set for {name}.', { name: charName }));
-                } catch (err) {
-                    console.warn(LOG, 'Animated picture save failed', err);
-                }
-            }), 2500);
-        } else {
-            pendingAnimated = { url, avatars: new Set((context.characters ?? []).map(item => item.avatar)), at: Date.now() };
-        }
-    } catch (error) {
+    const upload = (name: string | undefined) => uploadAnimatedFile(file, name).catch((error: unknown) => {
         console.warn(LOG, 'Animated picture upload failed', error);
         globalThis.toastr?.error(t('Could not save the animated picture; the still picture is used.'));
+        return null;
+    });
+    if (!character) {
+        if (!animated) return;
+        const avatars = new Set((context.characters ?? []).map(item => item.avatar));
+        const url = await upload(document.getElementById<HTMLInputElement>('character_name_pole')?.value);
+        if (url && pick === picked) pendingAnimated = { url, avatars, at: Date.now() };
+        return;
+    }
+    const { avatar, name } = character;
+    // A still picture replaces the old animation.
+    if (!animated && !animatedIndexed(avatar)) return;
+    if (!await saved || !deps.active()) return;
+    const url = animated ? await upload(avatar) : '';
+    if (url === null) return;
+    const index = (deps.context().characters ?? []).findIndex(item => item.avatar === avatar);
+    if (index === -1) return;
+    try {
+        await setAnimatedPicture(index, url);
+        if (url) globalThis.toastr?.success(t('Animated picture set for {name}.', { name }));
+    } catch (error) {
+        console.warn(LOG, 'Animated picture save failed', error);
     }
 }
+
+/** Whether the card has an animated picture, even one that does not load. */
+const animatedIndexed = (avatar: string) => !!deps.context().characters?.find(item => item.avatar === avatar)?.data?.extensions?.[GIF_KEY];
 
 /** After a new character is created, give it the animated picture it was created with. */
 export function applyPendingAnimated() {

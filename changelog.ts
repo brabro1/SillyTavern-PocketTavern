@@ -3,11 +3,11 @@ export const CHANGES = [
     {
         version: '4.0.1',
         items: [
-            "On a computer, the panel beside the chat stays open when you open a chat. On a phone, the last row of a page is never behind the tabs.",
-            "Arabic has new, clear letters and runs right to left on every page. Arabic and English can share a chat, each paragraph its own way.",
-            "In TauriTavern, its Agent and Formatting each have a page: on a phone both are under AI, and on a computer both are in the menu.",
-            "Prompts is in + in the message box: turn your preset's prompts on and off, then go back to the chat. Settings → Pocket Tavern can put a button for it at the top of every chat.",
-            "A message's ⋯ has Memory Books' scene marks, and the buttons on a message stay in one tidy row.",
+            "Chats open much faster, even long ones with many regex scripts: the newest messages show first, and older ones come as you scroll up. Going back to Chats is quick too.",
+            "Settings → About → Older versions has every version of Pocket Tavern. Pick one, and come back whenever you like. Your chats, characters and settings stay.",
+            "Character pictures no longer change their size or crop for a moment, and animated ones play smoothly everywhere.",
+            "Arabic has new, clear letters and runs right to left on every page. In TauriTavern, its Agent and Formatting each have a page.",
+            "Prompts is in + in the message box. On a computer, the panel beside the chat stays open. On a phone, the last row of a page is never behind the tabs.",
         ],
     },
     {

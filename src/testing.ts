@@ -33,3 +33,4 @@ export * as syncCrypto from './features/sync/crypto.ts';
 export * as pictures from './features/pictures.ts';
 export * as settingMap from './core/setting-map.ts';
 export * as pages from './shell/pages.ts';
+export * as chatsHome from './shell/chats-home.ts';

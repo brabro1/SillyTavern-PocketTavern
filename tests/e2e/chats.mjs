@@ -12,6 +12,7 @@ mkdirSync(OUT, { recursive: true });
 const safari = process.env.ENGINE === 'webkit';
 const browser = await (safari ? webkit.launch() : chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined }));
 let failed = 0;
+const TESTING = '/scripts/extensions/third-party/SillyTavern-PocketTavern/dist/testing.js';
 
 async function step(name, fn) {
     try {
@@ -732,6 +733,107 @@ const home = document.getElementById('pt-home');
                 await page.evaluate(() => {
                     document.documentElement.style.removeProperty('height');
                     document.querySelector('.pt-tab[data-tab="chat"]').click();
+                });
+            }
+        });
+
+        await step('a long chat opens with its newest messages, the older ones come as you scroll up, and what you read stays in place', async () => {
+            const long = await page.evaluate(async id => {
+                const script = await import('/script.js');
+                const context = SillyTavern.getContext();
+                await context.selectCharacterById(String(id));
+                await new Promise(resolve => setTimeout(resolve, 800));
+                await script.doNewChat();
+                await new Promise(resolve => setTimeout(resolve, 800));
+                const chat = SillyTavern.getContext().chat;
+                for (let i = 0; i < 140; i++) chat.push({ name: i % 2 ? 'Seraphina' : context.name1, is_user: i % 2 === 0, is_system: false, send_date: new Date(Date.now() - (140 - i) * 60000).toISOString(), mes: `Line ${i} of a long story. ${'The path goes on under the trees. '.repeat(3 + i % 7)}`, extra: {} });
+                await SillyTavern.getContext().saveChat();
+                return { file: SillyTavern.getContext().getCurrentChatId(), avatar: context.characters[id].avatar, own: context.powerUserSettings.chat_truncation };
+            }, made.id);
+            const open = file => page.evaluate(async ({ file, avatar, url }) => { await (await import(url)).chatsHome.openChatFile({ file_name: file, avatar }); }, { file, avatar: long.avatar, url: TESTING });
+            try {
+                await page.evaluate(() => { SillyTavern.getContext().powerUserSettings.chat_truncation = 100; });
+                await open(made.files[0]);
+                await waitFor(page, 'the short chat', file => SillyTavern.getContext().getCurrentChatId?.() === file, made.files[0]);
+                await page.evaluate(() => { window.__ptDrawn = new Promise(resolve => { const see = new MutationObserver(() => { const n = document.querySelectorAll('#chat > .mes').length; if (n && SillyTavern.getContext().chat.length > 100) { see.disconnect(); resolve(n); } }); see.observe(document.getElementById('chat'), { childList: true }); }); });
+                await open(long.file);
+                await waitFor(page, 'the long chat', file => SillyTavern.getContext().getCurrentChatId?.() === file && document.querySelector('#chat > .mes.last_mes'), long.file);
+                const first = await page.evaluate(async () => ({ drawn: await window.__ptDrawn, set: SillyTavern.getContext().powerUserSettings.chat_truncation, last: document.querySelector('#chat > .mes.last_mes').textContent.includes('Line 139'), more: !!document.getElementById('show_more_messages'), tauri: '__TAURITAVERN__' in window }));
+                if (first.set !== 100 || !first.last) throw new Error(JSON.stringify(first));
+                // TauriTavern's Chat DOM Virtualization draws a part of a chat by itself.
+                if (!first.more && first.tauri) return;
+                if (first.drawn > 40) throw new Error(`drew ${first.drawn} messages at once`);
+                await page.waitForTimeout(1200);
+                const worst = await page.evaluate(async () => {
+                    const chat = document.getElementById('chat');
+                    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+                    chat.dispatchEvent(new WheelEvent('wheel'));
+                    let worst = 0;
+                    for (let i = 0; i < 100; i++) {
+                        const top = chat.getBoundingClientRect().top;
+                        const read = [...chat.querySelectorAll(':scope > .mes')].find(mes => mes.getBoundingClientRect().bottom > top + 5);
+                        const at = read.getBoundingClientRect().top;
+                        const from = chat.scrollTop;
+                        chat.scrollTop = from - 60;
+                        const did = from - chat.scrollTop;
+                        await frame();
+                        await frame();
+                        worst = Math.max(worst, Math.abs(read.getBoundingClientRect().top - at - did));
+                    }
+                    return Math.round(worst);
+                });
+                // Safari's engine does not hold a chat in place by itself, and may miss by a line.
+                if (worst > (safari ? 60 : 4)) throw new Error(`the text moved by ${worst}px`);
+                for (let i = 0; i < 60 && await page.evaluate(() => document.getElementById('chat').hasAttribute('data-pt-older')); i++) {
+                    await page.evaluate(() => { document.getElementById('chat').scrollTop = 0; });
+                    await page.waitForTimeout(150);
+                }
+                const end = await page.evaluate(() => ({ shown: document.querySelectorAll('#chat > .mes').length, more: !!document.getElementById('show_more_messages')?.checkVisibility(), set: SillyTavern.getContext().powerUserSettings.chat_truncation }));
+                if (end.shown !== 100 || !end.more || end.set !== 100) throw new Error(`at the top: ${JSON.stringify(end)}`);
+            } finally {
+                await page.evaluate(async ({ id, long }) => {
+                    SillyTavern.getContext().powerUserSettings.chat_truncation = long.own;
+                    document.getElementById('option_close_chat')?.click();
+                    await new Promise(resolve => setTimeout(resolve, 1500));
+                    await (await import('/script.js')).deleteCharacterChatByName(String(id), long.file);
+                }, { id: made.id, long });
+            }
+        });
+
+        await step('opening an older chat loads that chat only, and one deleted elsewhere is not made again', async () => {
+            const { avatar, other } = await page.evaluate(id => {
+                const { characters } = SillyTavern.getContext();
+                return { avatar: characters[id].avatar, other: characters[id].chat };
+            }, made.id);
+            const file = made.files.find(name => name !== other);
+            await page.evaluate(() => {
+                window.__ptAsked = [];
+                window.__ptFetch = window.fetch;
+                window.fetch = function (url, options) {
+                    if (/\/api\/(chats\/get|chats\/recent)$/.test(String(url?.url ?? url))) window.__ptAsked.push({ url: String(url?.url ?? url), body: JSON.parse(String(options?.body ?? '{}')) });
+                    return window.__ptFetch.apply(this, arguments);
+                };
+            });
+            try {
+                const openIt = name => page.evaluate(async ({ name, avatar, url }) => (await import(url)).chatsHome.openChatFile({ file_name: name, avatar }), { name, avatar, url: TESTING });
+                await openIt(file);
+                await waitFor(page, 'the older chat', name => SillyTavern.getContext().getCurrentChatId?.() === name, file);
+                const loads = await page.evaluate(() => window.__ptAsked.filter(item => item.url.endsWith('/get')).map(item => item.body.file_name));
+                // TauriTavern reads a chat without asking a server.
+                if (!await page.evaluate(() => '__TAURITAVERN__' in window) && (loads.length !== 1 || !String(loads[0]).startsWith(file))) throw new Error(`loaded ${JSON.stringify(loads)}`);
+
+                if (await openIt('PT no such chat') !== false) throw new Error('a chat that is gone was opened');
+                const after = await page.evaluate(() => ({ open: SillyTavern.getContext().getCurrentChatId?.(), told: document.querySelector('.toast-message')?.textContent ?? '' }));
+                if (after.open !== file || !after.told.includes('no longer here')) throw new Error(JSON.stringify(after));
+
+                // Back in Chats, only the newest chats are asked for.
+                await page.evaluate(() => { document.getElementById('option_close_chat')?.click(); });
+                await waitFor(page, 'the newest chats were asked for', () => window.__ptAsked.some(item => item.url.endsWith('/recent') && item.body.max <= 20));
+            } finally {
+                await page.evaluate(() => {
+                    window.fetch = window.__ptFetch;
+                    delete window.__ptFetch;
+                    delete window.__ptAsked;
                 });
             }
         });

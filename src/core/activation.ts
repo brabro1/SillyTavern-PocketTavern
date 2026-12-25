@@ -5,6 +5,7 @@ import { startPopupWatch } from '../st/popup-watch.ts';
 import { applyLayout, IS_IOS, keyboardUp, watchLayout } from '../shell/layout.ts';
 import { followViewport } from '../shell/overlay.ts';
 import { watchChatLoading } from '../features/chat-loading.ts';
+import { watchNewestFirst } from '../features/newest-first.ts';
 import { cancelSwipe, foldLongMessages, markSingleVersions, onSwipeEnd, onSwipeMove, onSwipeStart, onSwipedEvent, syncDeleteMode, syncJumpButton, syncTypingIndicator, updateJump } from '../views/messages.ts';
 import { syncCharAccent } from '../features/char-accent.ts';
 import { syncChatCover } from '../features/chat-cover.ts';
@@ -420,6 +421,8 @@ let stopPopupWatch: (() => void) | null = null;
 let stopViewportFollow: (() => void) | null = null;
 /** Placeholder messages while a chat loads (src/features/chat-loading.ts). */
 export let chatLoading: ReturnType<typeof watchChatLoading> | null = null;
+/** A chat opens with its newest messages (src/features/newest-first.ts). */
+export let newestFirst: ReturnType<typeof watchNewestFirst> | null = null;
 
 export function applyState() {
     const next = shouldBeActive();
@@ -433,6 +436,7 @@ export function applyState() {
         startObserver();
         stopPopupWatch ??= startPopupWatch();
         chatLoading ??= watchChatLoading(() => ctx().getCurrentChatId?.() !== undefined);
+        newestFirst ??= watchNewestFirst({ context: ctx, settings: () => settings, generating: () => extras.generating });
         // A SillyTavern theme saved from an older version (or changed in SillyTavern since) gets its current values.
         if (changed && String(settings.theme).startsWith('st:')) loadSillyTavernThemes();
         // Kept running while on: adding and removing its page-wide variables for every sheet restyled the whole page twice.
@@ -443,6 +447,8 @@ export function applyState() {
         stopPopupWatch = null;
         chatLoading?.stop();
         chatLoading = null;
+        newestFirst?.stop();
+        newestFirst = null;
         closeSheet(true);
         closeFullscreenEditor();
         dropFirstStart();

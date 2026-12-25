@@ -15,7 +15,7 @@ import { syncChatCover } from '../features/chat-cover.ts';
 import { reconcilePinsOnDelete, syncPinnedMarks } from '../features/message-pins.ts';
 import { refreshAiPage, syncPresetTabs } from '../st/ai.ts';
 import { clearCharacterChatsCache, onCardPeekPress, onCharacterTap, onExportClick } from '../st/characters.ts';
-import { chatClosed, chatsHome, endStartWindow, fadeInChat, markChatsChanged, refreshChatsHome, syncChatsHome } from '../shell/chats-home.ts';
+import { chatClosed, chatsHome, endStartWindow, fadeInChat, forgetChat, markChatsChanged, refreshChatsHome, syncChatsHome } from '../shell/chats-home.ts';
 import { currentShell } from '../shell/app-shell.ts';
 import { closePages, currentPageId } from '../shell/pages.ts';
 import { onPopState } from '../shell/history.ts';
@@ -38,10 +38,11 @@ import { buildSettings, extnav, maybeShowDesktopNotice, maybeShowWhatsNew } from
 import { offerFirstStart, refreshFirstStart } from '../shell/first-start.ts';
 import { active, ctx, EXTENSION_ROOT, isWide, loadSettings, LOG, setPaused, settings, shouldBeActive } from './state.ts';
 import { HOTSWAP_ENABLED } from '../st/selectors.ts';
-import { applyState, chatLoading, onGenerating, onScreenChange, onStrayScroll, scheduleIosViewport, setFeatureClasses, syncConnectionBanner, syncIosViewport } from './activation.ts';
+import { applyState, chatLoading, newestFirst, onGenerating, onScreenChange, onStrayScroll, scheduleIosViewport, setFeatureClasses, syncConnectionBanner, syncIosViewport } from './activation.ts';
 import { setupAiScreenHelpers, setupCharacterScreens, setupCompat, setupFeatures, setupLorebookHelpers, setupMessageView, setupPersonaScreens, setupSettingsHelpers, setupStart } from './wiring.ts';
 import { refreshStory, registerOwnPages } from './own-pages.ts';
 import { preloadExtensions } from './preload.ts';
+import { olderVersion, stepAside, takeBackSettings } from '../features/older-versions.ts';
 import { EXTENSION_NAME } from './root.ts';
 import { endEarly, startEarly } from '../shell/early.ts';
 import { safe } from './lifecycle.ts';
@@ -77,6 +78,13 @@ function init() {
         console.info(LOG, 'Stylesheet is not loaded (hook-only import); skipping activation.');
         return;
     }
+    if (olderVersion) {
+        console.info(LOG, `Version ${olderVersion} runs instead; this one waits.`);
+        setLocale(ctx().getCurrentLocale?.() ?? navigator.language);
+        stepAside(styleLink);
+        return;
+    }
+    takeBackSettings();
     preloadExtensions(disabled).catch(() => {});
     loadSettings();
     setupSettingsHelpers();
@@ -198,6 +206,7 @@ function init() {
         if (ctx().getCurrentChatId?.() === undefined) {
             chatClosed();
         }
+        newestFirst?.chatChanged();
         setTimeout(safe(SOURCE, () => syncChatsHome()), 0);
         const context = ctx();
         // A group chat has no CHAT_LOADED: SillyTavern says it changed once its messages are in, even when there are none.
@@ -231,15 +240,16 @@ function init() {
     for (const name of ['CHAT_DELETED', 'GROUP_CHAT_DELETED']) if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, (file?: string) => { if (file) talkMoved(chatOf(file), ''); }));
     eventSource?.on?.(event_types.CHAT_CHANGED, safe(SOURCE, (id?: string) => { if (topicNow().id !== id) redrawTalk(); }));
     for (const name of ['CHAT_DELETED', 'GROUP_CHAT_DELETED', 'CHAT_RENAMED', 'CHAT_CREATED']) {
-        if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, () => {
+        if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, (what?: string | { oldFileName?: string }) => {
             clearCharacterChatsCache();
-            markChatsChanged();
+            if (name === 'CHAT_CREATED') markChatsChanged();
+            else forgetChat(typeof what === 'string' ? what : what?.oldFileName);
             refreshChatsHome();
         }));
     }
     // What a chat's row shows changed; Chats asks the server again when it is next drawn.
     for (const name of ['MESSAGE_SENT', 'MESSAGE_RECEIVED', 'MESSAGE_EDITED', 'MESSAGE_DELETED', 'MESSAGE_SWIPED', 'CHARACTER_DELETED', 'CHARACTER_RENAMED', 'GROUP_UPDATED']) {
-        if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, markChatsChanged));
+        if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, () => markChatsChanged(name === 'CHARACTER_RENAMED')));
     }
     // Voice input belongs to the message box, which stays when SillyTavern reloads the same chat: only a switch ends it.
     let voiceChatKey: string | null = null;

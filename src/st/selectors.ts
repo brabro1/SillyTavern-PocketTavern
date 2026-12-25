@@ -46,6 +46,10 @@ export const CHARACTER_POPUP_CLOSE = '#character_cross';
 
 /** The chat's scroll container; SillyTavern empties it when a chat loads. */
 export const CHAT = '#chat';
+/** The left half of the Extensions page, where extensions put their settings. */
+export const EXTENSIONS_BLOCKS = '#extensions_settings';
+/** SillyTavern's "Show more messages", at the top of a chat with older messages it has not drawn. */
+export const SHOW_MORE = '#chat #show_more_messages';
 /** A message of the story: not one of SillyTavern's own notes. */
 export const STORY_MESSAGE = '.mes[mesid]:not([is_system="true"])';
 /** The last reply's next version; past the last one SillyTavern writes a new one. */

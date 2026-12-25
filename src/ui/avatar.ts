@@ -10,6 +10,26 @@ export function nameHue(name: string) {
     return hash % 360;
 }
 
+/**
+ * Pictures loaded before, kept so that the same one drawn again (a page opens, a list is drawn anew) is there in the same
+ * frame. Otherwise the browser loads it once more, and every opening shows empty circles that fill a moment later.
+ */
+const loaded = new Map<string, HTMLImageElement>();
+const LOADED = 300;
+
+function keepLoaded(src: string) {
+    if (loaded.has(src)) return;
+    const copy = new Image();
+    copy.src = src;
+    loaded.set(src, copy);
+    if (loaded.size > LOADED) loaded.delete(loaded.keys().next().value!);
+}
+
+/** Pictures that changed are loaded anew. */
+export function forgetLoaded(gone: (src: string) => boolean) {
+    for (const src of [...loaded.keys()]) if (gone(src)) loaded.delete(src);
+}
+
 const initialOf = (name: string) => [...String(name).trim()][0]?.toLocaleUpperCase() ?? '?';
 
 /**
@@ -29,8 +49,10 @@ export function avatar({ name, src, size = 40 }: { name: string; src?: string; s
         showInitial();
         return box;
     }
-    const img = h('img', { class: 'pt-avatar-img', src, alt: String(name), loading: 'lazy', decoding: 'async' });
+    const known = loaded.has(src);
+    const img = h('img', { class: 'pt-avatar-img', src, alt: String(name), loading: known ? 'eager' : 'lazy', decoding: known ? 'sync' : 'async' });
     img.addEventListener('error', showInitial, { once: true });
+    if (!known) img.addEventListener('load', () => { if (img.getAttribute('src') === src) keepLoaded(src); }, { once: true });
     box.append(img);
     return box;
 }

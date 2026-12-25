@@ -317,10 +317,74 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             const about = await page.evaluate(() => ({ version: document.querySelector('#pt-page .pt-about-version')?.textContent, titles: [...document.querySelectorAll('#pt-page .pt-list-row-title')].map(node => node.textContent) }));
             if (about.version !== `v${VERSION}`) throw new Error(JSON.stringify(about));
             const tauri = await page.evaluate(() => '__TAURITAVERN__' in window);
-            for (const title of ["What's new", 'Update Pocket Tavern', ...(tauri ? [] : ['SillyTavern updates']), 'Guide', 'GitHub', 'Report a problem']) {
+            for (const title of ["What's new", 'Update Pocket Tavern', 'Older versions', ...(tauri ? [] : ['SillyTavern updates']), 'Guide', 'GitHub', 'Report a problem']) {
                 if (!about.titles.includes(title)) throw new Error(`no ${title}: ${JSON.stringify(about.titles)}`);
             }
             await back(page, phone);
+        });
+
+        await step('About → Older versions: every version, a question first, then this one steps aside and comes back as it was', async () => {
+            // A visit of its own: SillyTavern's answers about extensions are played here, so nothing is downloaded or installed.
+            const visit = await context.newPage();
+            const tauri = await page.evaluate(() => '__TAURITAVERN__' in window);
+            let installed = '';
+            const asked = [];
+            let stored = null;
+            await visit.route('**/api/extensions/install', async route => {
+                const body = route.request().postDataJSON();
+                asked.push(body);
+                installed = body.branch;
+                await route.fulfill({ json: { version: installed, author: '', display_name: '', extensionPath: '' } });
+            });
+            await visit.route('**/api/extensions/delete', async route => {
+                const was = installed;
+                installed = '';
+                await route.fulfill(was ? { body: 'ok' } : { status: 404, body: 'none' });
+            });
+            await visit.route('**/api/extensions/discover', async route => {
+                const list = await (await route.fetch()).json();
+                await route.fulfill({ json: installed ? [...list, { type: 'local', name: 'third-party/PocketTavern-Versions' }] : list });
+            });
+            await visit.route('**/third-party/PocketTavern-Versions/manifest.json', route => route.fulfill({ json: { display_name: 'Pocket Tavern', version: installed, author: '', loading_order: 1, requires: [], optional: [], js: 'index.js' } }));
+            await visit.route('**/third-party/PocketTavern-Versions/index.js', route => route.fulfill({ contentType: 'text/javascript', body: "document.documentElement.dataset.ptOlder = '1'; const s = SillyTavern.getContext().extensionSettings; s.mobileUI = { theme: 'changed by the older one' };" }));
+            // What is saved stays in this visit.
+            await visit.route('**/api/settings/save', async route => { stored = route.request().postData(); await route.fulfill({ json: { result: 'ok' } }); });
+            await visit.route('**/api/settings/get', async route => {
+                const answer = await (await route.fetch()).json();
+                await route.fulfill({ json: stored ? { ...answer, settings: stored } : answer });
+            });
+            const mine = () => visit.evaluate(() => JSON.stringify(SillyTavern.getContext().extensionSettings.mobileUI));
+            try {
+                await visit.goto(ST_URL, { waitUntil: 'domcontentloaded' });
+                await waitFor(visit, 'ready', () => document.documentElement.classList.contains('pt-on') && SillyTavern.getContext().characters.length && !document.querySelector('.splash-screen'), null, 60000);
+                await visit.waitForTimeout(3000);
+                await openSettings(visit);
+                await openOwn(visit, 'About', 'pt-about');
+                await openOwn(visit, 'Older versions', 'pt-versions');
+                await visit.screenshot({ path: `${OUT}/${layout}-older-versions.png` });
+                const versions = await visit.evaluate(rowTitles);
+                if (versions.length < 69 || versions.at(-1) !== '1.0.0' || versions.includes(VERSION)) throw new Error(`the list: ${versions.length}, last ${versions.at(-1)}`);
+                // TauriTavern answers these questions itself, inside the page: its own check is done by hand (docs/development.md).
+                if (tauri) return;
+                const before = await mine();
+                await visit.evaluate(tapRow, '2.10.0');
+                await waitFor(visit, 'the question', () => !!document.querySelector('dialog[open] .popup-button-ok'));
+                await visit.screenshot({ path: `${OUT}/${layout}-older-question.png` });
+                if (asked.length) throw new Error('it was installed before the question was answered');
+                await Promise.all([visit.waitForEvent('framenavigated', { timeout: 20000 }), visit.click('dialog[open] .popup-button-ok')]);
+                await waitFor(visit, 'the older one runs', () => document.documentElement?.dataset.ptOlder === '1' && !!document.getElementById('pt-older-version'), null, 60000);
+                if (asked[0]?.branch !== '2.10.0' || asked[0].global) throw new Error(JSON.stringify(asked));
+                const aside = await visit.evaluate(() => ({ on: document.documentElement.classList.contains('pt-on'), own: document.querySelectorAll('#pt-tabbar, #pt-appbar, #pt-home').length, says: document.getElementById('pt-older-version').textContent }));
+                if (aside.on || aside.own || !aside.says.includes('2.10.0')) throw new Error(JSON.stringify(aside));
+                await visit.evaluate(() => document.querySelector('#pt-older-version .inline-drawer-toggle').click());
+                await waitFor(visit, 'the note that says how to come back is out of the way', () => ![...document.querySelectorAll('.toast-message')].some(note => note.textContent.includes('To come back')));
+                await Promise.all([visit.waitForEvent('framenavigated', { timeout: 20000 }), visit.evaluate(() => document.querySelector('#pt-older-version .menu_button').click())]);
+                await waitFor(visit, 'this one is back', () => document.documentElement?.classList.contains('pt-on') && SillyTavern.getContext().characters.length && !document.querySelector('.splash-screen'), null, 60000);
+                if (await mine() !== before) throw new Error('its settings are not as they were');
+                if (await visit.evaluate(() => 'mobileUI_newest' in SillyTavern.getContext().extensionSettings)) throw new Error('the kept settings were left behind');
+            } finally {
+                await visit.close();
+            }
         });
 
         await step('inside TauriTavern: its own settings have a row, and About leaves out what that app does itself', async () => {

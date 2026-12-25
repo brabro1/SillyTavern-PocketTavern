@@ -1,7 +1,7 @@
 // The Characters place (DESIGN.md → Cards → Character card; Key screens → Character page and editor), on a
 // phone and on desktop: SillyTavern's list as a grid of picture cards, a character's page
 // (nothing changes until you pick something), its ⋯, Edit without opening the chat, and Back. It changes
-// no character. Test SillyTavern only.
+// no character for good. Test SillyTavern only.
 //   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node e2e/characters.mjs
 import { chromium, devices } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -11,6 +11,8 @@ const OUT = 'results/characters';
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
 let failed = 0;
+/** A small GIF of three pictures, 90×60. */
+const GIF = 'R0lGODlhWgA8AIEAAMg8PDx4yAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAWgA8AAAIrgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmzhz6tzpMYDPn0CDCuWZUKjRo0QRHl0KNOlBplCdGoTKVGpBqkutEsSKVKtArka9fgUbVCwAsmXFom2qdq1Ps27ftnULN25dunPX3tWbF+1ev33Jmh1MuLDhw4gTK17MuLHjx5AjS55MubLlyx4DAgAh+QQBCgACACwAABQAMwAVAIHIPDw8eMgAAAAAAAAIgAABCBxIsKBBAQgTJgzAsKHDhxANSpyosCLEixgnaiRYUSHGjw43iuy4ECRIkRtJIjR5EiVFlSw/unxJMmbGmQdh2oyIs6BKATt59hz4M+jDoRx1GmWIlKjSpU0FFl3KNOpUqlEBXIVq9anRrFu/dq1JNQBYr0HPksU6tmPZAAEBACH5BAEKAAIALB4AFAAzABUAgcg8PDx4yAAAAAAAAAiAAAEIHEiwoEEBCBMmDMCwocOHEA1KnKiwIsSLGCdqJFhRIcaPDjeK7LgQJEiRG0kiNHkSJUWVLD+6fEkyZsaZB2HajIizoEoBO3n2HPgz6MOhHHUaZYiUqNKlTQUWXco06lSqUQFchWr1qdGsW792rUk1AFivQc+SxTq2Y9kAAQEAOw==';
 
 async function step(name, fn) {
     try {
@@ -455,6 +457,108 @@ for (const layout of (process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'des
             await waitFor(page, "back on Seraphina's page", () => document.getElementById('pt-page')?.dataset.page === 'pt-character' && !document.documentElement.classList.contains('pt-card-peek'));
             await page.locator('#pt-appbar .pt-ab-back').click();
             await waitFor(page, 'the list', () => !document.getElementById('pt-page') && document.documentElement.dataset.ptPage === 'rightNavHolder');
+        });
+
+        await step('a wide picture keeps one crop, small or sharp, and is there straight away the next time', async () => {
+            if (!phone) return;
+            const avatar = await page.evaluate(async () => {
+                const st = await import('/script.js');
+                const canvas = Object.assign(document.createElement('canvas'), { width: 900, height: 500 });
+                const draw = canvas.getContext('2d');
+                draw.fillStyle = '#364';
+                draw.fillRect(0, 0, 900, 500);
+                draw.fillStyle = '#fc6';
+                draw.fillRect(400, 200, 100, 100);
+                const form = new FormData();
+                form.append('ch_name', 'PT Wide');
+                form.append('first_mes', 'Hello.');
+                form.append('avatar', new File([await new Promise(done => canvas.toBlob(done, 'image/png'))], 'wide.png', { type: 'image/png' }));
+                const headers = SillyTavern.getContext().getRequestHeaders({ omitContentType: true });
+                delete headers['Content-Type'];
+                const made = (await (await fetch('/api/characters/create', { method: 'POST', headers, body: form })).text()).trim();
+                await st.getCharacters();
+                return made;
+            });
+            try {
+                const card = () => [...document.querySelectorAll('#rm_print_characters_block .character_select')].find(entry => entry.querySelector('.ch_name')?.textContent.trim() === 'PT Wide')?.querySelector('img');
+                await page.evaluate(find => { eval(`(${find})`)()?.scrollIntoView({ block: 'center' }); }, card.toString());
+                await waitFor(page, 'their sharp picture', find => { const img = eval(`(${find})`)(); return img?.getAttribute('src').startsWith('blob:') && img.complete && img.naturalWidth > 0; }, card.toString(), 12000);
+                const shape = await page.evaluate(find => { const img = eval(`(${find})`)(); return img.naturalWidth / img.naturalHeight; }, card.toString());
+                if (Math.abs(shape - 2 / 3) > 0.02) throw new Error(`the sharp picture is ${shape.toFixed(2)} wide for its height, SillyTavern's is 0.67`);
+                // SillyTavern draws the list again with its small pictures: the sharp one is back before that is on the screen.
+                const seen = await page.evaluate(async find => {
+                    const picture = eval(`(${find})`);
+                    await (await import('/script.js')).printCharacters(true);
+                    const seen = [];
+                    for (let i = 0; i < 12; i++) {
+                        await new Promise(resolve => requestAnimationFrame(() => { const port = new MessageChannel(); port.port1.onmessage = resolve; port.port2.postMessage(0); }));
+                        const src = picture()?.getAttribute('src');
+                        if (src) seen.push(src.slice(0, 5));
+                    }
+                    return seen;
+                }, card.toString());
+                if (!seen.length || seen.some(src => src !== 'blob:')) throw new Error(`frames after the list was drawn again: ${seen.join(' ')}`);
+            } finally {
+                await page.evaluate(async avatar => {
+                    const st = await import('/script.js');
+                    await fetch('/api/characters/delete', { method: 'POST', headers: st.getRequestHeaders(), body: JSON.stringify({ avatar_url: avatar, delete_chats: true }) });
+                    await st.getCharacters();
+                }, avatar);
+            }
+        });
+
+        await step('an animated picture is set once SillyTavern has saved the still one, and plays from a small copy', async () => {
+            const kept = await page.evaluate(() => SillyTavern.getContext().characters.find(character => character.name === 'Seraphina').data?.extensions?.pt_animated_avatar ?? '');
+            await page.evaluate(tapCharacter, 'Seraphina');
+            await waitFor(page, 'the page', () => document.getElementById('pt-page')?.dataset.page === 'pt-character');
+            await page.locator('#pt-page .pt-character-actions .pt-button', { hasText: 'Edit' }).click();
+            await waitFor(page, 'their card', () => document.getElementById('character_name_pole')?.value === 'Seraphina' && document.documentElement.classList.contains('pt-card-peek'));
+            let file = '';
+            try {
+                const early = await page.evaluate(async gif => {
+                    const testing = await import('/scripts/extensions/third-party/SillyTavern-PocketTavern/dist/testing.js');
+                    const bytes = Uint8Array.from(atob(gif), letter => letter.charCodeAt(0));
+                    void testing.pictures.onAvatarPicked({ target: { id: 'add_avatar_button', files: [new File([bytes], 'pt-moving.gif', { type: 'image/gif' })] } });
+                    await new Promise(done => setTimeout(done, 700));
+                    const mine = () => SillyTavern.getContext().characters.find(character => character.name === 'Seraphina');
+                    const early = mine().data?.extensions?.pt_animated_avatar ?? '';
+                    // What SillyTavern says after it saved the picture you placed.
+                    const { eventSource, eventTypes } = SillyTavern.getContext();
+                    await eventSource.emit(eventTypes.CHARACTER_EDITED, { detail: { id: SillyTavern.getContext().characters.indexOf(mine()), character: mine() } });
+                    return early;
+                }, GIF);
+                if (early !== kept) throw new Error('it was set before the still picture was saved');
+                await waitFor(page, 'the animated picture is on the card', was => { const now = SillyTavern.getContext().characters.find(character => character.name === 'Seraphina').data?.extensions?.pt_animated_avatar; return now && now !== was; }, kept);
+                file = await page.evaluate(() => SillyTavern.getContext().characters.find(character => character.name === 'Seraphina').data.extensions.pt_animated_avatar);
+                await page.locator('#pt-appbar .pt-ab-back').click();
+                await waitFor(page, "back on Seraphina's page", () => document.getElementById('pt-page')?.dataset.page === 'pt-character' && !document.documentElement.classList.contains('pt-card-peek'));
+                await page.locator('#pt-appbar .pt-ab-back').click();
+                await waitFor(page, 'the list', () => !document.getElementById('pt-page') && document.documentElement.dataset.ptPage === 'rightNavHolder');
+                // The sharp still picture shows until the moving copy is ready.
+                let copy = { frames: 0 };
+                for (let i = 0; i < 24 && copy.frames !== 3; i++) {
+                    await page.waitForTimeout(500);
+                    copy = await page.evaluate(async () => {
+                        const img = [...document.querySelectorAll('#rm_print_characters_block .character_select')].find(entry => entry.querySelector('.ch_name')?.textContent.trim() === 'Seraphina')?.querySelector('img');
+                        if (!img?.getAttribute('src').startsWith('blob:')) return { frames: 0 };
+                        const blob = await (await fetch(img.src)).blob();
+                        const decoder = new ImageDecoder({ data: await blob.arrayBuffer(), type: 'image/webp' });
+                        await decoder.tracks.ready;
+                        await decoder.completed;
+                        return { frames: decoder.tracks.selectedTrack.frameCount, shape: img.naturalWidth / img.naturalHeight };
+                    });
+                }
+                if (copy.frames !== 3 || Math.abs(copy.shape - 2 / 3) > 0.02) throw new Error(`the copy: ${JSON.stringify(copy)}`);
+            } finally {
+                await page.evaluate(async ({ kept, file }) => {
+                    const context = SillyTavern.getContext();
+                    const id = context.characters.findIndex(character => character.name === 'Seraphina');
+                    await context.writeExtensionField(id, 'pt_animated_avatar', kept);
+                    context.characters[id].data.extensions.pt_animated_avatar = kept;
+                    if (file) await fetch('/api/files/delete', { method: 'POST', headers: context.getRequestHeaders(), body: JSON.stringify({ path: file }) }).catch(() => {});
+                    await (await import('/script.js')).printCharacters(true);
+                }, { kept, file });
+            }
         });
 
         await step(phone ? '‹ on the page goes back to the list' : 'Escape on the page goes back to the list', async () => {
