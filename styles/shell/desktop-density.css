@@ -35,7 +35,8 @@
 
     /* The message box: slim quick replies, 36px tools. */
     html.pt-desktop.pt-chat.pt-compact #form_sheld {
-        padding: 12px 8px 8px;
+        --pt-box-top: 12px;
+        --pt-box-bottom: 8px;
     }
 
     html.pt-desktop.pt-chat.pt-compact #qr--bar .qr--button {

@@ -2,13 +2,16 @@
 
 ## 4.0.2
 
-Select several works in Characters, the page arrows can be tapped, and words are no longer cut off.
+Moonlit Echoes is part of Pocket Tavern when you install it, Select several works in Characters, and words are no longer cut off.
 
 ### Both
 
+- **Moonlit Echoes' chat styles.** With this extension installed, **Settings → Messages** has its Echo, Whisper, Hush, Ripple and Tide beside Pocket Tavern's own looks, each with its options one tap away. They work with every theme, in your colours, font and text size, and stay when you change the theme.
+- **Moonlit Echoes' presets, colour and settings** are in **Settings → Appearance**. Its colour is one more accent for the whole app, and **Import** takes its preset files. In TauriTavern its settings did not open at all; they do now.
+- **Pocket Tavern's own looks with Moonlit Echoes.** Names were cut, the chat was narrower and your messages in Quiet ran into their time. They look as they should now, and what you change in Moonlit Echoes shows in them too.
 - **Select several in Characters.** Every character gets a ring to tick, and a bar under the list has **Tags**, **Favorite**, **Duplicate**, **Persona** and **Delete** for the ones you chose. Your choice stays while you search or turn the page, and **All** takes everyone the list shows. Delete asks first, and asks about their chats too. **Done** or going back leaves it. Find it in **Characters → +**, or in a character's menu (#48).
-- **Words are no longer cut off.** A setting with a long description and a long value shows both in full, and so do choices, buttons and the names of the tabs, in every language.
-- **Moonlit Echoes.** With this theme installed, the end of Characters and Presets is no longer hidden behind the tabs.
+- **Words are no longer cut off.** A setting with a long description and a long value shows both in full, and so do choices, buttons and the names of the tabs, in every language. In Bubbles, a short reply shows the character's whole name.
+- **Checkboxes with Moonlit Echoes.** An empty checkbox could not be seen anywhere, and neither could the options on its page. The end of Characters and Presets is no longer hidden behind the tabs.
 
 ### Phone
 

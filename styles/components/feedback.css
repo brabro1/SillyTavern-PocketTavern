@@ -117,7 +117,7 @@ html:is(.pt-editing, .pt-prompt-full) .pt-banners > [data-pt-banner="connection"
 }
 
 html.pt-chat.pt-banner-connection:not(.pt-editing) #chat {
-    padding-top: calc(48px + var(--pt-space-4));
+    --pt-chat-top: calc(48px + var(--pt-space-4));
     scroll-padding-top: calc(48px + var(--pt-space-4));
 }
 

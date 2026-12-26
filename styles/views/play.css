@@ -109,7 +109,7 @@ html.pt-desktop.pt-chat .pt-now {
 }
 
 html.pt-chat.pt-now-on #chat {
-    padding-top: calc(48px + var(--pt-space-2));
+    --pt-chat-top: calc(48px + var(--pt-space-2));
     scroll-padding-top: calc(48px + var(--pt-space-2));
 }
 
@@ -119,7 +119,7 @@ html.pt-chat.pt-now-on:not(.pt-page-open.pt-phone, .pt-scene, .pt-editing) .pt-b
 }
 
 html.pt-chat.pt-now-on.pt-banner-connection:not(.pt-editing) #chat {
-    padding-top: calc(96px + var(--pt-space-6));
+    --pt-chat-top: calc(96px + var(--pt-space-6));
     scroll-padding-top: calc(96px + var(--pt-space-6));
 }
 

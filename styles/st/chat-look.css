@@ -9,7 +9,9 @@
    ========================================================================== */
 
 html.pt-chat #chat {
-    padding: 8px 0 12px;
+    --pt-chat-top: 8px;
+    --pt-chat-bottom: 12px;
+    padding: var(--pt-chat-top) 0 var(--pt-chat-bottom);
     border: 0 !important;
     overflow-x: hidden;
     overscroll-behavior: contain;
@@ -471,10 +473,12 @@ html.pt-chat.pt-model-names #chat .mes .ch_name .timestamp-icon {
     display: none;
 }
 
-/* When the header is narrow (a phone), the label sits after the time instead, so the name is never cut for it. */
-html.pt-chat:not(.pt-editing) #chat .mes .ch_name > .flex1 {
-    min-width: 0;
+/* When the header is narrow (a phone), the label sits after the time instead, so the name is never cut for it. A box
+   whose width is watched counts as empty when a bubble works out its own width, and a short reply's name was cut to
+   "S…": so only while labels are on, and with the width of a name and a label. */
+html.pt-chat.pt-model-names:not(.pt-editing) #chat .mes:not([is_user="true"]) .ch_name > .flex1 {
     container: pt-mes-head / inline-size;
+    contain-intrinsic-inline-size: 200px;
 }
 
 @container pt-mes-head (width < 300px) {

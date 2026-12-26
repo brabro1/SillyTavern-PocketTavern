@@ -16,7 +16,7 @@ import { setupStThemes, stThemeColors } from '../themes/st-themes.ts';
 import { currentShell, isFocusMode, setFocusMode, setupAppShell, syncTabsButton } from '../shell/app-shell.ts';
 import { setupMoves } from '../shell/moves.ts';
 import { backFromPage, characterCardShown, closePages, currentPageId, drawerById, extensionDrawers, goHome, openPage, pageInfo, placeOf, setupPages, showCharacterList } from '../shell/pages.ts';
-import { closeOwnPage, onOwnPageRefresh } from '../shell/page.ts';
+import { closeOwnPage, onOwnPageRefresh, refreshOwnPage } from '../shell/page.ts';
 import { refreshFloatingOwnWindows, setupFloatingWindows } from '../shell/windows.ts';
 import { editorOpen, isShown, scheduleHistorySync, setupHistory, syncEditorState } from '../shell/history.ts';
 import { MenuSheet, closeSheet, currentSheet, setupSheet, showSheet } from '../shell/sheet.ts';
@@ -64,6 +64,7 @@ import { markLocalChange, setupSyncEngine } from '../features/sync/engine.ts';
 import { setupFocusGuard } from '../shell/focus-guard.ts';
 import { setupCharacterLibrary } from '../compat/character-library.ts';
 import { setupGuidedGenerations } from '../compat/guided-generations.ts';
+import { setupMoonlit } from '../compat/moonlit-echoes.ts';
 import { setupInputHistory } from '../compat/input-history.ts';
 import { setupWorldInfoDrawer } from '../compat/world-info-drawer.ts';
 import { closeLoreEntry, editedLorebook, openLoreEntry, setupLorebookScreens, syncLorebookMode, wiPage } from '../st/lorebooks.ts';
@@ -262,6 +263,7 @@ export function setupCompat() {
         openPage,
     });
     setupInputHistory({ active: () => active, settings: () => settings });
+    setupMoonlit({ active: () => active, settings: () => settings, context: ctx, openPage, applyAppearance, refreshOwnPage });
     setupWorldInfoDrawer({ active: () => active, lorebookUiOn });
     setupCharacterLibrary({
         active: () => active && settings.appShell,

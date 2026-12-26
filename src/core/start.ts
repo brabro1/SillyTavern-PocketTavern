@@ -34,6 +34,7 @@ import { dropTranslation, onWandTranslateClick, queueAutoTranslate } from '../fe
 import { onVoiceChatReset } from '../features/voice/voice.ts';
 import { guardKeyboard } from '../shell/focus-guard.ts';
 import { onComposerInput, onInputHistoryClick } from '../compat/input-history.ts';
+import { onMoonlitClick } from '../compat/moonlit-echoes.ts';
 import { syncWandShortcut } from '../st/lorebooks.ts';
 import { buildSettings, extnav, maybeShowDesktopNotice, maybeShowWhatsNew } from '../st/settings.ts';
 import { offerFirstStart, refreshFirstStart } from '../shell/first-start.ts';
@@ -150,6 +151,7 @@ function init() {
     }
     document.addEventListener('click', safe(SOURCE, noteSheetOrigin), true);
     document.addEventListener('click', safe(SOURCE, onInputHistoryClick), true);
+    document.addEventListener('click', safe(SOURCE, onMoonlitClick), true);
     document.addEventListener('input', safe(SOURCE, onComposerInput), true);
     document.addEventListener('error', safe(SOURCE, onAvatarError), true);
     document.addEventListener('click', safe(SOURCE, event => extnav.onClick(event)), true);

@@ -65,6 +65,7 @@ import { h } from './dom.ts';
 import { CHARACTER_LIBRARY_PANEL, syncCharacterLibrary } from '../compat/character-library.ts';
 import { followTauriTavernBack, holdTauriTavernPanels, watchTauriTavernAgent } from '../compat/tauritavern.ts';
 import { SUMMARY_PROGRESS } from '../compat/message-summarize.ts';
+import { syncMoonlit } from '../compat/moonlit-echoes.ts';
 import { syncWorldInfoDrawer } from '../compat/world-info-drawer.ts';
 
 const SOURCE = 'activation';
@@ -142,6 +143,7 @@ export function syncExtras() {
     markMissingAvatars();
     syncLoreEntries();
     syncWorldInfoDrawer();
+    syncMoonlit();
     syncCharacterLibrary();
     syncTriggerChips();
     syncPresetTabs();

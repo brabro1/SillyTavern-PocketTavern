@@ -153,7 +153,9 @@ html.pt-rtl .pt-scene-foot :is(.pt-icon-button-icon, .pt-scene-on:last-child > .
 }
 
 html.pt-on.pt-chat.pt-scene:not(.pt-docked) #form_sheld {
-    padding: 0 var(--pt-space-4) var(--pt-space-4);
+    --pt-box-top: 0px;
+    --pt-box-side: var(--pt-space-4);
+    --pt-box-bottom: var(--pt-space-4);
 }
 
 html.pt-scene #form_sheld::before {

@@ -7,8 +7,9 @@ import { currentShell } from '../shell/app-shell.ts';
 import { refreshOwnPage } from '../shell/page.ts';
 import { currentPageId, openPage } from '../shell/pages.ts';
 import { currentSheet } from '../shell/sheet.ts';
+import { isMoonlitStyle, moonlitColor } from '../compat/moonlit-echoes.ts';
 import { syncTauriTavernBars } from '../compat/tauritavern.ts';
-import { AVATAR_STYLE, BACKGROUND_THUMB, UI_THEME_PICKER } from '../st/selectors.ts';
+import { AVATAR_STYLE, BACKGROUND_THUMB, CHAT_STYLE, UI_THEME_PICKER } from '../st/selectors.ts';
 import { syncSettingsInputs } from '../st/settings.ts';
 import { currentTheme, stThemes } from './st-themes.ts';
 import { ACCENT_PRESETS, findTheme, setCustomThemes, themeCss, withAccent } from './themes.ts';
@@ -179,7 +180,8 @@ function watchBackground() {
 function resolveEffectiveTheme(base: Theme | null) {
     if (!base) return null;
     const adaptive = activeCharAccent();
-    const preset = ACCENT_PRESETS.find(item => item.id === deps.settings().accentColor)?.color ?? '';
+    const accent = deps.settings().accentColor;
+    const preset = accent === 'moonlit' ? moonlitColor() : ACCENT_PRESETS.find(item => item.id === accent)?.color ?? '';
     const customHex = adaptive || preset;
     return customHex ? withAccent(base, customHex) : base;
 }
@@ -292,10 +294,18 @@ export function pickChatLook(look: unknown) {
     const switched = useFlatChatStyle();
     if (switched) globalThis.toastr?.info(t("SillyTavern's Chat Style is now Flat, so Pocket Tavern's chat look shows."), '', { timeOut: 4000 });
     if ((deps.settings().chatLook || 'quiet') !== look) setAppearance('chatLook', look);
-    else if (switched) {
-        if (currentSheet() && !currentSheet()!.picker) currentSheet()!.refresh();
-        refreshOwnPage();
-    }
+    else if (switched) refreshLook();
+}
+
+function refreshLook() {
+    if (currentSheet() && !currentSheet()!.picker) currentSheet()!.refresh();
+    refreshOwnPage();
+}
+
+/** One of Moonlit Echoes' chat styles: it draws the messages, as with SillyTavern's Chat Style set to it. */
+export function pickMoonlitStyle(value: string) {
+    if (!setChatStyle(value)) return;
+    refreshLook();
 }
 
 /**
@@ -305,21 +315,23 @@ export function pickChatLook(look: unknown) {
  * comes on (a new install, or picking one), SillyTavern's Chat Style goes to Flat once and the
  * old style is remembered; picking a SillyTavern theme again, or turning Pocket Tavern (or its
  * chat cards) off, puts it back. Only on those changes: a Chat Style you pick afterwards stays.
+ * One of Moonlit Echoes' styles always stays: it is a choice of Chat look, made for any theme.
  */
 function syncChatStyleForTheme() {
     syncStCustomCss();
-    const select = document.getElementById<HTMLSelectElement>('chat_display');
+    const select = document.querySelector(CHAT_STYLE);
     if (!select) return;
     const own = deps.active() && deps.settings().chatStyle && ownThemeOn() ? String(deps.settings().theme) : '';
     if (own) {
+        const theirs = isMoonlitStyle(select.value);
         if (deps.settings().chatStyleFor === own) {
             // Still on: a SillyTavern theme just picked in SillyTavern's own settings may have switched Chat Style
             // back to Bubbles or Document, so Pocket Tavern's theme keeps drawing the chat. A style picked by hand stays.
-            if (select.value !== '0' && Date.now() - stThemePickedAt < 1500) useFlatChatStyle();
+            if (select.value !== '0' && !theirs && Date.now() - stThemePickedAt < 1500) useFlatChatStyle();
             return;
         }
         deps.settings().chatStyleFor = own;
-        if (select.value !== '0') {
+        if (select.value !== '0' && !theirs) {
             const name = stChatStyleName();
             deps.settings().stChatStyle = select.value;
             useFlatChatStyle();
@@ -333,7 +345,7 @@ function syncChatStyleForTheme() {
     deps.settings().chatStyleFor = '';
     deps.settings().stChatStyle = '';
     deps.saveSettings();
-    if (back && select.value === '0' && select.querySelector(`option[value="${CSS.escape(back)}"]`)) deps.$j()(select).val(back).trigger('change');
+    if (back && select.value === '0' && select.querySelector(`option[value="${CSS.escape(back)}"]`)) setChatStyle(back);
 }
 
 /**
@@ -409,18 +421,28 @@ function watchStThemePicks() {
     });
 }
 
+/** Moonlit Echoes' chat style in use (its value), or ''. */
+export function moonlitStyleInUse() {
+    const value = document.querySelector(CHAT_STYLE)?.value;
+    return isMoonlitStyle(value) ? value! : '';
+}
+
 /** SillyTavern's Chat Style when it is not Flat (Pocket Tavern's message cards only draw over Flat), else ''. */
 export function stChatStyleName() {
-    const select = document.getElementById<HTMLSelectElement>('chat_display');
+    const select = document.querySelector(CHAT_STYLE);
     if (!select || select.value === '0') return '';
     return select.selectedOptions[0]?.textContent?.trim() || select.value;
 }
 
 /** Puts SillyTavern's Chat Style on Flat (it saves it); true when it changed. */
-function useFlatChatStyle() {
-    const select = document.getElementById<HTMLSelectElement>('chat_display');
-    if (!select || select.value === '0') return false;
-    deps.$j()(select).val('0').trigger('change');
+export const useFlatChatStyle = () => setChatStyle('0');
+
+function setChatStyle(value: string) {
+    const select = document.querySelector(CHAT_STYLE);
+    if (!select || select.value === value) return false;
+    select.value = value;
+    // A real event, not jQuery's: Moonlit Echoes keeps the style for the next start from it, and brought the old one back.
+    select.dispatchEvent(new Event('change', { bubbles: true }));
     return true;
 }
 

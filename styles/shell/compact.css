@@ -43,7 +43,7 @@ html.pt-compact .pt-ab-avatar {
 
 /* Messages: less air around and inside each card. */
 html.pt-chat.pt-compact #chat {
-    padding-top: 4px;
+    --pt-chat-top: 4px;
 }
 
 html.pt-chat.pt-compact body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
@@ -85,7 +85,8 @@ html.pt-chat.pt-compact #chat .mes_text {
 
 /* The message box: a little slimmer. */
 html.pt-chat.pt-compact #form_sheld {
-    padding: 12px 8px 4px;
+    --pt-box-top: 12px;
+    --pt-box-bottom: 4px;
 }
 
 html.pt-chat.pt-compact #send_form {

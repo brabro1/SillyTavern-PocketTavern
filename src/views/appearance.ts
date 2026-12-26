@@ -26,6 +26,14 @@ const LOOK_NOTES: Record<string, string> = {
     flat: 'Full-width messages separated by subtle dividers.',
     editorial: 'Book-style reading column with a quiet side accent.',
 };
+/** Moonlit Echoes' chat styles, by SillyTavern's Chat Style value. */
+const MOONLIT_NOTES: Record<string, string> = {
+    3: 'Their picture fades into the side of each message.',
+    4: 'A wide picture behind the top of each message.',
+    5: 'Calm cards with a small line of colour for who speaks.',
+    6: 'A tall portrait beside every message.',
+    7: 'Every paragraph is a bubble of its own.',
+};
 const TEXT_SIZES = [
     { value: 'xs', rawLabel: 'XS', ariaLabel: 'Extra small', title: 'Extra small' },
     { value: 'small', rawLabel: 'S', ariaLabel: 'Small', title: 'Small' },
@@ -117,6 +125,12 @@ type AppearanceActions = {
     /** `look` is '' while SillyTavern's own Chat Style draws the messages. */
     chatLook: () => { look: string; stStyle: string };
     pickChatLook: (look: string) => void;
+    /** Moonlit Echoes, when it is installed and on: its chat styles, the one in use (or ''), its colour and its preset. */
+    moonlit: () => { styles: { value: string; rawLabel: string }[]; style: string; color: string; preset: string } | null;
+    pickMoonlitStyle: (value: string) => void;
+    pickMoonlitPreset: () => void;
+    /** Its settings; with a chat style, at the options of that style. */
+    openMoonlit: (style?: string) => void;
     /** The desktop layout is on. */
     desktop: () => boolean;
     /** SillyTavern's Chat width. */
@@ -171,6 +185,8 @@ export function appearancePage(actions: AppearanceActions): PageSpec {
 
             // Accent colour override + adaptive character accent.
             const chosenAccent = (actions.get('accentColor') as string) || '';
+            const moonlit = actions.moonlit();
+            const accents = [...ACCENT_PRESETS, ...(moonlit?.color ? [{ id: 'moonlit', name: 'Moonlit Echoes', color: moonlit.color }] : [])];
             const swatches = h('div', { class: 'pt-accent-swatches', role: 'radiogroup', 'aria-label': t('Accent colour') }, [
                 h('button', {
                     type: 'button',
@@ -181,7 +197,7 @@ export function appearancePage(actions: AppearanceActions): PageSpec {
                     title: 'Theme default',
                     onclick: () => actions.set('accentColor', ''),
                 }, [!chosenAccent ? svgIcon('check', 'pt-swatch-check') : null]),
-                ...ACCENT_PRESETS.map(preset => {
+                ...accents.map(preset => {
                     const on = chosenAccent === preset.id;
                     const btn = h('button', {
                         type: 'button',
@@ -247,6 +263,16 @@ export function appearancePage(actions: AppearanceActions): PageSpec {
             body.append(h('section', { class: 'pt-list-section' }, [h('div', { class: 'pt-list-header', text: 'From SillyTavern' }), fromSt, stNote]));
             if (actions.importTheme) body.append(listGroup({ rows: [listRow({ title: 'Import a SillyTavern theme', subtitle: 'A theme file (.json) from SillyTavern', icon: 'file-up', onClick: () => actions.importTheme!(() => { if (fromSt.isConnected) drawSt(); }) })] }));
 
+            if (moonlit) {
+                body.append(listGroup({
+                    rawHeader: 'Moonlit Echoes',
+                    rows: [
+                        listRow({ title: 'Preset', subtitle: 'Its colours, sizes and effects together', icon: 'palette', end: 'picker', value: moonlit.preset, onClick: actions.pickMoonlitPreset }),
+                        listRow({ title: 'Its settings', subtitle: 'Colours, text, pictures and effects in the chat', icon: 'sliders', onClick: () => actions.openMoonlit() }),
+                    ],
+                }));
+            }
+
             // Your whole look, as one file.
             body.append(listGroup({
                 header: 'Your whole look',
@@ -272,25 +298,33 @@ export function messagesPage(actions: AppearanceActions): PageSpec {
             body.append(filterField(body));
 
             const look = actions.chatLook();
+            const moonlit = actions.moonlit();
+            const theirs = moonlit?.style ?? '';
             body.append(choiceSetting({
                 title: 'Chat look',
                 options: LOOKS,
                 value: look.look,
-                note: value => LOOK_NOTES[value] ?? "SillyTavern's own chat style is on, so it draws the messages. Pick a look here to use Pocket Tavern's instead.",
+                note: value => LOOK_NOTES[value] ?? (theirs ? "Moonlit Echoes draws the messages. Pick a look here to use Pocket Tavern's instead." : "SillyTavern's own chat style is on, so it draws the messages. Pick a look here to use Pocket Tavern's instead."),
                 onChange: actions.pickChatLook,
             }));
+            if (moonlit?.styles.length) {
+                body.append(choiceSetting({ title: 'Chat looks from Moonlit Echoes', options: moonlit.styles, value: theirs, note: value => MOONLIT_NOTES[value] ?? 'More ways to show the chat, from your Moonlit Echoes extension.', onChange: actions.pickMoonlitStyle }));
+                const name = moonlit.styles.find(style => style.value === theirs)?.rawLabel;
+                if (name) body.append(listGroup({ rows: [listRow({ rawTitle: t('Options for {style}', { style: name }), subtitle: 'Pictures, text and spacing, in Moonlit Echoes', icon: 'sliders', onClick: () => actions.openMoonlit(theirs) })] }));
+            }
             body.append(choiceSetting({ title: 'Text size', options: TEXT_SIZES, value: actions.get('textSize') as string, note: value => TEXT_SIZE_NOTES[value] ?? TEXT_SIZE_NOTES.normal, onChange: value => actions.set('textSize', value) }));
             const currentFont = (actions.get('readingFont') as string) || (actions.get('modernFont') === false ? 'st' : 'system');
             body.append(choiceSetting({ title: 'Reading font', options: FONTS, value: currentFont, note: value => FONT_NOTES[value] ?? FONT_NOTES.system, onChange: value => actions.set('readingFont', value) }));
             const width = actions.desktop() ? actions.chatWidth() : null;
             if (width) body.append(chatWidthSetting(width, actions.setChatWidth));
 
-            // Pictures and names.
-            body.append(choiceSetting({ title: 'Avatars', options: SHOW, value: actions.get('chatAvatars') as string, note: 'The picture beside each message.', onChange: value => actions.set('chatAvatars', value) }));
-            if (actions.get('chatAvatars') === 'show') {
+            // Pictures and names. Only Pocket Tavern's own looks can leave pictures out, size them and space the messages.
+            const own = !!look.look;
+            if (own) body.append(choiceSetting({ title: 'Avatars', options: SHOW, value: actions.get('chatAvatars') as string, note: 'The picture beside each message.', onChange: value => actions.set('chatAvatars', value) }));
+            if (!own || actions.get('chatAvatars') === 'show') {
                 const shape = actions.avatarShape();
                 if (shape) body.append(choiceSetting({ title: 'Avatar shape', options: SHAPES, value: shape, note: 'Pictures in the chat, Chats and character pages.', onChange: actions.setAvatarShape }));
-                body.append(choiceSetting({ title: 'Avatar size', options: SIZES, value: actions.get('avatarSize') as string, note: 'Medium follows the chat look and density.', onChange: value => actions.set('avatarSize', value) }));
+                if (own) body.append(choiceSetting({ title: 'Avatar size', options: SIZES, value: actions.get('avatarSize') as string, note: 'Medium follows the chat look and density.', onChange: value => actions.set('avatarSize', value) }));
             }
             const switchRow = (item: Switch) => listRow({ title: item.label, subtitle: item.hint, end: 'toggle', checked: !!actions.get(item.key), onToggle: on => actions.setSwitch(item, on) });
             const switches = actions.messageSwitches();
@@ -298,7 +332,7 @@ export function messagesPage(actions: AppearanceActions): PageSpec {
                 listRow({ title: 'Names on messages', subtitle: 'Who wrote each message, beside the picture. The time stays.', end: 'toggle', checked: !!actions.get('chatNames'), onToggle: on => actions.set('chatNames', on) }),
                 ...switches.map(switchRow),
             ] }));
-            body.append(choiceSetting({ title: 'Message spacing', options: SPACINGS, value: actions.get('msgSpacing') as string, note: 'The room between messages.', onChange: value => actions.set('msgSpacing', value) }));
+            if (own) body.append(choiceSetting({ title: 'Message spacing', options: SPACINGS, value: actions.get('msgSpacing') as string, note: 'The room between messages.', onChange: value => actions.set('msgSpacing', value) }));
             body.append(choiceSetting({ title: 'Message box', options: BOXES, value: actions.get('composerStyle') as string, note: value => BOX_NOTES[value], onChange: value => actions.set('composerStyle', value) }));
         },
     };

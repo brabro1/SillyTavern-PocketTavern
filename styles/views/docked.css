@@ -8,7 +8,9 @@
    ========================================================================== */
 
 html.pt-chat.pt-docked #form_sheld {
-    padding: 0;
+    --pt-box-top: 0px;
+    --pt-box-side: 0px;
+    --pt-box-bottom: 0px;
     background: none !important;
 }
 

@@ -319,12 +319,14 @@ Pocket Tavern's look is four pages, each with one job, so nothing is set in two 
   - Accent colour (curated swatch row + Theme default) and Match character colour (switch)
   - **Your themes** first, as preview cards like the others (your names kept; a note when there are none), then **Edit {name}** while one of yours is in use (opens the theme editor `pt-theme-edit`, whose ⋯ has Duplicate, Export as a file, Copy as text, and Delete on its own), **New theme** (from the theme in use, from a built-in theme, from one colour) and **Import** (a theme or a look file, from a file or pasted text)
   - Pocket Tavern's themes, then SillyTavern's, as preview cards, and Import a SillyTavern theme
+  - **Moonlit Echoes** (only with that extension installed and on; section 7): Preset, and Its settings. Its colour is the last swatch of Accent colour. Import takes its preset files too
   - **Your whole look:** Export everything (your themes, bar themes and CSS, and the Messages and Interface choices as one `.json`) and Reset look (the Messages and Interface choices back to their defaults, after a question; themes and CSS stay)
-  - **A Pocket Tavern theme owns the look.** Whatever SillyTavern theme was on before (or is picked later in SillyTavern's own settings), none of it shows through: its colours, checkbox colour, font scale, blur, text-shadow switch, Chat Style (a theme switching it is put back on Flat; one you pick by hand stays) and Custom CSS (unless Your CSS → Use it with Pocket Tavern's themes is on). Picking "Your theme" or one of SillyTavern's themes brings them back. A new install starts on the Pocket theme
+  - **A Pocket Tavern theme owns the look.** Whatever SillyTavern theme was on before (or is picked later in SillyTavern's own settings), none of it shows through: its colours, checkbox colour, font scale, blur, text-shadow switch, Chat Style (a theme switching it is put back on Flat; one you pick by hand stays, and so does one of Moonlit Echoes') and Custom CSS (unless Your CSS → Use it with Pocket Tavern's themes is on). Picking "Your theme" or one of SillyTavern's themes brings them back. A new install starts on the Pocket theme
 - **Messages** (`pt-display`, how the chat looks):
-  - Chat look (Quiet, Cards, Bubbles, Flat, Editorial), Text size (Extra small to Extra large; issue #38), Reading font (System, Serif, Mono, SillyTavern's), Chat width (desktop)
+  - Chat look (Quiet, Cards, Bubbles, Flat, Editorial), **Chat looks from Moonlit Echoes** (Echo, Whisper, Hush, Ripple, Tide; only with that extension; the one in use has an **Options for {style}** row; section 7), Text size (Extra small to Extra large; issue #38), Reading font (System, Serif, Mono, SillyTavern's), Chat width (desktop)
   - **Pictures and names:** Avatars (Show, Hide), Avatar shape (SillyTavern's own setting, so every picture follows it), Avatar size (Small, Medium, Large; while avatars show), Names on messages, Model on replies
   - **Details:** Short timestamps, Day dividers, Fold long messages, Message spacing (Tight, Normal, Roomy)
+  - While another chat style draws the messages (Moonlit Echoes' or SillyTavern's), Avatars, Avatar size and Message spacing are not shown: they only change Pocket Tavern's own looks
   - Message box (Floating, Docked)
 - **Interface** (`pt-interface`, everything around the chat):
   - Layout (Automatic, Phone, Desktop; section 4), Density (Automatic, Comfortable, Compact)
@@ -951,6 +953,13 @@ One page (`pt-create`) for making, and for improving, a character, a persona or 
 **SillyTavern's popups** are sheets (phone) or dialogs (desktop) with the same tokens; their confirm button (`.popup-button-ok`) is the accent, the main action, and Cancel is a plain button.
 
 **Backgrounds:** the Fitting picker takes the first row; Auto-select, New folder and Add background are labelled buttons sharing the next row (on a narrow phone they may wrap, never cut), Add background in the accent.
+
+**Moonlit Echoes** (another extension: chat styles, presets and options for the chat). **It draws the messages, Pocket Tavern draws the app:**
+- Its five chat styles are choices on Messages, beside Pocket Tavern's looks. Picking one from either row leaves the other. A style stays when the theme changes.
+- They use Pocket Tavern's colours, font and Text size, keep its buttons and arrows (44px on a phone), and never cut a name for want of its own layout. On a phone they keep 8px from the screen's edges. Over a chat background, what sits outside a card gets the card's colour behind it. In Arabic a message keeps Moonlit Echoes' own order, and its words read in their own direction.
+- Pocket Tavern's own looks stay as they are with it installed. What it came with does not get in their way; what you change in it shows there too (text size, line height, spacing, names, the chat's colour and fading edges).
+- Its options for what Pocket Tavern draws (menus, message box) are set aside and not on its page; a note there says so. Its other options are the usual switches and fields. Its row in the wand menu opens that page. In TauriTavern the page opens too (without Pocket Tavern it does not).
+- Off leaves all of it as it was.
 
 **SillyTavern's danger buttons** (`.redWarningBG`, `.red_button`) are quiet on its restyled screens: the usual surface with `--pt-danger` text and border, like every other danger action (Buttons → Danger).
 

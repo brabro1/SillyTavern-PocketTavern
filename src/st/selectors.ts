@@ -202,6 +202,8 @@ export const SYSPROMPT_BLOCK = '#SystemPromptBlock';
 /** The UI theme picker and the avatar shape picker. */
 export const UI_THEME_PICKER = '#themes' as Selector<HTMLSelectElement>;
 export const AVATAR_STYLE = '#avatar_style' as Selector<HTMLSelectElement>;
+/** Chat Style: how messages are laid out (Flat, Bubbles, Document, and the ones an extension adds). */
+export const CHAT_STYLE = '#chat_display' as Selector<HTMLSelectElement>;
 /** A background's thumbnail in the Backgrounds drawer. */
 export const BACKGROUND_THUMB = '#bg_menu_content .bg_example';
 

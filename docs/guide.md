@@ -161,7 +161,7 @@ Other extensions keep working. Their settings are in **Settings → Extensions**
 - **Guided Generations:** one compass button beside Send, with each action explained (hold it to repeat the last one).
 - **Quick Replies** and **Input History:** slim chips and a history button inside the message box.
 - **World Info Drawer** and **WorldInfo Info:** fit beside the menu, or turn off **Settings → Pocket Tavern → Lorebook interface** to use theirs.
-- **Moonlit Echoes:** keep **Settings → Appearance** on **Your theme** and pick its chat style in SillyTavern's **Look** settings.
+- **Moonlit Echoes:** its chat styles (Echo, Whisper, Hush, Ripple, Tide) are in **Settings → Messages**, each with its options, and work with any theme. Its presets, its settings and its colour are in **Settings → Appearance**. Pocket Tavern draws the menus and the message box itself, so its options for those are not shown.
 - **ScenePulse** (under **+ → Tools**), **Chat Completion Tabs**, **Chat Top Bar**, **Character Library** and **Message Summarize** fit in without changes.
 
 ### Going back to an older version

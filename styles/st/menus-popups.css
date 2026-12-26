@@ -330,8 +330,8 @@ html.pt-on .mes_text video {
     }
 
     html.pt-chat #form_sheld {
-        padding-top: 12px;
-        padding-bottom: 8px;
+        --pt-box-top: 12px;
+        --pt-box-bottom: 8px;
     }
 
     html.pt-chat #send_form {

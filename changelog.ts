@@ -3,8 +3,9 @@ export const CHANGES = [
     {
         version: '4.0.2',
         items: [
+            "With the Moonlit Echoes extension, its five chat styles are in Settings → Messages and work with every theme. Its presets, colour and settings are in Settings → Appearance.",
             "Select several works in Characters: tick as many as you like, then tag, favorite, duplicate or delete them together. It is in + at the top, or in a character's menu.",
-            "On a phone, the page arrows under Characters turn the page even with the keyboard open, and are no longer hidden with the Moonlit Echoes theme.",
+            "On a phone, the page arrows under Characters turn the page even with the keyboard open.",
             "Long descriptions, values, choices and tab names are shown in full, in every language.",
         ],
     },

@@ -11,7 +11,8 @@ import { openPage } from '../shell/pages.ts';
 import { closeSheet, MenuSheet, showSheet } from '../shell/sheet.ts';
 import { openChoiceSheet } from '../shell/choice-sheet.ts';
 import { actionRow } from '../shell/menus.ts';
-import { applyAppearance, refreshUserCss, setAppearance } from '../themes/appearance.ts';
+import { importMoonlitPreset } from '../compat/moonlit-echoes.ts';
+import { applyAppearance, moonlitStyleInUse, refreshUserCss, setAppearance, useFlatChatStyle } from '../themes/appearance.ts';
 import { currentTheme } from '../themes/st-themes.ts';
 import { ACCENT_PRESETS, findTheme, isBuiltInTheme, THEMES } from '../themes/themes.ts';
 import type { Theme } from '../themes/themes.ts';
@@ -191,6 +192,7 @@ function themeMenu(id: string, anchor: HTMLElement) {
 
 /** Adds what a file or pasted text holds: themes, bar themes, CSS pieces and the look's choices. */
 async function importText(text: string) {
+    if (importMoonlitPreset(text)) return;
     const found = parseImport(text);
     if (!found) {
         toast()?.warning(t("That isn't a Pocket Tavern theme or look file."));
@@ -247,6 +249,7 @@ function importAny(anchor?: HTMLElement) {
 async function resetLook() {
     if (!await ask(t('Put Edges, Corners, Depth, the font and the chat choices back to their defaults? Your themes and CSS stay.'))) return;
     Object.assign(settings, LOOK_DEFAULTS);
+    if (moonlitStyleInUse()) useFlatChatStyle();
     save();
     applyAppearance();
     refreshOwnPage();

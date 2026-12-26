@@ -9,6 +9,33 @@
     inherits: false;
 }
 
+/* The room inside the chat and around the box, as values: each state below sets its own, one rule uses them, and an
+   extension that sets the padding itself is put right in one place (styles/compat/moonlit-echoes.css). */
+@property --pt-chat-top {
+    syntax: '*';
+    inherits: false;
+}
+
+@property --pt-chat-bottom {
+    syntax: '*';
+    inherits: false;
+}
+
+@property --pt-box-top {
+    syntax: '*';
+    inherits: false;
+}
+
+@property --pt-box-side {
+    syntax: '*';
+    inherits: false;
+}
+
+@property --pt-box-bottom {
+    syntax: '*';
+    inherits: false;
+}
+
 /* The box floats over the chat: messages scroll on behind it, fading out
    softly near the bottom so the box stays easy to read. The chat leaves room
    at its end (the box's height, kept in --pt-form-h) for the last message. */
@@ -19,7 +46,10 @@ html.pt-chat #form_sheld {
     bottom: 0;
     margin: 0;
     /* 8px at the sides, like the message cards. */
-    padding: 16px 8px 8px;
+    --pt-box-top: 16px;
+    --pt-box-side: 8px;
+    --pt-box-bottom: 8px;
+    padding: var(--pt-box-top) var(--pt-box-side) var(--pt-box-bottom);
     box-sizing: border-box;
     border: 0;
     background: none !important;
@@ -50,12 +80,12 @@ html.pt-chat #form_sheld > * {
 }
 
 html.pt-chat #chat {
-    padding-bottom: calc(var(--pt-form-h, 84px) + 4px);
+    --pt-chat-bottom: calc(var(--pt-form-h, 84px) + 4px);
     scroll-padding-bottom: calc(var(--pt-form-h, 84px) + 4px);
 }
 
 html.pt-chat:not(.pt-shell) #form_sheld {
-    padding-bottom: calc(8px + var(--pt-safe-bottom));
+    --pt-box-bottom: calc(8px + var(--pt-safe-bottom));
 }
 
 html.pt-chat #send_form {

@@ -1,7 +1,213 @@
-/* Moonlit Echoes (a theme extension). Most of what it needs is pinning in Pocket Tavern's own rules
-   (marked "Moonlit Echoes" there), because it restyles SillyTavern's markup; this file holds what is its own.
-   Keyed on the extension's own markup, so without it nothing here matches (AGENTS.md → Engineering
-   standards → Compatibility). !important here beats the extension's own rules, as each comment says. */
+/* Moonlit Echoes (a theme extension): it draws the messages when one of its chat styles is picked; Pocket Tavern
+   draws the app around them (DESIGN.md → SillyTavern's own screens → Moonlit Echoes; src/compat/moonlit-echoes.ts).
+   html[data-pt-moonlit] is there while both are on. It names what was never changed in Moonlit Echoes (size, line,
+   space, names, color, fade): there Pocket Tavern's own looks keep Pocket Tavern's, and what you changed shows.
+   Some pinning is in Pocket Tavern's own rules (marked "Moonlit Echoes" there), because it restyles SillyTavern's
+   markup. !important here beats the extension's own rules, as each comment says. */
+
+/* -- The chat and the message box: Pocket Tavern's own room, in every look -- */
+
+/* On screens under 1000px it takes the chat's room away and puts the box in the page below it, all with !important. */
+html.pt-chat[data-pt-moonlit]:not(.pt-editing) #chat {
+    padding: var(--pt-chat-top) 0 var(--pt-chat-bottom) !important;
+}
+
+html.pt-chat[data-pt-moonlit] #form_sheld {
+    position: absolute !important;
+    padding: var(--pt-box-top) var(--pt-box-side) var(--pt-box-bottom) !important;
+}
+
+/* !important beats its own margin under the box. */
+html.pt-chat[data-pt-moonlit] #send_form {
+    margin-bottom: 0 !important;
+}
+
+html.pt-chat[data-pt-moonlit]:not(.pt-docked) #send_form {
+    border-radius: var(--pt-radius);
+}
+
+/* It fades everything in this row over 0.8s, so the box took that long to reach a new height. */
+html.pt-chat[data-pt-moonlit] #nonQRFormItems {
+    padding: 0;
+    transition: none;
+}
+
+/* !important beats its smallest height for everything in that row. */
+html.pt-chat[data-pt-moonlit] #leftSendForm > .pt-persona-chip {
+    min-height: 40px !important;
+    justify-content: flex-start;
+}
+
+html.pt-chat[data-pt-moonlit].pt-docked #leftSendForm > .pt-persona-chip {
+    min-height: 44px !important;
+    justify-content: center;
+}
+
+/* Input History's buttons: it lifts them out of the row on a phone, and gives them a space on one side (!important). */
+html.pt-chat[data-pt-moonlit] #nonQRFormItems > .stih--buttons {
+    position: static;
+    gap: 0 !important;
+}
+
+html.pt-chat[data-pt-moonlit] #nonQRFormItems > .stih--buttons .stih--button:not(.stih--hidden) {
+    padding: 0 !important;
+    font-size: 16px !important;
+}
+
+/* The chat's colour and its fading edges, until you choose your own. */
+html[data-pt-moonlit~="color"] #sheld::before {
+    content: none;
+}
+
+html.pt-chat[data-pt-moonlit~="fade"] #chat {
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+/* -- Text: Pocket Tavern's Text size works in every look -- */
+
+/* What you changed in Moonlit Echoes, made larger or smaller by Text size. !important beats its own on every paragraph. */
+html.pt-chat[data-pt-moonlit] #chat .mes .mes_text p {
+    font-size: calc(var(--messageTextFontSize, 15px) * var(--pt-text-scale, 1)) !important;
+}
+
+html.pt-chat[data-pt-moonlit~="size"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_text p {
+    font-size: inherit !important;
+}
+
+/* Its line height is worked out for one text size. */
+html.pt-chat[data-pt-moonlit~="line"] #chat .mes .mes_text p {
+    line-height: 1.55 !important;
+}
+
+html.pt-chat[data-pt-moonlit~="line"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_text p {
+    line-height: inherit !important;
+}
+
+html.pt-chat[data-pt-moonlit~="space"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_text p {
+    margin-block: 0.75em !important;
+}
+
+html.pt-chat.pt-compact[data-pt-moonlit~="space"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_text p {
+    margin-block: 0.5em !important;
+}
+
+html.pt-chat[data-pt-moonlit~="space"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_text p:first-child {
+    margin-block-start: 0 !important;
+}
+
+html.pt-chat[data-pt-moonlit~="space"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_text p:last-child {
+    margin-block-end: 0 !important;
+}
+
+/* Its Justify Paragraph Text. */
+html.pt-chat[data-pt-moonlit~="justify"] #chat .mes .mes_text p {
+    text-align: justify;
+}
+
+/* -- Names -- */
+
+/* It makes the name as wide as its row (!important), which left it only the time's width: "Jul…". */
+html.pt-chat[data-pt-moonlit]:not(.pt-editing) #chat .mes .ch_name .name_text {
+    width: auto !important;
+}
+
+/* Its smallest width for the time took room from the name above it. */
+html.pt-chat[data-pt-moonlit]:not(.pt-editing) #chat .mes .ch_name .timestamp {
+    min-width: 0;
+}
+
+html.pt-chat[data-pt-moonlit~="names"]:not(.pt-editing) #chat .mes .ch_name .name_text {
+    font-size: 16px !important;
+}
+
+html.pt-chat.pt-compact[data-pt-moonlit~="names"]:not(.pt-editing) #chat .mes .ch_name .name_text {
+    font-size: 14px !important;
+}
+
+/* !important beats its own `display: block`: Quiet and Names off take the name away. */
+html.pt-chat[data-pt-moonlit][data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .ch_name .name_text,
+html.pt-chat[data-pt-moonlit][data-pt-names="hide"]:not(.pt-editing) #chat .mes .ch_name .name_text {
+    display: none !important;
+}
+
+/* -- Pocket Tavern's own looks, as they are without it -- */
+
+html.pt-chat[data-pt-moonlit]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar {
+    border: 0;
+}
+
+/* It takes away the room at the end of a message's words with !important; Quiet draws your messages as bubbles. */
+html.pt-chat[data-pt-moonlit][data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mes_text {
+    padding-inline-end: var(--pt-space-4) !important;
+}
+
+/* !important beats its 10px above the first message, where a new day's label needs its room. */
+html.pt-chat[data-pt-moonlit] body:not(.echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat > .mes[mesid][data-pt-day] {
+    margin-top: 40px !important;
+}
+
+/* !important beats its pill behind the message's number. */
+html.pt-chat[data-pt-moonlit]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .mesIDDisplay {
+    margin-top: 8px !important;
+    background: none !important;
+}
+
+html.pt-chat[data-pt-moonlit] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes.last_mes {
+    margin-bottom: 0 !important;
+}
+
+/* -- Its own chat styles -- */
+
+/* On a phone the cards and the pictures keep clear of the screen's edges. */
+html.pt-chat.pt-phone[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat {
+    padding-inline: var(--pt-space-2) !important;
+}
+
+/* In Echo and Tide your messages are on the other side: the name and the time end at your picture. */
+html.pt-chat[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .tidestyle) #chat .mes[is_user="true"] .ch_name .alignItemsBaseline {
+    justify-content: end;
+    justify-items: end;
+}
+
+/* Its styles are placed from the left whatever the language, which put names on pictures in Arabic: there a message
+   keeps their order, and its words still read in their own direction. */
+html.pt-chat.pt-rtl[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+    direction: ltr;
+}
+
+html.pt-chat.pt-rtl[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipe_left,
+html.pt-chat.pt-rtl[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipeRightBlock .swipe_right {
+    scale: none;
+}
+
+/* Over a chat background: in Echo and Tide the name, the buttons and the versions' arrows are outside the card, so they
+   get its colour behind them. !important beats its clear buttons and pill. */
+html.pt-chat.pt-glass[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .tidestyle) #chat .mes .ch_name .alignItemsBaseline {
+    padding: var(--pt-space-1) var(--pt-space-2);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-card-bot);
+}
+
+html.pt-chat.pt-glass[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .tidestyle) #chat .mes .ch_name .timestamp {
+    color: var(--pt-text-secondary);
+}
+
+html.pt-chat.pt-glass[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .tidestyle) #chat .mes .mesAvatarWrapper > :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay),
+html.pt-chat.pt-phone.pt-glass[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .tidestyle) #chat .mes .ch_name .mes_buttons,
+html.pt-chat.pt-glass[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .tidestyle) #chat .mes:is(:hover, :focus-within) .ch_name .mes_buttons,
+html.pt-chat.pt-glass[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .tidestyle) #chat .mes > .swipe_left,
+html.pt-chat.pt-glass[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .tidestyle) #chat .mes > .swipeRightBlock {
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-card-bot) !important;
+}
+
+/* The number, the time it took and the tokens: the pill it draws, with room inside it. */
+html.pt-chat[data-pt-moonlit]:not(.pt-editing) body:is(.echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
+    padding-inline: var(--pt-space-2);
+    color: var(--pt-text-secondary);
+    line-height: 1.5;
+}
 
 /* ==========================================================================
    Moonlit Echoes (theme extension): its chat styles draw the messages (see
@@ -65,4 +271,25 @@ html.pt-chat #nonQRFormItems:not(.pt-ih-browse) > #send_textarea:not(:placeholde
 /* It puts a box behind each page arrow with !important; the arrows are icons alone (DESIGN.md → Page row). */
 html.pt-touch .paginationjs-pages li > a:not(:active) {
     background: none !important;
+}
+
+/* Its checkboxes are round discs without an edge, all with !important, and Pocket Tavern leaves the inside of an empty
+   one clear: it could not be seen anywhere. :where() keeps this below the switches, which are pinned with !important too. */
+html:where(.pt-touch[data-pt-moonlit]) input[type='checkbox']:not(:where(.pt-switch, .del_checkbox)) {
+    border: 2px solid color-mix(in srgb, var(--pt-text-primary) 45%, transparent) !important;
+    border-radius: 6px !important;
+}
+
+html:where(.pt-touch[data-pt-moonlit]) input[type='checkbox']:not(:where(.pt-switch, .del_checkbox)):checked {
+    border-color: var(--pt-accent) !important;
+    background-color: var(--pt-accent) !important;
+}
+
+/* -- Its settings, as a page in Extensions -- */
+
+/* Options for the menus, the page's own bar and the message box, which Pocket Tavern draws. */
+.pt-ext-open .moonlit-section-content > .theme-setting-item:has(#cts-customTopBarColor-text, #cts-Drawer-iconColor-text, #cts-checkbox-disableTopMenuAnimation, #cts-checkbox-forceFixedMenuHeight, #cts-checkbox-newMenuMaxHeight, #cts-checkbox-enableMobile-send_form, #cts-checkbox-increaseMobileInputSpacing, #cts-checkbox-increaseDesktopInputSpacing, #cts-checkbox-fixTabletMenuLayout, #cts-mobileQRsBarHeight, #cts-checkbox-moveQRsBelowInputMobile, #cts-checkbox-enableMobile-horizontal_hotswap),
+html.pt-on #moonlit-section-mobile-detailed-settings,
+html.pt-on #moonlit_settings_popout_button {
+    display: none !important;
 }
