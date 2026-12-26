@@ -48,7 +48,7 @@ html.pt-motion-full.pt-touch :is(.drawer-content, .popup, #character_popup) .men
 }
 
 /* A new message settles in; Send and Stop fade into each other's place. */
-html.pt-motion-full.pt-chat #chat .mes.last_mes,
+html.pt-motion-full.pt-messages #chat .mes.last_mes,
 html.pt-motion-full.pt-chat #rightSendForm > :is(#mes_stop, #send_but) {
     animation: pt-fade var(--pt-dur) var(--pt-ease);
 }

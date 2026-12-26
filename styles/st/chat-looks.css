@@ -5,12 +5,12 @@
    Chat look: bubbles, flat, editorial and quiet
    ========================================================================== */
 
-html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+html.pt-messages[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
     max-width: 92%;
     border-radius: var(--pt-radius);
 }
 
-html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
+html.pt-messages[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
     align-self: flex-end;
     max-width: 84%;
     margin-inline-start: auto;
@@ -21,16 +21,16 @@ html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .
     background-color: var(--pt-card-user) !important;
 }
 
-html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes:not([is_user="true"]) {
+html.pt-messages[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes:not([is_user="true"]) {
     align-self: flex-start;
     border-end-start-radius: 6px;
 }
 
-html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mesAvatarWrapper {
+html.pt-messages[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mesAvatarWrapper {
     display: none;
 }
 
-html.pt-chat[data-pt-look="flat"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+html.pt-messages[data-pt-look="flat"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
     max-width: none;
     margin-bottom: 0;
     border: 0 !important;
@@ -42,13 +42,13 @@ html.pt-chat[data-pt-look="flat"] body:not(.bubblechat):not(.documentstyle, .ech
     box-shadow: none !important;
 }
 
-html.pt-chat[data-pt-look="flat"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
+html.pt-messages[data-pt-look="flat"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
     background: var(--pt-card-user) !important;
     background-color: var(--pt-card-user) !important;
 }
 
 /* Editorial (Novel) look: book-column reading measure, quiet hairlines, accent bar on your turns. */
-html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+html.pt-messages[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
     width: 100%;
     max-width: 680px;
     margin: 0 auto;
@@ -62,16 +62,16 @@ html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle,
     box-shadow: none !important;
 }
 
-html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_text {
+html.pt-messages[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_text {
     line-height: 1.72;
 }
 
-html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .name_text {
+html.pt-messages[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .name_text {
     letter-spacing: calc(0.02em * var(--pt-tracking));
     color: var(--pt-text-secondary);
 }
 
-html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
+html.pt-messages[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
     border-inline-start: 2px solid color-mix(in srgb, var(--pt-accent) 65%, transparent) !important;
     background: var(--pt-card-user) !important;
     background-color: var(--pt-card-user) !important;
@@ -80,7 +80,7 @@ html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle,
 /* Quiet (the default): a reply is plain text on the page under its picture and name; only your own messages sit in
    a bubble, at the end side, without a picture or a name (it is you). Your message's time and buttons go under it.
    Each !important beats the card's own background above (Moonlit Echoes forces message backgrounds). */
-html.pt-chat[data-pt-look="quiet"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+html.pt-messages[data-pt-look="quiet"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
     max-width: none;
     margin: 0;
     padding: 12px 16px;
@@ -89,18 +89,18 @@ html.pt-chat[data-pt-look="quiet"] body:not(.bubblechat):not(.documentstyle, .ec
     box-shadow: none;
 }
 
-html.pt-chat[data-pt-look="quiet"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_system="true"] {
+html.pt-messages[data-pt-look="quiet"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_system="true"] {
     opacity: 0.8;
 }
 
 /* Over a picture every message keeps a quiet tint of its own, so it stays easy to read. */
-html.pt-chat[data-pt-look="quiet"].pt-glass body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes:not([is_user="true"]) {
+html.pt-messages[data-pt-look="quiet"].pt-glass body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes:not([is_user="true"]) {
     margin: 4px 8px;
     padding: 12px 16px;
     background: var(--pt-card-bot) !important;
 }
 
-html.pt-chat[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
+html.pt-messages[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
     align-self: flex-end;
     width: fit-content;
     max-width: min(84%, 640px);
@@ -117,12 +117,12 @@ html.pt-chat[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.d
         "id timer tokens . head head";
 }
 
-html.pt-chat[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mesAvatarWrapper > .avatar,
-html.pt-chat[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .ch_name .name_text {
+html.pt-messages[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mesAvatarWrapper > .avatar,
+html.pt-messages[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .ch_name .name_text {
     display: none;
 }
 
-html.pt-chat[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mes_block > .mes_text {
+html.pt-messages[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mes_block > .mes_text {
     justify-self: end;
     box-sizing: border-box;
     max-width: 100%;
@@ -133,49 +133,49 @@ html.pt-chat[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.d
     background: var(--pt-card-user);
 }
 
-html.pt-chat[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mes_block > .ch_name {
+html.pt-messages[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mes_block > .ch_name {
     justify-self: end;
     gap: 8px;
     min-height: 0;
     white-space: nowrap;
 }
 
-html.pt-chat[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mesAvatarWrapper > :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
+html.pt-messages[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mesAvatarWrapper > :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
     margin-top: 0;
 }
 
 /* Without the name only the time is left: it takes the width it needs beside the buttons. */
-html.pt-chat[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .ch_name > .flex-container,
-html.pt-chat[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .ch_name > .flex-container > .flex-container {
+html.pt-messages[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .ch_name > .flex-container,
+html.pt-messages[data-pt-look="quiet"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .ch_name > .flex-container > .flex-container {
     display: block;
     flex: 0 0 auto;
     /* The model's name measures this box, which would leave it no width of its own; you have no model. */
     container-type: normal;
 }
 
-html.pt-chat[data-pt-look="quiet"]:not(.pt-editing) #chat .mes[is_user="true"] .mes_buttons .mes_button {
+html.pt-messages[data-pt-look="quiet"]:not(.pt-editing) #chat .mes[is_user="true"] .mes_buttons .mes_button {
     font-size: 14px;
 }
 
 /* Over a picture the bubble holds its time and buttons too, so they never sit on the picture itself. */
-html.pt-chat[data-pt-look="quiet"].pt-glass:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
+html.pt-messages[data-pt-look="quiet"].pt-glass:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
     margin-block: 4px;
     padding: 0;
     border-radius: var(--pt-radius);
     background: var(--pt-card-user) !important;
 }
 
-html.pt-chat[data-pt-look="quiet"].pt-glass:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mes_block > .mes_text {
+html.pt-messages[data-pt-look="quiet"].pt-glass:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mes_block > .mes_text {
     padding-block-end: 0;
     border-color: transparent;
     background: none;
 }
 
-html.pt-chat[data-pt-look="quiet"].pt-glass:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mes_block > .ch_name {
+html.pt-messages[data-pt-look="quiet"].pt-glass:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mes_block > .ch_name {
     padding-inline-end: 8px;
 }
 
-html.pt-chat[data-pt-look="quiet"].pt-glass:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mesAvatarWrapper > .mesIDDisplay {
+html.pt-messages[data-pt-look="quiet"].pt-glass:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mesAvatarWrapper > .mesIDDisplay {
     padding-inline-start: 16px;
 }
 

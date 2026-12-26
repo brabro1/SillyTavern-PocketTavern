@@ -1,11 +1,12 @@
 // Moonlit Echoes (another extension, by RivelleDays): five chat styles, presets and many options for the chat
-// (DESIGN.md → SillyTavern's own screens → Moonlit Echoes). Its styles are choices of Chat look, its presets and settings
-// are a row in Appearance, its colour an accent, and what it changes of the parts Pocket Tavern draws itself is set aside
+// (DESIGN.md → SillyTavern's own screens → Moonlit Echoes). While it is on it draws the messages, all of them its own way:
+// Pocket Tavern's looks step aside. Its chat styles are a row on Messages, its presets and settings are in Appearance, its colour an accent, and what it changes of the parts Pocket Tavern draws itself is set aside
 // while Pocket Tavern is on. Looks for its own select options, ids and settings, so without it nothing here does
 // anything. (Its code is AGPL: read for its markup and settings only.) Styles in styles/compat/moonlit-echoes.css.
 import { h, mark, unmark } from '../core/dom.ts';
 import { t } from '../core/i18n.ts';
 import { safe } from '../core/lifecycle.ts';
+import { isLight } from '../themes/custom-themes.ts';
 import { CHAT_STYLE } from '../st/selectors.ts';
 import { inTauriTavern } from './tauritavern.ts';
 
@@ -27,29 +28,20 @@ const STYLES: Record<string, { section: string }> = {
  * which a `media` that matches nothing sets aside while Pocket Tavern is on.
  */
 const SET_ASIDE = ['disableTopMenuAnimation', 'forceFixedMenuHeight', 'newMenuMaxHeight', 'enableMobile-send_form', 'increaseMobileInputSpacing', 'increaseDesktopInputSpacing', 'fixTabletMenuLayout', 'moveQRsBelowInputMobile', 'enableMobile-horizontal_hotswap'];
-/**
- * What it sets for every chat even if you never touched it. While one of these is as it came, Pocket Tavern's own
- * looks use Pocket Tavern's; once you change it, yours shows there too (`data-pt-moonlit` on <html>).
- */
-const AS_IT_CAME: Record<string, string[]> = {
-    size: ['messageTextFontSize'],
-    line: ['messageLineHeight'],
-    space: ['mesParagraphSpacingTop', 'mesParagraphSpacingBottom'],
-    names: ['charNameFontSize', 'userNameFontSize'],
-    color: ['sheldBackgroundColor'],
-    fade: ['customCSS-ChatGradientBlur'],
-};
+/** The colours, text size, shadows and blur of your SillyTavern theme, which SillyTavern sets on <html>. */
+const THEME_VALUES = ['BodyColor', 'EmColor', 'UnderlineColor', 'QuoteColor', 'BlurTintColor', 'ChatTintColor', 'UserMesBlurTintColor', 'BotMesBlurTintColor', 'ShadowColor', 'BorderColor']
+    .map(name => `--SmartTheme${name}`).concat('--blurStrength', '--shadowWidth', '--fontScale');
 
 type Api = {
-    getSettingsConfig(): { varId: string; default: unknown }[];
     presets: { getAll(): Record<string, unknown>; getActive(): { name: string }; load(name: string): void };
 };
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
-let deps: Pick<AppDeps, 'active' | 'context' | 'openPage' | 'settings'> & { applyAppearance: () => void; refreshOwnPage: () => void } = null!;
+let deps: Pick<AppDeps, 'active' | 'context' | 'openPage' | 'settings'> & { applyAppearance: () => void; refreshOwnPage: () => void; onDraws: () => void; themeMode: () => string | undefined } = null!;
 let timer = 0;
 let watching = false;
 /** Its colour changed while it is the accent. */
 let recolor = false;
+let draws = false;
 
 export function setupMoonlit(supplied: typeof deps) {
     deps = supplied;
@@ -59,17 +51,25 @@ const api = () => (window as unknown as { MoonlitEchoesTheme?: Api }).MoonlitEch
 const saved = () => deps.context().extensionSettings?.[KEY] as Record<string, unknown> | undefined;
 /** Installed, and its own "Enable" is on. */
 export const moonlitOn = () => !!api() && !!saved()?.enabled;
+export const moonlitInstalled = () => !!api();
+/** It draws the messages now: Pocket Tavern's own looks, and all it adds to a message's look, step aside. */
+export const moonlitDraws = () => draws;
+
+/** Its own "Enable", which is also who draws the messages. */
+export function switchMoonlit(on: boolean) {
+    const box = document.getElementById<HTMLInputElement>(`${KEY}-enabled`);
+    if (box && box.checked !== on) box.click();
+}
 
 // -- its chat styles --------------------------------------------------------------------------------------------------
 
 /** One of its chat styles, by SillyTavern's Chat Style value. */
 export const isMoonlitStyle = (value: string | undefined) => !!value && Object.hasOwn(STYLES, value);
 
-/** Its styles as choices, named as it names them; none when it is not there. */
+/** Every chat style there is while it is on: SillyTavern's own, which it draws too, and its five. Named as they are in SillyTavern. */
 export function moonlitStyles() {
     if (!moonlitOn()) return [];
-    const options = [...document.querySelector(CHAT_STYLE)?.options ?? []];
-    return options.filter(option => isMoonlitStyle(option.value)).map(option => ({ value: option.value, rawLabel: option.text }));
+    return [...document.querySelector(CHAT_STYLE)?.options ?? []].map(option => ({ value: option.value, label: option.text }));
 }
 
 // -- its presets and its colour ---------------------------------------------------------------------------------------
@@ -199,23 +199,44 @@ function setAside(on: boolean) {
     }
 }
 
-/** The groups of `AS_IT_CAME` you have not changed. */
-function untouched() {
-    const now = saved() ?? {};
-    const came = new Map(api()!.getSettingsConfig().map(setting => [setting.varId, setting.default]));
-    return Object.keys(AS_IT_CAME).filter(group => AS_IT_CAME[group].every(id => now[id] === undefined || now[id] === came.get(id)));
+/**
+ * The chat keeps your SillyTavern theme's colours, as Moonlit Echoes is made for: a Pocket Tavern theme sets its own on
+ * <html>, so inside the chat SillyTavern's are set again (styles/compat/moonlit-echoes.css uses them). Unless one is
+ * light and the other dark: a dark chat in a light app is hard on the eyes, so the chat follows the app then.
+ */
+export function syncMoonlitColors() {
+    const id = 'pt-moonlit-colors';
+    const style = document.getElementById(id);
+    const own = document.documentElement.style;
+    const page = own.getPropertyValue('--SmartThemeBlurTintColor').trim();
+    const mode = draws ? deps.themeMode() : undefined;
+    const appColors = !page || (!!mode && (mode === 'light') !== isLight(page));
+    document.documentElement.toggleAttribute('data-pt-moonlit-app', draws && appColors);
+    if (!draws || appColors) {
+        style?.remove();
+        return;
+    }
+    const css = `html[data-pt-moonlit]:not(.pt-editing) #chat { ${THEME_VALUES.map(name => [name, own.getPropertyValue(name).trim()]).filter(([, value]) => value).map(pair => pair.join(': ')).join('; ')} }
+html[data-pt-moonlit] #sheld { --pt-moonlit-page: ${page}; }`;
+    if (!style) document.head.append(h('style', { id, text: css }));
+    else if (style.textContent !== css) style.textContent = css;
 }
 
 function sync() {
     const on = !!deps.active() && moonlitOn();
-    const root = document.documentElement;
-    const marks = on ? ['on', ...untouched(), ...(saved()?.justifyParagraphText === true ? ['justify'] : [])].join(' ') : '';
-    if (!marks) delete root.dataset.ptMoonlit;
-    else if (root.dataset.ptMoonlit !== marks) root.dataset.ptMoonlit = marks;
+    document.documentElement.toggleAttribute('data-pt-moonlit', on);
     setAside(on);
     syncNote(on);
     syncSwitches(on);
+    const now = on && deps.settings().chatStyle;
+    const changed = now !== draws;
+    draws = now;
+    syncMoonlitColors();
+    if (changed) deps.onDraws();
 }
+
+/** A SillyTavern theme was picked, or one of its colours changed. */
+let themeWatch: MutationObserver | null = null;
 
 /** It says each value it changes, about 50 in a row for a preset: looked at once they are done. */
 const onChanged = safe(SOURCE, (event: Event) => {
@@ -241,6 +262,9 @@ export function syncMoonlit() {
         const act = on ? 'addEventListener' : 'removeEventListener';
         document[act]('themeSettingChanged', onChanged);
         document[act]('change', onChanged);
+        themeWatch ??= new MutationObserver(safe(SOURCE, syncMoonlitColors));
+        if (on) themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+        else themeWatch.disconnect();
         if (!on) window.clearTimeout(timer);
     }
     sync();

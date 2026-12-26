@@ -491,8 +491,8 @@ if (await page.evaluate(() => !!document.querySelector('#chat .mes_stmb_start'))
     });
 }
 
-// Moonlit Echoes (when installed and on): in its own chat styles, ‹, the count and › sit together in one row
-// (GitHub issue #14: ‹ sat apart, plain and higher up). The versions are added in this page only, never saved.
+// Moonlit Echoes (when installed and on): it draws ‹, the count and › its own way, and they stay one row
+// (GitHub issue #14: ‹ sat apart and higher up, with Pocket Tavern's rules mixed in). The versions are added in this page only, never saved.
 if (await page.evaluate(() => !!document.querySelector('#chat_display option[value="3"]'))) {
     await check('Moonlit Echoes: in each of its chat styles the swipe arrows and the count sit together', async () => {
         await page.route(/\/api\/chats\/(group\/)?save/, route => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
@@ -521,7 +521,7 @@ if (await page.evaluate(() => !!document.querySelector('#chat_display option[val
                     if (!left?.width || !right?.width || !counter?.width) return { missing: true };
                     return { style: document.body.className.match(/\w+style/)?.[0], gap: Math.round(counter.left - left.right), rise: Math.round(Math.abs((left.top + left.bottom) / 2 - (right.top + right.bottom) / 2)), size: Math.round(left.width) };
                 });
-                if (row.missing || row.gap < -1 || row.gap > 12 || row.rise > 2 || row.size !== 32) bad.push(JSON.stringify(row));
+                if (row.missing || row.rise > 4 || row.gap < -1 || row.gap > 40) bad.push(JSON.stringify(row));
             }
         } finally {
             await setStyle(original);

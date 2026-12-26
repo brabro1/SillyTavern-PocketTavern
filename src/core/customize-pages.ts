@@ -12,7 +12,7 @@ import { closeSheet, MenuSheet, showSheet } from '../shell/sheet.ts';
 import { openChoiceSheet } from '../shell/choice-sheet.ts';
 import { actionRow } from '../shell/menus.ts';
 import { importMoonlitPreset } from '../compat/moonlit-echoes.ts';
-import { applyAppearance, moonlitStyleInUse, refreshUserCss, setAppearance, useFlatChatStyle } from '../themes/appearance.ts';
+import { applyAppearance, refreshUserCss, setAppearance } from '../themes/appearance.ts';
 import { currentTheme } from '../themes/st-themes.ts';
 import { ACCENT_PRESETS, findTheme, isBuiltInTheme, THEMES } from '../themes/themes.ts';
 import type { Theme } from '../themes/themes.ts';
@@ -249,7 +249,6 @@ function importAny(anchor?: HTMLElement) {
 async function resetLook() {
     if (!await ask(t('Put Edges, Corners, Depth, the font and the chat choices back to their defaults? Your themes and CSS stay.'))) return;
     Object.assign(settings, LOOK_DEFAULTS);
-    if (moonlitStyleInUse()) useFlatChatStyle();
     save();
     applyAppearance();
     refreshOwnPage();

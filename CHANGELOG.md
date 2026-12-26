@@ -2,13 +2,12 @@
 
 ## 4.0.2
 
-Moonlit Echoes is part of Pocket Tavern when you install it, Select several works in Characters, and words are no longer cut off.
+Moonlit Echoes draws your messages when you install it, Select several works in Characters, and words are no longer cut off.
 
 ### Both
 
-- **Moonlit Echoes' chat styles.** With this extension installed, **Settings → Messages** has its Echo, Whisper, Hush, Ripple and Tide beside Pocket Tavern's own looks, each with its options one tap away. They work with every theme, in your colours, font and text size, and stay when you change the theme.
-- **Moonlit Echoes' presets, colour and settings** are in **Settings → Appearance**. Its colour is one more accent for the whole app, and **Import** takes its preset files. In TauriTavern its settings did not open at all; they do now.
-- **Pocket Tavern's own looks with Moonlit Echoes.** Names were cut, the chat was narrower and your messages in Quiet ran into their time. They look as they should now, and what you change in Moonlit Echoes shows in them too.
+- **Moonlit Echoes draws the messages.** With this extension on, the chat looks just as it does in SillyTavern: its styles, sizes and effects, in your SillyTavern theme's colours. Pocket Tavern stays around it, with its menus, message box and tabs. The two looks no longer mix.
+- **Its choices are in Settings → Messages.** The chat style, the preset and its settings are at the top, with a switch that gives the messages back to Pocket Tavern's own looks. Its colour is one more accent in **Settings → Appearance**, and **Import** there takes its preset files. In TauriTavern its settings did not open at all; they do now.
 - **Select several in Characters.** Every character gets a ring to tick, and a bar under the list has **Tags**, **Favorite**, **Duplicate**, **Persona** and **Delete** for the ones you chose. Your choice stays while you search or turn the page, and **All** takes everyone the list shows. Delete asks first, and asks about their chats too. **Done** or going back leaves it. Find it in **Characters → +**, or in a character's menu (#48).
 - **Words are no longer cut off.** A setting with a long description and a long value shows both in full, and so do choices, buttons and the names of the tabs, in every language. In Bubbles, a short reply shows the character's whole name.
 - **Checkboxes with Moonlit Echoes.** An empty checkbox could not be seen anywhere, and neither could the options on its page. The end of Characters and Presets is no longer hidden behind the tabs.

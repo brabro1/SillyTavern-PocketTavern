@@ -7,7 +7,7 @@ import { currentShell } from '../shell/app-shell.ts';
 import { refreshOwnPage } from '../shell/page.ts';
 import { currentPageId, openPage } from '../shell/pages.ts';
 import { currentSheet } from '../shell/sheet.ts';
-import { isMoonlitStyle, moonlitColor } from '../compat/moonlit-echoes.ts';
+import { moonlitColor, moonlitDraws, moonlitInstalled, moonlitOn, syncMoonlitColors } from '../compat/moonlit-echoes.ts';
 import { syncTauriTavernBars } from '../compat/tauritavern.ts';
 import { AVATAR_STYLE, BACKGROUND_THUMB, CHAT_STYLE, UI_THEME_PICKER } from '../st/selectors.ts';
 import { syncSettingsInputs } from '../st/settings.ts';
@@ -219,6 +219,7 @@ export function applyAppearance() {
     syncThemeColor(theme, applyBars(deps.active(), deps.settings()));
     void syncTauriTavernBars();
     syncChatStyleForTheme();
+    syncMoonlitColors();
     syncThemeNotes();
     watchStThemePicks();
 }
@@ -286,7 +287,7 @@ export function setAppearance(key: string, value: unknown, origin?: Element | nu
 
 export function applyChatLook() {
     const root = document.documentElement;
-    if (deps.active() && deps.settings().chatStyle && deps.settings().chatLook && deps.settings().chatLook !== 'cards') root.dataset.ptLook = deps.settings().chatLook;
+    if (deps.active() && deps.settings().chatStyle && !moonlitDraws() && deps.settings().chatLook && deps.settings().chatLook !== 'cards') root.dataset.ptLook = deps.settings().chatLook;
     else delete root.dataset.ptLook;
 }
 
@@ -302,10 +303,9 @@ function refreshLook() {
     refreshOwnPage();
 }
 
-/** One of Moonlit Echoes' chat styles: it draws the messages, as with SillyTavern's Chat Style set to it. */
+/** A chat style for Moonlit Echoes to draw: SillyTavern's own Chat Style setting. */
 export function pickMoonlitStyle(value: string) {
-    if (!setChatStyle(value)) return;
-    refreshLook();
+    if (setChatStyle(value)) refreshLook();
 }
 
 /**
@@ -315,27 +315,29 @@ export function pickMoonlitStyle(value: string) {
  * comes on (a new install, or picking one), SillyTavern's Chat Style goes to Flat once and the
  * old style is remembered; picking a SillyTavern theme again, or turning Pocket Tavern (or its
  * chat cards) off, puts it back. Only on those changes: a Chat Style you pick afterwards stays.
- * One of Moonlit Echoes' styles always stays: it is a choice of Chat look, made for any theme.
+ * With Moonlit Echoes on it is never touched: it draws the messages in any style, and the one you had comes back.
  */
 function syncChatStyleForTheme() {
     syncStCustomCss();
     const select = document.querySelector(CHAT_STYLE);
     if (!select) return;
-    const own = deps.active() && deps.settings().chatStyle && ownThemeOn() ? String(deps.settings().theme) : '';
+    const own = deps.active() && deps.settings().chatStyle && !moonlitOn() && ownThemeOn() ? String(deps.settings().theme) : '';
     if (own) {
-        const theirs = isMoonlitStyle(select.value);
+        // One of Moonlit Echoes' styles, and Moonlit Echoes has not started yet.
+        if (Number(select.value) > 2 && !moonlitInstalled()) return;
         if (deps.settings().chatStyleFor === own) {
             // Still on: a SillyTavern theme just picked in SillyTavern's own settings may have switched Chat Style
             // back to Bubbles or Document, so Pocket Tavern's theme keeps drawing the chat. A style picked by hand stays.
-            if (select.value !== '0' && !theirs && Date.now() - stThemePickedAt < 1500) useFlatChatStyle();
+            if (select.value !== '0' && Date.now() - stThemePickedAt < 1500) useFlatChatStyle();
             return;
         }
         deps.settings().chatStyleFor = own;
-        if (select.value !== '0' && !theirs) {
+        if (select.value !== '0') {
             const name = stChatStyleName();
             deps.settings().stChatStyle = select.value;
             useFlatChatStyle();
-            globalThis.toastr?.info(t("Pocket Tavern's theme draws the chat, so SillyTavern's {style} chat style is off while it is on. Picking a SillyTavern theme in Settings → Appearance brings it back.", { style: t(name) }), '', { timeOut: 7000 });
+            // Moonlit Echoes was just turned off: that is what it is for, and turning it on brings the style back.
+            if (!moonlitInstalled()) globalThis.toastr?.info(t("Pocket Tavern's theme draws the chat, so SillyTavern's {style} chat style is off while it is on. Picking a SillyTavern theme in Settings → Appearance brings it back.", { style: t(name) }), '', { timeOut: 7000 });
         }
         deps.saveSettings();
         return;
@@ -419,12 +421,6 @@ function watchStThemePicks() {
             deps.saveSettings();
         }
     });
-}
-
-/** Moonlit Echoes' chat style in use (its value), or ''. */
-export function moonlitStyleInUse() {
-    const value = document.querySelector(CHAT_STYLE)?.value;
-    return isMoonlitStyle(value) ? value! : '';
 }
 
 /** SillyTavern's Chat Style when it is not Flat (Pocket Tavern's message cards only draw over Flat), else ''. */

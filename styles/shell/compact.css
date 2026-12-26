@@ -46,40 +46,40 @@ html.pt-chat.pt-compact #chat {
     --pt-chat-top: 4px;
 }
 
-html.pt-chat.pt-compact body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+html.pt-messages.pt-compact body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
     max-width: calc(100% - 8px);
     margin: 4px;
     padding: 8px 12px;
 }
 
-html.pt-chat.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar,
-html.pt-chat.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar img {
+html.pt-messages.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar,
+html.pt-messages.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar img {
     width: 28px;
     height: 28px;
 }
 
-html.pt-chat.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar {
+html.pt-messages.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar {
     margin-inline-end: 8px;
 }
 
-html.pt-chat.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .ch_name {
+html.pt-messages.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .ch_name {
     min-height: 28px;
 }
 
-html.pt-chat.pt-compact:not(.pt-editing) #chat .mes .ch_name .name_text {
+html.pt-messages.pt-compact:not(.pt-editing) #chat .mes .ch_name .name_text {
     font-size: 14px;
 }
 
 /* The buttons keep their 44px tap area; it just overlaps the card's padding. */
-html.pt-chat.pt-compact:not(.pt-editing) #chat .mes .mes_buttons .mes_button {
+html.pt-messages.pt-compact:not(.pt-editing) #chat .mes .mes_buttons .mes_button {
     margin: -8px 0;
 }
 
-html.pt-chat.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .mes_text {
+html.pt-messages.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .mes_text {
     margin-top: 4px;
 }
 
-html.pt-chat.pt-compact #chat .mes_text {
+html.pt-messages.pt-compact #chat .mes_text {
     line-height: 1.5;
 }
 
@@ -107,7 +107,7 @@ html.pt-chat.pt-compact .pt-rc-body {
 /* Tablets and unfolded foldables: the chat is a centred column with lines short
    enough to read comfortably, instead of running across the whole screen. */
 @media (min-width: 760px) {
-    html.pt-chat:not(.pt-desktop):not([data-pt-look="bubbles"]) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes:not(html[data-pt-look="quiet"] [is_user="true"]) {
+    html.pt-messages:not(.pt-desktop):not([data-pt-look="bubbles"]) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes:not(html[data-pt-look="quiet"] [is_user="true"]) {
         width: 100%;
         max-width: 720px;
         margin-inline: auto;
@@ -122,7 +122,7 @@ html.pt-chat.pt-compact .pt-rc-body {
 
 @media (min-width: 760px) {
     /* Quiet: your messages end where the reading column ends. */
-    html.pt-chat[data-pt-look="quiet"]:not(.pt-desktop, .pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
+    html.pt-messages[data-pt-look="quiet"]:not(.pt-desktop, .pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
         margin-inline-end: max(16px, calc((100% - 720px) / 2 + 16px));
     }
 }

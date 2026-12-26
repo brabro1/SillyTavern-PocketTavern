@@ -11,12 +11,12 @@ html.pt-font {
 }
 
 /* Curated reading fonts for chat text (UI chrome stays crisp sans). */
-html.pt-chat[data-pt-font="serif"] #chat .mes .mes_text,
+html.pt-messages[data-pt-font="serif"] #chat .mes .mes_text,
 html.pt-chat[data-pt-font="serif"] #send_textarea {
     font-family: "Pocket Tavern Arabic", Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
 }
 
-html.pt-chat[data-pt-font="mono"] #chat .mes .mes_text {
+html.pt-messages[data-pt-font="mono"] #chat .mes .mes_text {
     font-family: "Pocket Tavern Arabic", ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
 }
 

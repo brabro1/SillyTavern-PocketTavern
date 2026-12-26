@@ -1,6 +1,7 @@
 // Moonlit Echoes with Pocket Tavern (DESIGN.md → SillyTavern's own screens → Moonlit Echoes), on a phone and on desktop:
-// Pocket Tavern's own looks stay as they are with it on, its chat styles are picked on Messages and stay through a theme
-// change and a reload, its preset, colour and settings open from Appearance, and nothing is left when Pocket Tavern is off.
+// it draws the messages exactly as it does without Pocket Tavern, its switch on Messages gives them back to Pocket
+// Tavern, its chat styles, preset and settings are there too, a style stays through a theme change and a reload, and
+// nothing is left when Pocket Tavern is off.
 // Needs a test SillyTavern (never your own data) with the real extension installed. Requests to an AI are blocked, chats
 // are not saved, and the settings are put back in a `finally`.
 //   ST_URL=http://127.0.0.1:8123 CHROME_CHANNEL=chrome node moonlit.mjs        LAYOUT=phone or desktop for one of them
@@ -10,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 const ST_URL = process.env.ST_URL || 'http://127.0.0.1:8123';
 const OUT = 'results/moonlit';
 const KEY = 'SillyTavernMoonlitEchoesTheme';
-const STYLES = { 3: 'Echo', 4: 'Whisper', 5: 'Hush', 6: 'Ripple', 7: 'Tide' };
+const STYLES = { 0: 'Flat', 1: 'Bubbles', 2: 'Document', 3: 'Echo', 4: 'Whisper', 5: 'Hush', 6: 'Ripple', 7: 'Tide' };
 mkdirSync(OUT, { recursive: true });
 const browser = process.env.ENGINE === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
 let failed = 0;
@@ -55,12 +56,6 @@ async function openChat(page) {
     await page.waitForTimeout(700);
 }
 const openPage = async (page, id) => { await page.evaluate(want => T.pages.openPage(want), id); await page.waitForFunction(want => document.getElementById('pt-page')?.dataset.page === want, id, { timeout: 8000 }); await page.waitForTimeout(250); };
-const choose = (page, title, label) => page.evaluate(([group, text]) => {
-    const choices = [...document.querySelectorAll('#pt-page [role="radiogroup"]')].find(item => item.getAttribute('aria-label') === group);
-    const choice = [...choices?.querySelectorAll('[role="radio"]') ?? []].find(item => item.textContent.trim() === text);
-    if (!choice) throw new Error(`no ${text} in ${group}`);
-    choice.click();
-}, [title, label]);
 const rows = page => page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row-title, #pt-page .pt-setting-title, #pt-page .pt-list-header')].map(item => item.textContent.trim()));
 const tapRow = (page, title) => page.evaluate(text => {
     const row = [...document.querySelectorAll('#pt-page .pt-list-row')].find(item => item.querySelector('.pt-list-row-title')?.textContent === text);
@@ -77,29 +72,42 @@ const setMoonlit = async (page, id, value) => {
     }, [id, value]);
     await page.waitForTimeout(450);
 };
-/** The chat as it is drawn: the sizes of what Pocket Tavern draws, and whether anything is cut or covered. */
+/** How the last messages are drawn, and whether anything is too wide or covered. */
 const measure = page => page.evaluate(() => {
     const chat = document.getElementById('chat');
     chat.scrollTop = chat.scrollHeight;
-    const shown = item => item?.checkVisibility() ? item : null;
-    const messages = [...chat.querySelectorAll('.mes')].slice(-3);
+    const look = (item, keys) => { const style = item && getComputedStyle(item); return style ? keys.map(key => style[key]) : null; };
+    const messages = [...chat.querySelectorAll('.mes')].slice(-2);
+    const last = messages.at(-1);
     const box = document.getElementById('send_form').getBoundingClientRect();
-    const words = messages.at(-1).querySelector('.mes_text').getBoundingClientRect();
-    const boxRoom = getComputedStyle(document.getElementById('form_sheld'));
     return {
-        sizes: {
-            chat: [chat.clientWidth, getComputedStyle(chat).paddingTop, getComputedStyle(chat).paddingBottom],
-            box: [Math.round(box.width), Math.round(box.height), boxRoom.position, boxRoom.paddingInline, boxRoom.paddingBottom],
-            text: messages.map(item => { const style = getComputedStyle(item.querySelector('.mes_text p')); return [style.fontSize, style.lineHeight, style.marginBottom, getComputedStyle(item.querySelector('.mes_text')).paddingInlineEnd]; }),
-            messages: messages.map(item => { const at = item.getBoundingClientRect(); return [Math.round(at.width), Math.round(at.height), getComputedStyle(item).backgroundColor]; }),
-            names: messages.map(item => { const name = shown(item.querySelector('.name_text')); return name ? [Math.round(name.getBoundingClientRect().width), getComputedStyle(name).fontSize] : null; }),
-        },
-        cut: messages.map(item => shown(item.querySelector('.name_text'))).filter(name => name && name.scrollWidth > name.clientWidth + 1).map(name => name.textContent),
+        drawn: messages.map(item => ({
+            message: look(item, ['display', 'padding', 'margin', 'backgroundColor', 'borderTopWidth']),
+            block: look(item.querySelector('.mes_block'), ['display', 'padding', 'backgroundColor', 'borderRadius', 'borderTopColor']),
+            words: look(item.querySelector('.mes_text'), ['color', 'fontSize', 'lineHeight', 'fontWeight', 'textShadow']),
+            paragraph: look(item.querySelector('.mes_text p'), ['color', 'fontSize', 'lineHeight', 'margin', 'textAlign']),
+            quote: look(item.querySelector('q'), ['color']), italics: look(item.querySelector('em'), ['color']),
+            name: look(item.querySelector('.name_text'), ['display', 'color', 'fontSize', 'fontWeight']),
+            time: [...look(item.querySelector('.timestamp'), ['fontSize', 'color', 'opacity']), item.querySelector('.timestamp').textContent],
+            picture: look(item.querySelector('.avatar'), ['display', 'width', 'height', 'borderRadius']),
+            edit: look(item.querySelector('.mes_edit'), ['fontSize', 'opacity', 'color', 'backgroundColor']),
+        })),
+        arrows: [look(last.querySelector('.swipe_left'), ['display', 'right', 'bottom', 'fontSize', 'backgroundColor']), look(last.querySelector('.swipe_right'), ['display', 'fontSize', 'backgroundColor']), look(last.querySelector('.swipes-counter'), ['fontSize', 'width'])],
         wide: chat.scrollWidth - chat.clientWidth,
-        room: Math.round(box.top - words.bottom),
-        body: document.body.className,
+        room: Math.round(box.top - last.querySelector('.mes_text').getBoundingClientRect().bottom),
+        page: getComputedStyle(document.getElementById('sheld')).backgroundColor,
     };
 });
+const setStyle = async (page, value) => { await page.evaluate(next => { const select = document.getElementById('chat_display'); select.value = next; select.dispatchEvent(new Event('change', { bubbles: true })); }, value); await page.waitForTimeout(950); };
+const turn = async (page, on) => {
+    await page.evaluate(want => { const box = document.getElementById('pt_enabled'); if (box.checked === want) return; box.checked = want; box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true })); }, on);
+    await page.waitForFunction(want => document.documentElement.classList.contains('pt-on') === want, on, { timeout: 8000 });
+    await page.waitForTimeout(1200);
+};
+/** Every field that is not the same, as "message 0 name: a, b". */
+const differences = (ours, theirs, path = '') => ours && typeof ours === 'object'
+    ? Object.keys(ours).flatMap(key => differences(ours[key], theirs?.[key], `${path} ${key}`))
+    : ours === theirs ? [] : [`${path.trim()}: ${ours}, without Pocket Tavern ${theirs}`];
 
 for (const layout of process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'desktop']) {
     const phone = layout === 'phone';
@@ -123,68 +131,68 @@ for (const layout of process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'desk
         await page.evaluate(() => { for (const [key, value] of Object.entries({ theme: 'pocket', accentColor: '', textSize: 'normal', chatNames: true, chatAvatars: 'show' })) T.appearance.setAppearance(key, value); });
         await openChat(page);
 
-        await step("Pocket Tavern's own looks are the same with it on and off", async () => {
-            const differ = [];
-            try {
-                for (const look of ['quiet', 'cards', 'bubbles', 'flat', 'editorial']) {
-                    await page.evaluate(want => T.appearance.pickChatLook(want), look);
-                    const seen = [];
-                    for (const on of [true, false]) {
-                        await page.evaluate(([key, want]) => { const box = document.getElementById(`${key}-enabled`); if (box.checked !== want) box.click(); }, [KEY, on]);
-                        await page.waitForTimeout(1000);
-                        seen.push((await measure(page)).sizes);
-                        if (on) await shot(`look-${look}`);
-                    }
-                    for (const part of Object.keys(seen[0])) if (JSON.stringify(seen[0][part]) !== JSON.stringify(seen[1][part])) differ.push(`${look}, ${part}: ${JSON.stringify(seen[0][part])}, without it ${JSON.stringify(seen[1][part])}`);
-                }
-            } finally {
-                await page.evaluate(key => { const box = document.getElementById(`${key}-enabled`); if (!box.checked) box.click(); }, KEY);
-                await page.waitForTimeout(1000);
-            }
-            if (differ.length) fail(differ.join('; '));
-        });
-
-        await step('In Bubbles a short reply shows the whole name', async () => {
-            await page.evaluate(() => T.appearance.pickChatLook('bubbles'));
-            await page.waitForTimeout(400);
-            const { cut } = await measure(page);
-            if (cut.length) fail(cut);
-        });
-
-        await step('What you change in it shows in them: text size and the space between paragraphs', async () => {
-            await page.evaluate(() => T.appearance.pickChatLook('cards'));
-            await setMoonlit(page, 'messageTextFontSize', '19px');
-            const { sizes } = await measure(page);
-            if (sizes.text[0][0] !== '19px') fail(sizes.text);
-            await setMoonlit(page, 'messageTextFontSize', saved.theirs.messageTextFontSize ?? '15px');
-        });
-
-        await step('Each of its chat styles is a choice on Messages: nothing cut, covered or too wide', async () => {
+        await step('It draws the messages in every chat style exactly as it does without Pocket Tavern', async () => {
+            const ours = {}, bad = [];
             for (const [value, name] of Object.entries(STYLES)) {
-                await openPage(page, 'pt-display');
-                await choose(page, 'Chat looks from Moonlit Echoes', name);
-                await page.waitForTimeout(500);
-                const titles = await rows(page);
-                if (await page.evaluate(() => document.getElementById('chat_display').value) !== value) fail(`${name} was not picked`);
-                if (!titles.includes(`Options for ${name}`)) fail(`no options for ${name}`);
-                // These only change Pocket Tavern's own looks.
-                for (const gone of ['Avatars', 'Avatar size', 'Message spacing']) if (titles.includes(gone)) fail(`${gone} does nothing in ${name}`);
-                if (value === '3') await shot('messages');
-                if (phone) await page.evaluate(() => T.pages.closePages());
-                const { cut, wide, room, body } = await measure(page);
-                if (!body.includes(`${name.toLowerCase()}style`)) fail(body);
-                if (cut.length || wide > 1 || room < 0) fail({ name, cut, wide, room });
+                await setStyle(page, value);
+                ours[value] = await measure(page);
+                if (ours[value].wide > 1 || ours[value].room < 0) bad.push(`${name}: ${ours[value].wide}px too wide, ${ours[value].room}px above the box`);
                 await shot(`style-${name.toLowerCase()}`);
             }
+            await turn(page, false);
+            try {
+                for (const [value, name] of Object.entries(STYLES)) {
+                    await setStyle(page, value);
+                    const theirs = await measure(page);
+                    bad.push(...differences({ drawn: ours[value].drawn, arrows: ours[value].arrows }, theirs).slice(0, 4).map(text => `${name}, ${text}`));
+                }
+            } finally {
+                await turn(page, true);
+            }
+            if (bad.length) fail(bad.join('; '));
         });
 
-        await step('Text size and Names work in its styles', async () => {
-            const before = (await measure(page)).sizes.text[0][0];
-            await page.evaluate(() => { T.appearance.setAppearance('textSize', 'xl'); T.appearance.setAppearance('chatNames', false); });
-            await page.waitForTimeout(400);
-            const after = (await measure(page)).sizes;
-            await page.evaluate(() => { T.appearance.setAppearance('textSize', 'normal'); T.appearance.setAppearance('chatNames', true); });
-            if (!(parseFloat(after.text[0][0]) > parseFloat(before) + 1) || after.names.some(Boolean)) fail({ before, after });
+        await step('Messages has who draws them, the chat style, the preset and its settings, and nothing that does nothing', async () => {
+            await openPage(page, 'pt-display');
+            const titles = await rows(page);
+            await shot('messages');
+            for (const row of ['Moonlit Echoes draws the messages', 'Chat style', 'Preset', 'Its settings', 'Message box']) if (!titles.includes(row)) fail(`no ${row}`);
+            for (const gone of ['Chat look', 'Text size', 'Reading font', 'Avatars', 'Avatar size', 'Message spacing', 'Names on messages', 'Short timestamps']) if (titles.includes(gone)) fail(`${gone} does nothing here`);
+            await tapRow(page, 'Chat style');
+            await page.waitForTimeout(500);
+            await page.evaluate(() => [...document.querySelectorAll('.pt-sheet-open [role="menuitemradio"], #pt-sheet .pt-menu-row, .pt-popover .pt-menu-row')].find(row => row.textContent.trim() === 'Tide').click());
+            await page.waitForTimeout(700);
+            if (await page.evaluate(() => document.getElementById('chat_display').value) !== '7') fail('Tide was not picked');
+        });
+
+        await step("Off, Pocket Tavern's own looks draw the messages; on, it takes them again in the same style", async () => {
+            await openPage(page, 'pt-display');
+            const flip = () => page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-row')].find(row => row.textContent.includes('Moonlit Echoes draws')).querySelector('[role="switch"], input').click());
+            const state = () => page.evaluate(() => ({ ours: document.documentElement.classList.contains('pt-messages'), look: document.documentElement.dataset.ptLook ?? '', style: document.getElementById('chat_display').value }));
+            await flip();
+            await page.waitForTimeout(1200);
+            const off = await state(), titles = await rows(page);
+            await shot('switched-off');
+            await flip();
+            await page.waitForTimeout(1200);
+            const on = await state();
+            if (!off.ours || off.look !== 'quiet' || off.style !== '0' || !titles.includes('Chat look') || on.ours || on.look || on.style !== '7') fail({ off, on });
+        });
+
+        await step("Its colours are your SillyTavern theme's, also after they change; a dark chat is never put in a light app", async () => {
+            const words = () => page.evaluate(() => getComputedStyle(document.querySelector('#chat .last_mes .mes_text q')).color);
+            const root = value => page.evaluate(next => { const { style } = document.documentElement; const was = style.getPropertyValue('--SmartThemeQuoteColor'); style.setProperty('--SmartThemeQuoteColor', next); return was; }, value);
+            const was = await root('rgb(10, 200, 30)');
+            await page.waitForTimeout(900);
+            const changed = await words();
+            await root(was);
+            await page.evaluate(() => T.appearance.setAppearance('theme', T.themes.THEMES.find(theme => theme.mode === 'light').id));
+            await page.waitForTimeout(1500);
+            const light = await page.evaluate(() => ({ dark: !!document.getElementById('pt-moonlit-colors'), page: getComputedStyle(document.getElementById('sheld')).backgroundColor }));
+            await shot('light');
+            await page.evaluate(() => T.appearance.setAppearance('theme', 'pocket'));
+            await page.waitForTimeout(900);
+            if (changed !== 'rgb(10, 200, 30)' || light.dark || (await words()) === changed) fail({ changed, light });
         });
 
         await step('Its style stays with another theme and after a reload', async () => {
@@ -197,11 +205,10 @@ for (const layout of process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'desk
             await openChat(page);
         });
 
-        await step("“Options for” opens its page at that style's options", async () => {
+        await step("Its settings open at the options of the chat style in use", async () => {
+            await setStyle(page, '6');
             await openPage(page, 'pt-display');
-            await choose(page, 'Chat looks from Moonlit Echoes', 'Ripple');
-            await page.waitForTimeout(400);
-            await tapRow(page, 'Options for Ripple');
+            await tapRow(page, 'Its settings');
             await page.waitForFunction(() => { const top = document.getElementById('moonlit-section-chat-ripple').getBoundingClientRect().top; return top > 0 && top < innerHeight * 0.6; }, null, { timeout: 6000 }).catch(() => {});
             await page.waitForTimeout(300);
             const at = await page.evaluate(() => {
@@ -240,10 +247,8 @@ for (const layout of process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'desk
             if (!seen.own || !seen.looked || seen.own !== seen.switches || seen.unseen.length) fail(seen);
         });
 
-        await step('Appearance has its preset, its settings and its colour as an accent, which follows it', async () => {
+        await step('Appearance has its colour as an accent, which follows it', async () => {
             await openPage(page, 'pt-appearance');
-            const titles = await rows(page);
-            for (const row of ['Moonlit Echoes', 'Preset', 'Its settings']) if (!titles.includes(row)) fail(`no ${row}`);
             await page.evaluate(() => document.querySelector('#pt-page .pt-swatch[aria-label="Moonlit Echoes"]').click());
             const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--pt-accent').trim().toLowerCase());
             await page.waitForTimeout(300);
@@ -251,7 +256,6 @@ for (const layout of process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'desk
             await setMoonlit(page, 'customThemeColor', '#dc5a28');
             const second = await accent();
             if (first === second) fail({ first, second });
-            await page.evaluate(() => [...document.querySelectorAll('#pt-page .pt-list-header')].find(item => item.textContent === 'Moonlit Echoes').scrollIntoView({ block: 'center' }));
             await shot('appearance');
         });
 
@@ -264,7 +268,7 @@ for (const layout of process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'desk
             await chooser.setFiles({ name: '[Moonlit] Test Harbour.json', mimeType: 'application/json', buffer: Buffer.from(text) });
             await page.waitForFunction(() => Object.keys(MoonlitEchoesTheme.presets.getAll()).includes('Test Harbour'), null, { timeout: 6000 }).catch(() => fail('the preset was not added'));
             await page.waitForTimeout(800);
-            await openPage(page, 'pt-appearance');
+            await openPage(page, 'pt-display');
             await tapRow(page, 'Preset');
             await page.waitForTimeout(500);
             await page.evaluate(name => [...document.querySelectorAll('.pt-sheet-open [role="menuitemradio"], #pt-sheet .pt-menu-row, .pt-popover .pt-menu-row')].find(row => row.textContent.includes(name)).click(), before);
@@ -280,12 +284,10 @@ for (const layout of process.env.LAYOUT ? [process.env.LAYOUT] : ['phone', 'desk
         });
 
         await step('Off leaves it as it was', async () => {
-            await page.evaluate(() => { const box = document.getElementById('pt_enabled'); box.checked = false; box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true })); });
-            await page.waitForFunction(() => !document.documentElement.classList.contains('pt-on'), null, { timeout: 8000 });
-            await page.waitForTimeout(500);
-            const left = await page.evaluate(() => ({ mark: document.documentElement.dataset.ptMoonlit, note: !!document.getElementById('pt_moonlit_note'), aside: document.querySelectorAll('[data-pt-off]').length + document.querySelectorAll('.moonlit-section-content .pt-switch').length, style: document.getElementById('chat_display').value }));
+            await turn(page, false);
+            const left = await page.evaluate(() => ({ mark: document.documentElement.dataset.ptMoonlit, colors: document.getElementById('pt-moonlit-colors') ? '' : undefined, note: !!document.getElementById('pt_moonlit_note'), aside: document.querySelectorAll('[data-pt-off]').length + document.querySelectorAll('.moonlit-section-content .pt-switch').length, style: document.getElementById('chat_display').value }));
             await shot('off');
-            if (left.mark !== undefined || left.note || left.aside || left.style !== '6') fail(left);
+            if (left.mark !== undefined || left.colors !== undefined || left.note || left.aside || left.style !== '6') fail(left);
         });
 
         await step('No errors from Pocket Tavern', async () => { if (errors.length) fail(errors.join(' | ')); });

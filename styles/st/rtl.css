@@ -7,8 +7,15 @@ html.pt-chat #chat .mes_text,
 html.pt-chat #chat .mes_text :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th),
 html.pt-chat #chat .edit_textarea,
 html.pt-chat #send_textarea {
-    text-align: start;
     unicode-bidi: plaintext;
+}
+
+/* (Moonlit Echoes has its own choice for the messages it draws.) */
+html.pt-messages #chat .mes_text,
+html.pt-messages #chat .mes_text :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th),
+html.pt-chat #chat .edit_textarea,
+html.pt-chat #send_textarea {
+    text-align: start;
 }
 
 /* SillyTavern's pages: everything starts on the right, and a text in English keeps its own order there (its full
@@ -69,7 +76,7 @@ html.pt-rtl.pt-touch #completion_prompt_manager #completion_prompt_manager_list 
 
 /* The versions' arrows of a message, and Back in a character's card, point the way they go. */
 html.pt-rtl #rm_button_back,
-html.pt-rtl.pt-chat #chat .mes > .swipe_left,
-html.pt-rtl.pt-chat #chat .mes > .swipeRightBlock .swipe_right {
+html.pt-rtl.pt-messages #chat .mes > .swipe_left,
+html.pt-rtl.pt-messages #chat .mes > .swipeRightBlock .swipe_right {
     scale: -1 1;
 }

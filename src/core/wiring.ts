@@ -1,6 +1,6 @@
 // Hands each part of Pocket Tavern what it needs from the others (the setupX(deps) calls), once at start-up.
 import { dismissDraftBar, isDrafting } from '../features/draft/draft.ts';
-import { setupMessages } from '../views/messages.ts';
+import { markSingleVersions, setupMessages } from '../views/messages.ts';
 import { aiQuickRows, aiStatus, leavePromptEditor, promptEditorMode, promptEditorOpen, setupAiScreens, syncPresetTabs } from '../st/ai.ts';
 import { setupToolbars, syncToolbars } from '../st/toolbars.ts';
 import { openCharacterChatFor, clearCharacterChatsCache, editingCharacterName, endCardPeek, setupCharacters, syncCharacterPage } from '../st/characters.ts';
@@ -11,8 +11,8 @@ import { setupKeys } from '../shell/keys.ts';
 import { setupToolPanels } from '../shell/tool-panels.ts';
 import { actionRow, buildPlusButton, faIcon, itemLabel, openChatMenu, openPromptsFromChat, renameCurrentChat, setupMenus } from '../shell/menus.ts';
 import { chatsHome, endStartWindow, ensureHomeSoon, markChatsChanged, setupChatsHome, showHomeNow, syncChatsHome } from '../shell/chats-home.ts';
-import { applyAppearance, setAppearance, setupAppearance, syncThemeNotes } from '../themes/appearance.ts';
-import { setupStThemes, stThemeColors } from '../themes/st-themes.ts';
+import { applyAppearance, applyChatLook, setAppearance, setupAppearance, syncThemeNotes } from '../themes/appearance.ts';
+import { currentTheme, setupStThemes, stThemeColors } from '../themes/st-themes.ts';
 import { currentShell, isFocusMode, setFocusMode, setupAppShell, syncTabsButton } from '../shell/app-shell.ts';
 import { setupMoves } from '../shell/moves.ts';
 import { backFromPage, characterCardShown, closePages, currentPageId, drawerById, extensionDrawers, goHome, openPage, pageInfo, placeOf, setupPages, showCharacterList } from '../shell/pages.ts';
@@ -25,7 +25,7 @@ import { fillRanges, setupSliderFill } from '../st/slider-fill.ts';
 import { CHARACTER_LIST } from '../st/selectors.ts';
 import { setupPanelEdge } from '../shell/panel-edge.ts';
 import { setupToastSwipe } from '../shell/toast-swipe.ts';
-import { setupMissingAvatars } from '../features/missing-avatars.ts';
+import { markMissingAvatars, setupMissingAvatars } from '../features/missing-avatars.ts';
 import { setupChatHistory } from '../st/chat-history.ts';
 import { setupPagesRow } from '../st/pages-row.ts';
 import { composer, loadPersonasModule, personaName, personaPicture, setupMessageBox, updatePersonaButton } from '../views/message-box.ts';
@@ -64,7 +64,7 @@ import { markLocalChange, setupSyncEngine } from '../features/sync/engine.ts';
 import { setupFocusGuard } from '../shell/focus-guard.ts';
 import { setupCharacterLibrary } from '../compat/character-library.ts';
 import { setupGuidedGenerations } from '../compat/guided-generations.ts';
-import { setupMoonlit } from '../compat/moonlit-echoes.ts';
+import { moonlitDraws, setupMoonlit } from '../compat/moonlit-echoes.ts';
 import { setupInputHistory } from '../compat/input-history.ts';
 import { setupWorldInfoDrawer } from '../compat/world-info-drawer.ts';
 import { closeLoreEntry, editedLorebook, openLoreEntry, setupLorebookScreens, syncLorebookMode, wiPage } from '../st/lorebooks.ts';
@@ -76,7 +76,7 @@ import { migrateSettings } from './settings.ts';
 import { safe } from './lifecycle.ts';
 import { $j, active, buzz, COMPACT_BELOW, ctx, detectPhone, EASE, EXTENSION_ROOT, highlight, icon, isWide, LOG, lorebookUiOn, MOTION_LABELS, motionAllowed, normalizeText, paused, readMode, saveSettings, setOnSettingsSaved, setPaused, settings, ui, wireOnce, writeMode } from './state.ts';
 import { hideBackPill } from '../shell/native.ts';
-import { applyState, extras, isConnected, syncExtras } from './activation.ts';
+import { applyState, extras, isConnected, setFeatureClasses, syncExtras, syncFastChat } from './activation.ts';
 
 export function setupFeatures() {
     setupKeys({ active: () => active, isWide });
@@ -263,7 +263,14 @@ export function setupCompat() {
         openPage,
     });
     setupInputHistory({ active: () => active, settings: () => settings });
-    setupMoonlit({ active: () => active, settings: () => settings, context: ctx, openPage, applyAppearance, refreshOwnPage });
+    setupMoonlit({ active: () => active, settings: () => settings, context: ctx, openPage, applyAppearance, refreshOwnPage, themeMode: () => currentTheme()?.mode, onDraws: () => {
+        setFeatureClasses();
+        syncFastChat();
+        applyChatLook();
+        applyAppearance();
+        markSingleVersions();
+        markMissingAvatars();
+    } });
     setupWorldInfoDrawer({ active: () => active, lorebookUiOn });
     setupCharacterLibrary({
         active: () => active && settings.appShell,
@@ -336,9 +343,10 @@ export function setupMessageView() {
             fold: active && settings.chatStyle && settings.foldLong,
             jump: active && settings.jumpButton,
             drag: active && settings.chatStyle && settings.dragSwipe,
-            dayDividers: active && settings.chatStyle && settings.dayDividers,
-            compactTimestamps: active && settings.chatStyle && settings.compactTimestamps !== false,
-            modelNames: active && settings.chatStyle && settings.modelNames !== false,
+            dayDividers: active && settings.chatStyle && !moonlitDraws() && settings.dayDividers,
+            compactTimestamps: active && settings.chatStyle && !moonlitDraws() && settings.compactTimestamps !== false,
+            codeCopy: active && settings.chatStyle && !moonlitDraws(),
+            modelNames: active && settings.chatStyle && !moonlitDraws() && settings.modelNames !== false,
         }),
         generating: () => !!extras.generating,
         generatingType: () => extras.generatingType || '',

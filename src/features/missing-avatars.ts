@@ -1,5 +1,6 @@
 // A message picture that fails to load (a removed group member, a missing file): SillyTavern swaps in a 50px "no
 // picture" icon that spilled out of Pocket Tavern's smaller slot, so the slot shows the name's initials instead.
+import { moonlitDraws } from '../compat/moonlit-echoes.ts';
 import { CHAT } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
 
@@ -31,7 +32,7 @@ function initialsOf(name: string) {
 
 export function markMissingAvatars(root = document.querySelector(CHAT)) {
     if (!root) return;
-    const want = deps.active() && deps.settings().chatStyle;
+    const want = deps.active() && deps.settings().chatStyle && !moonlitDraws();
     if (!want) {
         for (const icon of root.querySelectorAll('.mes .avatar > .missing-avatar[data-pt-initials]')) {
             delete icon.dataset.ptInitials;
@@ -49,7 +50,7 @@ export function markMissingAvatars(root = document.querySelector(CHAT)) {
 
 export function onAvatarError(event: Event) {
     const img = event.target;
-    if (!deps.active() || !deps.settings().chatStyle || !(img instanceof HTMLImageElement)) return;
+    if (!deps.active() || !deps.settings().chatStyle || moonlitDraws() || !(img instanceof HTMLImageElement)) return;
     const mes = img.closest(`${CHAT} .mes`);
     // SillyTavern's own error handler on the picture runs after this capture listener.
     if (mes && img.closest('.avatar')) setTimeout(safe(SOURCE, () => markMissingAvatars(mes)), 0);

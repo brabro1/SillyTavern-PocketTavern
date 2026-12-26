@@ -23,7 +23,7 @@ html.pt-on.pt-glass:not(.pt-themed) {
 }
 
 /* The first message of a chat that is not drawn as a card (system notes) gets a tinted backing too. */
-html.pt-glass.pt-chat body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_system='true'] {
+html.pt-glass.pt-messages body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_system='true'] {
     background-color: var(--pt-card-bot) !important;
 }
 

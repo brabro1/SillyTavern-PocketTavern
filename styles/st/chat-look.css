@@ -17,7 +17,7 @@ html.pt-chat #chat {
     overscroll-behavior: contain;
 }
 
-html.pt-chat body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+html.pt-messages body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
     align-self: stretch;
     width: auto;
     max-width: calc(100% - 16px);
@@ -33,23 +33,23 @@ html.pt-chat body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle
     box-shadow: var(--pt-highlight), var(--pt-shadow-card);
 }
 
-html.pt-chat body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user='true'] {
+html.pt-messages body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user='true'] {
     border-color: color-mix(in srgb, var(--pt-accent) 28%, transparent);
     background: var(--pt-card-user);
     background-color: var(--pt-card-user) !important;
 }
 
-html.pt-chat body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_system='true'] {
+html.pt-messages body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_system='true'] {
     background-color: transparent !important;
     border-style: dashed;
 }
 
-html.pt-chat #chat .mes .mesAvatarWrapper .avatar {
+html.pt-messages #chat .mes .mesAvatarWrapper .avatar {
     width: 40px;
     height: 40px;
 }
 
-html.pt-chat #chat .mes .mesAvatarWrapper .avatar img {
+html.pt-messages #chat .mes .mesAvatarWrapper .avatar img {
     width: 40px;
     height: 40px;
     border-radius: 50%;
@@ -58,7 +58,7 @@ html.pt-chat #chat .mes .mesAvatarWrapper .avatar img {
 
 /* A picture that failed to load: SillyTavern's 50px "no picture" icon becomes a circle with
    the name's initials (set by index.js) in a soft tint of a colour made from the name. */
-html.pt-chat #chat .mes .avatar > .missing-avatar[data-pt-initials] {
+html.pt-messages #chat .mes .avatar > .missing-avatar[data-pt-initials] {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -75,31 +75,31 @@ html.pt-chat #chat .mes .avatar > .missing-avatar[data-pt-initials] {
     letter-spacing: calc(0.02em * var(--pt-tracking));
 }
 
-html.pt-chat #chat .mes .avatar > .missing-avatar[data-pt-initials]::before {
+html.pt-messages #chat .mes .avatar > .missing-avatar[data-pt-initials]::before {
     content: attr(data-pt-initials);
     font-family: inherit;
     font-weight: inherit;
 }
 
-html.pt-chat.pt-compact #chat .mes .avatar > .missing-avatar[data-pt-initials] {
+html.pt-messages.pt-compact #chat .mes .avatar > .missing-avatar[data-pt-initials] {
     font-size: 12px;
 }
 
-html.pt-chat body:is(.square-avatars, .rounded-avatars, .big-avatars) #chat .mes .avatar > .missing-avatar[data-pt-initials] {
+html.pt-messages body:is(.square-avatars, .rounded-avatars, .big-avatars) #chat .mes .avatar > .missing-avatar[data-pt-initials] {
     border-radius: inherit;
 }
 
-html.pt-chat #chat .mes_block {
+html.pt-messages #chat .mes_block {
     min-width: 0;
     padding-inline-start: 12px;
 }
 
-html.pt-chat #chat .ch_name {
+html.pt-messages #chat .ch_name {
     align-items: center;
     min-height: 32px;
 }
 
-html.pt-chat #chat .ch_name .name_text {
+html.pt-messages #chat .ch_name .name_text {
     font-size: 1em;
     font-weight: 700;
     letter-spacing: calc(0.01em * var(--pt-tracking));
@@ -107,50 +107,50 @@ html.pt-chat #chat .ch_name .name_text {
 
 /* SillyTavern's model icon beside the name ("?" for a custom source) took the name's
    colour and read as a stray glyph. It is secondary, like the timestamp; its title says the model. */
-html.pt-chat #chat .ch_name .timestamp-icon {
+html.pt-messages #chat .ch_name .timestamp-icon {
     color: var(--pt-text-secondary);
 }
 
-html.pt-chat #chat .ch_name .timestamp {
+html.pt-messages #chat .ch_name .timestamp {
     margin-inline-start: 8px;
     color: var(--pt-text-muted);
     font-size: 0.74em;
     font-variant-numeric: tabular-nums;
 }
 
-html.pt-chat #chat .mes_text {
+html.pt-messages #chat .mes_text {
     padding-top: 4px;
     font-size: calc(var(--pt-text-chat) * var(--fontScale, 1) * var(--pt-text-scale, 1));
     line-height: 1.6;
 }
 
-html.pt-chat #chat .mes_text p {
+html.pt-messages #chat .mes_text p {
     margin: 0.75em 0;
 }
 
-html.pt-chat.pt-compact #chat .mes_text {
+html.pt-messages.pt-compact #chat .mes_text {
     line-height: 1.5;
 }
 
-html.pt-chat.pt-compact #chat .mes_text p {
+html.pt-messages.pt-compact #chat .mes_text p {
     margin: 0.5em 0;
 }
 
-html.pt-chat #chat .mes_text p:first-child {
+html.pt-messages #chat .mes_text p:first-child {
     margin-top: 0;
 }
 
-html.pt-chat #chat .mes_text p:last-child {
+html.pt-messages #chat .mes_text p:last-child {
     margin-bottom: 0;
 }
 
 /* Quote blocks, code blocks, tables and rules get calm editorial polish and breathing room;
    SillyTavern gives quotes no margin and tables raw browser borders. */
-html.pt-chat #chat :is(.mes_text, .mes_reasoning) :is(blockquote, pre) {
+html.pt-messages #chat :is(.mes_text, .mes_reasoning) :is(blockquote, pre) {
     margin: 0.75em 0;
 }
 
-html.pt-chat #chat :is(.mes_text, .mes_reasoning) blockquote {
+html.pt-messages #chat :is(.mes_text, .mes_reasoning) blockquote {
     padding: var(--pt-space-2) var(--pt-space-3);
     border-inline-start: 3px solid color-mix(in srgb, var(--pt-accent) 60%, transparent);
     border-radius: 0 var(--pt-radius-sm) var(--pt-radius-sm) 0;
@@ -158,11 +158,11 @@ html.pt-chat #chat :is(.mes_text, .mes_reasoning) blockquote {
     color: var(--pt-text-secondary);
 }
 
-html.pt-chat.pt-rtl #chat :is(.mes_text, .mes_reasoning) blockquote {
+html.pt-messages.pt-rtl #chat :is(.mes_text, .mes_reasoning) blockquote {
     border-radius: var(--pt-radius-sm) 0 0 var(--pt-radius-sm);
 }
 
-html.pt-chat #chat :is(.mes_text, .mes_reasoning) pre {
+html.pt-messages #chat :is(.mes_text, .mes_reasoning) pre {
     padding: var(--pt-space-3) var(--pt-space-4);
     border: 1px solid var(--pt-border);
     border-radius: var(--pt-radius-sm);
@@ -170,7 +170,7 @@ html.pt-chat #chat :is(.mes_text, .mes_reasoning) pre {
     overflow-x: auto;
 }
 
-html.pt-chat #chat :is(.mes_text, .mes_reasoning) :not(pre) > code {
+html.pt-messages #chat :is(.mes_text, .mes_reasoning) :not(pre) > code {
     padding: 1px var(--pt-space-1);
     border: 1px solid var(--pt-border);
     border-radius: 4px;
@@ -178,7 +178,7 @@ html.pt-chat #chat :is(.mes_text, .mes_reasoning) :not(pre) > code {
     font-size: 0.9em;
 }
 
-html.pt-chat #chat :is(.mes_text, .mes_reasoning) table {
+html.pt-messages #chat :is(.mes_text, .mes_reasoning) table {
     display: block;
     max-width: 100%;
     margin: 0.75em 0;
@@ -190,55 +190,55 @@ html.pt-chat #chat :is(.mes_text, .mes_reasoning) table {
     font-variant-numeric: tabular-nums;
 }
 
-html.pt-chat #chat :is(.mes_text, .mes_reasoning) :is(th, td) {
+html.pt-messages #chat :is(.mes_text, .mes_reasoning) :is(th, td) {
     padding: var(--pt-space-2) var(--pt-space-3);
     border: 1px solid var(--pt-line) !important;
     text-align: start;
 }
 
-html.pt-chat #chat :is(.mes_text, .mes_reasoning) th {
+html.pt-messages #chat :is(.mes_text, .mes_reasoning) th {
     background: var(--pt-surface-elevated);
     color: var(--pt-text-primary);
     font-weight: 600;
 }
 
-html.pt-chat #chat :is(.mes_text, .mes_reasoning) tbody tr:nth-child(even) td {
+html.pt-messages #chat :is(.mes_text, .mes_reasoning) tbody tr:nth-child(even) td {
     background: color-mix(in srgb, var(--pt-text-primary) 3%, transparent);
 }
 
-html.pt-chat #chat :is(.mes_text, .mes_reasoning) hr {
+html.pt-messages #chat :is(.mes_text, .mes_reasoning) hr {
     height: 1px;
     margin: var(--pt-space-4) 0;
     border: 0;
     background: var(--pt-line);
 }
 
-html.pt-chat.pt-compact #chat :is(.mes_text, .mes_reasoning) :is(blockquote, pre) {
+html.pt-messages.pt-compact #chat :is(.mes_text, .mes_reasoning) :is(blockquote, pre) {
     margin: 0.5em 0;
 }
 
-html.pt-chat #chat :is(.mes_text, .mes_reasoning) > :is(blockquote, pre):first-child {
+html.pt-messages #chat :is(.mes_text, .mes_reasoning) > :is(blockquote, pre):first-child {
     margin-top: 0;
 }
 
-html.pt-chat #chat :is(.mes_text, .mes_reasoning) > :is(blockquote, pre):last-child {
+html.pt-messages #chat :is(.mes_text, .mes_reasoning) > :is(blockquote, pre):last-child {
     margin-bottom: 0;
 }
 
 /* Lists indent about four characters instead of the browser's 40px, so nested lists
    (common in reasoning) keep their width on a phone (issue #6). */
-html.pt-chat #chat :is(.mes_text, .mes_reasoning) :is(ul, ol) {
+html.pt-messages #chat :is(.mes_text, .mes_reasoning) :is(ul, ol) {
     padding-inline-start: 1.25em;
 }
 
 /* Message action buttons: quiet, round, finger-sized. */
-html.pt-chat #chat .mes_buttons {
+html.pt-messages #chat .mes_buttons {
     align-items: center;
     gap: 4px;
 }
 
-html.pt-chat #chat .mes_buttons .mes_button,
-html.pt-chat #chat .mes_edit_buttons .menu_button {
+html.pt-messages #chat .mes_buttons .mes_button,
+html.pt-messages #chat .mes_edit_buttons .menu_button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -251,27 +251,27 @@ html.pt-chat #chat .mes_edit_buttons .menu_button {
     filter: none;
 }
 
-html.pt-chat #chat .mes_buttons .mes_button:active {
+html.pt-messages #chat .mes_buttons .mes_button:active {
     background: var(--pt-surface-elevated);
 }
 
 /* Keep SillyTavern's rules that show only one of each pair (the line above would show both). */
-html.pt-chat #chat .mes[is_system='true'] .mes_buttons .mes_hide,
-html.pt-chat #chat .mes[is_system='false'] .mes_buttons .mes_unhide,
-html.pt-chat #chat .mes:not([data-media-display='gallery']) .mes_buttons .mes_media_gallery,
-html.pt-chat #chat .mes:not([data-media-display='list']) .mes_buttons .mes_media_list,
-html.pt-chat #chat .mes[bookmark_link=''] .mes_buttons .mes_bookmark,
-html.pt-chat #chat .mes:not([bookmark_link='']) .mes_buttons .mes_create_bookmark {
+html.pt-messages #chat .mes[is_system='true'] .mes_buttons .mes_hide,
+html.pt-messages #chat .mes[is_system='false'] .mes_buttons .mes_unhide,
+html.pt-messages #chat .mes:not([data-media-display='gallery']) .mes_buttons .mes_media_gallery,
+html.pt-messages #chat .mes:not([data-media-display='list']) .mes_buttons .mes_media_list,
+html.pt-messages #chat .mes[bookmark_link=''] .mes_buttons .mes_bookmark,
+html.pt-messages #chat .mes:not([bookmark_link='']) .mes_buttons .mes_create_bookmark {
     display: none;
 }
 
-html.pt-chat #chat .extraMesButtons {
+html.pt-messages #chat .extraMesButtons {
     flex-wrap: wrap;
     justify-content: flex-end;
 }
 
 /* Message editor: a roomy text area and big confirm/cancel. */
-html.pt-chat #chat #curEditTextarea {
+html.pt-messages #chat #curEditTextarea {
     min-height: 120px;
     padding: 12px 12px;
     border-radius: var(--pt-radius-sm);
@@ -279,18 +279,18 @@ html.pt-chat #chat #curEditTextarea {
     line-height: 1.5;
 }
 
-html.pt-chat #chat .ch_name:has(> .mes_edit_buttons:not([style*='none'])) {
+html.pt-messages #chat .ch_name:has(> .mes_edit_buttons:not([style*='none'])) {
     flex-wrap: wrap;
 }
 
-html.pt-chat #chat .mes_edit_buttons {
+html.pt-messages #chat .mes_edit_buttons {
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 4px;
     max-width: 100%;
 }
 
-html.pt-chat #chat .mes_edit_buttons .menu_button {
+html.pt-messages #chat .mes_edit_buttons .menu_button {
     width: 40px;
     height: 40px;
     margin: 0;
@@ -304,7 +304,7 @@ html.pt-chat #chat .mes_edit_buttons .menu_button {
    take the rows below (extra: what an extension adds under the text, such as a summary). Not while a message
    is being edited: the full-screen editor keeps SillyTavern's own layout. */
 
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
     display: grid !important;
     grid-template-columns: auto auto auto minmax(0, 1fr) auto auto;
     grid-template-areas:
@@ -320,19 +320,19 @@ html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echosty
     align-items: center;
 }
 
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > :is(.mesAvatarWrapper, .mes_block) {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > :is(.mesAvatarWrapper, .mes_block) {
     display: contents;
 }
 
 /* Anything an extension adds goes across the whole card. */
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > *,
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .mes_block > * {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > *,
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .mes_block > * {
     grid-column: 1 / -1;
     min-width: 0;
 }
 
 /* The header: picture, then the name with the date under it, then the buttons. */
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar {
     grid-area: avatar;
     align-self: center;
     width: 36px;
@@ -341,23 +341,23 @@ html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echosty
     margin-inline: 0 12px;
 }
 
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar img {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .avatar img {
     width: 36px;
     height: 36px;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--pt-text-primary) 8%, transparent);
 }
 
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .ch_name {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .ch_name {
     grid-area: head;
     min-height: 36px;
     gap: 4px;
 }
 
-html.pt-chat:not(.pt-editing) #chat .mes .ch_name > .flex-container.flex1 {
+html.pt-messages:not(.pt-editing) #chat .mes .ch_name > .flex-container.flex1 {
     min-width: 0;
 }
 
-html.pt-chat:not(.pt-editing) #chat .mes .ch_name .alignItemsBaseline {
+html.pt-messages:not(.pt-editing) #chat .mes .ch_name .alignItemsBaseline {
     display: grid;
     grid-template-columns: minmax(0, auto) auto;
     justify-content: start;
@@ -367,7 +367,7 @@ html.pt-chat:not(.pt-editing) #chat .mes .ch_name .alignItemsBaseline {
     min-width: 0;
 }
 
-html.pt-chat:not(.pt-editing) #chat .mes .ch_name .name_text {
+html.pt-messages:not(.pt-editing) #chat .mes .ch_name .name_text {
     grid-row: 1;
     overflow: hidden;
     font-size: 16px;
@@ -376,12 +376,12 @@ html.pt-chat:not(.pt-editing) #chat .mes .ch_name .name_text {
     white-space: nowrap;
 }
 
-html.pt-chat:not(.pt-editing) #chat .mes .ch_name .mes_ghost {
+html.pt-messages:not(.pt-editing) #chat .mes .ch_name .mes_ghost {
     grid-row: 1;
     font-size: 12px;
 }
 
-html.pt-chat:not(.pt-editing) #chat .mes .ch_name .timestamp {
+html.pt-messages:not(.pt-editing) #chat .mes .ch_name .timestamp {
     grid-row: 2;
     grid-column: 1 / -1;
     margin: 0;
@@ -389,7 +389,7 @@ html.pt-chat:not(.pt-editing) #chat .mes .ch_name .timestamp {
     line-height: 1.2;
 }
 
-html.pt-chat:not(.pt-editing) #chat .mes .mes_buttons .mes_button {
+html.pt-messages:not(.pt-editing) #chat .mes .mes_buttons .mes_button {
     min-width: 44px;
     min-height: 44px;
     margin: -4px 0;
@@ -399,38 +399,38 @@ html.pt-chat:not(.pt-editing) #chat .mes .mes_buttons .mes_button {
 }
 
 /* The text: the whole width of the card, a little air under the header. */
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .mes_text {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .mes_text {
     grid-area: text;
     margin-top: 8px;
     padding: 0;
 }
 
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .mes_media_wrapper {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .mes_media_wrapper {
     grid-area: media;
 }
 
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .mes_file_wrapper {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .mes_file_wrapper {
     grid-area: file;
 }
 
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .mes_bias {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_block > .mes_bias {
     grid-area: bias;
 }
 
 /* The footer: message number, time and tokens on the left; swipes on the right. */
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .mesIDDisplay {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .mesIDDisplay {
     grid-area: id;
 }
 
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .mes_timer {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .mes_timer {
     grid-area: timer;
 }
 
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .tokenCounterDisplay {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mesAvatarWrapper > .tokenCounterDisplay {
     grid-area: tokens;
 }
 
-html.pt-chat:not(.pt-editing) #chat .mes .mesAvatarWrapper > :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
+html.pt-messages:not(.pt-editing) #chat .mes .mesAvatarWrapper > :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
     margin-block: 8px 0;
     margin-inline: 0 8px;
     padding: 0;
@@ -441,12 +441,12 @@ html.pt-chat:not(.pt-editing) #chat .mes .mesAvatarWrapper > :is(.mesIDDisplay, 
     white-space: nowrap;
 }
 
-html.pt-chat:not(.pt-editing) #chat .mes .mesAvatarWrapper > :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay):empty {
+html.pt-messages:not(.pt-editing) #chat .mes .mesAvatarWrapper > :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay):empty {
     display: none;
 }
 
 /* Bubbles: your own messages have no picture, so the name starts the header. */
-html.pt-chat[data-pt-look="bubbles"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .ch_name {
+html.pt-messages[data-pt-look="bubbles"]:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .ch_name {
     min-height: 0;
 }
 
@@ -469,14 +469,14 @@ html.pt-chat #chat .mes .ch_name .pt-model {
 }
 
 /* The label says the model, so SillyTavern's own model icon beside the time would say it twice. */
-html.pt-chat.pt-model-names #chat .mes .ch_name .timestamp-icon {
+html.pt-messages.pt-model-names #chat .mes .ch_name .timestamp-icon {
     display: none;
 }
 
 /* When the header is narrow (a phone), the label sits after the time instead, so the name is never cut for it. A box
    whose width is watched counts as empty when a bubble works out its own width, and a short reply's name was cut to
    "S…": so only while labels are on, and with the width of a name and a label. */
-html.pt-chat.pt-model-names:not(.pt-editing) #chat .mes:not([is_user="true"]) .ch_name > .flex1 {
+html.pt-messages.pt-model-names:not(.pt-editing) #chat .mes:not([is_user="true"]) .ch_name > .flex1 {
     container: pt-mes-head / inline-size;
     contain-intrinsic-inline-size: 200px;
 }
@@ -496,11 +496,11 @@ html.pt-chat.pt-model-names:not(.pt-editing) #chat .mes:not([is_user="true"]) .c
 
     /* The name takes the whole first row, so the label below never squeezes it ("Seraphi…");
        the time keeps its width and the label shortens instead. */
-    html.pt-chat:not(.pt-editing) #chat .mes .ch_name .alignItemsBaseline:has(> .pt-model) {
+    html.pt-messages:not(.pt-editing) #chat .mes .ch_name .alignItemsBaseline:has(> .pt-model) {
         grid-template-columns: auto minmax(0, auto);
     }
 
-    html.pt-chat:not(.pt-editing) #chat .mes .ch_name .alignItemsBaseline:has(> .pt-model) > .name_text {
+    html.pt-messages:not(.pt-editing) #chat .mes .ch_name .alignItemsBaseline:has(> .pt-model) > .name_text {
         grid-column: 1 / -1;
     }
 }

@@ -3,8 +3,8 @@
    SillyTavern's own (#chat .mes); the card layout itself is in styles/st/chat-look.css. */
 
 /* Swipe arrows and counter: bigger targets. */
-html.pt-chat #chat .swipe_left,
-html.pt-chat #chat .swipe_right {
+html.pt-messages #chat .swipe_left,
+html.pt-messages #chat .swipe_right {
     min-width: 44px;
     min-height: 44px;
     font-size: 20px;
@@ -21,11 +21,11 @@ html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echosty
    on the first version, both arrows later, no count when there is one version. › on the last
    version makes a new one. The arrows are SillyTavern's own; only their place and look change.
    With SillyTavern's Bubbles or Document style it places them itself, so these rules step back. */
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipe_left {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipe_left {
     grid-area: left;
 }
 
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipeRightBlock {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipeRightBlock {
     grid-area: right;
     position: static;
     display: flex;
@@ -42,8 +42,8 @@ html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echosty
 
 /* Pinned (!important): Moonlit Echoes places the arrows absolutely (`right: calc(… + 100px)`,
    scaled to 80%), which pushed ‹ away from the rest. */
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipe_left,
-html.pt-chat:not(.pt-editing) #chat .mes > .swipeRightBlock .swipe_right {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipe_left,
+html.pt-messages:not(.pt-editing) #chat .mes > .swipeRightBlock .swipe_right {
     position: relative !important;
     inset: auto !important;
     display: flex;
@@ -65,23 +65,23 @@ html.pt-chat:not(.pt-editing) #chat .mes > .swipeRightBlock .swipe_right {
     transition: background-color var(--pt-dur-fast) var(--pt-ease);
 }
 
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipe_left {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipe_left {
     margin-top: 8px;
 }
 
 /* A full 44px to tap. */
-html.pt-chat:not(.pt-editing) #chat .mes > .swipe_left::after,
-html.pt-chat:not(.pt-editing) #chat .mes > .swipeRightBlock .swipe_right::after {
+html.pt-messages:not(.pt-editing) #chat .mes > .swipe_left::after,
+html.pt-messages:not(.pt-editing) #chat .mes > .swipeRightBlock .swipe_right::after {
     content: '';
     position: absolute;
     inset: -6px;
 }
 
-html.pt-chat:not(.pt-editing) #chat .mes > :is(.swipe_left, .swipeRightBlock .swipe_right):active {
+html.pt-messages:not(.pt-editing) #chat .mes > :is(.swipe_left, .swipeRightBlock .swipe_right):active {
     background: color-mix(in srgb, var(--pt-text-primary) 14%, transparent);
 }
 
-html.pt-chat:not(.pt-editing) #chat .mes .swipes-counter {
+html.pt-messages:not(.pt-editing) #chat .mes .swipes-counter {
     align-items: center;
     /* Moonlit Echoes makes it 60px wide with spaced letters, and adds !important margins on older messages. */
     width: auto;
@@ -99,12 +99,12 @@ html.pt-chat:not(.pt-editing) #chat .mes .swipes-counter {
 }
 
 /* One version only: no "1/1", just › to make a new version. */
-html.pt-chat:not(.pt-editing) #chat .mes.pt-one-swipe .swipes-counter {
+html.pt-messages:not(.pt-editing) #chat .mes.pt-one-swipe .swipes-counter {
     display: none;
 }
 
 @media (hover: hover) {
-    html.pt-chat:not(.pt-editing) #chat .mes > :is(.swipe_left, .swipeRightBlock .swipe_right):hover {
+    html.pt-messages:not(.pt-editing) #chat .mes > :is(.swipe_left, .swipeRightBlock .swipe_right):hover {
         background: color-mix(in srgb, var(--pt-text-primary) 12%, transparent);
     }
 }
@@ -116,21 +116,21 @@ html:is(.pt-motion-off) #chat .mes > :is(.swipe_left, .swipeRightBlock .swipe_ri
 
 /* SillyTavern only makes swipes invisible on messages that can't be swiped,
    which would leave an empty row on every message; take them out instead. */
-html.pt-chat:not(.pt-editing) body:not(.swipeAllMessages) #chat .mes:not(.last_mes) > :is(.swipe_left, .swipeRightBlock),
-html.pt-chat:not(.pt-editing) #chat .mes:not(.swipes_visible) > .swipe_left,
-html.pt-chat:not(.pt-editing) body.hideAllSwipeButtons #chat .mes > .swipe_left {
+html.pt-messages:not(.pt-editing) body:not(.swipeAllMessages) #chat .mes:not(.last_mes) > :is(.swipe_left, .swipeRightBlock),
+html.pt-messages:not(.pt-editing) #chat .mes:not(.swipes_visible) > .swipe_left,
+html.pt-messages:not(.pt-editing) body.hideAllSwipeButtons #chat .mes > .swipe_left {
     display: none !important;
 }
 
 /* "Swipes on all messages": an older message with one version gets no arrow from
    SillyTavern (it is made invisible), so its pill would be an empty circle. */
-html.pt-chat:not(.pt-editing) #chat .mes:not(.swipes_visible):not(.last_swipe) > .swipeRightBlock {
+html.pt-messages:not(.pt-editing) #chat .mes:not(.swipes_visible):not(.last_swipe) > .swipeRightBlock {
     display: none !important;
 }
 
 /* Selecting messages to delete: clean rounded checkboxes in the top-end corner, hide message action buttons
    so nothing overlaps (user report), and highlight selected cards with a clear danger tint. */
-html.pt-chat:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > :is(.del_checkbox, .for_checkbox) {
+html.pt-messages:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > :is(.del_checkbox, .for_checkbox) {
     position: absolute;
     inset-block-start: 12px;
     inset-inline-end: 12px;
@@ -196,7 +196,7 @@ html.pt-chat.pt-del-mode #chat .mes.selected {
 
 /* -- The model's thinking: a quiet box that opens with a tap ---------------- */
 
-html.pt-chat #chat .mes .mes_reasoning_details {
+html.pt-messages #chat .mes .mes_reasoning_details {
     grid-area: think;
     margin: 12px 0 0;
     overflow: hidden;
@@ -205,19 +205,19 @@ html.pt-chat #chat .mes .mes_reasoning_details {
     background: color-mix(in srgb, var(--pt-text-primary) 4%, transparent);
 }
 
-html.pt-chat #chat .mes .mes_reasoning_details .mes_reasoning_summary {
+html.pt-messages #chat .mes .mes_reasoning_details .mes_reasoning_summary {
     margin-inline-end: 0;
     align-items: center;
     transition: background-color var(--pt-dur-fast) var(--pt-ease);
 }
 
 @media (hover: hover) {
-    html.pt-chat #chat .mes .mes_reasoning_details .mes_reasoning_summary:hover {
+    html.pt-messages #chat .mes .mes_reasoning_details .mes_reasoning_summary:hover {
         background: color-mix(in srgb, var(--pt-text-primary) 4%, transparent);
     }
 }
 
-html.pt-chat #chat .mes .mes_reasoning_header {
+html.pt-messages #chat .mes .mes_reasoning_header {
     gap: 8px;
     margin: 0;
     padding-block: 8px;
@@ -230,7 +230,7 @@ html.pt-chat #chat .mes .mes_reasoning_header {
     align-items: center;
 }
 
-html.pt-chat #chat .mes .mes_reasoning_header::before {
+html.pt-messages #chat .mes .mes_reasoning_header::before {
     content: '';
     flex: 0 0 auto;
     width: 16px;
@@ -240,22 +240,22 @@ html.pt-chat #chat .mes .mes_reasoning_header::before {
     mask: var(--pt-think-icon) center / contain no-repeat;
 }
 
-html.pt-chat #chat .mes .mes_reasoning_details .mes_reasoning_arrow {
+html.pt-messages #chat .mes .mes_reasoning_details .mes_reasoning_arrow {
     inset-inline-end: 12px;
 }
 
-html.pt-chat #chat .mes .mes_reasoning_actions {
+html.pt-messages #chat .mes .mes_reasoning_actions {
     gap: 4px;
     padding-inline-end: 8px;
 }
 
-html.pt-chat #chat .mes .mes_reasoning_actions .mes_button {
+html.pt-messages #chat .mes .mes_reasoning_actions .mes_button {
     min-width: 32px;
     min-height: 32px;
     font-size: 14px;
 }
 
-html.pt-chat #chat .mes .mes_reasoning {
+html.pt-messages #chat .mes .mes_reasoning {
     max-height: 45vh;
     margin: 0;
     padding: 12px 12px 12px;
@@ -268,7 +268,7 @@ html.pt-chat #chat .mes .mes_reasoning {
 }
 
 /* While it is still thinking, the title breathes. */
-html.pt-motion-full.pt-chat #chat .mes .mes_reasoning_details[data-state="thinking"] .mes_reasoning_header_title {
+html.pt-motion-full.pt-messages #chat .mes .mes_reasoning_details[data-state="thinking"] .mes_reasoning_header_title {
     animation: pt-pulse 1.6s ease-in-out infinite;
 }
 
@@ -418,13 +418,13 @@ html.pt-on .pt-jump.pt-jump-new .pt-jump-label {
     font-weight: 700;
 }
 
-html.pt-chat.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipe_left,
-html.pt-chat.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipeRightBlock {
+html.pt-messages.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipe_left,
+html.pt-messages.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > .swipeRightBlock {
     margin-top: 4px;
 }
 
 @media (pointer: fine) {
-    html.pt-desktop.pt-chat.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > :is(.swipe_left, .swipeRightBlock) {
+    html.pt-desktop.pt-messages.pt-compact:not(.pt-editing) body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes > :is(.swipe_left, .swipeRightBlock) {
         margin-top: 4px;
     }
 }

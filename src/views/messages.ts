@@ -18,7 +18,7 @@ const LONG_MESSAGE = 2500;
 /** Given by setup when Pocket Tavern starts; nothing here runs before that. */
 let deps: Pick<AppDeps, 'buzz' | 'context' | 'generating' | 'motion'> & {
     drafting: () => boolean;
-    enabled: () => { chat: boolean; fold: boolean; jump: boolean; drag: boolean; dayDividers: boolean; compactTimestamps: boolean; modelNames: boolean };
+    enabled: () => { chat: boolean; fold: boolean; jump: boolean; drag: boolean; dayDividers: boolean; compactTimestamps: boolean; codeCopy: boolean; modelNames: boolean };
     generatingType: () => string;
     heightsChanged: () => void;
     /** Messages are being picked to delete: they have to be seen. */
@@ -307,7 +307,7 @@ export function markSingleVersions() {
             if (mes.classList.contains('pt-one-swipe') !== one) mes.classList.toggle('pt-one-swipe', one);
         }
         syncTimestamps(on && flags.compactTimestamps, chatEl);
-        syncCodeCopy(on, chatEl);
+        syncCodeCopy(on && flags.codeCopy, chatEl);
         syncDayDividers(on && flags.dayDividers, chatEl);
         syncModelNames(on && flags.modelNames, chatEl);
         document.documentElement.classList.toggle('pt-model-names', !!(on && flags.modelNames));

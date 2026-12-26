@@ -65,7 +65,7 @@ import { h } from './dom.ts';
 import { CHARACTER_LIBRARY_PANEL, syncCharacterLibrary } from '../compat/character-library.ts';
 import { followTauriTavernBack, holdTauriTavernPanels, watchTauriTavernAgent } from '../compat/tauritavern.ts';
 import { SUMMARY_PROGRESS } from '../compat/message-summarize.ts';
-import { syncMoonlit } from '../compat/moonlit-echoes.ts';
+import { moonlitDraws, syncMoonlit } from '../compat/moonlit-echoes.ts';
 import { syncWorldInfoDrawer } from '../compat/world-info-drawer.ts';
 
 const SOURCE = 'activation';
@@ -125,6 +125,8 @@ export function syncExtras() {
     watchLorebooks();
     syncDraft();
     if (!active) syncLorebookMode(null);
+    // First: it decides who draws the messages.
+    syncMoonlit();
     applyTextSize();
     applyChatLook();
     applyLayoutPrefs();
@@ -143,7 +145,6 @@ export function syncExtras() {
     markMissingAvatars();
     syncLoreEntries();
     syncWorldInfoDrawer();
-    syncMoonlit();
     syncCharacterLibrary();
     syncTriggerChips();
     syncPresetTabs();
@@ -192,15 +193,7 @@ export function syncExtras() {
     syncServerWatch();
     syncConnectionBanner();
     syncManifest();
-    const fastOn = active && settings.fastChat;
-    if (fastOn && !document.documentElement.classList.contains('pt-fast-chat')) primeChatSizes();
-    document.documentElement.classList.toggle('pt-fast-chat', fastOn);
-    if (fastOn) window.addEventListener('resize', onChatResize);
-    else {
-        window.removeEventListener('resize', onChatResize);
-        stopChatScroll();
-        document.getElementById('chat')?.classList.remove('pt-fast-prime');
-    }
+    syncFastChat();
     syncJumpButton();
     syncPersonaTabs();
     syncPromptNameBox();
@@ -291,12 +284,27 @@ export function syncExtras() {
 
 // ------------------------------------------------------------ activation
 
+/** Messages far off screen are not drawn. Not with Moonlit Echoes: in Safari a message then stayed empty in its Echo style. */
+export function syncFastChat() {
+    const fastOn = active && settings.fastChat && !moonlitDraws();
+    if (fastOn && !document.documentElement.classList.contains('pt-fast-chat')) primeChatSizes();
+    document.documentElement.classList.toggle('pt-fast-chat', fastOn);
+    if (fastOn) window.addEventListener('resize', onChatResize);
+    else {
+        window.removeEventListener('resize', onChatResize);
+        stopChatScroll();
+        document.getElementById('chat')?.classList.remove('pt-fast-prime');
+    }
+}
+
 export function setFeatureClasses() {
     const root = document.documentElement;
     root.classList.toggle('pt-on', active);
     root.classList.toggle('pt-touch', active && settings.touchSizing);
     root.classList.toggle('pt-shell', active && settings.appShell);
     root.classList.toggle('pt-chat', active && settings.chatStyle);
+    // How each message looks is Pocket Tavern's, unless Moonlit Echoes draws them.
+    root.classList.toggle('pt-messages', active && settings.chatStyle && !moonlitDraws());
     root.classList.toggle('pt-msgmenu', active && settings.messageMenu);
     applyLayout(active && settings.appShell, settings.layout);
     root.classList.toggle('pt-lore-ui', active && lorebookUiOn());

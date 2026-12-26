@@ -66,7 +66,7 @@ import { filterByTag } from '../st/character-list.ts';
 import { aboutCharacter, characterTarget, pickCharacterLorebook, favoriteCharacter, openCharacterPage, editCharacter, fetchCharacterChats, isCurrentCharacter, openCharacterChatFor, openCharacterMenu, targetCharacter } from '../st/characters.ts';
 import { openDraftPreview, openDraftRefine } from '../shell/menus.ts';
 import { afterOpening, assistantEntry, chatOwner, ensureHome, isOpenChat, isPinnedChat, loadStartModules, noChatOpen, openChatFile, openHomeChatMenu, recentChatsForHome, searchIndexForHome } from '../shell/chats-home.ts';
-import { moonlitStyleInUse, pickChatLook, pickMoonlitStyle, setAppearance, stChatStyleName } from '../themes/appearance.ts';
+import { pickChatLook, pickMoonlitStyle, setAppearance, stChatStyleName } from '../themes/appearance.ts';
 import { currentTheme, importSillyTavernTheme, loadSillyTavernThemes, stThemes } from '../themes/st-themes.ts';
 import type { StTheme } from '../themes/st-themes.ts';
 import { currentShell } from '../shell/app-shell.ts';
@@ -76,8 +76,8 @@ import type { RecentChat } from '../ui/chat-row.ts';
 import { reloadPage, scheduleHistorySync } from '../shell/history.ts';
 import { openChoiceSheet } from '../shell/choice-sheet.ts';
 import { openFirstStart } from '../shell/first-start.ts';
-import { LAST_MESSAGE_BRANCH } from '../st/selectors.ts';
-import { moonlitColor, moonlitOn, moonlitPresets, moonlitStyles, openMoonlitSettings, pickMoonlitPreset } from '../compat/moonlit-echoes.ts';
+import { CHAT_STYLE, LAST_MESSAGE_BRANCH } from '../st/selectors.ts';
+import { moonlitColor, moonlitDraws, moonlitInstalled, moonlitPresets, moonlitStyles, openMoonlitSettings, pickMoonlitPreset, switchMoonlit } from '../compat/moonlit-echoes.ts';
 import { ggPresent } from '../compat/guided-generations.ts';
 import { openLorebook, openLorebookSettings, pickActiveLorebooks } from '../st/lorebooks.ts';
 import { installApp, isStandalone, openSillyTavernSection, openSillyTavernUpdates, openWhatsNew, pickTheme, SETTINGS_SECTIONS, setSwitch, settingSearchField, statusText, syncSettingsInputs, updatePocketTavern, updateStatusLine, yourThemeColors } from '../st/settings.ts';
@@ -285,13 +285,14 @@ export function registerOwnPages({ useSillyTavernForNow }: { useSillyTavernForNo
         importTheme: document.getElementById('ui_preset_import_button') ? (done: () => void) => importSillyTavernTheme(done) : null,
         chatLook: () => { const stStyle = stChatStyleName(); return { look: stStyle ? '' : (settings.chatLook || 'quiet'), stStyle }; },
         pickChatLook,
-        moonlit: () => (moonlitOn() ? { styles: moonlitStyles(), style: moonlitStyleInUse(), color: moonlitColor(), preset: moonlitPresets()!.current } : null),
-        pickMoonlitStyle,
+        moonlit: () => (moonlitInstalled() ? { on: moonlitDraws(), style: moonlitStyles().find(style => style.value === document.querySelector(CHAT_STYLE)?.value)?.label ?? '', color: moonlitColor(), preset: moonlitPresets()?.current ?? '' } : null),
+        switchMoonlit,
+        pickMoonlitStyle: () => openChoiceSheet({ title: t('Chat style'), options: moonlitStyles(), current: document.querySelector(CHAT_STYLE)?.value ?? '', onPick: pickMoonlitStyle }),
         pickMoonlitPreset: () => {
             const { names, current } = moonlitPresets()!;
             openChoiceSheet({ title: t('Moonlit Echoes preset'), options: names.map(name => ({ value: name, label: name })), current, onPick: pickMoonlitPreset });
         },
-        openMoonlit: openMoonlitSettings,
+        openMoonlit: () => openMoonlitSettings(document.querySelector(CHAT_STYLE)?.value),
         desktop: isWide,
         chatWidth: () => {
             const source = document.getElementById<HTMLInputElement>('chat_width_slider');

@@ -31,26 +31,26 @@ html.pt-starting.pt-no-chat.pt-desktop #right-nav-panel {
    twin (dynamic-styles.js), which inside :not() would match exactly when the message is hovered.
    .mes_buttons and :not(.pt-editing) outrank the legacy rule that sets them to full opacity. */
 @media (hover: hover) and (pointer: fine) {
-    html.pt-chat:not(.pt-editing) #chat .mes .mes_buttons :is(.extraMesButtonsHint, .mes_edit) {
+    html.pt-messages:not(.pt-editing) #chat .mes .mes_buttons :is(.extraMesButtonsHint, .mes_edit) {
         opacity: 0.18;
         transition: opacity var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease);
     }
 
-    html.pt-chat:not(.pt-editing) #chat .mes:is(:hover, :focus-within) .mes_buttons :is(.extraMesButtonsHint, .mes_edit) {
+    html.pt-messages:not(.pt-editing) #chat .mes:is(:hover, :focus-within) .mes_buttons :is(.extraMesButtonsHint, .mes_edit) {
         opacity: 1;
     }
 
-    html.pt-chat:not(.pt-editing) #chat .mes .mes_buttons .mes_button:hover {
+    html.pt-messages:not(.pt-editing) #chat .mes .mes_buttons .mes_button:hover {
         background: var(--pt-surface-elevated);
         color: var(--pt-text-primary);
     }
 
-    html.pt-chat:not(.pt-editing) #chat .mes .mesAvatarWrapper > .mesIDDisplay {
+    html.pt-messages:not(.pt-editing) #chat .mes .mesAvatarWrapper > .mesIDDisplay {
         opacity: 0.45;
         transition: opacity var(--pt-dur-fast) var(--pt-ease);
     }
 
-    html.pt-chat:not(.pt-editing) #chat .mes:is(:hover, :focus-within) .mesAvatarWrapper > .mesIDDisplay {
+    html.pt-messages:not(.pt-editing) #chat .mes:is(:hover, :focus-within) .mesAvatarWrapper > .mesIDDisplay {
         opacity: 0.9;
     }
 }
@@ -68,21 +68,21 @@ html.pt-on.pt-msgmenu body.expandMessageActions #chat .mes .mes_buttons .extraMe
 
 /* Code blocks scroll sideways inside themselves instead of wrapping (DESIGN.md → Messages), so code keeps
    its shape. SillyTavern's own code style wraps it. */
-html.pt-chat #chat .mes .mes_text pre code {
+html.pt-messages #chat .mes .mes_text pre code {
     white-space: pre;
 }
 
 /* The thinking box opens from anywhere on its title row: SillyTavern only opens it when the tap lands on
    .mes_reasoning_header, so the header fills the row (its buttons stay at the end). */
-html.pt-chat #chat .mes .mes_reasoning_summary .mes_reasoning_header_block,
-html.pt-chat #chat .mes .mes_reasoning_summary .mes_reasoning_header {
+html.pt-messages #chat .mes .mes_reasoning_summary .mes_reasoning_header_block,
+html.pt-messages #chat .mes .mes_reasoning_summary .mes_reasoning_header {
     flex: 1 1 auto;
     min-width: 0;
 }
 
 /* A SillyTavern theme's "no text shadows" never reaches a Pocket Tavern theme: its own shadow (only over a chat
    background) stays. The !important beats SillyTavern's body.noShadows * rule. */
-html.pt-on.pt-themed body.noShadows #chat .mes :is(.mes_text, .mes_text *, .name_text) {
+html.pt-on.pt-themed:not([data-pt-moonlit]) body.noShadows #chat .mes :is(.mes_text, .mes_text *, .name_text) {
     text-shadow: 0 0 calc(var(--shadowWidth) * 1px) var(--SmartThemeShadowColor) !important;
 }
 
