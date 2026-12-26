@@ -14,6 +14,7 @@ import { closeSheet, currentSheet } from '../shell/sheet.ts';
 import { isScene, sceneKnown, toggleScene } from '../features/scene.ts';
 import { attachRailTabDrag, attachSidebarHeaderDrag, closeFloatingWindow, floatingTabIds, focusFloatingWindow, isFloatingWindowOpen, openFloatingWindow, syncFloatingWindowHeaders, teardownFloatingWindows, wasRecentWindowDrag } from '../shell/windows.ts';
 import { leavePromptEditor, promptEditor, promptEditorMode, promptEditorOpen, promptFull, setPromptFull, promptsOffered, syncPresetTabs } from '../st/ai.ts';
+import { leaveSelecting, selectingCharacters } from '../st/character-select.ts';
 import { checkCardPeek, characterTarget, editCharacter, openCharacterPage, syncCharacterPage } from '../st/characters.ts';
 import { shieldFromDrawerAutoClose } from '../st/drawers.ts';
 import { closeLoreEntry, editedLorebook, openLoreEntry, syncLorebookMode, wiPage } from '../st/lorebooks.ts';
@@ -28,7 +29,7 @@ import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import { composer } from '../views/message-box.ts';
 import { atBottom } from '../views/messages.ts';
 import { filledIcon } from '../ui/icons.ts';
-import { BULK_MODE_CLASS, CHARACTER_LIST, CHARACTER_PANEL, CHAT_SHELL, GROUP_CHATS_BLOCK, openPageContent, PAGE_DRAWERS, SELECTED_CHAR_BUTTON, TOP_DRAWERS, TOP_SETTINGS_HOLDER } from '../st/selectors.ts';
+import { CHARACTER_LIST, CHARACTER_PANEL, CHAT_SHELL, GROUP_CHATS_BLOCK, openPageContent, PAGE_DRAWERS, SELECTED_CHAR_BUTTON, TOP_DRAWERS, TOP_SETTINGS_HOLDER } from '../st/selectors.ts';
 import { safe } from '../core/lifecycle.ts';
 
 import type { AppDeps } from '../core/deps.ts';
@@ -421,8 +422,7 @@ class Shell {
         this.jumpAt = 0;
         this.onPanelClick = safe(SOURCE, event => {
             const entry = (event.target as Element).closest?.(`${CHARACTER_LIST} .character_select, ${CHARACTER_LIST} .group_select`);
-            const bulk = document.querySelector(`${CHARACTER_LIST}.${BULK_MODE_CLASS}`);
-            if (entry && !bulk && !deps.isWide() && !(event.target as Element).closest('.ch_fav_icon, .tag, .bulk_select_checkbox')) {
+            if (entry && !deps.isWide() && !(event.target as Element).closest('.ch_fav_icon, .tag')) {
                 this.jumpAt = Date.now();
                 // Tapping the character or group you are already chatting with does not change chats.
                 const context = deps.context();
@@ -1185,6 +1185,7 @@ class Shell {
         const openEntry = pageId === LOREBOOK_PAGE && loreUi ? openLoreEntry() : null;
         const editorMode = promptEditorOpen() ? promptEditorMode() : null;
         const card = pageId === 'rightNavHolder' && characterCardShown();
+        if (selectingCharacters() && (pageId !== 'rightNavHolder' || card) && !isFloatingWindowOpen('rightNavHolder')) leaveSelecting();
         const sectionOpen = !!pageSections(pageId)?.current();
         const isRoot = !openEntry && !editorMode && !sectionOpen && (tabId === pageId
             || pageId === 'pt-chats'

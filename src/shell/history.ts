@@ -14,7 +14,8 @@ import { LOREBOOK_PAGE } from '../views/lorebooks.ts';
 import { assistantDepth } from '../features/assistant/talk.ts';
 import { CHAT_PAGES, SUB_PAGES } from '../views/settings.ts';
 import { closePageSection, pageSectionOpen } from '../st/settings.ts';
-import { CHARACTER_POPUP, CHARACTER_POPUP_CLOSE, CHAT, CHAT_HISTORY_POPUP, CHAT_HISTORY_CLOSE, MESSAGE_EDITOR, PROMPT_MANAGER_POPUP } from '../st/selectors.ts';
+import { selectingCharacters, stopSelecting } from '../st/character-select.ts';
+import { BULK_TAGS_CLOSE, BULK_TAGS_POPUP, CHARACTER_POPUP, CHARACTER_POPUP_CLOSE, CHAT, CHAT_HISTORY_POPUP, CHAT_HISTORY_CLOSE, MESSAGE_EDITOR, PROMPT_MANAGER_POPUP } from '../st/selectors.ts';
 import { backToOf } from './pages.ts';
 import { closeSheet, currentSheet } from './sheet.ts';
 import { backFromStart, firstStartDepth } from './first-start.ts';
@@ -58,6 +59,7 @@ export const OVERLAYS: Overlay[] = [
     { selector: PROMPT_MANAGER_POPUP, close: () => (promptFull() ? setPromptFull(false) : leavePromptEditor()), open: () => promptEditorOpen() },
     { selector: CHAT_HISTORY_POPUP, close: CHAT_HISTORY_CLOSE },
     { selector: CHARACTER_POPUP, close: CHARACTER_POPUP_CLOSE },
+    { selector: BULK_TAGS_POPUP, close: BULK_TAGS_CLOSE },
     // Character Library (another extension) in its Embedded Panel mode: a page of its own (issue #1).
     CHARACTER_LIBRARY_OVERLAY,
 ];
@@ -131,6 +133,7 @@ function openLayerCount() {
     if (editorOpen()) count += 1;
     if (chatFinderOpen()) count += 1;
     if (openLoreEntry()) count += 1;
+    if (selectingCharacters()) count += 1;
     if (pageSectionOpen()) count += 1;
     if (deps.isFocusMode?.()) count += 1;
     return count;
@@ -293,6 +296,10 @@ function closeTopLayer() {
         const { close } = overlays[0];
         if (typeof close === 'function') close();
         else deps.$j()(close).trigger('click');
+        return true;
+    }
+    if (selectingCharacters()) {
+        stopSelecting();
         return true;
     }
     if (closePageSection()) return true;

@@ -100,6 +100,16 @@ jobs:
         working-directory: extension/tests
         run: bash ci.sh e2e/characters
 
+      - name: Select several in Characters
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        working-directory: extension/tests
+        run: bash ci.sh e2e/select
+
+      - name: No words are cut, in every language
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        working-directory: extension/tests
+        run: bash ci.sh e2e/words
+
       - name: Run the AI test
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         working-directory: extension/tests

@@ -26,7 +26,7 @@ export function byHand<T extends HTMLElement>(row: T): T {
  * - `object`: ⋯ for the object's menu (pass `onMenu`)
  * @param options.title Pocket Tavern's own words; use `rawTitle` for user data
  * @param [options.rawTitle] a name or other user data, never translated
- * @param [options.subtitle] one line of help (translated)
+ * @param [options.subtitle] what it is or does, shown whole (translated)
  * @param [options.icon] a 20px icon at the start
  * @param [options.start] something else at the start instead (an avatar)
  * @param [options.value] for `picker`: the current choice, shown as is (it may be user data)
@@ -36,11 +36,14 @@ export function byHand<T extends HTMLElement>(row: T): T {
  */
 export function listRow({ title, rawTitle, subtitle, rawSubtitle, icon, start, end = 'nav', value, checked = false, onToggle, onClick, onMenu }: { title?: string; rawTitle?: string; subtitle?: string; rawSubtitle?: string; icon?: string; start?: Node; end?: 'nav' | 'toggle' | 'picker' | 'object' | 'value' | 'none'; value?: string; checked?: boolean; onToggle?: (checked: boolean) => void; onClick?: (event: MouseEvent & { currentTarget: HTMLElement }) => void; onMenu?: (event: MouseEvent) => void; }) {
     const titleId = `pt-row-${Math.random().toString(36).slice(2, 9)}`;
-    const text = h('span', { class: 'pt-list-row-text' }, [
+    // The value stands beside the title, or under it when both do not fit; the description runs under them.
+    const valued = end === 'picker' || end === 'value';
+    const text = h('span', { class: `pt-list-row-text${valued ? ' pt-list-row-text--value' : ''}` }, [
         h('span', rawTitle !== undefined ? { class: 'pt-list-row-title', id: titleId, raw: rawTitle } : { class: 'pt-list-row-title', id: titleId, text: title }),
+        valued ? h('span', { class: 'pt-list-row-value', raw: value ?? '' }) : null,
         subtitle ? h('span', { class: 'pt-list-row-subtitle', text: subtitle }) : null,
-        // With people's own words in it (names, keywords).
-        rawSubtitle ? h('span', { class: 'pt-list-row-subtitle', raw: rawSubtitle }) : null,
+        // With people's own words in it (names, keywords): two lines of it.
+        rawSubtitle ? h('span', { class: 'pt-list-row-subtitle pt-list-row-subtitle--cut', raw: rawSubtitle }) : null,
     ]);
     const lead = start ?? (icon ? svgIcon(icon, 'pt-list-row-icon') : null);
 
@@ -59,16 +62,10 @@ export function listRow({ title, rawTitle, subtitle, rawSubtitle, icon, start, e
     }
 
     if (end === 'value') {
-        return h('div', { class: 'pt-list-row pt-list-row--none' }, [
-            lead,
-            text,
-            h('span', { class: 'pt-list-row-end' }, [h('span', { class: 'pt-list-row-value', raw: value ?? '' })]),
-        ]);
+        return h('div', { class: 'pt-list-row pt-list-row--none' }, [lead, text]);
     }
 
-    const trail = end === 'picker'
-        ? h('span', { class: 'pt-list-row-end' }, [h('span', { class: 'pt-list-row-value', raw: value ?? '' }), svgIcon('chevron-right', 'pt-list-row-chevron')])
-        : end === 'nav' ? h('span', { class: 'pt-list-row-end' }, [svgIcon('chevron-right', 'pt-list-row-chevron')]) : null;
+    const trail = end === 'picker' || end === 'nav' ? h('span', { class: 'pt-list-row-end' }, [svgIcon('chevron-right', 'pt-list-row-chevron')]) : null;
     return h('button', { type: 'button', class: `pt-list-row pt-list-row--${end} pt-focus`, onclick: onClick }, [lead, text, trail]);
 }
 

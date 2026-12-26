@@ -112,35 +112,54 @@ html.pt-edges-lines .pt-list-group {
     font-size: var(--pt-text-body);
     font-weight: 500;
     line-height: 1.45;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
+/* Pocket Tavern's own words are never cut (DESIGN.md → List rows and groups). */
 .pt-list-row-subtitle {
-    display: -webkit-box;
-    overflow: hidden;
     color: var(--pt-text-secondary);
     font-size: var(--pt-text-sm);
     line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* What people wrote themselves: two lines of it. */
+.pt-list-row-subtitle--cut {
+    display: -webkit-box;
+    overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+}
+
+/* A row with a value: title and value on the first line, the description under both. When they do not fit side by
+   side, the value takes the next line. */
+.pt-list-row-text--value {
+    flex-flow: row wrap;
+    align-items: baseline;
+    column-gap: var(--pt-space-3);
+}
+
+.pt-list-row-text--value > .pt-list-row-title {
+    flex: 1 1 auto;
+}
+
+.pt-list-row-text--value > .pt-list-row-subtitle {
+    flex: 1 0 100%;
 }
 
 .pt-list-row-end {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    gap: var(--pt-space-1);
-    max-width: 45%;
-    min-width: 0;
     color: var(--pt-text-secondary);
 }
 
 .pt-list-row-value {
-    overflow: hidden;
     min-width: 0;
+    color: var(--pt-text-secondary);
     font-size: var(--pt-text-body);
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
 }
 
 .pt-list-row-chevron {

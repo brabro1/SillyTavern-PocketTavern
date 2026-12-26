@@ -12,7 +12,8 @@ import { refreshOwnPage } from '../shell/page.ts';
 import { isFloatingWindowOpen } from '../shell/windows.ts';
 import { chatTitleNode, messageCount, parseChatTime, previewBubble } from '../ui/chat-row.ts';
 import { CHARACTER_MORE, PAGER_WORDS, START_NEW_CHAT } from './selectors.ts';
-import { openFilterSheet, removeListTop, setupCharacterList, startBulkSelect, syncFilterBar, syncListTop, unwatchCardMenu, watchCardMenu } from './character-list.ts';
+import { openFilterSheet, removeListTop, setupCharacterList, syncFilterBar, syncListTop, unwatchCardMenu, watchCardMenu } from './character-list.ts';
+import { selectingCharacters, setupCharacterSelect, startSelecting, stopSelecting } from './character-select.ts';
 import { filterField } from '../ui/filter.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { openLorebook } from './lorebooks.ts';
@@ -46,6 +47,19 @@ export function setupCharacters(supplied: typeof deps) {
         openCharacterChat: (chid: string | number | null) => openCharacterChatFor(chid),
         cardMenu: (chid: string | number | null, anchor?: HTMLElement | null) => openCardMenu(chid, anchor),
         closePages: () => deps.closePages(),
+    });
+    setupCharacterSelect({
+        active: () => deps.active(),
+        context: () => deps.context(),
+        settings: () => deps.settings(),
+        showSheet: instance => deps.showSheet(instance),
+        closeSheet: immediate => deps.closeSheet(immediate),
+        menuSheet: options => new deps.MenuSheet(options),
+        changed: () => {
+            if (deps.active()) syncListTop();
+            setTimeout(safe(SOURCE, () => deps.shell()?.update()), 0);
+        },
+        leaveCard: () => endCardPeek({ flush: false }),
     });
     setupCharacterActions({
         context: () => deps.context(),
@@ -170,14 +184,14 @@ export function onExportClick(event: Event) {
 
 /**
  * Tapping a character in the list opens their page (src/views/character.ts): pushed over the list on a
- * phone, in the panel on a computer. Nothing changes until you pick something. Groups, bulk select and
+ * phone, in the panel on a computer. Nothing changes until you pick something. Groups and
  * the favourite star keep SillyTavern's own behaviour.
  */
 export function onCharacterTap(event: Event) {
     if (!deps.active() || !deps.settings().touchSizing || !deps.settings().charPage || !deps.settings().charPreview || chars.passTap) return;
     const entry = (event.target as Element).closest?.('#rm_print_characters_block .character_select');
-    if (!entry || (event.target as Element).closest('.ch_fav_icon, .tag, .bulk_select_checkbox')) return;
-    if (document.querySelector('#rm_print_characters_block.group_overlay_mode_select')) return;
+    if (!entry || (event.target as Element).closest('.ch_fav_icon, .tag')) return;
+    if (selectingCharacters()) return;
     const chid = Number(entry.dataset.chid);
     if (!Number.isInteger(chid) || !ctx().characters?.[chid as number]) return;
     event.preventDefault();
@@ -787,7 +801,7 @@ function openCardMenu(chid: string | number | null, anchor: HTMLElement | null =
                 row('book', 'Lorebook', () => actOnCharacter('lorebook', chid)),
                 row('copy', 'Duplicate', () => actOnCharacter('duplicate', chid)),
                 row('file-export', 'Export', () => openExportSheet(chid)),
-                row('check', 'Select several', () => startBulkSelect()),
+                row('check', 'Select several', () => startSelecting(chid)),
             ] }));
             body.append(listGroup({ rows: [row('trash', 'Delete', () => actOnCharacter('delete', chid), true)] }));
         },
@@ -823,6 +837,7 @@ export function syncCharacterPage() {
         restoreCharToolbar();
         document.getElementById('rm_characters_block')?.classList.remove('pt-one-page');
         document.querySelectorAll('.pt-btn-label, #pt_card_tabs, .pt-hero-name, #pt_card_go, #pt_char_more').forEach(node => node.remove());
+        stopSelecting();
         removeListTop();
         unwatchCardMenu();
         endCardPeek();
@@ -1071,17 +1086,14 @@ function openCharActions() {
                     },
                 }, [faClass ? ui(faClass, 'pt-menu-row-icon') : ui('plus', 'pt-menu-row-icon'), h('span', { text: nameOf(button) })]);
             });
-            const bulk = document.getElementById('bulkEditButton');
-            if (bulk) {
-                rows.push(h('button', {
-                    type: 'button',
-                    class: 'pt-menu-row',
-                    onclick: () => {
-                        closeSheet(true);
-                        bulk.click();
-                    },
-                }, [ui('check', 'pt-menu-row-icon'), h('span', { text: t('Select several') })]));
-            }
+            rows.push(h('button', {
+                type: 'button',
+                class: 'pt-menu-row',
+                onclick: () => {
+                    closeSheet(true);
+                    startSelecting();
+                },
+            }, [ui('check', 'pt-menu-row-icon'), h('span', { text: 'Select several' })]));
             if (withPeople()) rows.unshift(h('button', {
                 type: 'button',
                 class: 'pt-menu-row',

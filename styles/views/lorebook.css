@@ -313,6 +313,7 @@ html.pt-phone .pt-lore-tools .pt-segments {
 .pt-lore-bar-acts {
     display: flex;
     flex: 1 0 100%;
+    flex-wrap: wrap;
     order: 1;
     justify-content: space-between;
 }
@@ -321,7 +322,7 @@ html.pt-phone .pt-lore-tools .pt-segments {
     flex: 1 1 0;
     flex-direction: column;
     gap: var(--pt-space-1);
-    min-width: 0;
+    min-width: fit-content;
     min-height: 52px;
     padding: var(--pt-space-1);
     font-size: var(--pt-text-xs);
@@ -592,9 +593,4 @@ html.pt-phone .pt-lore-cell-name {
 /* English names in a right-to-left page start where the page does. */
 [dir="rtl"] .pt-lore-row-main :is(.pt-lore-row-name, .pt-lore-row-says) {
     text-align: right;
-}
-
-/* Long words in some languages: the wide choice takes room from the short ones. */
-[data-page^="pt-lore"] .pt-segment {
-    flex-basis: auto;
 }

@@ -10,7 +10,9 @@ import { safe } from '../core/lifecycle.ts';
 import { listGroup, listRow } from '../ui/list.ts';
 import { pickCard, pickRow } from '../ui/picks.ts';
 import { svgIcon } from '../ui/icons.ts';
-import { BULK_EDIT_BUTTON, BULK_MODE_CLASS, CHARACTER_FILTERS, CHARACTER_LIST, CHARACTER_LIST_TOP, CHARACTER_SEARCH } from './selectors.ts';
+import { CHARACTER_FILTERS, CHARACTER_LIST, CHARACTER_LIST_TOP, CHARACTER_SEARCH } from './selectors.ts';
+
+import { selectingCharacters, syncCharacterSelect } from './character-select.ts';
 
 import type { AppDeps } from '../core/deps.ts';
 import type { MenuSheet } from '../shell/sheet.ts';
@@ -256,9 +258,9 @@ function favoritePicks() {
     return picks.sort((a, b) => a.sort.localeCompare(b.sort)).map(item => item.node);
 }
 
-/** True while the list shows a subset: a search, a filter, bulk select. Favorites step aside then. */
-function narrowed(list: HTMLElement) {
-    return !!document.querySelector(CHARACTER_SEARCH)?.value.trim() || activeFilters().length > 0 || list.classList.contains(BULK_MODE_CLASS);
+/** True while the list shows a subset: a search or a filter. Favorites step aside then. */
+function narrowed() {
+    return !!document.querySelector(CHARACTER_SEARCH)?.value.trim() || activeFilters().length > 0;
 }
 
 /** The top of the list and how far along its Favorites row is: SillyTavern takes it out with every page. */
@@ -282,15 +284,16 @@ export function syncListTop() {
     }
     const context = deps.context();
     const total = (context.characters?.length ?? 0) + (context.groups?.length ?? 0);
-    const isNarrow = narrowed(list);
+    const isNarrow = narrowed();
     const favChars = (context.characters ?? []).filter(isFavorite).map(c => `${c.avatar}:${c.name}`).join(',');
     const favGroups = (context.groups ?? []).filter(isFavorite).map(g => `${g.id}:${g.name}`).join(',');
     const preview = deps.settings?.().charPreview !== false;
-    const key = `${total}|${isNarrow}|${preview}|${favChars}|${favGroups}`;
+    const selecting = selectingCharacters();
+    const key = `${total}|${isNarrow}|${selecting}|${preview}|${favChars}|${favGroups}`;
     if (top.dataset.key !== key) {
         top.dataset.key = key;
         const parts: (HTMLDivElement | HTMLElement)[] = [];
-        const picks = isNarrow ? [] : favoritePicks();
+        const picks = isNarrow || selecting ? [] : favoritePicks();
         if (picks.length) {
             parts.push(h('div', { class: 'pt-list-header', text: 'Favorites' }), pickRow(picks, t('Favorites')));
         }
@@ -306,6 +309,7 @@ export function syncListTop() {
         const row = top.querySelector<HTMLElement>('.pt-quick-picks');
         if (row && favoritesAt) row.scrollLeft = favoritesAt;
     }
+    syncCharacterSelect();
 }
 
 export function removeListTop() {
@@ -323,12 +327,12 @@ let press: { x: number; y: number; card: HTMLElement; fired: boolean; timer: num
 let listening: HTMLElement | null = null;
 
 const cardOf = (target: EventTarget | null) => (target as Element | null)?.closest?.(`${CHARACTER_LIST} > .character_select[data-chid]`);
-const bulkOn = () => !!document.querySelector(CHARACTER_LIST)?.classList.contains(BULK_MODE_CLASS);
 
 const onContextMenu = safe('character card menu', event => {
     const card = cardOf(event.target);
-    if (!card || bulkOn()) return;
+    if (!card) return;
     event.preventDefault();
+    if (selectingCharacters()) return;
     if (press) {
         window.clearTimeout(press.timer);
         if (press.fired) return;
@@ -339,7 +343,7 @@ const onContextMenu = safe('character card menu', event => {
 
 const onTouchStart = safe('character card menu', event => {
     const card = cardOf(event.target);
-    if (!card || bulkOn() || event.touches.length !== 1) return;
+    if (!card || selectingCharacters() || event.touches.length !== 1) return;
     const { clientX: x, clientY: y } = event.touches[0];
     window.clearTimeout(press?.timer);
     press = {
@@ -395,9 +399,4 @@ export function unwatchCardMenu() {
     window.clearTimeout(press?.timer);
     press = null;
     listening = null;
-}
-
-/** "Select several": SillyTavern's own bulk edit. */
-export function startBulkSelect() {
-    document.querySelector(BULK_EDIT_BUTTON)?.click();
 }

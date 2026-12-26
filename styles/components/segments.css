@@ -3,6 +3,7 @@
 
 .pt-segments {
     display: flex;
+    flex-wrap: wrap;
     box-sizing: border-box;
     gap: var(--pt-space-1);
     padding: var(--pt-space-1);
@@ -16,14 +17,16 @@ html.pt-phone .pt-segments {
     width: 100%;
 }
 
-/* Each segment fills a 44px row: 36px tall inside the 4px padding of the track. */
+/* Each segment fills a 44px row: 36px tall inside the 4px padding of the track. All are as wide as each other while
+   their words fit; a word that needs more takes it, and what does not fit goes to a second line. */
 .pt-segment {
     display: inline-flex;
     flex: 1 1 0;
     align-items: center;
     justify-content: center;
     gap: var(--pt-space-1);
-    min-width: 0;
+    min-width: fit-content;
+    max-width: 100%;
     min-height: 36px;
     margin: 0;
     padding: 0 var(--pt-space-2);
@@ -36,9 +39,7 @@ html.pt-phone .pt-segments {
     font-weight: 600;
     line-height: 1.2;
     text-align: center;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
+    overflow-wrap: break-word;
     cursor: pointer;
     transition: background-color var(--pt-dur-fast) var(--pt-ease), color var(--pt-dur-fast) var(--pt-ease), transform var(--pt-dur-fast) var(--pt-ease);
     -webkit-tap-highlight-color: transparent;
@@ -81,6 +82,7 @@ html.pt-motion-off .pt-segment:active {
 
 /* More than fits (SillyTavern's settings have seven sections): the track scrolls sideways. */
 .pt-segments--scroll {
+    flex-wrap: nowrap;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
@@ -92,5 +94,7 @@ html.pt-motion-off .pt-segment:active {
 
 .pt-segments--scroll > .pt-segment {
     flex: 0 0 auto;
+    max-width: none;
     padding: 0 var(--pt-space-3);
+    white-space: nowrap;
 }

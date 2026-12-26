@@ -104,7 +104,7 @@
     flex: 1 1 0;
     align-items: center;
     gap: var(--pt-space-2);
-    min-width: 0;
+    min-width: min-content;
     min-height: 44px;
     padding: 0;
     border: 0;
@@ -138,9 +138,9 @@
 }
 
 .pt-create-goto-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.2;
+    /* Japanese breaks anywhere: a step's name goes to a second line only between words. */
+    word-break: keep-all;
 }
 
 .pt-create-lead {
@@ -456,6 +456,7 @@
     bottom: calc(-1 * (var(--pt-space-6) + var(--pt-safe-bottom)));
     z-index: 1;
     display: flex;
+    flex-wrap: wrap;
     gap: var(--pt-space-2);
     margin-top: auto;
     /* Over the page's own room at its foot and sides, so nothing shows under or beside it. */
@@ -467,6 +468,6 @@
 
 .pt-create-bar > .pt-button {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: fit-content;
     padding-inline: var(--pt-space-2);
 }

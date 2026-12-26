@@ -5,7 +5,11 @@ export const getOneCharacter: ((avatar: string) => Promise<void>) | undefined;
 export const printCharactersDebounced: (() => void) | undefined;
 export function select_selected_character(chid: number | string, options?: Record<string, unknown>): void;
 export function createOrEditCharacter(event?: Event | JQuery.Event): Promise<void>;
-export function deleteCharacter(avatar: string, options?: { deleteChats?: boolean }): Promise<void>;
+/** One or several; false when the open chat could not be closed (nothing is deleted then). Older versions return nothing. */
+export function deleteCharacter(avatar: string | string[], options?: { deleteChats?: boolean }): Promise<boolean | void>;
+/** What the Characters list shows, in its order: `id` is the index of a character, or the id of a group or a tag. */
+export function getEntitiesList(options?: { doFilter?: boolean; doSort?: boolean }): { type: string; id: number | string; item: unknown }[];
+export const characterGroupOverlay: { browseState(): void; bulkTagPopupHandler: { show(characterIds: number[]): unknown } };
 export function duplicateCharacter(options?: { avatar?: string | null; silent?: boolean }): Promise<unknown>;
 export function saveCharacterDebounced(): void;
 export function getCharacterSource(chid?: number | string): string;

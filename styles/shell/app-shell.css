@@ -409,7 +409,8 @@ html.pt-shell.pt-keyboard.pt-tabs-tucked .pt-tabbar {
     align-items: center;
     justify-content: center;
     gap: 4px;
-    min-width: 0;
+    /* All as wide as each other, until a name needs more ("Configurações", "AI" in Arabic). */
+    min-width: fit-content;
     padding: 8px 1px 4px;
     border: 0;
     background: transparent;
@@ -417,11 +418,6 @@ html.pt-shell.pt-keyboard.pt-tabs-tucked .pt-tabbar {
     font: inherit;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-}
-
-/* "AI" is two long words in Arabic: each tab takes the room its name needs. */
-html.pt-rtl.pt-phone .pt-tab {
-    flex-basis: auto;
 }
 
 .pt-tab-icon {
@@ -435,12 +431,9 @@ html.pt-rtl.pt-phone .pt-tab {
 }
 
 .pt-tab-label {
-    max-width: 100%;
-    overflow: hidden;
     font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
-    text-overflow: ellipsis;
 }
 
 .pt-tab-on {
@@ -479,6 +472,24 @@ html.pt-rtl.pt-phone .pt-tab {
 @media (max-width: 400px) {
     html.pt-tabs-6:not(.pt-desktop) .pt-tab-icon {
         width: 44px;
+    }
+}
+
+/* A narrow phone: short names give their room to the long ones, so no name is cut and the row still fits. */
+@media (max-width: 359px) {
+    html.pt-shell.pt-phone .pt-tab .pt-tab-icon {
+        width: 44px;
+    }
+
+    /* Six names do not fit here: the open tab keeps its own, as with Tab labels → Selected. */
+    html.pt-shell.pt-phone.pt-tabs-6 .pt-tab:not(.pt-tab-on) .pt-tab-label {
+        display: none;
+    }
+}
+
+@media (min-width: 360px) and (max-width: 400px) {
+    html.pt-shell.pt-phone.pt-tabs-6 .pt-tab .pt-tab-icon {
+        width: 32px;
     }
 }
 
@@ -535,13 +546,18 @@ html.pt-shell #top-settings-holder .drawer-content.closedDrawer:not([data-pt-lea
     pointer-events: none !important;
 }
 
+/* Its place and least height are pinned too: Moonlit Echoes locks the height of Characters and Presets to the whole
+   window under the top bar (min-height, with !important) and places Characters against the top bar (position:
+   absolute), so their last row (the page arrows) stood behind the tabs. !important beats both. */
 html.pt-shell #top-settings-holder .drawer-content:is(.openDrawer, [data-pt-leaving]) {
+    position: fixed !important;
     top: var(--topBarBlockSize) !important;
     left: 0 !important;
     width: 100dvw !important;
     min-width: 100dvw !important;
     max-width: 100dvw !important;
     height: var(--pt-page-h) !important;
+    min-height: 0 !important;
     max-height: var(--pt-page-h) !important;
     margin: 0;
     border: 0;
@@ -561,6 +577,8 @@ html.pt-shell #left-nav-panel .scrollableInner {
 html.pt-shell #character_popup {
     top: var(--topBarBlockSize) !important;
     height: var(--pt-page-h) !important;
+    /* Moonlit Echoes makes it at least as tall as the window under the top bar, so its end was behind the tabs. */
+    min-height: 0 !important;
     max-height: var(--pt-page-h) !important;
     border-radius: 0;
 }

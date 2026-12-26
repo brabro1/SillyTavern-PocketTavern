@@ -4,7 +4,7 @@ import { assistantShows } from './assistant.ts';
 import { talkMoved, topicNow } from '../features/assistant/talk.ts';
 import { setLocale, applyLanguage } from './i18n.ts';
 import type { Topic } from '../features/assistant/topic.ts';
-import { IS_IOS, resolveLayout } from '../shell/layout.ts';
+import { IS_IOS, isTypingField, resolveLayout } from '../shell/layout.ts';
 import { flushBook, loreSaved } from '../features/lore/book.ts';
 import { refreshOwnPage } from '../shell/page.ts';
 import { showBackPill } from '../shell/native.ts';
@@ -14,6 +14,7 @@ import { syncCharAccent } from '../features/char-accent.ts';
 import { syncChatCover } from '../features/chat-cover.ts';
 import { reconcilePinsOnDelete, syncPinnedMarks } from '../features/message-pins.ts';
 import { refreshAiPage, syncPresetTabs } from '../st/ai.ts';
+import { onNativeSelectMode } from '../st/character-select.ts';
 import { clearCharacterChatsCache, onCardPeekPress, onCharacterTap, onExportClick } from '../st/characters.ts';
 import { chatClosed, chatsHome, endStartWindow, fadeInChat, forgetChat, markChatsChanged, refreshChatsHome, syncChatsHome } from '../shell/chats-home.ts';
 import { currentShell } from '../shell/app-shell.ts';
@@ -157,8 +158,14 @@ function init() {
     document.addEventListener('click', safe(SOURCE, onCharacterTap), true);
     document.addEventListener('click', safe(SOURCE, onCardPeekPress), true);
     document.addEventListener('pointerdown', safe(SOURCE, onCardPeekPress), true);
-    document.addEventListener('focusin', safe(SOURCE, () => currentShell()?.checkKeyboard()));
-    document.addEventListener('focusout', safe(SOURCE, () => setTimeout(safe(SOURCE, () => currentShell()?.checkKeyboard()), 50)));
+    // A tap on a button takes the focus from the field before the tap lands. The tabs come back after it, or they would
+    // stand under the finger and take it (the page arrows in Characters, with the keyboard up).
+    const checkSoon = safe(SOURCE, () => setTimeout(safe(SOURCE, () => currentShell()?.checkKeyboard()), 50));
+    document.addEventListener('focusin', safe(SOURCE, event => {
+        if (isTypingField(event.target as Element)) currentShell()?.checkKeyboard();
+        else checkSoon();
+    }));
+    document.addEventListener('focusout', checkSoon);
 
     // Leaving the page or the app: what is being written in a lorebook is saved first.
     document.addEventListener('visibilitychange', safe(SOURCE, () => {
@@ -181,6 +188,7 @@ function init() {
         setTimeout(safe(SOURCE, endStartWindow), 4000);
         endEarly();
     }));
+    if (event_types.CHARACTER_GROUP_OVERLAY_STATE_CHANGE_AFTER) eventSource?.on?.(event_types.CHARACTER_GROUP_OVERLAY_STATE_CHANGE_AFTER, safe(SOURCE, onNativeSelectMode));
     for (const name of ['CHARACTER_EDITED', 'CHARACTER_PAGE_LOADED']) {
         if (event_types[name]) eventSource?.on?.(event_types[name], safe(SOURCE, () => applyPendingAnimated()));
     }

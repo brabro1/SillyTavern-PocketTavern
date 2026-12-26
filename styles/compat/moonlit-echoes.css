@@ -61,3 +61,8 @@ html.pt-chat:not(.pt-editing) body:is(.echostyle, .whisperstyle, .hushstyle, .ri
 html.pt-chat #nonQRFormItems:not(.pt-ih-browse) > #send_textarea:not(:placeholder-shown) ~ .stih--buttons .stih--arrows {
     display: none !important;
 }
+
+/* It puts a box behind each page arrow with !important; the arrows are icons alone (DESIGN.md → Page row). */
+html.pt-touch .paginationjs-pages li > a:not(:active) {
+    background: none !important;
+}

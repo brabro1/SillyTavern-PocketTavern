@@ -8,6 +8,7 @@ export const OLDER_NAME = 'third-party/PocketTavern-Versions';
 
 /** The version, the day it came out, and its commit. */
 export const VERSIONS: readonly (readonly [version: string, date: string, commit: string])[] = [
+    ['4.0.1', '2026-12-25', 'dffe277727d4'],
     ['4.0.0', '2026-12-24', '71ebe238b111'],
     ['3.5.5', '2026-12-22', '29c27c1ab5e1'],
     ['3.5.2', '2026-12-18', 'abf31766fba0'],

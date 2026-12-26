@@ -1455,3 +1455,80 @@ html.pt-charpage .pt-char-more svg {
 html.pt-card-peek #rm_ch_create_block .chat_lorebook_button {
     display: none !important;
 }
+
+/* -- Select several (src/st/character-select.ts): a tick on each card, and a bar under the list -- */
+
+html.pt-charpage body.charListGrid .character_select > .pt-char-tick {
+    position: absolute;
+    top: var(--pt-space-2);
+    inset-inline-start: var(--pt-space-2);
+    z-index: 2;
+    width: 24px;
+    height: 24px;
+    /* An empty ring that reads on any picture. */
+    background: rgb(0 0 0 / 0.45);
+    box-shadow: inset 0 0 0 1.5px #fff;
+}
+
+html.pt-charpage body.charListGrid .character_select[data-picked] > .pt-char-tick {
+    background: var(--pt-accent);
+    box-shadow: none;
+}
+
+html.pt-charpage body:not(.charListGrid) .character_select > .pt-char-tick {
+    align-self: center;
+}
+
+/* The tick is one more part in the row; SillyTavern's row wraps. */
+html.pt-charpage body:not(.charListGrid) [data-pt-selecting] > .character_select {
+    flex-wrap: nowrap;
+}
+
+/* SillyTavern's window for their tags: five buttons in one row reached past both edges of a phone. */
+html.pt-phone #bulk_tag_popup #dialogue_popup_controls {
+    flex-wrap: wrap;
+}
+
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block > .character_select[data-picked] {
+    background: var(--pt-surface);
+}
+
+/* The frame lies over the picture, which fills the card. */
+html.pt-charpage body.charListGrid .character_select[data-picked]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 3px var(--pt-accent);
+    pointer-events: none;
+}
+
+/* Groups cannot be chosen. */
+html.pt-charpage [data-pt-selecting] > .group_select {
+    opacity: 0.4;
+}
+
+.pt-char-select {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    order: 4;
+    gap: var(--pt-space-1);
+    margin-inline: calc(-1 * var(--pt-edge));
+    padding: var(--pt-space-2) var(--pt-edge);
+    background: var(--pt-bg);
+    box-shadow: 0 -1px 0 var(--pt-divider);
+}
+
+.pt-char-select [aria-pressed="true"] .pt-button-icon {
+    color: var(--pt-gold);
+}
+
+.pt-char-delete {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--pt-space-3);
+}

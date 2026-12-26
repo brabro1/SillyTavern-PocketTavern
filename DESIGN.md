@@ -351,6 +351,7 @@ Pocket Tavern's look is four pages, each with one job, so nothing is set in two 
 
 ### Phone navigation
 
+- **Tab names are never cut**, in any language: a long name takes room from the short ones. With the optional sixth tab on a phone under 360px wide, only the open tab shows its name.
 - The **tab bar** shows on the five place roots and their sub-pages. It hides in the chat, in editors, and while the keyboard is up. Hidden means `display: none`, never off-screen. Pages end where it begins: both are measured from the same box (`100%`), never from `100dvh`, which some browsers count without their own bar.
 - Each place keeps its own **stack**. ‹ and the system back gesture pop one level. Tapping the active tab pops to that place's root and scrolls to the top.
 - The **chat** is pushed over the tabs from Chats, from a character page, or from search. Back returns where you came from.
@@ -360,7 +361,7 @@ Pocket Tavern's look is four pages, each with one job, so nothing is set in two 
 ### Desktop navigation
 
 - **Rail | Panel | Chat | (Tool column).** There is no full-width top bar. The panel and the chat each have their own header.
-- The **rail** lists ten direct icons, icon over label: **Chats**, **Characters**, **Lorebooks**, **Presets**, **API**, **Personas**, **Formatting**, **Backgrounds**, **Extensions**, **Settings**. Apart from them at the foot is **Assistant** (the robot): no place but a button that opens the assistant's first page in the panel, and closes it again. Clicking a rail icon opens it in the panel; clicking the active icon hides the panel. An icon is lit only while its place shows: with a chat open and no panel beside it, none is. The **API** icon shows the amber warning dot while disconnected.
+- The **rail** lists ten direct icons, icon over label (a name is never cut: it fits the rail in every language, or its translation is a shorter word): **Chats**, **Characters**, **Lorebooks**, **Presets**, **API**, **Personas**, **Formatting**, **Backgrounds**, **Extensions**, **Settings**. Apart from them at the foot is **Assistant** (the robot): no place but a button that opens the assistant's first page in the panel, and closes it again. Clicking a rail icon opens it in the panel; clicking the active icon hides the panel. An icon is lit only while its place shows: with a chat open and no panel beside it, none is. The **API** icon shows the amber warning dot while disconnected.
 - The **panel** is a stack (‹ in its header whenever you step into a section or item). Drag its edge to resize, until the chat keeps 420px; dragging further snaps it to the full width and hides the chat until the panel closes or is dragged back (issue #13). Double-click the edge to reset. Its width is remembered.
 - The **chat column** always shows the open chat. With none open, Chats is there: the main screen, filling the room it has (Chats → Main screen). Every other place opens in the panel beside it, exactly as beside a chat. Only Chats is ever the main screen.
 - **The panel stays until you close it** (the owner, 2026-12-25): opening a chat, a new chat, Home and anything pressed in the chat leave it as it is, with the characters still a list unless you picked someone in it. Only its own tab, ‹, Esc, Focus mode or another place change it; the list of chats and a page about the chat (Story, Texts) go when the chat closes, and a panel dragged over the whole window makes way for the chat.
@@ -490,15 +491,16 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 ### List rows and groups
 - **Row:** 52px minimum (44 Compact or fine pointer), `--pt-space-3` `--pt-space-4` padding.
   - Start: a 20px secondary icon or a 32px avatar.
-  - Middle: title (`body`), then an optional subtitle (`small`, secondary, one line; two lines for descriptions).
+  - Middle: title (`body`), then an optional subtitle (`small`, secondary).
   - End, by kind: chevron for **navigation**, switch for a **toggle** (the whole row toggles), value plus chevron for a **picker**, ⋯ for an **object**.
+  - **Pocket Tavern's own words are never cut.** A title, a description or a choice that is too long takes another line; it never ends in "…". In a row with a value, the title and the value share the first line and the description runs under both, as wide as the row. When title and value do not fit side by side (a narrow phone, a long language), the value takes the line under the title. Only what people wrote themselves and what is shown as a taste of it (a card's text, a chat's last words) is cut, after two lines.
 - **Group:** rows on the page itself, with no card behind them, separated by `--pt-divider` hairlines as wide as their text. The words line up with the page's edge (16px); the row reaches 12px past them, so its pressed fill has room. An optional group header (`small` 600, secondary, sentence case) sits 8px above it.
 
 ### Fields
 - **Text field:** 44px tall, `--pt-radius-sm`, `--pt-surface` fill, no visible border and no inner shadow (Edges → Lines draws a border). On focus: accent border and focus ring. Placeholder in `--pt-text-muted`. Text is `body` (15px), but 16px on touch screens, or iPhones zoom in when a field is tapped.
 - **Label:** `small` 500 above the field on a phone. On desktop, short controls (switch, picker, number) sit beside their label: label at the start, control at the end. Text areas always stack.
 - **Text areas** grow with their text up to 40% of the window, then scroll inside. Every text area in SillyTavern's panels and popups, an extension's included, gets the text field's fill and border, never SillyTavern's fixed dark wash.
-- **Help text:** `small`, secondary, under the field, clamped to two lines with "More".
+- **Help text:** `small`, secondary, under the field, clamped to two lines with "More" (in a row it is short and shown whole: List rows).
 - **Errors:** danger text under the field and a danger border.
 - **Picker** (replaces a visible `<select>`): a row with the label, current value and chevron. It opens a sheet on a phone, and on desktop a popover (8 options or fewer) or a dialog with search (more than 8). Single choice closes on pick. Multi-choice shows checkmarks, applies live, closes with ✕, and its row summarizes the choice as chips. SillyTavern's real `<select>` stays underneath and receives the change.
 - **Search field:** a text field with a leading search icon and a clear (✕) button once there is text. Filters as you type (debounced) and always shows an empty state when nothing matches.
@@ -518,7 +520,7 @@ Pressed: scale 0.97 and one surface step lighter or darker. Disabled: 40% opacit
 
 ### Switch, segmented control, chips, tabs
 - **Switch:** one size everywhere, a 44 × 26 track with a 20px knob (`--pt-switch-*`), accent when on, a light knob on a grey track when off. SillyTavern's settings checkboxes render as switches. Real checkboxes are used only in multi-select lists. Radio buttons and multi-select lists are drawn in the theme's colours, never the browser's. SillyTavern's toggle glyphs (a lorebook entry's on/off, a prompt's on/off in the prompt manager) are drawn as the same switch in a 44px hit area, never as a Font Awesome toggle. An extension's settings checkbox becomes a switch row too when its label holds just the checkbox and its words; one that shares a row with a button or a field (Summarize's Pause) stays a checkbox, in the theme's colours.
-- **Segmented control:** 2–4 options that change a view or a mode, full width on a phone. Four or more on a narrow phone are as wide as their words, and what does not fit goes to a second line. Track `--pt-surface` and `--pt-radius-sm` with 4px padding; the choice is a neutral raised segment (`--pt-surface-elevated`, white on a light theme) with `--pt-radius-xs`, never the accent.
+- **Segmented control:** 2–4 options that change a view or a mode, full width on a phone. All are equally wide while their words fit; a longer word takes the room it needs, and what does not fit goes to a second line, at any width and in any language. A choice is never cut. Track `--pt-surface` and `--pt-radius-sm` with 4px padding; the choice is a neutral raised segment (`--pt-surface-elevated`, white on a light theme) with `--pt-radius-xs`, never the accent.
 - **Chips** (filters, tags, quick replies, keywords): `--pt-radius-xs`, 32px tall with a 44px hit area, `small` label. Removable chips have a ✕ with its own 44px hit area.
 - **Tabs inside a screen** are the same segmented control, whoever drew them (a lorebook entry with Advanced editing, the presets, Backgrounds, an extension). More sections than fit make the track scroll sideways; many more become rows that open pages.
 - **Tabs are words only.** No icon beside the word and no count in it, and a row of tabs is as wide as the page's column.
@@ -821,7 +823,12 @@ One page (`pt-create`) for making, and for improving, a character, a persona or 
 - **More than one page:** the page row (Components → Page row) under the list. With one page there is no row.
 - **The list starts with** **Favorites** (characters and groups as small portrait cards, 88px wide at 2:3, in a row that scrolls sideways: the picture fills the card and the name sits on the neutral photo scrim, like the grid's cards; a character opens their page, a group its chat) and **All characters** with the total in a count pill right after it. Both headings start where the cards start. While searching or filtering, the header reads **Results** and Favorites step aside. SillyTavern's own favourites row and filter buttons stay hidden.
 - **Grid:** picture cards (2:3, name at the bottom); a favourite wears a gold star in a dark 24px circle at the top end corner. On desktop a card lifts and its picture leans in under the mouse.
-- **A card's menu:** a long press (finger, 0.5 s) or right click (mouse) opens it: Open their page, Chat, New chat, Edit, Ask the assistant · ★, Lorebook, Duplicate, Export, Select several · Delete. During SillyTavern's bulk select, its own menu stays.
+- **A card's menu:** a long press (finger, 0.5 s) or right click (mouse) opens it: Open their page, Chat, New chat, Edit, Ask the assistant · ★, Lorebook, Duplicate, Export, Select several · Delete.
+- **Select several** (from `+`, or from a card's menu with that card chosen already): every character wears an empty ring at the top start corner; a tap fills it with ✓ and frames the card in the accent (in the list, a ring before the picture and the pressed surface). Favorites step aside, groups are dimmed, folders still open. A bar under the list, the same as a lorebook's Select entries: how many are chosen, **All** (everyone the search and filters show, on every page; again for none), **Done**; then **Tags · Favorite · Duplicate · Persona · Delete**, each with its name under its icon.
+  - The choice stays through a search, a filter and a page turn. On a computer Shift takes a run of cards.
+  - **Tags** is a sheet with every tag and how many of the chosen have it; a tap gives it to all, or takes it off when all have it. **New tags and import** opens SillyTavern's own window.
+  - **Delete** asks with their names (three, then "and 12 more") and a box for their chats, unticked as in SillyTavern. Duplicate asks too. Tags and Favorite keep the choice; the others end the mode.
+  - Done, Back and Escape leave it, and so does going anywhere else: the mode never goes on unseen. SillyTavern's own select mode (a card held for 2.5 s) is turned into this one.
 
 ### Character editor
 - **Where:** full screen on a phone, the widened panel on desktop. Header: ‹ (back to the character's page when it was opened from there, else to the list), "Edit character" or "New character".

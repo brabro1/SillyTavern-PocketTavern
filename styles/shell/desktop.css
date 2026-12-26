@@ -419,7 +419,7 @@ html.pt-desktop .pt-tabbar::-webkit-scrollbar {
 html.pt-desktop .pt-tab {
     flex: 0 0 var(--pt-rail-item);
     gap: 0;
-    padding: 0 4px;
+    padding: 0;
 }
 
 html.pt-desktop .pt-tab-icon {

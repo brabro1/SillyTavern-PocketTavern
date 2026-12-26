@@ -1,5 +1,6 @@
 // Keys on the desktop layout (DESIGN.md → Layouts): Ctrl+K (⌘K on a Mac) opens Search everything, and Escape goes
 // back one step in the same order as Back.
+import { selectingCharacters, stopSelecting } from '../st/character-select.ts';
 import { closeCharacterLibrary } from '../compat/character-library.ts';
 import { closeGuidedPopup, openGuidedPopups } from '../compat/guided-generations.ts';
 import { chatFinderHasFocus, chatFinderOpen, closeChatFinder } from '../features/chat-finder.ts';
@@ -100,6 +101,13 @@ export function onWideKeyDown(event: KeyboardEvent) {
     }
     // Typing in a tool panel (Author's Note) or side-panel field keeps Escape for the text box.
     if (typing) return;
+    if (selectingCharacters()) {
+        stopSelecting();
+        event.preventDefault();
+        // SillyTavern's own Escape would close the page as well.
+        event.stopPropagation();
+        return;
+    }
     if (closeTopFloatingWindow()) {
         event.preventDefault();
         event.stopPropagation();

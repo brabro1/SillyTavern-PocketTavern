@@ -153,6 +153,11 @@ export const CHARACTER_FILTERS = '#rm_characters_block .rm_tag_filter';
 export const CHARACTER_PANEL = '#right-nav-panel';
 /** The list itself (a grid of cards, or rows); SillyTavern empties and fills it on every search, sort or page. */
 export const CHARACTER_LIST = '#rm_print_characters_block';
+/** The page around the list: toolbar, page arrows, cards. */
+export const CHARACTER_LIST_BLOCK = '#rm_characters_block';
+/** SillyTavern's window for the tags of several characters, and its Close (a plain box here, a dialog in TauriTavern). */
+export const BULK_TAGS_POPUP = '#bulk_tag_shadow_popup';
+export const BULK_TAGS_CLOSE = '#bulk_tag_popup_cancel';
 /** The pictures on its character and group cards (not Pocket Tavern's Favorites row above them). */
 export const CHARACTER_CARD_PICTURES = `${CHARACTER_LIST} > :is(.character_select, .group_select) img` as Selector<HTMLImageElement>;
 /** The box above the list (toolbar, search, filters). */
@@ -161,8 +166,7 @@ export const CHARACTER_LIST_TOP = '#charListFixedTop';
 export const FAVORITES_ROW = '#HotSwapWrapper';
 /** The search field SillyTavern filters the list with. */
 export const CHARACTER_SEARCH = '#character_search_bar' as Selector<HTMLInputElement>;
-/** Bulk edit (select several), and the class SillyTavern puts on the list while it is on. */
-export const BULK_EDIT_BUTTON = '#bulkEditButton';
+/** The class SillyTavern puts on the list while its own bulk edit is on (Pocket Tavern has its own: src/st/character-select.ts). */
 export const BULK_MODE_CLASS = 'group_overlay_mode_select';
 /** SillyTavern's button that returns the Characters drawer to the active character/group card, and the group card block. */
 export const SELECTED_CHAR_BUTTON = '#rm_button_selected_ch';

@@ -1,6 +1,14 @@
 /** Shown in Settings → About → What's new, and once after each update. Newest first; the last six releases (AGENTS.md → 8.1). */
 export const CHANGES = [
     {
+        version: '4.0.2',
+        items: [
+            "Select several works in Characters: tick as many as you like, then tag, favorite, duplicate or delete them together. It is in + at the top, or in a character's menu.",
+            "On a phone, the page arrows under Characters turn the page even with the keyboard open, and are no longer hidden with the Moonlit Echoes theme.",
+            "Long descriptions, values, choices and tab names are shown in full, in every language.",
+        ],
+    },
+    {
         version: '4.0.1',
         items: [
             "Chats open much faster, even long ones with many regex scripts: the newest messages show first, and older ones come as you scroll up. Going back to Chats is quick too.",
@@ -45,16 +53,6 @@ export const CHANGES = [
             "Settings' search shows matching settings right under the field, and a character's page shows their whole description under More.",
             "A persona's title shows beside its name, in the message box's persona switcher and on the Personas page.",
             "On a phone, going back to Chats is instant, the keyboard stays down until you tap a field, and Focus mode, now at the top of the chat, fills the screen.",
-        ],
-    },
-    {
-        version: '3.5.0',
-        items: [
-            "Settings is clearer: Appearance, Messages, Interface and Your CSS hold every look choice, each in one place, and every option has its own icon.",
-            "Make your own themes from one colour or any theme, with every colour live, and share them as a file. Add your own CSS under Settings → Your CSS.",
-            "Surfaces stand apart by soft shadows instead of outlines (Settings → Interface → Edges brings lines back), and each reply shows the model that wrote it.",
-            "Group chats open reliably from Chats and Search (#43), a group's tools are labelled buttons (#44), and the Draft helper copes with big roleplay presets.",
-            "On a computer, the panel's edge has a grip you can see and drag.",
         ],
     },
 ];
